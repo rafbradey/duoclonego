@@ -3,6 +3,7 @@ import "./MobileNav.css";
 import {
     BookOpen,
     Dumbbell,
+    Clapperboard,
     Trophy,
     ShoppingBag,
     User
@@ -31,6 +32,17 @@ function MobileNav() {
             >
                 <Dumbbell size={22} />
                 <span className="mobile-nav-label">Practice</span>
+            </NavLink>
+
+            <NavLink
+                to="/storyboard"
+                className={({ isActive }) =>
+                    `mobile-nav-item ${isActive ? "active" : ""}`
+                }
+                aria-label="Storyboards"
+            >
+                <Clapperboard size={22} />
+                <span className="mobile-nav-label">Stories</span>
             </NavLink>
 
             <NavLink

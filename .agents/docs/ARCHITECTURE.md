@@ -255,7 +255,7 @@ Azure AI Speech credentials must exist **strictly in the developer's local or bu
   - Credentials must **NEVER** appear in React components, frontend source code, or the `public/` directory.
   - Credentials must **NEVER** use `VITE_*` prefixes (which Vite injects into client bundles).
   - Credentials must **NEVER** be embedded into generated audio file metadata.
-  - Actual API keys must **NEVER** be placed in `agents/` documentation or research papers.
+  - Actual API keys must **NEVER** be placed in `.agents/` documentation or research papers.
 
 ---
 

@@ -194,7 +194,7 @@ function LessonCompletion({ session, lesson }) {
             }
             awardProgress();
         }
-    }, [session, lesson, xpEarned, isPractice, accuracy, correctCount]);
+    }, [session, lesson, xpEarned, isPractice, accuracy, correctCount, errors, totalQuestions]);
 
     // Determine next level in the curriculum hierarchy
     const nextLevelInfo = (!isPractice && lesson?.id) ? getNextLevel(lesson.id, user) : null;

@@ -1,6 +1,7 @@
 import "./RightInfoBar.css";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { Clapperboard } from "lucide-react";
 import { getCurrentUser } from "../../services/userService.js";
 
 import userAvatar from "../../assets/avatars/default_avatar_male.png";
@@ -71,6 +72,16 @@ function RightInfoBar() {
                 <div className="user-profile-details">
                     <span className="user-profile-name">{user.display_name}</span>
                     <span className="user-profile-username">@{user.username}</span>
+                </div>
+            </Link>
+
+            <Link to="/storyboard" className="storyboard-sidebar-promo-card" title="Explore Clinical Storyboards">
+                <div className="promo-card-icon" aria-hidden="true">
+                    <Clapperboard size={22} />
+                </div>
+                <div className="promo-card-content">
+                    <span className="promo-card-title">Clinical Storyboards</span>
+                    <span className="promo-card-desc">Solve simulated clinical encounters</span>
                 </div>
             </Link>
         </aside>

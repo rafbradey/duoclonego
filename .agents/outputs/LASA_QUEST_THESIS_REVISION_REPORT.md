@@ -254,7 +254,7 @@ To keep LASA-Quest strictly focused on its core educational objectives and prepa
   - Route: `/documentation` in [`src/App.jsx`](file:///d:/3/duoclonego/src/App.jsx#L61)
   - Nav button in Top Navbar ([`Navbar.jsx:20`](file:///d:/3/duoclonego/src/components/Navbar/Navbar.jsx#L20)) and Sidebar ([`Sidebar.jsx:127`](file:///d:/3/duoclonego/src/components/Sidebar/Sidebar.jsx#L127))
   - Page & styles: [`src/pages/Documentation/Documentation.jsx`](file:///d:/3/duoclonego/src/pages/Documentation/Documentation.jsx) and `Documentation.css`
-- **Important Preservation**: All repository developer documentation (`README.md`, `agents/docs/`, audit reports, checklists) will remain safe in the repository for our development records. Only the student-facing route is removed.
+- **Important Preservation**: All repository developer documentation (`README.md`, `.agents/docs/`, audit reports, checklists) will remain safe in the repository for our development records. Only the student-facing route is removed.
 
 ---
 
@@ -317,4 +317,4 @@ To ensure scientific honesty, the following limitations of this audit are noted:
 
 ---
 
-*Report prepared and verified from active codebase assets in `d:\3\duoclonego\` and reference thesis document `agents/research/CNS-PROPOSAL-THESIS-DOCUMENT-1 (2).docx`.*
+*Report prepared and verified from active codebase assets in `d:\3\duoclonego\` and reference thesis document `.agents/research/CNS-PROPOSAL-THESIS-DOCUMENT-1 (2).docx`.*

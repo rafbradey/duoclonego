@@ -14,6 +14,8 @@ import LessonSession from "./pages/Lesson/LessonSession.jsx";
 import TtsTestPage from "./pages/TtsTestPage/TtsTestPage.jsx";
 import CompletionPreview from "./pages/CompletionPreview/CompletionPreview.jsx";
 import ThemePreview from "./pages/ThemePreview/ThemePreview.jsx";
+import Storyboard from "./pages/Storyboard/Storyboard.jsx";
+import StoryboardPlayer from "./pages/Storyboard/StoryboardPlayer.jsx";
 import NotFound from "./pages/NotFound/NotFound.jsx";
 import { applyThemeToDocument, getActiveEquippedTheme } from "./services/userService.js";
 
@@ -47,11 +49,13 @@ function App() {
                     {/* Focused lesson session & Unit Mastery routes (no sidebar) */}
                     <Route path="/lesson/:lessonId" element={<LessonSession />} />
                     <Route path="/unit/:unitId/mastery" element={<LessonSession />} />
+                    <Route path="/storyboard/:storyId" element={<StoryboardPlayer />} />
 
                     {/* Application routes wrapped in global AppLayout (Sidebar + MobileNav) */}
                     <Route element={<AppLayout />}>
                         <Route path="/learn" element={<Learn />} />
                         <Route path="/practice" element={<Practice />} />
+                        <Route path="/storyboard" element={<Storyboard />} />
                         <Route path="/quests" element={<Quests />} />
                         <Route path="/shop" element={<Shop />} />
                         <Route path="/profile" element={<Profile />} />

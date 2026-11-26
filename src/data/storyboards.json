@@ -1,0 +1,417 @@
+[
+  {
+    "id": "story_001",
+    "title": "The Telephone Order Ambiguity",
+    "subtitle": "Acoustic read-back under noisy hospital emergency conditions",
+    "difficulty": "Beginner",
+    "targetPairId": "lasa_001",
+    "targetDrugA": "cloNIDine",
+    "targetDrugB": "clonazePAM",
+    "unitId": "unit_001",
+    "estimatedMinutes": 3,
+    "xpReward": 25,
+    "diamondReward": 15,
+    "icon": "PhoneCall",
+    "summary": "Dr. Vance phones the satellite pharmacy during a chaotic triage rush. The audio line crackles as he orders a sedative, testing your verbal read-back vigilance.",
+    "panels": [
+      {
+        "id": "p1",
+        "speaker": "Narrator",
+        "avatar": "mascot",
+        "text": "It is 2:15 PM in the busy central pharmacy. The emergency department phone begins ringing loudly amidst background monitor alarms.",
+        "type": "narrative"
+      },
+      {
+        "id": "p2",
+        "speaker": "Dr. Vance",
+        "avatar": "doctor",
+        "text": "Pharmacy! This is Dr. Vance in Trauma Bay 2. We have an agitated patient and need 0.1 mg of clonidine stat. Did you get that?",
+        "highlightWord": "clonidine",
+        "audioDrugId": "clonidine",
+        "type": "dialogue"
+      },
+      {
+        "id": "p3",
+        "speaker": "Pharmacist Sarah",
+        "avatar": "pharmacist",
+        "text": "The connection crackled slightly over the speaker. You know clonidine and clonazepam sound almost identical over telecommunications.",
+        "type": "narrative"
+      },
+      {
+        "id": "p4",
+        "speaker": "Clinical Checkpoint",
+        "avatar": "system",
+        "type": "checkpoint",
+        "checkpoint": {
+          "prompt": "According to Joint Commission and ISMP read-back safety protocols, what is the safest verbal verification response?",
+          "options": [
+            {
+              "id": "opt1",
+              "text": "\"Copy that, sending clonazepam 0.1 mg right away.\"",
+              "isCorrect": false,
+              "feedback": "Incorrect! That misinterprets the alpha-2 agonist as a benzodiazepine with completely different dosing."
+            },
+            {
+              "id": "opt2",
+              "text": "\"Verifying telephone order: cloNIDine (C-L-O-N-I-D-I-N-E) 0.1 milligrams oral for blood pressure / agitation. Please confirm.\"",
+              "isCorrect": true,
+              "feedback": "Flawless! Spelled-out read-back with Tall Man emphasis and indication confirmation eliminates acoustic confusion."
+            },
+            {
+              "id": "opt3",
+              "text": "\"Got it, 0.1 mg of the sedative.\"",
+              "isCorrect": false,
+              "feedback": "Dangerous! Ambiguous acknowledgment without drug name repetition fails to prevent sound-alike error."
+            }
+          ]
+        }
+      },
+      {
+        "id": "p5",
+        "speaker": "Dr. Vance",
+        "avatar": "doctor",
+        "text": "Confirmed: cloNIDine, C-L-O-N-I-D-I-N-E, 0.1 mg. Thank you for spelling that out—last week a nurse almost drew up clonazePAM by mistake!",
+        "type": "dialogue"
+      },
+      {
+        "id": "p6",
+        "speaker": "ISMP Safety Takeaway",
+        "avatar": "mascot",
+        "type": "takeaway",
+        "text": "ISMP 2023 emphasizes that cloNIDine (antihypertensive) and clonazePAM (benzodiazepine) must always be distinguished using phonetic spelling and Tall Man lettering during oral/verbal orders."
+      }
+    ]
+  },
+  {
+    "id": "story_002",
+    "title": "The Look-Alike Vials on Shelf 4",
+    "subtitle": "Orthographic and packaging proximity in the central dispensary",
+    "difficulty": "Beginner",
+    "targetPairId": "lasa_004",
+    "targetDrugA": "hydrALAZINE",
+    "targetDrugB": "hydrOXYzine",
+    "unitId": "unit_001",
+    "estimatedMinutes": 3,
+    "xpReward": 25,
+    "diamondReward": 15,
+    "icon": "Layers",
+    "summary": "Two amber stock bottles with matching white caps sit side-by-side in bin H-14. A hurried rush creates the perfect setup for a look-alike slip.",
+    "panels": [
+      {
+        "id": "p1",
+        "speaker": "Narrator",
+        "avatar": "mascot",
+        "text": "During afternoon restocking in the central pharmacy, a technician places new inventory into bin H-14 without noticing the adjacent bottles.",
+        "type": "narrative"
+      },
+      {
+        "id": "p2",
+        "speaker": "Nurse Alex",
+        "avatar": "nurse",
+        "text": "Hi pharmacy, I have a patient with severe hypertension requiring hydralazine 25 mg PO. I'm coming to grab the bottle from bin H-14.",
+        "highlightWord": "hydralazine",
+        "audioDrugId": "hydralazine",
+        "type": "dialogue"
+      },
+      {
+        "id": "p3",
+        "speaker": "Pharmacist Sarah",
+        "avatar": "pharmacist",
+        "text": "You inspect bin H-14. Two amber 25 mg bottles sit right next to each other: one is hydrALAZINE, the other is hydrOXYzine.",
+        "type": "narrative"
+      },
+      {
+        "id": "p4",
+        "speaker": "Clinical Checkpoint",
+        "avatar": "system",
+        "type": "checkpoint",
+        "checkpoint": {
+          "prompt": "Which bottle must you dispense for the hypertensive patient, and why is Tall Man lettering critical here?",
+          "options": [
+            {
+              "id": "opt1",
+              "text": "hydrOXYzine — because it is an antihistamine that soothes vascular tension.",
+              "isCorrect": false,
+              "feedback": "Incorrect! Hydroxyzine is an antihistamine/anxiolytic; it will not treat acute hypertensive crisis."
+            },
+            {
+              "id": "opt2",
+              "text": "hydrALAZINE — the vasodilator. Capitalizing 'ALAZINE' alerts staff to avoid confusing it with 'OXYzine'.",
+              "isCorrect": true,
+              "feedback": "Correct! FDA/ISMP Tall Man lettering hydrALAZINE vs hydrOXYzine prevents substituting an antihistamine for a critical vasodilator."
+            },
+            {
+              "id": "opt3",
+              "text": "Either bottle can be dispensed as they share the same active prefix.",
+              "isCorrect": false,
+              "feedback": "Severe clinical error! Sharing a chemical prefix does not mean therapeutic equivalence."
+            }
+          ]
+        }
+      },
+      {
+        "id": "p5",
+        "speaker": "Pharmacist Sarah",
+        "avatar": "pharmacist",
+        "text": "You physically separate the bottles into distinct color-coded bins and apply auxiliary Tall Man labels: hydrALAZINE and hydrOXYzine.",
+        "type": "dialogue"
+      },
+      {
+        "id": "p6",
+        "speaker": "ISMP Safety Takeaway",
+        "avatar": "mascot",
+        "type": "takeaway",
+        "text": "FDA Table 1 recommends physical storage separation and Tall Man lettering (hydrALAZINE vs hydrOXYzine) because accidental substitution has caused catastrophic hypertensive strokes."
+      }
+    ]
+  },
+  {
+    "id": "story_003",
+    "title": "Critical Care Sedation Hand-off",
+    "subtitle": "High-alert opioid confusion during an ICU step-down transfer",
+    "difficulty": "Intermediate",
+    "targetPairId": "lasa_021",
+    "targetDrugA": "fentaNYL",
+    "targetDrugB": "suFENTANIL",
+    "unitId": "unit_004",
+    "estimatedMinutes": 4,
+    "xpReward": 30,
+    "diamondReward": 20,
+    "icon": "ShieldAlert",
+    "summary": "A post-operative patient is transferring to the surgical step-down unit. An order for pain management contains a critical opioid naming distinction.",
+    "panels": [
+      {
+        "id": "p1",
+        "speaker": "Narrator",
+        "avatar": "mascot",
+        "text": "In the Surgical Intensive Care Unit (SICU), a transfer order is transmitted to the satellite pharmacy for a patient extubated 1 hour ago.",
+        "type": "narrative"
+      },
+      {
+        "id": "p2",
+        "speaker": "Dr. Chen",
+        "avatar": "doctor",
+        "text": "We need post-op analgesia for Bed 6. The resident typed 'fentanyl 50 mcg IV', but our automated order entry also suggested sufentanil.",
+        "highlightWord": "fentanyl",
+        "audioDrugId": "fentanyl",
+        "type": "dialogue"
+      },
+      {
+        "id": "p3",
+        "speaker": "Pharmacist Sarah",
+        "avatar": "pharmacist",
+        "text": "You immediately flag the high-alert potential: sufentanil is roughly 5 to 10 times more potent than fentanyl. A dosing mix-up could induce fatal apnea.",
+        "type": "narrative"
+      },
+      {
+        "id": "p4",
+        "speaker": "Clinical Checkpoint",
+        "avatar": "system",
+        "type": "checkpoint",
+        "checkpoint": {
+          "prompt": "What is the official FDA/ISMP Tall Man convention for these two synthetic opioids?",
+          "options": [
+            {
+              "id": "opt1",
+              "text": "fentaNYL vs suFENTANIL",
+              "isCorrect": true,
+              "feedback": "Spot on! fentaNYL capitalizes the suffix 'NYL', whereas suFENTANIL capitalizes the prefix 'su' and body to highlight its extreme potency."
+            },
+            {
+              "id": "opt2",
+              "text": "FENTANYL vs sufentanil",
+              "isCorrect": false,
+              "feedback": "Incorrect. Full uppercase on one drug does not follow the standardized FDA/ISMP Tall Man specification."
+            },
+            {
+              "id": "opt3",
+              "text": "fenTANYL vs SUfentanil",
+              "isCorrect": false,
+              "feedback": "Incorrect capitalization pattern."
+            }
+          ]
+        }
+      },
+      {
+        "id": "p5",
+        "speaker": "Nurse Alex",
+        "avatar": "nurse",
+        "text": "Thank you for the dual verification. The fentaNYL 50 mcg vial is verified and scanned. The patient is comfortable and breathing stably.",
+        "type": "dialogue"
+      },
+      {
+        "id": "p6",
+        "speaker": "ISMP Safety Takeaway",
+        "avatar": "mascot",
+        "type": "takeaway",
+        "text": "High-alert opioids demand extreme vigilance. fentaNYL and suFENTANIL must never be stored in overlapping automated dispensing pockets."
+      }
+    ]
+  },
+  {
+    "id": "story_004",
+    "title": "The Steroid Suffix Discrepancy",
+    "subtitle": "Pediatric liquid formulation and corticosteroid name overlap",
+    "difficulty": "Intermediate",
+    "targetPairId": "lasa_008",
+    "targetDrugA": "predniSONE",
+    "targetDrugB": "prednisoLONE",
+    "unitId": "unit_003",
+    "estimatedMinutes": 3,
+    "xpReward": 25,
+    "diamondReward": 15,
+    "icon": "Sparkles",
+    "summary": "An outpatient discharge order arrives for a 6-year-old with asthma. The handwritten prescription has a smudged suffix, putting two corticosteroids at risk.",
+    "panels": [
+      {
+        "id": "p1",
+        "speaker": "Narrator",
+        "avatar": "mascot",
+        "text": "At the outpatient community pharmacy counter, a parent arrives with an urgent hospital discharge prescription for their child recovering from an acute asthma flare.",
+        "type": "narrative"
+      },
+      {
+        "id": "p2",
+        "speaker": "Parent",
+        "avatar": "nurse",
+        "text": "The discharge nurse said my son needs liquid oral steroids twice daily for 5 days. Here is the written script.",
+        "type": "dialogue"
+      },
+      {
+        "id": "p3",
+        "speaker": "Pharmacist Sarah",
+        "avatar": "pharmacist",
+        "text": "The prescription reads: 'prednis... oral liquid 15 mg/5 mL'. The end of the word is blurred between -one and -olone.",
+        "highlightWord": "prednisone",
+        "audioDrugId": "prednisone",
+        "type": "dialogue"
+      },
+      {
+        "id": "p4",
+        "speaker": "Clinical Checkpoint",
+        "avatar": "system",
+        "type": "checkpoint",
+        "checkpoint": {
+          "prompt": "How does FDA/ISMP Tall Man lettering distinguish these two related corticosteroids?",
+          "options": [
+            {
+              "id": "opt1",
+              "text": "predniSONE vs prednisoLONE",
+              "isCorrect": true,
+              "feedback": "Perfect! Capitalizing SONE vs LONE visually highlights the active metabolite difference and prevents formulation mix-ups."
+            },
+            {
+              "id": "opt2",
+              "text": "PREDnisone vs PREDnisolone",
+              "isCorrect": false,
+              "feedback": "Incorrect! Capitalizing the common prefix 'PRED' would obscure the confusable suffixes."
+            },
+            {
+              "id": "opt3",
+              "text": "prednisONE vs prednisolONE",
+              "isCorrect": false,
+              "feedback": "Incorrect casing."
+            }
+          ]
+        }
+      },
+      {
+        "id": "p5",
+        "speaker": "Pharmacist Sarah",
+        "avatar": "pharmacist",
+        "text": "You call the clinic to verify: the pediatrician intended prednisoLONE oral liquid (prelONE), which is the standard pediatric formulation. The correct bottle is dispensed.",
+        "type": "dialogue"
+      },
+      {
+        "id": "p6",
+        "speaker": "ISMP Safety Takeaway",
+        "avatar": "mascot",
+        "type": "takeaway",
+        "text": "predniSONE (prodrug requiring hepatic activation) and prednisoLONE (active form) are among the most frequently confused pairs in ambulatory care. Always clarify indistinct suffixes."
+      }
+    ]
+  },
+  {
+    "id": "story_005",
+    "title": "Oncology Handoff: Taxane Alert",
+    "subtitle": "Distinguishing taxane antineoplastics with severe toxicity profiles",
+    "difficulty": "Advanced",
+    "targetPairId": "lasa_033",
+    "targetDrugA": "DOCEtaxel",
+    "targetDrugB": "PACLitaxel",
+    "unitId": "unit_002",
+    "estimatedMinutes": 4,
+    "xpReward": 35,
+    "diamondReward": 25,
+    "icon": "Flame",
+    "summary": "In the oncology preparation cleanroom, two chemotherapy orders arrive consecutively. A glance at the labels reveals an extreme Look-Alike hazard.",
+    "panels": [
+      {
+        "id": "p1",
+        "speaker": "Narrator",
+        "avatar": "mascot",
+        "text": "Inside the biological safety cabinet of the cancer infusion center, two infusion bags are prepared for afternoon chemotherapy regimens.",
+        "type": "narrative"
+      },
+      {
+        "id": "p2",
+        "speaker": "Oncology Tech",
+        "avatar": "pharmacist",
+        "text": "I have the taxane orders lined up. One protocol is for breast carcinoma and the other is for non-small cell lung cancer. Both end in 'taxel'.",
+        "highlightWord": "docetaxel",
+        "audioDrugId": "docetaxel",
+        "type": "dialogue"
+      },
+      {
+        "id": "p3",
+        "speaker": "Pharmacist Sarah",
+        "avatar": "pharmacist",
+        "text": "Docetaxel and paclitaxel have completely distinct premedication requirements, infusion schedules, and toxicity thresholds. Mixing them up could cause fatal bone marrow suppression.",
+        "type": "narrative"
+      },
+      {
+        "id": "p4",
+        "speaker": "Clinical Checkpoint",
+        "avatar": "system",
+        "type": "checkpoint",
+        "checkpoint": {
+          "prompt": "Identify the mandatory ISMP Tall Man convention for these antineoplastic taxanes:",
+          "options": [
+            {
+              "id": "opt1",
+              "text": "DOCEtaxel and PACLitaxel",
+              "isCorrect": true,
+              "feedback": "Correct! DOCE and PACL are capitalized to prevent devastating antineoplastic misadministration."
+            },
+            {
+              "id": "opt2",
+              "text": "doceTAXEL and pacliTAXEL",
+              "isCorrect": false,
+              "feedback": "Incorrect! Capitalizing the identical stem 'TAXEL' does nothing to differentiate the distinct drugs."
+            },
+            {
+              "id": "opt3",
+              "text": "Docetaxel and Paclitaxel without uppercase",
+              "isCorrect": false,
+              "feedback": "Incorrect. Standard unadorned casing violates chemotherapy safety standards."
+            }
+          ]
+        }
+      },
+      {
+        "id": "p5",
+        "speaker": "Oncology Tech",
+        "avatar": "pharmacist",
+        "text": "Dual independent verification complete: DOCEtaxel verified for Chair 3; PACLitaxel verified for Chair 7. Barcodes verified and signed off.",
+        "type": "dialogue"
+      },
+      {
+        "id": "p6",
+        "speaker": "ISMP Safety Takeaway",
+        "avatar": "mascot",
+        "type": "takeaway",
+        "text": "ISMP categorizes chemotherapy LASA pairs as catastrophic-risk. DOCEtaxel and PACLitaxel require independent double-checks and clear Tall Man signage at every dispensing stage."
+      }
+    ]
+  }
+]

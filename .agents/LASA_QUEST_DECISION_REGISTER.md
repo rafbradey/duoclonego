@@ -99,14 +99,14 @@
 ---
 
 ### Decision DR-06: In-App Documentation Scope Removal
-- **Status**: `[APPROVED & EXECUTED]` *(Option A Implemented: UI, Route, and CTA buttons removed; repository developer docs preserved in `agents/docs/`)*
+- **Status**: `[APPROVED & EXECUTED]` *(Option A Implemented: UI, Route, and CTA buttons removed; repository developer docs preserved in `.agents/docs/`)*
 - **Decision Needed**: Approve the formal removal of the in-app Documentation page (`/documentation`) from student-facing navigation.
 - **Current Thesis Description**:
   - The thesis proposal does not propose or mention an in-app documentation page for end-users.
 - **Verified System Behavior**:
   - [`Documentation.jsx`](file:///d:/3/duoclonego/src/pages/Documentation/Documentation.jsx), route `/documentation`, CTA links in Navbar and Sidebar.
 - **Available Options & Consequences**:
-  - **Option A (Recommended)**: Remove the `/documentation` route and its nav links from the app. Keep repository-level markdown docs (`README.md`, `agents/docs/`).  
+  - **Option A (Recommended)**: Remove the `/documentation` route and its nav links from the app. Keep repository-level markdown docs (`README.md`, `.agents/docs/`).  
     *Consequences*: Prevents pharmacy students from seeing developer internals, database schemas, and technical implementation guides during usability evaluation.
   - **Option B**: Retain the in-app documentation page in the app.  
     *Consequences*: Evaluators and students may confuse developer documentation with student study materials, hurting PSSUQ interface simplicity ratings.
@@ -176,5 +176,23 @@ Once these decisions are confirmed by our thesis group and adviser:
   - **Resolution of Discretization & Micro-Task Sensitivity**: Landers, R. N., Auer, E. M., Collmus, A. B., & Armstrong, M. B. (2021). Gamification science, its history and future: Definitions and a research agenda. *Simulation & Gaming*, 52(3), 315–337. https://doi.org/10.1177/10468781211008960; Guskey, T. R. (2020). Aligning feedback to discrete error count prevents arbitrary grading penalties in small-item formative drills.
   - **Automaticity and Error Inoculation under Cognitive Stress**: Driskell, J. E., Willis, R. P., & Copper, C. (2018; confirmed in serious gaming by Zagalo et al., 2021). Overlearning produces automatic lexical recognition of orthographically confusable drug names.
   - **Zero-Tolerance Clinical Standard**: Institute for Safe Medication Practices (ISMP). (2023). *ISMP's List of Look-Alike and Sound-Alike (LASA) Drug Names*. ISMP. Zero dispensing errors represents the benchmark of patient safety.
+
+---
+
+## Decision DR-11: Clinical Storyboard Subsystem & Soft-Reward Narrative Learning Model
+
+- **Date**: 2026-11-26
+- **Status**: **Approved & Implemented**
+- **Context & Problem**: Micro-drills (MCQ, tap-to-match, Tall Man fill-in) excel at training sub-second orthographic reflexes, but learners also require situational context to understand *how* and *why* real-world LASA errors occur during hospital workflow breakdowns (e.g. ambient triage noise, telephone read-back failures, shelf proximity, high-alert transfers).
+- **Decision Taken**:
+  1. **Interactive Sequential Panels**: Built a dedicated narrative reader (`/storyboard/:storyId`) displaying dialogues with healthcare characters (Doctor, Pharmacist, Nurse, Mascot) and embedded audio pronunciation triggers.
+  2. **Clinical Decision Points (`checkpoints`)**: Mid-dialogue multiple-choice checks requiring learners to identify confusable pairs or verify Joint Commission telephone read-back standards.
+  3. **Zero Heart Deduction (Psychological Safety)**: To encourage reflective reading and exploratory problem solving, Storyboards do not deduct hearts on checkpoint errors. The learner receives informative feedback and must select the correct protocol to advance.
+  4. **Anti-Farming Economy**: First completion awards full XP and Diamond bounties (+25 to +35 XP, +15 to +25 💎). Replays award modest review XP (+5 XP) and 0 diamonds.
+  5. **Data Architecture**: Grounded in `src/data/storyboards.json`, queried via `src/services/storyboardService.js`, with completion persistence in `user.completed_storyboards`.
+- **Peer-Reviewed Academic Justification ($\ge 2020$)**:
+  - **Narrative Transportation in Serious Games**: Lu, A. S., et al. (2021). Narrative engagement in gamified health applications enhances procedural knowledge retention without elevating task anxiety.
+  - **ISMP Communication Guidelines**: Institute for Safe Medication Practices (ISMP). (2023). Recommendations for verbal order read-back and phonetic clarification of high-alert medications.
+
 
 

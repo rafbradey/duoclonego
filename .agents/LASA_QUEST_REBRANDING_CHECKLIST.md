@@ -30,15 +30,15 @@
 - [x] Curriculum scope archive comment updated in [`deferredTheoreticalQuestions.json`](file:///d:/3/duoclonego/src/data/curriculum/deferredTheoreticalQuestions.json#L4)
 - [x] Database migration and RLS schema headers updated in [`supabase_schema.sql`](file:///d:/3/duoclonego/src/data/supabase_schema.sql#L2)
 - [x] Internal CLI script banners updated in [`generateLasaAudio.js`](file:///d:/3/duoclonego/scripts/generateLasaAudio.js), [`validateLasaAudio.js`](file:///d:/3/duoclonego/scripts/validateLasaAudio.js), and [`verifyOptionA.js`](file:///d:/3/duoclonego/scripts/verifyOptionA.js)
-- [x] Architecture guides updated in [`agents/docs/`](file:///d:/3/duoclonego/agents/docs/) preserving historical transition context
+- [x] Architecture guides updated in [`.agents/docs/`](file:///d:/3/duoclonego/.agents/docs/) preserving historical transition context
 - [x] Post-rename codebase scan performed; remaining occurrences cataloged and justified (technical internal identifiers & historical explanations)
 
 ---
 
 ## Stage 2 — Establish the Thesis as a Comparison Source
 
-- [x] Locate thesis document in [`./agents/research/`](file:///d:/3/duoclonego/agents/research/)
-- [x] Confirm exact filename: [`CNS-PROPOSAL-THESIS-DOCUMENT-1 (2).docx`](file:///d:/3/duoclonego/agents/research/CNS-PROPOSAL-THESIS-DOCUMENT-1%20(2).docx)
+- [x] Locate thesis document in [`./.agents/research/`](file:///d:/3/duoclonego/.agents/research/)
+- [x] Confirm exact filename: [`CNS-PROPOSAL-THESIS-DOCUMENT-1 (2).docx`](file:///d:/3/duoclonego/.agents/research/CNS-PROPOSAL-THESIS-DOCUMENT-1%20(2).docx)
 - [x] Verify thesis metadata: Mapúa University Makati School of Information Technology, Course ITS200-1, Authors: Convento, Narvaez, Sable; Adviser: Antonette D. Gabriel (Sept 2026)
 - [x] Explicitly note: **The existing proposed process-flow diagram (Figure 3.2, p. 264-270) is known to be incorrect**
 - [x] Flag Figure 3.2 and its accompanying narrative description for subsequent correction
@@ -49,8 +49,8 @@
 
 ## Stage 3 — Create Persistent Audit Files
 
-- [x] Create `./agents/LASA_QUEST_REBRANDING_CHECKLIST.md` tracking all stages with status indicators
-- [x] Create `./agents/LASA_QUEST_THESIS_SYSTEM_AUDIT.md` providing comprehensive paper-vs-system audit
+- [x] Create `./.agents/LASA_QUEST_REBRANDING_CHECKLIST.md` tracking all stages with status indicators
+- [x] Create `./.agents/LASA_QUEST_THESIS_SYSTEM_AUDIT.md` providing comprehensive paper-vs-system audit
 - [x] Establish evidence standards: citation of thesis paragraphs, file paths, line ranges, and verified behaviors
 
 ---
@@ -147,7 +147,7 @@
 
 ## Stage 11 — Deliverables for Thesis Groupmates & Decision Register
 
-- [x] Create editable Markdown thesis revision report: [`./agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.md`](file:///d:/3/duoclonego/agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.md)
-- [x] Generate formatted PDF report for groupmates: [`./agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.pdf`](file:///d:/3/duoclonego/agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.pdf) (357 KB)
-- [x] Create persistent decision register: [`./agents/LASA_QUEST_DECISION_REGISTER.md`](file:///d:/3/duoclonego/agents/LASA_QUEST_DECISION_REGISTER.md)
+- [x] Create editable Markdown thesis revision report: [`./.agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.md`](file:///d:/3/duoclonego/.agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.md)
+- [x] Generate formatted PDF report for groupmates: [`./.agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.pdf`](file:///d:/3/duoclonego/.agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.pdf) (357 KB)
+- [x] Create persistent decision register: [`./.agents/LASA_QUEST_DECISION_REGISTER.md`](file:///d:/3/duoclonego/.agents/LASA_QUEST_DECISION_REGISTER.md)
 - [!] Await decision register approval before making further code changes or rewriting thesis content

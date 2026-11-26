@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LASA-Quest — Developer Design & Prototype Hub</title>
+  <link rel="icon" type="image/svg+xml" href="../public/favicon.svg" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #0b1324;
+      --bg-surface: #15223b;
+      --bg-surface-elevated: #1d2f50;
+      --border-color: #29406b;
+      --color-primary: #2bb696;
+      --color-primary-dark: #1b856c;
+      --color-gold: #f0b429;
+      --color-gold-dark: #c2880e;
+      --color-blue: #38bdf8;
+      --color-purple: #a855f7;
+      --text-white: #f8fafc;
+      --text-light: #e2e8f0;
+      --text-muted: #94a3b8;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #172a4a 0%, var(--bg-page) 65%);
+      color: var(--text-white);
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-weight: 700;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hub-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 19, 36, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--border-color);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .hub-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .hub-brand img {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+    }
+
+    .hub-badge {
+      background: rgba(43, 182, 150, 0.18);
+      color: #4ee3c1;
+      border: 1px solid rgba(43, 182, 150, 0.45);
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+    }
+
+    .hub-wrapper {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 2.25rem 1.5rem 4.5rem;
+    }
+
+    .hub-hero {
+      background: linear-gradient(135deg, rgba(43, 182, 150, 0.16), rgba(56, 189, 248, 0.12));
+      border: 2px solid var(--border-color);
+      border-radius: 26px;
+      padding: 2rem;
+      margin-bottom: 2.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .hub-hero-text {
+      max-width: 760px;
+    }
+
+    .hub-hero h1 {
+      font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+      font-weight: 900;
+      line-height: 1.15;
+      margin: 0.5rem 0;
+    }
+
+    .hub-hero p {
+      color: var(--text-light);
+      font-size: 0.98rem;
+      line-height: 1.55;
+    }
+
+    .hub-hero-mascot {
+      width: 115px;
+      height: 115px;
+      object-fit: contain;
+      filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.45));
+    }
+
+    /* 4 Prototype Cards Grid */
+    .prototypes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2.75rem;
+    }
+
+    @media (max-width: 640px) {
+      .prototypes-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .proto-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--border-color);
+      border-radius: 24px;
+      padding: 1.65rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.15rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+      position: relative;
+    }
+
+    .proto-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--color-primary);
+    }
+
+    .proto-card.featured-new {
+      border-color: var(--color-gold);
+      background: linear-gradient(180deg, rgba(240, 180, 41, 0.1) 0%, var(--bg-surface) 45%);
+      box-shadow: 0 0 0 2px rgba(240, 180, 41, 0.25), 0 16px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .card-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .proto-num-tag {
+      font-size: 0.74rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.26rem 0.7rem;
+      border-radius: 999px;
+    }
+
+    .tag-gold { background: rgba(240, 180, 41, 0.22); color: #fde047; border: 1px solid rgba(240, 180, 41, 0.5); }
+    .tag-emerald { background: rgba(43, 182, 150, 0.2); color: #4ee3c1; border: 1px solid rgba(43, 182, 150, 0.5); }
+    .tag-blue { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.5); }
+    .tag-purple { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.5); }
+
+    .proto-card h2 {
+      font-size: 1.32rem;
+      font-weight: 900;
+      margin: 0.35rem 0 0.4rem;
+    }
+
+    .proto-desc {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .dev-notes-box {
+      background: rgba(11, 19, 36, 0.72);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 0.85rem 1rem;
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .dev-notes-box div {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      line-height: 1.4;
+      color: var(--text-light);
+    }
+
+    .launch-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.85rem 1.3rem;
+      border-radius: 14px;
+      font-size: 0.9rem;
+      font-weight: 900;
+      text-decoration: none;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .launch-btn:active { transform: translateY(3px); }
+    .launch-gold { background: var(--color-gold); color: #1f1300; box-shadow: 0 4px 0 var(--color-gold-dark); }
+    .launch-emerald { background: var(--color-primary); color: #05221a; box-shadow: 0 4px 0 var(--color-primary-dark); }
+    .launch-blue { background: #38bdf8; color: #041f2e; box-shadow: 0 4px 0 #0284c7; }
+    .launch-purple { background: #a855f7; color: #fff; box-shadow: 0 4px 0 #7e22ce; }
+
+    /* Team Discussion Matrix */
+    .discussion-section {
+      background: var(--bg-surface);
+      border: 2px solid var(--border-color);
+      border-radius: 24px;
+      padding: 1.75rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .discussion-section h3 {
+      font-size: 1.25rem;
+      font-weight: 900;
+      margin-bottom: 0.35rem;
+    }
+
+    .discussion-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      font-size: 0.86rem;
+    }
+
+    .discussion-table th,
+    .discussion-table td {
+      padding: 0.85rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+      line-height: 1.45;
+      vertical-align: top;
+    }
+
+    .discussion-table th {
+      background: rgba(11, 19, 36, 0.7);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="hub-topbar">
+    <div class="hub-brand">
+      <img src="../src/assets/mascot/mascot_main.png" alt="LASA-Quest Mascot" onerror="this.style.display='none'" />
+      <div>
+        <strong style="font-size: 1.1rem; color: #4ee3c1;">LASA-Quest • Redesign & Prototype Hub</strong>
+        <div style="font-size: 0.74rem; color: var(--text-muted);">Isolated Testing Sandbox • Main Application Untouched</div>
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 0.65rem;">
+      <span class="hub-badge">🔒 100% Isolated from Production src/</span>
+      <a href="/learn" style="background: var(--bg-surface-elevated); border: 1px solid var(--border-color); color: var(--text-light); padding: 0.42rem 0.85rem; border-radius: 10px; font-size: 0.78rem; text-decoration: none;">
+        View Unmodified Production App (/learn) ↗
+      </a>
+    </div>
+  </header>
+
+  <main class="hub-wrapper">
+    <section class="hub-hero">
+      <div class="hub-hero-text">
+        <span class="hub-badge">Developer Review & Brainstorming Portal</span>
+        <h1>Compare All 4 LASA-Quest Redesign Prototypes</h1>
+        <p>
+          Welcome! This hub organizes every interactive prototype created during our game redesign brainstorming so the development team
+          can experience, test, and discuss each approach side-by-side before deciding what to authorize for production migration.
+        </p>
+      </div>
+      <img src="../src/assets/mascot/mascot_energy.png" alt="Pilly Mascot" class="hub-hero-mascot" onerror="this.style.display='none'" />
+    </section>
+
+    <section class="prototypes-grid" aria-label="Interactive Prototype Directory">
+      <!-- PROTOTYPE 4 (FEATURED NEW: ORIGINAL UI + MASCOT ONBOARDING & LEVEL GUIDE) -->
+      <article class="proto-card featured-new">
+        <div>
+          <div class="card-top-row">
+            <span class="proto-num-tag tag-gold">⭐ Prototype 4 • Latest Approach</span>
+            <span class="proto-num-tag tag-emerald">Lowest Refactor Risk</span>
+          </div>
+          <h2>Original LASA-Quest UI + Mascot Onboarding & Level-Specific Guide</h2>
+          <p class="proto-desc">
+            Retains the exact existing <code>/learn</code> and <code>/lesson</code> interface while layering Pilly as a First-Time Welcome Tour guide,
+            an Area "1" right-rail Companion Dock, and an In-Lesson Task Coach tailored to each level's mechanic (Levels 1.1 through 1.M).
+          </p>
+          <div class="dev-notes-box" style="margin-top: 0.9rem;">
+            <div><span>👋</span><span><strong>First-Time Tour on /learn:</strong> 3-step spotlight tour guiding new users to the Guidebook and clicking Level 1.</span></div>
+            <div><span>🐳</span><span><strong>Area "1" Companion Dock:</strong> Pilly sits in the open right-rail space below the user card + beside active level nodes.</span></div>
+            <div><span>🎯</span><span><strong>Level-Aware Coaching (Lv 1–6):</strong> Unique task briefing, animated UI pointers (🔊, 0.75x audio, Tall Man input, matching), hints & FeedbackDrawer reactions.</span></div>
+          </div>
+        </div>
+        <a href="./guided-original/index.html" class="launch-btn launch-gold">
+          Launch Prototype 4 (Original UI + Mascot Guide) ➔
+        </a>
+      </article>
+
+      <!-- PROTOTYPE 1: WORLD & UNIT MAP NAVIGATION -->
+      <article class="proto-card">
+        <div>
+          <div class="card-top-row">
+            <span class="proto-num-tag tag-emerald">🗺️ Prototype 1 • World Navigation</span>
+            <span class="proto-num-tag tag-blue">3 Options Inside (A, B, C)</span>
+          </div>
+          <h2>Unit Map & Medical Center Campus Navigation</h2>
+          <p class="proto-desc">
+            Compares three navigation architectures for presenting LASA-Quest's 4 Units and 24 Levels as separate 6-node illustrated game boards with clinical landmarks.
+          </p>
+          <div class="dev-notes-box" style="margin-top: 0.9rem;">
+            <div><span>🅰️</span><span><strong>Option A (Unit Switcher):</strong> Direct active Unit Map + top Prev/Next selector & "View All 4 Regions" drawer.</span></div>
+            <div><span>🅱️</span><span><strong>Option B (Campus World Hub):</strong> Lands on a 4-Wing Medical Center Campus Map before entering a unit wing.</span></div>
+            <div><span>🅲</span><span><strong>Option C (Dual-Mode Map):</strong> Direct active Unit Map + 1-tap Campus Zoom toggle & Unit Mastery wing-unlock animation.</span></div>
+          </div>
+        </div>
+        <a href="./navigation/index.html" class="launch-btn launch-emerald">
+          Launch Prototype 1 (World & Unit Map Navigation) ➔
+        </a>
+      </article>
+
+      <!-- PROTOTYPE 2: VISUAL NOVEL MASCOT CONVERSATION & DRAG-AND-DROP WORKBENCH -->
+      <article class="proto-card">
+        <div>
+          <div class="card-top-row">
+            <span class="proto-num-tag tag-blue">💬 Prototype 2 • Visual Novel & Workbench</span>
+            <span class="proto-num-tag tag-emerald">3 Variants Inside (A, B, C)</span>
+          </div>
+          <h2>Visual Novel Mascot Conversations & Drag-and-Drop Dispensing</h2>
+          <p class="proto-desc">
+            Demonstrates "Show more, say less" visual novel mascot conversations (1-sentence turns, 7 emotions) paired with a tactile 3D Amber Vial Drag-and-Drop Dispensing Workbench.
+          </p>
+          <div class="dev-notes-box" style="margin-top: 0.9rem;">
+            <div><span>🅰️</span><span><strong>Variant A (Classic VN):</strong> Full-width lower-third dialogue bar with large center-stage mascot sprite.</span></div>
+            <div><span>🅱️</span><span><strong>Variant B (Modern Game):</strong> Floating rounded 3D dialogue card with Duolingo-style choice buttons.</span></div>
+            <div><span>🅲</span><span><strong>Variant C (Environmental VN):</strong> Interactive Rx #409 clipboard, Dispensing Drop Tray, and draggable 3D bottles in Bin H-14.</span></div>
+          </div>
+        </div>
+        <a href="./visual-novel/index.html" class="launch-btn launch-blue">
+          Launch Prototype 2 (Visual Novel & Drag-and-Drop) ➔
+        </a>
+      </article>
+
+      <!-- PROTOTYPE 3: CORE LEVEL FLOW & PACING ARCHITECTURE -->
+      <article class="proto-card">
+        <div>
+          <div class="card-top-row">
+            <span class="proto-num-tag tag-purple">⚡ Prototype 3 • Level Flow & Pacing</span>
+            <span class="proto-num-tag tag-gold">3 Flows Inside (1, 2, 3)</span>
+          </div>
+          <h2>Core Level Flow & Multi-Station Pacing Demo</h2>
+          <p class="proto-desc">
+            Compares how multiple learning activities (Drag-and-Drop Dispensing, Triage Phone Audio Read-Back, and Tall Man Label Printer) connect inside a single level.
+          </p>
+          <div class="dev-notes-box" style="margin-top: 0.9rem;">
+            <div><span>1️⃣</span><span><strong>Option 1 (Bookend Flow):</strong> 1 Story Intro ➔ Continuous 3-Exercise Queue ➔ 1 Story Outro.</span></div>
+            <div><span>2️⃣</span><span><strong>Option 2 (3-Beat Clinical Shift):</strong> 3 guided station encounters with 1-sentence mascot transitions.</span></div>
+            <div><span>3️⃣</span><span><strong>Option 3 (Free-Form Room):</strong> Open dispensary room overview where players clear the 3 stations in any order.</span></div>
+          </div>
+        </div>
+        <a href="./level-flow/index.html" class="launch-btn launch-purple">
+          Launch Prototype 3 (Core Level Flow & Pacing) ➔
+        </a>
+      </article>
+    </section>
+
+    <!-- Developer Comparison & Discussion Table -->
+    <section class="discussion-section" aria-label="Developer Team Discussion Matrix">
+      <h3>Developer Team Discussion Guide: Comparing the Approaches</h3>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">
+        Use this matrix during team reviews to weigh UX impact against engineering scope and thesis timeline.
+      </p>
+      <div style="overflow-x: auto;">
+        <table class="discussion-table">
+          <thead>
+            <tr>
+              <th>Prototype / Approach</th>
+              <th>Primary Goal</th>
+              <th>Impact on Existing React Codebase</th>
+              <th>Key Question for Team Discussion</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong style="color: #fde047;">Prototype 4: Original UI + Mascot Guide</strong><br/><code>/prototypes/guided-original/</code></td>
+              <td>Keep the proven LASA-Quest UI intact while solving onboarding and in-level task clarity with Pilly.</td>
+              <td><strong>Low / Additive Only:</strong> Adds an onboarding overlay, Area "1" Mascot Card in <code>Learn.jsx</code>, and a Mascot Coach sidebar/pointer in <code>LessonSession.jsx</code>.</td>
+              <td>Does adding Pilly's welcome tour, Area "1" dock, and level-specific task pointers give us the game-like guidance we need without rebuilding existing screens?</td>
+            </tr>
+            <tr>
+              <td><strong style="color: #4ee3c1;">Prototype 1: Unit Maps & Campus Hub</strong><br/><code>/prototypes/navigation/</code></td>
+              <td>Split the long 4-unit scroll into 6-node regional maps and/or a 4-Wing Medical Center Campus.</td>
+              <td><strong>Moderate:</strong> Refactors <code>Learn.jsx</code> into unit views + optional Campus overview component.</td>
+              <td>Do we prefer the current continuous vertical path (Prototype 4) or separate Unit Maps / Dual-Mode Campus (Prototype 1)?</td>
+            </tr>
+            <tr>
+              <td><strong style="color: #7dd3fc;">Prototype 2: Visual Novel & Drag-and-Drop</strong><br/><code>/prototypes/visual-novel/</code></td>
+              <td>Turn clinical scenarios and dispensing into tactile 3D bottle drag-and-drop and visual novel chats.</td>
+              <td><strong>Moderate–High:</strong> Upgrades <code>StoryboardPlayer.jsx</code> or adds a new Drag-and-Drop Dispensing question component.</td>
+              <td>Should tactile 3D bottle drag-and-drop be added as a new question type inside existing lessons/storyboards?</td>
+            </tr>
+            <tr>
+              <td><strong style="color: #d8b4fe;">Prototype 3: Multi-Station Level Flow</strong><br/><code>/prototypes/level-flow/</code></td>
+              <td>Frame a level as 3 clinical stations (Shelf, Triage Phone, Label Printer).</td>
+              <td><strong>High:</strong> Wraps <code>LessonSession.jsx</code> questions in station themes.</td>
+              <td>Do we want full environmental station wrappers (Prototype 3) or Pilly's clean task coach beside the original question cards (Prototype 4)?</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

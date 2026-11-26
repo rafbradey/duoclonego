@@ -8,6 +8,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import {
     BookOpen,
     Dumbbell,
+    Clapperboard,
     Trophy,
     ShoppingBag,
     User,
@@ -118,6 +119,7 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
                 <ul className="sidebar-links-list">
                     <SidebarNav icon={BookOpen} iconSize={24} link="/learn" text="LEARN" onClick={onNavigate} />
                     <SidebarNav icon={Dumbbell} iconSize={24} link="/practice" text="PRACTICE" onClick={onNavigate} />
+                    <SidebarNav icon={Clapperboard} iconSize={24} link="/storyboard" text="STORYBOARD" onClick={onNavigate} />
                     <SidebarNav icon={Trophy} iconSize={24} link="/quests" text="QUESTS" onClick={onNavigate} />
                     <SidebarNav icon={ShoppingBag} iconSize={24} link="/shop" text="SHOP" onClick={onNavigate} />
                     <SidebarNav icon={User} iconSize={24} link="/profile" text="PROFILE" onClick={onNavigate} />

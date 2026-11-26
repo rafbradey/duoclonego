@@ -54,7 +54,7 @@ The implementation has evolved significantly beyond a basic mini-game prototype 
 
 ### 2.1 Thesis Document Confirmation
 The authoritative reference document has been inspected and confirmed in the repository:
-- **Authoritative Source**: [`./agents/research/sources/CNS-PROPOSAL-THESIS-DOCUMENT-1 (2).docx`](file:///d:/3/duoclonego/agents/research/sources/CNS-PROPOSAL-THESIS-DOCUMENT-1%20(2).docx)
+- **Authoritative Source**: [`./.agents/research/sources/CNS-PROPOSAL-THESIS-DOCUMENT-1 (2).docx`](file:///d:/3/duoclonego/.agents/research/sources/CNS-PROPOSAL-THESIS-DOCUMENT-1%20(2).docx)
 - **Title**: *LASA-Quest: A Gamified Application for Practicing Look-alike and Sound-alike (LASA) Medication Name Recognition for Pharmacy Students*
 - **Institution**: School of Information Technology, Mapúa University - Makati
 - **Course**: ITS200-1 (Undergraduate Thesis Proposal, September 2026)
@@ -199,7 +199,7 @@ The authoritative reference document has been inspected and confirmed in the rep
 
 | Dimension | Thesis Specification | Actual System Implementation | Classification | Evidence & File Links |
 | :--- | :--- | :--- | :--- | :--- |
-| **SDLC Framework** | Iterative-Incremental Model with 4 planned functional increments (Thesis [248]–[263]). | Architecture follows phased modular milestones (Phase 1–5: Foundation, Data, Audio, Persistence, Gamification/Themes). | **In paper and implemented** | [`agents/docs/ROADMAP.md`](file:///d:/3/duoclonego/agents/docs/ROADMAP.md), [`Documentation.jsx`](file:///d:/3/duoclonego/src/pages/Documentation/Documentation.jsx#L1495-L1505) |
+| **SDLC Framework** | Iterative-Incremental Model with 4 planned functional increments (Thesis [248]–[263]). | Architecture follows phased modular milestones (Phase 1–5: Foundation, Data, Audio, Persistence, Gamification/Themes). | **In paper and implemented** | [`.agents/docs/ROADMAP.md`](file:///d:/3/duoclonego/.agents/docs/ROADMAP.md), [`Documentation.jsx`](file:///d:/3/duoclonego/src/pages/Documentation/Documentation.jsx#L1495-L1505) |
 | **Increment 1** | Foundational Architecture, Auth, Navigation (Thesis [259]). | Fully implemented: Supabase Auth, React Router, AppLayout, Sidebar, Mobile Header. | **In paper and implemented** | [`App.jsx`](file:///d:/3/duoclonego/src/App.jsx), [`Sidebar.jsx`](file:///d:/3/duoclonego/src/components/Sidebar/Sidebar.jsx) |
 | **Increment 2** | Medication DB, Sound-Alike, Look-Alike, Feedback (Thesis [260]). | Fully implemented: ISMP 50-pair dataset, MCQ/Matching questions, instant explanatory feedback. | **In paper and implemented** | [`lasaPairs.json`](file:///d:/3/duoclonego/src/data/lasaPairs.json), [`FeedbackDrawer.jsx`](file:///d:/3/duoclonego/src/components/FeedbackDrawer/FeedbackDrawer.jsx) |
 | **Increment 3** | Tall Man Rescue, Dispensing Defense, Survival, XP, Streaks, Lives (Thesis [261]). | Tall Man, XP, Streaks, Lives implemented. "Dispensing Defense" deferred to clinical phase; "Survival" adapted to Quick Drill. | **Partially implemented** | [`questionGenerator.js`](file:///d:/3/duoclonego/src/services/questionGenerator.js), [`Practice.jsx`](file:///d:/3/duoclonego/src/pages/Practice/Practice.jsx) |
@@ -340,7 +340,7 @@ A forensic scan for `duoclongo` was performed after rebranding. The remaining oc
 4. **Historical Explanatory Documentation**:
    - `Documentation.jsx` line 243: *"LASA-Quest (formerly developed under the working demo title Duoclongo)..."*
    - `README.md` line 3: *"LASA-Quest (formerly Duoclongo)..."*
-   - Historical planning checklists in `agents/docs/`.
+   - Historical planning checklists in `.agents/docs/`.
    - *Justification*: Mandated by user instructions to preserve historical context explaining the prototype origin.
 
 ---
@@ -422,15 +422,15 @@ graph TD
   - [`src/pages/Documentation/Documentation.jsx`](file:///d:/3/duoclonego/src/pages/Documentation/Documentation.jsx) (1,524 lines)
   - [`src/pages/Documentation/Documentation.css`](file:///d:/3/duoclonego/src/pages/Documentation/Documentation.css)
 - **Repository Documentation to Preserve**:
-  - All markdown guides: [`README.md`](file:///d:/3/duoclonego/README.md), [`agents/docs/`](file:///d:/3/duoclonego/agents/docs/), audit reports, and decision registers will remain completely intact in the repository.
+  - All markdown guides: [`README.md`](file:///d:/3/duoclonego/README.md), [`.agents/docs/`](file:///d:/3/duoclonego/.agents/docs/), audit reports, and decision registers will remain completely intact in the repository.
 - **Execution Status**: Planned and inventoried; execution held pending user approval.
 
 ---
 
 ## 11. Artifacts Generated in this Audit
-1. **Checklist**: [`./agents/LASA_QUEST_REBRANDING_CHECKLIST.md`](file:///d:/3/duoclonego/agents/LASA_QUEST_REBRANDING_CHECKLIST.md)
-2. **Technical Audit**: [`./agents/LASA_QUEST_THESIS_SYSTEM_AUDIT.md`](file:///d:/3/duoclonego/agents/LASA_QUEST_THESIS_SYSTEM_AUDIT.md)
-3. **Decision Register**: [`./agents/LASA_QUEST_DECISION_REGISTER.md`](file:///d:/3/duoclonego/agents/LASA_QUEST_DECISION_REGISTER.md)
-4. **Group Revision Report (Markdown)**: [`./agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.md`](file:///d:/3/duoclonego/agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.md)
-5. **Group Revision Report (PDF)**: [`./agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.pdf`](file:///d:/3/duoclonego/agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.pdf) (357 KB)
+1. **Checklist**: [`./.agents/LASA_QUEST_REBRANDING_CHECKLIST.md`](file:///d:/3/duoclonego/.agents/LASA_QUEST_REBRANDING_CHECKLIST.md)
+2. **Technical Audit**: [`./.agents/LASA_QUEST_THESIS_SYSTEM_AUDIT.md`](file:///d:/3/duoclonego/.agents/LASA_QUEST_THESIS_SYSTEM_AUDIT.md)
+3. **Decision Register**: [`./.agents/LASA_QUEST_DECISION_REGISTER.md`](file:///d:/3/duoclonego/.agents/LASA_QUEST_DECISION_REGISTER.md)
+4. **Group Revision Report (Markdown)**: [`./.agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.md`](file:///d:/3/duoclonego/.agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.md)
+5. **Group Revision Report (PDF)**: [`./.agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.pdf`](file:///d:/3/duoclonego/.agents/outputs/LASA_QUEST_THESIS_REVISION_REPORT.pdf) (357 KB)
 

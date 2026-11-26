@@ -128,6 +128,10 @@ Re-indexes or regenerates static audio assets via Azure AI Speech Raw Mode (requ
 
 ```text
 duoclonego/
+├── .agents/                # Master AI agent instructions, architecture, and thesis records
+│   ├── docs/               # Architecture, development rules, roadmap, data schemas
+│   ├── outputs/            # Handoff reports, balancing plans, thesis revisions
+│   └── research/           # Literature audits, references, authoritative WHO/ISMP sources
 ├── public/                 # Static assets, icons, avatars, and audio
 │   └── audio/lasa/         # 100 pre-generated clinical medication pronunciation MP3s (2.96 MB)
 ├── scripts/                # Development & build-time CLI scripts

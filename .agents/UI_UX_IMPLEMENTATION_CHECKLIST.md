@@ -22,6 +22,7 @@
 | **Task 11** | Level Completion Visual Overhaul Lab (`/completion-preview`) | High | `[x]` |
 | **Task 12** | Theme Test Lab (`/theme-preview`) & Token Architecture | High | `[x]` |
 | **Task 13** | Item Shop Site Themes Production Integration & Equipping Engine | High | `[x]` |
+| **Task 14** | Clinical Storyboards Interactive Narrative Learning Subsystem | High | `[x]` |
 
 
 ---

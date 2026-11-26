@@ -1,0 +1,790 @@
+/* ==========================================================================
+   LASA-Quest — Phase 2: Core Level Flow & Pacing Architecture Demo
+   Shared Stylesheet (Variant C Environmental VN + Tactile Stations)
+   Isolated inside prototypes/level-flow/
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap');
+
+:root {
+  --font-main: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --bg-page: #08111f;
+  --bg-surface: #132036;
+  --bg-surface-elevated: #1b2d4a;
+  --border-color: #273e63;
+
+  --unit-emerald: #2dab69;
+  --unit-emerald-dark: #1d7a49;
+  --unit-emerald-light: #4ade80;
+
+  --apothecary-gold: #f0b429;
+  --apothecary-gold-dark: #c2880e;
+  --apothecary-blue: #38bdf8;
+
+  --text-white: #f8fafc;
+  --text-light: #e2e8f0;
+  --text-muted: #94a3b8;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --radius-full: 9999px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  background: var(--bg-page);
+  color: var(--text-white);
+  font-family: var(--font-main);
+  font-weight: 700;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+button, input {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+.tm-highlight {
+  color: #fde047;
+  font-weight: 900;
+  background: rgba(240, 180, 41, 0.22);
+  padding: 0 4px;
+  border-radius: 5px;
+}
+
+/* ==========================================================================
+   1. TOP SANDBOX BAR
+   ========================================================================== */
+.lf-top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 250;
+  background: rgba(8, 17, 31, 0.95);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0.45rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.lf-mode-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--bg-surface);
+  padding: 0.22rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+
+.lf-mode-tab {
+  padding: 0.38rem 0.78rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+}
+
+.lf-mode-tab:hover { color: var(--text-white); }
+.lf-mode-tab.active { background: var(--unit-emerald); color: #041f12; }
+.lf-mode-tab.active.tab-hub { background: var(--apothecary-gold); color: #1f1300; }
+
+.lf-tools-group {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.lf-tool-btn {
+  padding: 0.36rem 0.65rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-color);
+  color: var(--text-light);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.lf-tool-btn:hover { border-color: var(--unit-emerald-light); }
+.lf-tool-btn.active-tool {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+
+/* ==========================================================================
+   2. COMPARISON HUB
+   ========================================================================== */
+.lf-hub-container {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3.5rem;
+}
+
+.lf-hub-hero {
+  text-align: center;
+  max-width: 740px;
+  margin: 0 auto 1.75rem;
+}
+
+.lf-hub-hero h1 {
+  font-size: clamp(1.6rem, 3vw, 2.25rem);
+  font-weight: 900;
+  margin-bottom: 0.45rem;
+}
+
+.lf-hub-hero p {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.lf-options-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 1.2rem;
+  margin-bottom: 2rem;
+}
+
+.lf-option-card {
+  background: var(--bg-surface);
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  padding: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.lf-option-card.card-1 { border-top: 5px solid #38bdf8; }
+.lf-option-card.card-2 { border-top: 5px solid #2dab69; }
+.lf-option-card.card-3 { border-top: 5px solid #f0b429; }
+
+.lf-flow-Diagram {
+  background: rgba(8, 17, 31, 0.75);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.65rem 0.8rem;
+  font-size: 0.78rem;
+  color: var(--text-light);
+  line-height: 1.45;
+}
+
+.duo-push-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.72rem 1.25rem;
+  border-radius: var(--radius-md);
+  font-size: 0.86rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.duo-push-btn:active { transform: translateY(3px); }
+.btn-emerald { background: var(--unit-emerald); color: #041d11; box-shadow: 0 4px 0 var(--unit-emerald-dark); }
+.btn-sky { background: #38bdf8; color: #062130; box-shadow: 0 4px 0 #0284c7; }
+.btn-gold { background: var(--apothecary-gold); color: #211500; box-shadow: 0 4px 0 var(--apothecary-gold-dark); }
+.btn-slate { background: var(--bg-surface-elevated); color: var(--text-white); border: 2px solid var(--border-color); box-shadow: 0 4px 0 #09101d; }
+
+/* ==========================================================================
+   3. SHARED STAGE FRAME & HEADER PROGRESS
+   ========================================================================== */
+.lf-outer-viewport {
+  width: 100%;
+  min-height: calc(100vh - 54px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+  background: radial-gradient(circle at 50% 25%, #12233b 0%, #060c17 100%);
+}
+
+.lf-stage-frame {
+  width: 100%;
+  max-width: 1080px;
+  min-height: 645px;
+  border-radius: var(--radius-xl);
+  border: 2px solid #284064;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #0d1a2d;
+}
+
+.mobile-portrait-mode .lf-stage-frame {
+  width: 390px;
+  max-width: 390px;
+  min-height: 780px;
+  border: 9px solid #263859;
+  border-radius: 38px;
+}
+
+.pharmacy-blank-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 35%, #172d4a 0%, #0b1424 70%),
+    linear-gradient(180deg, transparent 68%, rgba(20, 36, 62, 0.9) 68%);
+}
+
+.pharmacy-illustrated-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, #10243d 0%, #163050 62%, #111e33 62%, #0b1423 100%);
+}
+
+.pharmacy-bg-svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lf-stage-header {
+  position: relative;
+  z-index: 15;
+  padding: 0.85rem 1.15rem 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.lf-loc-pill {
+  background: rgba(8, 17, 31, 0.85);
+  border: 1.5px solid rgba(45, 171, 105, 0.55);
+  padding: 0.3rem 0.85rem;
+  border-radius: var(--radius-full);
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #e2e8f0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.lf-progress-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: rgba(8, 17, 31, 0.85);
+  padding: 0.25rem 0.55rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+
+.lf-step-pill {
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+}
+
+.lf-step-pill.active {
+  background: var(--unit-emerald);
+  color: #031c10;
+}
+
+.lf-step-pill.done {
+  color: #4ade80;
+}
+
+/* ==========================================================================
+   4. CENTER PLAYFIELD & THREE INTERACTIVE CLINICAL STATIONS
+   ========================================================================== */
+.lf-center-playfield {
+  position: relative;
+  z-index: 12;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.25rem 0.35rem;
+  gap: 0.75rem;
+}
+
+/* --------------------------------------------------------------------------
+   OPTION 3: FREE-FORM ROOM EXPLORATION OVERVIEW (3 CLICKABLE STATIONS)
+   -------------------------------------------------------------------------- */
+.freeform-room-grid {
+  width: 100%;
+  max-width: 920px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: 0.35rem;
+}
+
+.room-station-hotspot {
+  background: linear-gradient(180deg, rgba(27, 45, 74, 0.92) 0%, rgba(16, 28, 48, 0.96) 100%);
+  border: 2.5px solid #35527f;
+  border-radius: 20px;
+  padding: 1.1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s ease;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+}
+
+.room-station-hotspot:hover {
+  transform: translateY(-5px);
+  border-color: #fde047;
+  box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.25), 0 14px 30px rgba(0, 0, 0, 0.55);
+}
+
+.room-station-hotspot.station-cleared {
+  border-color: var(--unit-emerald-light);
+  background: linear-gradient(180deg, rgba(22, 58, 50, 0.85) 0%, rgba(15, 29, 46, 0.95) 100%);
+}
+
+.station-icon-orb {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: rgba(45, 171, 105, 0.18);
+  border: 2px solid rgba(74, 222, 128, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+}
+
+/* --------------------------------------------------------------------------
+   STATION 1 WORKBENCH: DRAG-AND-DROP DISPENSING (hydrALAZINE vs hydrOXYzine)
+   -------------------------------------------------------------------------- */
+.pharmacy-workbench-stage {
+  width: 100%;
+  max-width: 900px;
+  display: grid;
+  grid-template-columns: 1.05fr 1.2fr;
+  gap: 1.1rem;
+  align-items: stretch;
+}
+
+.rx-order-station,
+.shelf-bin-station {
+  background: linear-gradient(180deg, #1b2c47 0%, #121f35 100%);
+  border: 2px solid #35517d;
+  border-radius: 18px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.65rem;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+
+.rx-paper-slip {
+  background: #f8fafc;
+  color: #0f172a;
+  border-radius: 12px;
+  border-left: 6px solid var(--unit-emerald);
+  padding: 0.6rem 0.85rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.rx-paper-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  font-weight: 900;
+  color: #475569;
+  border-bottom: 1px dashed #cbd5e1;
+  padding-bottom: 0.2rem;
+  margin-bottom: 0.3rem;
+}
+
+.rx-paper-indication {
+  margin-top: 0.25rem;
+  display: inline-block;
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+  padding: 0.14rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.dispensing-drop-tray {
+  border: 2.5px dashed #fde047;
+  background: rgba(240, 180, 41, 0.1);
+  border-radius: 14px;
+  min-height: 82px;
+  padding: 0.6rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.2rem;
+  transition: all 0.2s ease;
+}
+
+.dispensing-drop-tray.tray-drag-over {
+  border-style: solid;
+  border-color: #4ade80;
+  background: rgba(45, 171, 105, 0.24);
+  transform: scale(1.02);
+}
+
+.vials-rack-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+  align-items: end;
+}
+
+.medication-vial-obj {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: grab;
+  user-select: none;
+  position: relative;
+  transition: transform 0.18s ease;
+}
+
+.medication-vial-obj:hover { transform: translateY(-4px); }
+
+.vial-white-cap {
+  width: 55%;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, #f8fafc 0px, #f8fafc 5px, #cbd5e1 5px, #cbd5e1 8px);
+  border: 2px solid #94a3b8;
+  border-bottom: none;
+  border-radius: 5px 5px 0 0;
+}
+
+.vial-amber-body {
+  width: 100%;
+  background: linear-gradient(135deg, #9a3412 0%, #7c2d12 50%, #431407 100%);
+  border: 2.5px solid #d97706;
+  border-radius: 11px;
+  padding: 0.5rem;
+  box-shadow: 0 6px 0 #270e04, 0 10px 16px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.vial-white-label {
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 7px;
+  padding: 0.4rem 0.5rem;
+  border-left: 5px solid #2dab69;
+  text-align: left;
+}
+
+.vial-drug-name {
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.vial-drug-name .tm-highlight {
+  background: #fef08a;
+  color: #b45309;
+  border: 1px solid #f59e0b;
+}
+
+.vial-clinical-tag {
+  font-size: 0.66rem;
+  font-weight: 900;
+  padding: 0.18rem 0.4rem;
+  border-radius: 5px;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.85);
+  color: #fde047;
+}
+
+/* --------------------------------------------------------------------------
+   STATION 2 WORKBENCH: TRIAGE TELEPHONE AUDIO READ-BACK (cloNIDine vs clonazePAM)
+   -------------------------------------------------------------------------- */
+.phone-station-stage {
+  width: 100%;
+  max-width: 780px;
+  background: linear-gradient(180deg, #1b2c47 0%, #121f35 100%);
+  border: 2px solid #38bdf8;
+  border-radius: 20px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.phone-caller-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: rgba(8, 17, 31, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  padding: 0.65rem 0.95rem;
+  border-radius: 14px;
+  flex-wrap: wrap;
+}
+
+.readback-choices-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+}
+
+.readback-card-btn {
+  background: #172742;
+  border: 2px solid #35527f;
+  border-bottom-width: 5px;
+  border-radius: 16px;
+  padding: 0.8rem 1rem;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.readback-card-btn:hover {
+  border-color: #fde047;
+  transform: translateY(-3px);
+}
+
+/* --------------------------------------------------------------------------
+   STATION 3 WORKBENCH: TALL MAN LABEL PRINTER (buPROPion vs busPIRone)
+   -------------------------------------------------------------------------- */
+.printer-station-stage {
+  width: 100%;
+  max-width: 760px;
+  background: linear-gradient(180deg, #1b2c47 0%, #121f35 100%);
+  border: 2px solid #a855f7;
+  border-radius: 20px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.printer-label-slot {
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 12px;
+  border-left: 7px solid #a855f7;
+  padding: 0.7rem 1.25rem;
+  font-size: 1.35rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.printer-segment-box {
+  background: #fef08a;
+  color: #b45309;
+  border: 2px dashed #d97706;
+  padding: 0.1rem 0.6rem;
+  border-radius: 8px;
+  min-width: 74px;
+  text-align: center;
+}
+
+.tallman-tiles-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.tallman-tile-btn {
+  background: #1e3354;
+  border: 2px solid #47689b;
+  border-bottom-width: 4px;
+  border-radius: 12px;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #fde047;
+  transition: all 0.14s ease;
+}
+
+.tallman-tile-btn:hover {
+  background: rgba(168, 85, 247, 0.28);
+  border-color: #fde047;
+  transform: translateY(-2px);
+}
+
+/* ==========================================================================
+   5. MASCOT ACTOR & LOWER DIALOGUE DOCK
+   ========================================================================== */
+.mascot-stage-actor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.mascot-sprite-rig {
+  position: relative;
+  width: 155px;
+  height: 155px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mascot-aura-ring {
+  position: absolute;
+  inset: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--expr-color, #2dab69) 0%, transparent 70%);
+  opacity: 0.35;
+  filter: blur(8px);
+}
+
+.mascot-base-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55));
+}
+
+.mascot-emote-bubble {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  z-index: 4;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #0f172a;
+  border: 3px solid var(--expr-color, #2dab69);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+}
+
+.expr-greeting .mascot-base-img { animation: vnBreath 2.8s ease-in-out infinite; }
+.expr-concerned .mascot-base-img { animation: vnAlert 2s ease-in-out infinite; }
+.expr-investigating .mascot-base-img { animation: vnLean 2.2s ease-in-out infinite; }
+.expr-mentor .mascot-base-img { animation: vnNod 2.4s ease-in-out infinite; }
+.expr-excited .mascot-base-img { animation: vnBounce 1s ease-in-out infinite; }
+.expr-encouraging .mascot-base-img { animation: vnFloat 3s ease-in-out infinite; }
+
+@keyframes vnBreath { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes vnAlert { 0%, 100% { transform: rotate(0deg); } 25% { transform: translateY(-4px) rotate(-3deg); } 50% { transform: translateY(-4px) rotate(3deg); } }
+@keyframes vnLean { 0%, 100% { transform: scale(1.03); } 50% { transform: scale(1.07) translateY(-5px); } }
+@keyframes vnNod { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes vnBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px) scale(1.08); } }
+@keyframes vnFloat { 0%, 100% { transform: rotate(2deg); } 50% { transform: translateY(-4px) rotate(-2deg); } }
+
+.lf-lower-dock {
+  position: relative;
+  z-index: 20;
+  width: 100%;
+  padding: 0 1rem 1rem;
+}
+
+.lf-dialogue-box {
+  background: rgba(11, 21, 38, 0.9);
+  backdrop-filter: blur(12px);
+  border: 2px solid rgba(74, 222, 128, 0.45);
+  border-radius: 18px;
+  padding: 0.9rem 1.25rem;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.lf-nameplate {
+  display: inline-block;
+  color: #fde047;
+  font-size: 0.76rem;
+  font-weight: 900;
+  margin-bottom: 0.25rem;
+}
+
+.lf-dialogue-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.lf-dialogue-text {
+  font-size: clamp(1rem, 1.7vw, 1.15rem);
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--text-white);
+  flex: 1;
+  min-width: 230px;
+}
+
+@media (max-width: 768px) {
+  .freeform-room-grid,
+  .pharmacy-workbench-stage,
+  .readback-choices-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mobile-portrait-mode .freeform-room-grid,
+.mobile-portrait-mode .pharmacy-workbench-stage,
+.mobile-portrait-mode .readback-choices-grid {
+  grid-template-columns: 1fr;
+}

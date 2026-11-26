@@ -77,7 +77,7 @@ When something is incomplete, clearly identify it as:
 
 Keep these purposes separate.
 
-`agents/` and `docs/` are primarily for:
+`.agents/` and `.agents/docs/` are primarily for:
 
 * development instructions
 * architecture
@@ -606,7 +606,7 @@ LASA-related educational data requires additional care.
 Before creating or modifying LASA data, read:
 
 ```text
-agents/docs/LASA-RESEARCH.md
+.agents/docs/LASA-RESEARCH.md
 ```
 
 Do not invent:

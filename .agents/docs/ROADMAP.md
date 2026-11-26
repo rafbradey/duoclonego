@@ -198,6 +198,30 @@ LASA-Quest (formerly Duoclongo / LASA-Loco) addresses **one singular educational
 
 ---
 
+### Phase 7: Clinical Storyboards Subsystem (Completed ✅)
+*Interactive narrative case studies grounded in real-world ISMP error reports.*
+
+- **Canonical Clinical Storyboard Dataset (`src/data/storyboards.json`)**:
+  - 5 interactive case studies based on authentic ISMP 2023 / FDA Table 1 pairs.
+  - Sequenced dialogue panels with character avatars (Doctor, Pharmacist, Nurse, Mascot, System Alert).
+  - Integrated pronunciation buttons with static offline audio (`clonidine`, `hydralazine`, `fentanyl`, `prednisone`, `docetaxel`).
+- **Interactive Decision Points (`type: "checkpoint"`)**:
+  - Immediate tactile multiple-choice questions evaluating telephone read-back, Tall Man representation, and look-alike container inspection.
+  - Instant Web Audio API chime and error buzz synthesis (`audioService.js`).
+  - Explanatory feedback alerts quoting Joint Commission and ISMP safety standards.
+- **ISMP Safety Directives (`type: "takeaway"`)**:
+  - Dedicated gold/teal framed directives summarizing official preventative procedures.
+- **Gamified Rewards & Completion Engine (`storyboardService.js`)**:
+  - First-time completion awards full XP and Diamond bounties (+25 to +35 XP, +15 to +25 💎).
+  - Replay review awards modest XP (+5 XP) without duplicate diamond farming.
+  - Real-time user synchronization via `"duoclongo:user-updated"` event.
+- **Dedicated Responsive UI**:
+  - Storyboard Hub (`/storyboard`) with difficulty and completion filters.
+  - Immersive focused Story Player (`/storyboard/:storyId`) with progress tracking and celebration screen.
+  - Navigation links in Desktop Sidebar (`STORYBOARD`), Mobile Nav (`Stories`), and Desktop Right Rail.
+
+---
+
 ## 4. Current Architectural Directory Map
 
 ```text

@@ -137,6 +137,7 @@ function normalizeUserData(raw) {
         streak_freeze_count: typeof raw.streak_freeze_count === "number" ? raw.streak_freeze_count : 0,
         last_active_date: raw.last_active_date || today,
         completed_lessons: Array.isArray(raw.completed_lessons) ? raw.completed_lessons : [],
+        completed_storyboards: Array.isArray(raw.completed_storyboards) ? raw.completed_storyboards : [],
         unlocked_badges: Array.isArray(raw.unlocked_badges) ? raw.unlocked_badges : [],
         mistakes_queue: Array.isArray(raw.mistakes_queue) ? raw.mistakes_queue : [],
         claimed_quests: Array.isArray(raw.claimed_quests) ? raw.claimed_quests : [],
@@ -624,6 +625,7 @@ export async function updateUserProgress({
     diamondsToAdd = 0,
     diamondsChange = 0,
     completedLessonId = null,
+    completedStoryboardId = null,
     mistakeToAdd = null,
     mistakeToRemove = null,
     practiceSessionCompleted = false,
@@ -640,6 +642,14 @@ export async function updateUserProgress({
 
     if (completedLessonId && !completedLessons.includes(completedLessonId)) {
         completedLessons.push(completedLessonId);
+    }
+
+    const completedStoryboards = Array.isArray(currentUser.completed_storyboards)
+        ? [...currentUser.completed_storyboards]
+        : [];
+
+    if (completedStoryboardId && !completedStoryboards.includes(completedStoryboardId)) {
+        completedStoryboards.push(completedStoryboardId);
     }
 
     let mistakesQueue = Array.isArray(currentUser.mistakes_queue)
@@ -705,6 +715,7 @@ export async function updateUserProgress({
         streak_freeze_count: newFreezes,
         last_active_date: newLastActive,
         completed_lessons: completedLessons,
+        completed_storyboards: completedStoryboards,
         mistakes_queue: mistakesQueue,
         practice_sessions_completed: practiceCount,
         claimed_quests: claimedQuests,

@@ -1,5 +1,14 @@
 # LASA-QUEST (DUOCLONGO) — AI AGENT GUIDE
 
+> [!IMPORTANT]
+> **AUTHORITATIVE DIRECTORY CONVENTION**:  
+> `.agents/` is the **ONLY** authoritative directory for AI agent instructions, project knowledge, development history, and handoff documentation.  
+> Future AI agents must:  
+> 1. Read `.agents/` before starting any project work.  
+> 2. Write new project documentation strictly inside `.agents/`.  
+> 3. Update existing documentation in `.agents/` rather than creating another `agents/` directory.  
+> 4. **NEVER** create a separate root-level `agents/` directory.
+
 LASA-Quest (formerly Duoclongo) is a Duolingo-inspired learning web application focused on teaching and practicing LASA (Look-Alike, Sound-Alike) drug identification.
 
 This repository is actively under development.
