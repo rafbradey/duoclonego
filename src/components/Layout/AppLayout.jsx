@@ -2,7 +2,6 @@ import { useLocalToday } from "../../hooks/useLocalToday.js";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Outlet, Link, useLocation } from "react-router";
 import { Menu, X, Flame, Heart, Gem, Trophy, CheckCircle2, ArrowRight, Map } from "lucide-react";
-import RightInfoBar from "../RightInfoBar/RightInfoBar.jsx";
 import Sidebar from "../Sidebar/Sidebar.jsx";
 import MobileNav from "../MobileNav/MobileNav.jsx";
 import Mascot from "../Mascot/Mascot.jsx";
@@ -302,7 +301,7 @@ function AppLayout() {
 
             {/* Main Application Content */}
             <main className={`app-main-viewport ${isLearnMap ? "is-learn-map" : ""}`}>
-                {isLearnMap && <header className="desktop-learn-hud-bar">
+                <header className="desktop-learn-hud-bar">
                     <div className="desktop-learn-map-label"><Map size={16} /><span>PHARMACY LEARNING MAP</span></div>
                     <div className="desktop-hud-cluster" data-onboarding-target="hud-stats-bar">
                         <span className="desktop-hud-pill streak" title="Current Day Streak"><Flame size={15} />{user?.streak ?? 0}</span>
@@ -310,12 +309,11 @@ function AppLayout() {
                         <Link to="/shop" className="desktop-hud-pill diamonds" title="Diamonds Available"><Gem size={15} />{user?.diamonds ?? 0}</Link>
                         <button type="button" className={`desktop-quests-trigger ${mobileQuestSummary.claimableCount > 0 ? "ready" : ""}`} aria-expanded={isDesktopQuestsOpen} aria-controls="desktop-quests-drawer" onClick={() => setIsDesktopQuestsOpen((open) => !open)}><Trophy size={15} /><span>Quests</span><span className="desktop-quest-count">{mobileQuestSummary.claimableCount > 0 ? `${mobileQuestSummary.claimableCount} ready` : activeUnclaimedCount}</span></button>
                     </div>
-                </header>}
+                </header>
                 <div key={location.pathname} className="ui-route-enter"><Outlet /></div>
             </main>
 
-            {!isLearnMap && <div className="app-hud-column"><RightInfoBar /></div>}
-            {isLearnMap && isDesktopQuestsOpen && <div className="desktop-quests-overlay">
+            {isDesktopQuestsOpen && <div className="desktop-quests-overlay">
                 <div className="desktop-quests-backdrop" onClick={() => setIsDesktopQuestsOpen(false)} aria-hidden="true" />
                 <section ref={desktopDrawerRef} id="desktop-quests-drawer" className="desktop-quests-drawer" role="dialog" aria-modal="true" aria-label="Active Quests" tabIndex={-1}>
                     <header><h2><Trophy size={18} /> Active Quests</h2><button type="button" onClick={() => setIsDesktopQuestsOpen(false)} aria-label="Close Active Quests"><X size={22} /></button></header>

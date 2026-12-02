@@ -440,20 +440,7 @@
     }
 }
 
-/* Keep the desktop rail visible while pages scroll, including tablet widths. */
-.app-hud-column {
-    width: clamp(230px, 25vw, 340px);
-    flex-shrink: 0;
-    position: sticky;
-    top: 0;
-    height: 100dvh;
-    overflow-y: auto;
-}
-@media (min-width: 769px) {
-    .app-hud-column .right-info-main { display: flex; }
-}
 @media (max-width: 768px) {
-    .app-hud-column { display: none; }
     .app-mobile-header { flex-shrink: 0; gap: 0.35rem; padding-inline: 0.65rem; }
     .mobile-header-stats { gap: 0.45rem; min-width: 0; }
     .mobile-stat-value { max-width: 5ch; overflow: hidden; text-overflow: ellipsis; }
@@ -464,14 +451,7 @@
     .mobile-brand-link { margin-right: auto; }
 }
 
-@media (min-width: 769px) and (max-width: 1100px) {
-    .app-hud-column .right-info-main { padding: 0.75rem 0.5rem; }
-    .app-hud-column .user-stats-bar { padding: 0.4rem; }
-    .app-hud-column .user-stat { padding: 0.25rem; gap: 0.2rem; }
-    .app-hud-column .user-stat-icon { width: 22px; height: 22px; }
-}
-
-/* Learn owns a compact top HUD; other hubs retain the persistent right rail. */
+/* Every hub shares the compact floating HUD and quest drawer. */
 .desktop-learn-hud-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; max-width: 1280px; margin: 0 auto; padding: .65rem 1.25rem; min-height: 50px; }
 .desktop-learn-map-label { display: inline-flex; align-items: center; gap: .4rem; font-size: .65rem; font-weight: 900; letter-spacing: .08em; color: var(--text-muted); }
 .desktop-hud-cluster { display: flex; align-items: center; gap: .4rem; flex-shrink: 0; }
@@ -518,3 +498,14 @@
     .app-main-viewport.is-learn-map { height: calc(100dvh - 56px - var(--mobile-nav-height, 64px) - env(safe-area-inset-bottom, 0px)); padding: 0; }
     .learn-map-shell .mobile-quests-popover { position: fixed; top: 56px; right: .5rem; left: .5rem; max-height: 65dvh; overflow-y: auto; }
 }
+
+/* Non-map hubs share the floating HUD and reserve its rail above their heroes. */
+.app-main-viewport:not(.is-learn-map) { position: relative; }
+@media (min-width: 769px) {
+    .app-main-viewport:not(.is-learn-map) > .ui-route-enter { padding-top: 3.85rem; }
+}
+@media (max-width: 768px) {
+    .app-main-viewport:not(.is-learn-map) > .ui-route-enter { padding-top: 0; }
+}
+
+@media (min-width: 769px) { .app-main-viewport:not(.is-learn-map) .desktop-learn-hud-bar { position: fixed; } }

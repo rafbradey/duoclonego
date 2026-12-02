@@ -27,7 +27,7 @@ import {
     Brain,
     Compass
 } from "lucide-react";
-import Mascot from "../../components/Mascot/Mascot.jsx";
+import HubHero from "../../components/HubHero/HubHero.jsx";
 import { getCurrentUser, claimQuestReward } from "../../services/userService.js";
 import { getAllQuests } from "../../services/questService.js";
 import { getUserBadges } from "../../services/badgeService.js";
@@ -181,20 +181,11 @@ function Quests() {
         <div className="quests-container">
             {shouldShowGuide({ user, guideId: "quests_board", modalOpen: guideModalOpen }) && <ContextualGuide key={user.id} guideId="quests_board" steps={CONTEXTUAL_GUIDES.quests_board} />}
             {/* Header Card */}
-            <div className="quests-header-card">
-                <div className="quests-header-text">
-                    <div className="quests-header-title-wrap">
-                        <Trophy size={28} className="quests-header-icon" />
-                        <h1 className="heading-lg">Quest Board &amp; Achievements</h1>
-                    </div>
-                    <p className="quests-header-subtitle">
-                        Complete progression quests, daily challenges, and global one-time achievements to earn diamond bounties as you master 50 canonical FDA/ISMP LASA medication pairs.
-                    </p>
-                </div>
-                <div className="quests-mascot-wrap">
-                    <Mascot mascotType="maracas" size={180} animationType="bounce" />
-                </div>
-            </div>
+            <HubHero zoneKey="prescription_counter" eyebrow="ROTATION MISSIONS" title="Quests & Achievements" subtitle="Complete zone milestones, daily safety checks, and global achievements to earn diamonds and XP." icon={Trophy} pillyExpression="happy" accentColor="#ba8451">
+                <span className="hub-kpi-chip">Claimable Rewards <strong>{questTiers.claimableCount}</strong></span>
+                <span className="hub-kpi-chip">Completed Quests <strong>{questTiers.all.filter((quest) => quest.isCompleted).length}</strong></span>
+                <span className="hub-kpi-chip">Diamonds <strong>{user?.diamonds ?? 0}</strong></span>
+            </HubHero>
 
             {/* SECTION 1: PROGRESSION QUESTS */}
             <section data-guide-target="quests-progression" className="quests-section" aria-labelledby="progression-quests-title">

@@ -4,9 +4,10 @@ import { ArrowLeft, ArrowRight, CheckCircle2, Lock, ChevronDown } from "lucide-r
 import { getUnits } from "../../services/unitService.js";
 import { isLevelUnlocked, getUnitMasteryStatus } from "../../services/lessonService.js";
 import { getCurrentUser, markNarrativeBeatSeen } from "../../services/userService.js";
+import { isNpcAvailable } from "../../services/npcService.js";
 import { getCurrentZoneObjective } from "../../services/mapObjectiveService.js";
 import { getProgressionQuests } from "../../services/questService.js";
-import { PHARMACY_ZONES, getZoneByUnitId } from "../../data/pharmacyZones.js";
+import { PHARMACY_ZONES, getZoneByUnitId, getZoneNpcPins } from "../../data/pharmacyZones.js";
 import { useLocalToday } from "../../hooks/useLocalToday.js";
 import PharmacyMap from "../../components/PharmacyMap/PharmacyMap.jsx";
 import NpcEncounterModal from "../../components/PharmacyMap/NpcEncounterModal.jsx";
@@ -28,6 +29,7 @@ function Learn() {
     const navigate = useNavigate();
     useLocalToday();
     const [isZoneMenuOpen, setIsZoneMenuOpen] = useState(false);
+    const consumedNpcHash = useRef("");
     const zoneMenuRef = useRef(null);
     const zoneButtonRef = useRef(null);
     const [layoutOverlayOpen, setLayoutOverlayOpen] = useState(false);
@@ -82,7 +84,10 @@ function Learn() {
 
     // Hash is the navigation source of truth, including browser Back/Forward.
     const targetId = location.hash.slice(1).replace(/^lesson_/, "level_");
-    const hashZoneIdx = units.findIndex((unit) => unit.levels.some((level) => level.id === targetId));
+    const npcHashId = location.hash.startsWith("#npc_") ? location.hash.slice(5) : null;
+    const hashZoneIdx = units.findIndex((unit) => npcHashId
+        ? getZoneNpcPins(getZoneByUnitId(unit.id)).some((pin) => pin.id === npcHashId)
+        : unit.levels.some((level) => level.id === targetId));
     const nextZones = units.map((unit, index) => ({ unit, index })).filter(({ unit, index }) =>
         (index === 0 || getUnitMasteryStatus(units[index - 1], user).isUnitMastered)
         && unit.levels.some((level) => !completed(user, level.id) && isLevelUnlocked(level, user)));
@@ -112,6 +117,7 @@ function Learn() {
 
     useEffect(() => {
         if (loading || !unit) return;
+        if (npcHashId) return;
         const activeId = hashZoneIdx >= 0 ? targetId : currentLevelId;
         window.dispatchEvent(new CustomEvent("duoclongo:active-level", { detail: { levelId: activeId } }));
         if (hashZoneIdx < 0) return;
@@ -121,7 +127,44 @@ function Learn() {
             node?.focus({ preventScroll: true });
         });
         return () => cancelAnimationFrame(frame);
-    }, [loading, unit, hashZoneIdx, targetId, currentLevelId]);
+    }, [loading, unit, hashZoneIdx, targetId, currentLevelId, npcHashId]);
+
+    // NPC navigation changes only the selected preview/encounter; eligibility stays in npcService.
+    useEffect(() => {
+        if (!npcHashId) { consumedNpcHash.current = ""; return; }
+        if (loading || consumedNpcHash.current === location.hash) return;
+        const idx = units.findIndex((entry) => getZoneNpcPins(getZoneByUnitId(entry.id)).some((pin) => pin.id === npcHashId));
+        if (idx < 0) return;
+        const owner = units[idx];
+        const pin = getZoneNpcPins(getZoneByUnitId(owner.id)).find((entry) => entry.id === npcHashId);
+        const unlocked = idx === 0 || getUnitMasteryStatus(units[idx - 1], user).isUnitMastered;
+        const frame = requestAnimationFrame(() => {
+            consumedNpcHash.current = location.hash;
+            setSelectedZoneIdx(idx);
+            setReplay(null);
+            const available = isNpcAvailable(pin, owner, user, unlocked).available;
+            setSelectedNpc(available ? { ...pin, unitId: owner.id } : null);
+            if (!available) zoneButtonRef.current?.focus({ preventScroll: true });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [npcHashId, location.hash, loading, units, user]);
+
+    useEffect(() => {
+        const navigateNpc = (event) => {
+            const idx = units.findIndex((entry) => entry.id === event.detail?.unitId);
+            if (idx < 0) return;
+            const owner = units[idx];
+            const pin = getZoneNpcPins(getZoneByUnitId(owner.id)).find((entry) => entry.id === event.detail?.npcId);
+            if (!pin) return;
+            const unlocked = idx === 0 || getUnitMasteryStatus(units[idx - 1], user).isUnitMastered;
+            setSelectedZoneIdx(idx);
+            setReplay(null);
+            setSelectedNpc(event.detail?.openEncounter && isNpcAvailable(pin, owner, user, unlocked).available ? { ...pin, unitId: owner.id } : null);
+            navigate({ pathname: "/learn", search: location.search, hash: "" });
+        };
+        window.addEventListener("duoclongo:navigate-npc", navigateNpc);
+        return () => window.removeEventListener("duoclongo:navigate-npc", navigateNpc);
+    }, [units, user, navigate, location.search]);
 
     const selectZone = (index) => {
         setReplay(null);

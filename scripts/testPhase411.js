@@ -32,17 +32,19 @@ try {
     for (const token of ["desktop-learn-hud-bar", "PHARMACY LEARNING MAP", "desktop-hud-cluster", 'data-onboarding-target="hud-stats-bar"', "Current Day Streak", "Hearts Remaining", "Diamonds Available", "desktop-quests-trigger", "Quests", "ready", "4/5", "123"]) assert.ok(learn.includes(token), token);
     assert.match(learn, /aria-expanded="false" aria-controls="desktop-quests-drawer"/);
     assert.equal(learn.includes('class="desktop-quests-drawer"'), false);
-    const shop = renderLayout("/shop");
-    assert.ok(shop.includes('class="app-hud-column"'));
-    assert.ok(shop.includes("user-stats-bar"));
-    assert.ok(shop.includes("hud-quests-card"));
-    assert.equal(shop.includes("user-profile-card"), false);
-    assert.equal(shop.includes("desktop-learn-hud-bar"), false);
+    for (const path of ["/shop", "/practice", "/quests", "/profile"]) {
+        const hub = renderLayout(path);
+        assert.equal(hub.includes('class="app-hud-column"'), false);
+        assert.equal(hub.includes("hud-quests-card"), false);
+        assert.equal(hub.includes("user-profile-card"), false);
+        assert.ok(hub.includes("desktop-learn-hud-bar"));
+        assert.ok(hub.includes('data-onboarding-target="hud-stats-bar"'));
+    }
     globalThis.phase411Drawer = true;
     const drawer = renderLayout("/learn");
     for (const token of ['id="desktop-quests-drawer"', 'role="dialog" aria-modal="true" aria-label="Active Quests"', "Close Active Quests", "Open Full Quest Board", ">Claim</button>", 'href="/quests"']) assert.ok(drawer.includes(token), token);
     assert.ok((drawer.match(/class="desktop-drawer-quest"/g) || []).length <= 5);
-    assert.equal(renderLayout("/shop").includes('class="desktop-quests-drawer"'), false);
+    for (const path of ["/shop", "/practice", "/quests", "/profile"]) assert.ok(renderLayout(path).includes('id="desktop-quests-drawer"'));
     const { default: Map } = await vite.ssrLoadModule("/src/components/PharmacyMap/PharmacyMap.jsx");
     for (const [index, zone] of PHARMACY_ZONES.entries()) {
         const unit = allUnits[index];
@@ -70,4 +72,4 @@ for (const token of ["max-width: 135px", "max-width: 165px", "border: none; back
 const layoutCss = await read("src/components/Layout/AppLayout.css");
 for (const token of ["width: min(360px, 92vw)", "height: 100dvh", "z-index: 410", "desktopQuestsEnter", "prefers-reduced-motion", ".desktop-learn-hud-bar, .desktop-quests-overlay { display: none;"]) assert.ok(layoutCss.includes(token), token);
 assert.ok((await read("src/pages/Learn/Learn.css")).includes("max-width: none"));
-console.log("Phase 4.11 Learn rail suppression, compact HUD/quest drawer, hub HUD compatibility, slim zone header, NPC medallions, and responsive CSS checks passed.");
+console.log("Phase 4.11 Learn rail suppression, compact HUD/quest drawer, app-wide floating HUD compatibility, slim zone header, NPC medallions, and responsive CSS checks passed.");

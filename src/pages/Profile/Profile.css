@@ -1,5 +1,5 @@
 .profile-container {
-    max-width: 820px;
+    max-width: 1140px;
     width: 100%;
     margin: 0 auto;
     padding: 2rem 1.5rem;
@@ -960,3 +960,14 @@
 .analytics-stage-tile.gold { color: #cda000; }
 .analytics-stage-tile:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 @media (max-width: 600px) { .analytics-stage-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .profile-header-card { flex-wrap: wrap; } }
+
+/* Shared adventure-hub surfaces; functional layouts and guide targets are retained. */
+
+.profile-stat-card, .profile-section-block, .srs-progress-card, .srs-action-card, .profile-unit-card, .profile-badge-card, .analytics-driver, .analytics-zone-matrix { background: color-mix(in srgb, var(--bg-surface) 90%, transparent); border: 1px solid #ffffff14; border-radius: 16px; box-shadow: 0 6px 24px #0002; backdrop-filter: blur(12px); }
+.profile-hero-card .hub-hero-details { align-items: flex-start; }
+.profile-hero-card .profile-info-block { flex: 1 1 100%; gap: .5rem; }
+.profile-hero-card .profile-meta-row { gap: .5rem; margin: .5rem 0 0; }
+.profile-hero-card .profile-header-actions { margin: .25rem 0 0; }
+.profile-clearance-pill { color: #9cf4e9; }
+.profile-hero-card .profile-signout-btn { min-height: 38px; padding: .45rem .6rem; font-size: .65rem; }
+@media (max-width: 640px) { .profile-hero-card .hub-hero-visual { position: static; width: 72px; opacity: 1; z-index: auto; } .profile-hero-card .user-avatar { --avatar-size: 72px !important; } .profile-hero-card .hub-hero-visual { order: -1; } .profile-hero-card .hub-hero-details { margin-top: .75rem; } }

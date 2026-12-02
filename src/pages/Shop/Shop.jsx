@@ -1,3 +1,4 @@
+import HubHero from "../../components/HubHero/HubHero.jsx";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
 import { shouldShowGuide } from "../../services/pillyService.js";
@@ -173,17 +174,7 @@ function Shop() {
         <div className="shop-container">
             {shouldShowGuide({ user, guideId: "shop", modalOpen: guideModalOpen }) && <ContextualGuide key={user.id} guideId="shop" steps={CONTEXTUAL_GUIDES.shop} />}
             {/* Header with Title and Gem Balance */}
-            <header className="shop-header-row">
-                <div className="shop-header-text">
-                    <div className="subpage-title-badge">
-                        <ShoppingBag size={24} className="subpage-badge-icon" />
-                        <h1 className="heading-lg">Item Shop</h1>
-                    </div>
-                    <p className="body-text-muted">
-                        Spend your earned gems on learning boosts, heart refills, site themes, avatars, and profile emblems.
-                    </p>
-                </div>
-
+            <HubHero zoneKey="storage" eyebrow="APOTHECARY SUPPLY" title="Pharmacy Item Shop" subtitle="Stock up on Heart Refills, Streak Freezes, interface themes, avatars, and clinical emblems." icon={ShoppingBag} pillyExpression="neutral" accentColor="#2dab69">
                 <div data-guide-target="shop-balances" className="shop-balances-group">
                     <div className="shop-balance-badge shop-hearts-badge" title="Your Remaining Hearts">
                         <img src={heartIcon} alt="Hearts" className="shop-balance-icon" />
@@ -201,7 +192,7 @@ function Shop() {
                         </div>
                     </div>
                 </div>
-            </header>
+            </HubHero>
 
             {/* Purchase Feedback Toast */}
             {toast && (

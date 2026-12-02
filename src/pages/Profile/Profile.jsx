@@ -1,3 +1,4 @@
+import HubHero from "../../components/HubHero/HubHero.jsx";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
 import { shouldShowGuide } from "../../services/pillyService.js";
@@ -175,7 +176,6 @@ function Profile() {
     if (!user) {
         return (
             <div className="profile-container">
-            {shouldShowGuide({ user, guideId: "profile_analytics", modalOpen: guideModalOpen }) && <ContextualGuide key={user.id} guideId="profile_analytics" steps={CONTEXTUAL_GUIDES.profile_analytics} />}
                 <div className="body-text-muted">Loading profile...</div>
             </div>
         );
@@ -188,12 +188,12 @@ function Profile() {
 
     return (
         <div className="profile-container">
+            {shouldShowGuide({ user, guideId: "profile_analytics", modalOpen: guideModalOpen }) && <ContextualGuide key={user.id} guideId="profile_analytics" steps={CONTEXTUAL_GUIDES.profile_analytics} />}
             {/* Header Card */}
-            <header className="profile-header-card duo-card">
-                <UserAvatar avatarId={user.equipped_avatar || user.avatar} emblemId={user.equipped_emblem} displayName={user.display_name} size={76} />
+            <HubHero zoneKey="counseling_booth" eyebrow="INTERN SAFETY PASSPORT" title={user.display_name} subtitle={`@${user.username}`} icon={Shield} accentColor="#9b79d5" className="profile-hero-card" mascotSlot={<UserAvatar avatarId={user.equipped_avatar || user.avatar} emblemId={user.equipped_emblem} displayName={user.display_name} size={112} />}>
+                <span className="hub-kpi-chip profile-clearance-pill">{allUnits.reduce((sum, unit) => sum + getUnitMasteryStatus(unit, user).earnedStars, 0)} / 96 ★ Platinum</span>
                 <div className="profile-info-block">
                     <div className="profile-name-row">
-                        <h1 className="heading-lg">{user.display_name}</h1>
                         {IS_DEMO_MODE ? (
                             <span className="profile-sync-pill" style={{ backgroundColor: "rgba(45, 171, 105, 0.15)", color: "var(--theme-primary, #2dab69)", borderColor: "var(--theme-primary, #2dab69)" }} title="Demo mode active: All progress and shop purchases saved to local JSON">
                                 <Shield size={13} />
@@ -211,7 +211,6 @@ function Profile() {
                             </span>
                         )}
                     </div>
-                    <span className="profile-username-tag">@{user.username}</span>
                     <div className="profile-meta-row">
                         {getEmblemById(user.equipped_emblem) && <Link to="/shop" className="profile-equipped-theme-pill">{getEmblemById(user.equipped_emblem).name}</Link>}
                         <div className="profile-joined-date">
@@ -268,7 +267,7 @@ function Profile() {
                         )
                     )}
                 </div>
-            </header>
+            </HubHero>
 
             {/* Core Motivation Stats Grid */}
             <section className="profile-stats-grid" aria-label="Learner Achievements">

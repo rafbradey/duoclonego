@@ -1,5 +1,5 @@
 .practice-hub-container {
-    max-width: 960px;
+    max-width: 1140px;
     width: 100%;
     margin: 0 auto;
     padding: 2rem 1.5rem 4rem 1.5rem;
@@ -561,3 +561,11 @@
 .practice-search-count { color: var(--text-muted); font-size: 0.8rem; margin: 0.75rem 0; }
 .practice-search-empty { padding: 1.5rem; text-align: center; color: var(--text-muted); }
 .practice-ref-filter-tabs { flex-wrap: wrap; }
+
+/* Shared adventure-hub surfaces; functional layouts and guide targets are retained. */
+
+.practice-mode-card { background: color-mix(in srgb, var(--bg-surface) 88%, transparent); border: 1px solid #ffffff14; border-radius: 18px; box-shadow: 0 8px 26px #0002; backdrop-filter: blur(12px); }
+.practice-mode-card:hover { border-color: #4bc88b66; box-shadow: 0 12px 30px #0003; }
+.practice-reference-search, .practice-ref-filter-tabs { background: #ffffff05; border: 1px solid #ffffff14; border-radius: 14px; backdrop-filter: blur(12px); }
+.practice-modes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 640px) { .practice-modes-grid { grid-template-columns: minmax(0, 1fr); } .practice-ref-header-row { align-items: stretch; } .practice-ref-filter-tabs { flex-wrap: wrap; } }

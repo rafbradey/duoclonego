@@ -3,7 +3,7 @@
    ============================================================================== */
 
 .shop-container {
-    max-width: 780px;
+    max-width: 1140px;
     width: 100%;
     margin: 0 auto;
     padding: 2rem 1.5rem;
@@ -830,3 +830,24 @@
 .shop-cosmetic-rarity.epic { color: #b083e8 !important; }
 .shop-cosmetic-rarity.legendary { color: #c6a11d !important; }
 .shop-cosmetic-card .duo-button { margin-top: auto; min-height: 44px; width: 100%; }
+
+/* Shared adventure-hub surfaces; functional layouts and guide targets are retained. */
+
+.shop-item-card, .shop-theme-card, .shop-cosmetic-card, .shop-earn-card { background: color-mix(in srgb, var(--bg-surface) 90%, transparent); border: 1px solid #ffffff14; border-radius: 18px; box-shadow: 0 8px 25px #0002; backdrop-filter: blur(12px); }
+.shop-theme-card.theme-card-active, .shop-cosmetic-card.equipped { border-color: #87e8d1; box-shadow: 0 0 0 2px #73dcc41a, 0 8px 25px #0002; }
+.shop-themes-grid, .shop-cosmetics-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.shop-themes-grid > *, .shop-cosmetics-grid > * { min-width: 0; }
+.hub-hero .shop-balances-group { gap: .5rem; flex-wrap: wrap; }
+.hub-hero .shop-balance-badge { padding: .5rem .65rem; gap: .5rem; border: 1px solid #ffffff14; border-radius: 12px; background: #ffffff06; box-shadow: none; }
+.hub-hero .shop-balance-icon { width: 26px; height: 26px; }
+.hub-hero .shop-balance-num { font-size: 1rem; }
+@media (max-width: 1100px) { .shop-themes-grid, .shop-cosmetics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .shop-themes-grid, .shop-cosmetics-grid { grid-template-columns: minmax(0, 1fr); } .hub-hero .shop-balances-group { width: 100%; } .hub-hero .shop-balance-badge { flex: 1; min-width: 0; } }
+
+.shop-items-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.shop-item-card { flex-direction: column; align-items: stretch; gap: 1rem; min-width: 0; }
+.shop-item-card-left { min-width: 0; align-items: flex-start; }
+.shop-item-header { flex-wrap: wrap; }
+.shop-item-action { margin-top: auto; }
+@media (max-width: 1100px) { .shop-items-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .shop-items-list { grid-template-columns: minmax(0, 1fr); } }

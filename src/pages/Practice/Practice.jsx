@@ -8,8 +8,6 @@ import {
     Dumbbell,
     RotateCcw,
     Sparkles,
-    ShieldCheck,
-    Award,
     BookOpen,
     ArrowRight,
     Calendar,
@@ -17,7 +15,7 @@ import {
     X,
     Volume2
 } from "lucide-react";
-import Mascot from "../../components/Mascot/Mascot.jsx";
+import HubHero from "../../components/HubHero/HubHero.jsx";
 import LasaPairCard from "../../components/LasaPairCard/LasaPairCard.jsx";
 import { getCurrentUser, getDueSrsPairs, getMasteredPairsCount } from "../../services/userService.js";
 import { getAllLasaEntries, getLevels, filterLasaEntries } from "../../services/drugService.js";
@@ -83,21 +81,12 @@ function Practice() {
         <div className="practice-hub-container">
             {shouldShowGuide({ user, guideId: "practice_hub", modalOpen: guideModalOpen, loading }) && <ContextualGuide key={user.id} guideId="practice_hub" steps={CONTEXTUAL_GUIDES.practice_hub} />}
             {/* Header Section */}
-            <header className="practice-header">
-                <div className="practice-title-group">
-                    <div className="practice-badge-title">
-                        <Dumbbell size={28} className="practice-badge-icon" />
-                        <h1 className="heading-lg">Practice Hub</h1>
-                    </div>
-                    <p className="body-text-muted">
-                        Strengthen clinical recognition of high-risk Look-Alike, Sound-Alike medications through active retrieval practice and spaced repetition without losing hearts.
-                    </p>
-                </div>
-
-                <div className="practice-header-mascot">
-                    <Mascot mascotType="normal" size={190} animationType="bounce" />
-                </div>
-            </header>
+            <HubHero zoneKey="shelving" eyebrow="CLINICAL TRAINING LAB" title="Practice Hub" subtitle="Strengthen LASA recall with spaced review, mistake drills, and audio practice—zero heart penalty." icon={Dumbbell} pillyExpression="thinking" accentColor="#488bd6">
+                <span className="hub-kpi-chip">Due Today <strong>{dueCount}</strong></span>
+                <span className="hub-kpi-chip">Mistakes <strong>{mistakesCount}</strong></span>
+                <span className="hub-kpi-chip">Mastered <strong>{masteredCount}</strong></span>
+                <span className="hub-kpi-chip">Reviews Finished <strong>{practiceCompletedCount}</strong></span>
+            </HubHero>
 
             {/* Stamina Recovery Banner when hearts === 0 */}
             {(user?.hearts ?? 5) === 0 && (
@@ -120,49 +109,6 @@ function Practice() {
                     </Link>
                 </section>
             )}
-
-            {/* Top Stat Overview Bar */}
-            <section className="practice-stats-bar" aria-label="Practice Hub Statistics">
-                <div className="practice-stat-card">
-                    <div className="practice-stat-icon-wrapper xp">
-                        <Award size={24} />
-                    </div>
-                    <div className="practice-stat-info">
-                        <span className="practice-stat-value">{practiceCompletedCount}</span>
-                        <span className="practice-stat-label">Reviews Finished</span>
-                    </div>
-                </div>
-
-                <div className={`practice-stat-card ${dueCount > 0 ? "stat-highlight-due" : ""}`}>
-                    <div className="practice-stat-icon-wrapper due">
-                        <Calendar size={24} />
-                    </div>
-                    <div className="practice-stat-info">
-                        <span className="practice-stat-value">{dueCount}</span>
-                        <span className="practice-stat-label">Due for Review</span>
-                    </div>
-                </div>
-
-                <div className="practice-stat-card">
-                    <div className="practice-stat-icon-wrapper mistakes">
-                        <RotateCcw size={24} />
-                    </div>
-                    <div className="practice-stat-info">
-                        <span className="practice-stat-value">{mistakesCount}</span>
-                        <span className="practice-stat-label">Mistakes in Queue</span>
-                    </div>
-                </div>
-
-                <div className="practice-stat-card">
-                    <div className="practice-stat-icon-wrapper mastered">
-                        <ShieldCheck size={24} />
-                    </div>
-                    <div className="practice-stat-info">
-                        <span className="practice-stat-value">{masteredCount}</span>
-                        <span className="practice-stat-label">Mastered Pairs</span>
-                    </div>
-                </div>
-            </section>
 
             {/* Practice Modes Section */}
             <section data-guide-target="practice-modes" className="practice-modes-section">

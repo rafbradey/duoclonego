@@ -1,10 +1,13 @@
-import { useState, useEffect, useRef } from "react";
+import { Fragment, useState, useEffect, useRef } from "react";
 import "./Sidebar.css";
 import { Link, useLocation, useNavigate } from "react-router";
 import SidebarNav from "../SidebarNav/SidebarNav.jsx";
 import Mascot from "../Mascot/Mascot.jsx";
 import { allUnits } from "../../data/levels/index.js";
-import { getZoneByUnitId } from "../../data/pharmacyZones.js";
+import { getCurrentUser } from "../../services/userService.js";
+import { isLevelUnlocked, getUnitMasteryStatus, isUnitMasterySignedOff } from "../../services/lessonService.js";
+import { isNpcAvailable } from "../../services/npcService.js";
+import { getZoneByUnitId, getZoneNpcPins } from "../../data/pharmacyZones.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import {
     BookOpen,
@@ -21,7 +24,22 @@ import {
 function Sidebar({ onNavigate, isMobileDrawer = false }) {
     const location = useLocation();
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const { user: authUser } = useAuth();
+    const [profileSnapshot, setProfileSnapshot] = useState(null);
+    const liveUser = profileSnapshot && profileSnapshot.authUser === authUser ? profileSnapshot.user : authUser;
+    useEffect(() => {
+        let mounted = true;
+        let receivedUpdate = false;
+        const update = (event) => {
+            receivedUpdate = true;
+            if (mounted) setProfileSnapshot({ authUser, user: event.detail?.user || null });
+        };
+        window.addEventListener("duoclongo:user-updated", update);
+        getCurrentUser().then((profile) => {
+            if (mounted && !receivedUpdate) setProfileSnapshot({ authUser, user: profile || authUser });
+        }).catch((error) => console.error("Could not refresh curriculum progress:", error));
+        return () => { mounted = false; window.removeEventListener("duoclongo:user-updated", update); };
+    }, [authUser]);
     const isLearnRoute = location.pathname === "/learn";
     const [activeLevelId, setActiveLevelId] = useState("");
     const [isPathExpanded, setIsPathExpanded] = useState(true);
@@ -68,14 +86,14 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
     }, []);
 
     const isLevelCompleted = (levelId) => {
-        if (!user || !Array.isArray(user.completed_lessons)) return false;
+        if (!liveUser || !Array.isArray(liveUser.completed_lessons)) return false;
         const cleanId = String(levelId);
         const legacyId = cleanId.replace(/^level_/, "lesson_");
         const modernId = cleanId.replace(/^lesson_/, "level_");
         return (
-            user.completed_lessons.includes(cleanId) ||
-            user.completed_lessons.includes(legacyId) ||
-            user.completed_lessons.includes(modernId)
+            liveUser.completed_lessons.includes(cleanId) ||
+            liveUser.completed_lessons.includes(legacyId) ||
+            liveUser.completed_lessons.includes(modernId)
         );
     };
 
@@ -93,6 +111,12 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
             navigate(`/learn#${levelId}`);
         }
 
+        onNavigate?.();
+    };
+
+    const handleNpcClick = (unit, pin, isAvailable) => {
+        if (isLearnRoute) window.dispatchEvent(new CustomEvent("duoclongo:navigate-npc", { detail: { unitId: unit.id, npcId: pin.id, openEncounter: Boolean(isAvailable) } }));
+        else navigate(`/learn#npc_${pin.id}`);
         onNavigate?.();
     };
 
@@ -144,79 +168,44 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
                         <div className="sidebar-units-tree" ref={scrollContainerRef}>
                             {allUnits.map((unit, unitIdx) => {
                                 const unitNum = unitIdx + 1;
-                                const levels = unit.normalLevels || (unit.levels || []).filter((level) => level.type !== "unit_mastery");
                                 const zone = getZoneByUnitId(unit.id);
-                                const masteryLevel = unit.masteryLevel;
-                                const isMasteryDone = masteryLevel ? isLevelCompleted(masteryLevel.id) : false;
-                                const isMasteryActive = masteryLevel ? (activeLevelId === masteryLevel.id) : false;
-
-                                return (
-                                    <div key={unit.id} className="sidebar-unit-group">
-                                        <div className="sidebar-unit-title-row">
-                                            <span
-                                                className="sidebar-unit-pill"
-                                                style={{ backgroundColor: unit.color || "var(--color-primary)" }}
-                                            >
-                                                U{unitNum}
-                                            </span>
-                                            <span className="sidebar-unit-name" title={`U${unitNum} ${zone?.zoneName || unit.title} — ${unit.description || unit.title}`}>
-                                                {zone?.zoneName || unit.title || unit.description}
-                                            </span>
-                                        </div>
-
-                                        <div className="sidebar-unit-levels-list">
-                                            {levels.map((lvl, lvlIdx) => {
-                                                const isDone = isLevelCompleted(lvl.id);
-                                                const isActive = activeLevelId === lvl.id;
-                                                const subNum = lvlIdx + 1;
-
-                                                return (
-                                                    <button
-                                                        key={lvl.id}
-                                                        type="button"
-                                                        data-sidebar-level-id={lvl.id}
-                                                        className={`sidebar-level-item ${isActive ? "active" : ""} ${isDone ? "completed" : ""}`}
-                                                        onClick={() => handleLevelClick(lvl.id)}
-                                                        title={lvl.title}
-                                                    >
-                                                        <span className="sidebar-level-num">{unitNum}.{subNum}</span>
-                                                        <span className="sidebar-level-label">{lvl.title}</span>
-                                                        {isDone ? (
-                                                            <CheckCircle2 size={13} className="sidebar-level-check" />
-                                                        ) : isActive ? (
-                                                            <span className="sidebar-level-active-badge">Current</span>
-                                                        ) : (
-                                                            <Lock size={12} className="sidebar-level-lock" />
-                                                        )}
-                                                    </button>
-                                                );
-                                            })}
-
-                                            {/* Unit Mastery Challenge item */}
-                                            {masteryLevel && (
-                                                <button
-                                                    type="button"
-                                                    data-sidebar-level-id={masteryLevel.id}
-                                                    className={`sidebar-level-item mastery-item ${isMasteryActive ? "active" : ""} ${isMasteryDone ? "completed" : ""}`}
-                                                    onClick={() => handleLevelClick(masteryLevel.id)}
-                                                    title={masteryLevel.title}
-                                                >
-                                                    <Trophy size={13} className={`sidebar-mastery-icon ${isMasteryDone ? "completed-trophy" : ""}`} />
-                                                    <span className="sidebar-level-label">
-                                                        {unitNum}.M Mastery Challenge
-                                                    </span>
-                                                    {isMasteryDone ? (
-                                                        <CheckCircle2 size={13} className="sidebar-mastery-check" />
-                                                    ) : isMasteryActive ? (
-                                                        <span className="sidebar-level-active-badge mastery">Current</span>
-                                                    ) : (
-                                                        <Lock size={12} className="sidebar-level-lock" />
-                                                    )}
-                                                </button>
-                                            )}
-                                        </div>
+                                const pins = getZoneNpcPins(zone);
+                                const unitMastery = getUnitMasteryStatus(unit, liveUser);
+                                const isUnitUnlocked = unitIdx === 0 || getUnitMasteryStatus(allUnits[unitIdx - 1], liveUser).isUnitMastered;
+                                const nextLevelId = unit.levels.find((level) => !isLevelCompleted(level.id) && isUnitUnlocked && isLevelUnlocked(level, liveUser))?.id;
+                                const waitingSignOff = !isUnitMasterySignedOff(unit.id, liveUser) && unit.normalLevels.every((level) => isLevelCompleted(level.id));
+                                return <div key={unit.id} className="sidebar-unit-group" style={{ "--zone-accent": zone?.accentColor }}>
+                                    <div className="sidebar-unit-title-row">
+                                        <span className="sidebar-unit-pill" style={{ backgroundColor: zone?.accentColor }}>U{unitNum}</span>
+                                        <span className="sidebar-unit-name" title={unit.description || unit.title}>{zone?.zoneName || unit.title}</span>
+                                        <span className={`sidebar-unit-stars ${unitMastery.isUnitMastered ? "platinum" : ""}`}>{!isUnitUnlocked && <Lock size={11} />}{unitMastery.earnedStars}/{unitMastery.maxStars} ★</span>
                                     </div>
-                                );
+                                    <div className="sidebar-unit-levels-list">
+                                        {unit.levels.map((lvl, lvlIdx) => {
+                                            const isDone = isLevelCompleted(lvl.id);
+                                            const unlocked = isUnitUnlocked && isLevelUnlocked(lvl, liveUser);
+                                            const isActive = activeLevelId === lvl.id || (!activeLevelId && nextLevelId === lvl.id);
+                                            const mastery = lvl.type === "unit_mastery" || lvl.isMasteryLevel;
+                                            const stars = Math.min(4, Math.max(0, Number(liveUser?.level_stars?.[lvl.id]) || 0));
+                                            return <Fragment key={lvl.id}>
+                                                <button type="button" data-sidebar-level-id={lvl.id} className={`sidebar-level-item ${mastery ? "mastery-item" : ""} ${isActive ? "active" : ""} ${isDone ? "completed" : ""} ${!unlocked ? "locked" : ""}`} onClick={() => handleLevelClick(lvl.id)} title={mastery && waitingSignOff && isUnitUnlocked && !unlocked ? "Pre-Mastery Sign-Off Needed" : lvl.title}>
+                                                    <span className="sidebar-level-num">{unitNum}.{mastery ? "M" : lvlIdx + 1}</span>
+                                                    <span className="sidebar-level-label">{mastery ? "Mastery Challenge" : lvl.title}</span>
+                                                    {isDone && stars > 0 ? <span className={`sidebar-star-pill${stars === 4 ? " platinum" : ""}`}>{stars}★</span> : isDone ? <CheckCircle2 size={13} className="sidebar-level-check" /> : !unlocked ? <Lock size={12} className="sidebar-level-lock" /> : isActive || nextLevelId === lvl.id ? <span className="sidebar-level-active-badge">Current</span> : <span className="sidebar-level-ready" aria-label="Ready" />}
+                                                </button>
+                                                {pins.filter((pin) => pin.pathInsertAfterIndex === lvlIdx).map((pin) => {
+                                                    const availability = isNpcAvailable(pin, unit, liveUser, isUnitUnlocked);
+                                                    const npcCompleted = (liveUser?.completed_npcs || []).includes(pin.id);
+                                                    return <button type="button" key={pin.id} data-sidebar-npc-id={pin.id} className={`sidebar-level-item npc-item ${pin.gatesMastery ? "premastery-item" : ""} ${npcCompleted ? "completed" : availability.available ? "npc-ready" : "locked"}`} onClick={() => handleNpcClick(unit, pin, availability.available)} title={`${pin.name} — ${pin.sceneTitle} (${availability.available ? npcCompleted ? "Assisted · Replay" : "Click to launch" : availability.statusLabel})`}>
+                                                        <span className="sidebar-npc-badge">{pin.gatesMastery ? "Sign-Off" : pin.checkpointKey.toUpperCase()}</span>
+                                                        <span className="sidebar-level-label">{pin.name.split(" (")[0]} · {pin.sceneTitle}</span>
+                                                        {npcCompleted ? <CheckCircle2 size={13} className="sidebar-level-check" /> : availability.available ? <span className="sidebar-npc-status-pill">{pin.gatesMastery ? "Sign-Off" : "Assist"}</span> : <Lock size={12} className="sidebar-level-lock" />}
+                                                    </button>;
+                                                })}
+                                            </Fragment>;
+                                        })}
+                                    </div>
+                                </div>;
                             })}
                         </div>
                     )}
@@ -235,7 +224,7 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
                         <User size={18} />
                     </div>
                     <div className="sidebar-account-info">
-                        <span className="sidebar-account-name">{user?.display_name || "Learner"}</span>
+                        <span className="sidebar-account-name">{liveUser?.display_name || "Learner"}</span>
                         <span className="sidebar-account-status">
                             <span className="status-cloud"><User size={11} /> Profile &amp; Stats</span>
                         </span>
