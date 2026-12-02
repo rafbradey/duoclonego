@@ -1,0 +1,13 @@
+.dispensing-defense-question { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.defense-rx-card { border: 2px solid var(--border-color); border-top: 5px solid var(--color-primary); border-radius: 14px; padding: 1rem; background: var(--bg-page); }
+.defense-rx-heading { display: flex; align-items: center; gap: 0.5rem; color: var(--color-primary); font-size: 0.95rem; }
+.defense-rx-card dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; margin: 1rem 0; }
+.defense-rx-card dl > div { min-width: 0; }
+.defense-rx-card dt { color: var(--text-muted); font-size: 0.7rem; font-weight: 800; text-transform: uppercase; }
+.defense-rx-card dd { margin: 0.3rem 0 0; color: var(--text-white); font-size: 0.85rem; line-height: 1.5; overflow-wrap: anywhere; }
+.defense-rx-alert { margin: 0; color: var(--color-accent); font-size: 0.75rem; font-weight: 800; }
+.defense-choice.correct { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 14%, var(--bg-surface)); }
+.defense-choice.incorrect { border-color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 12%, var(--bg-surface)); }
+.defense-choice:disabled { opacity: 1; cursor: default; }
+.defense-choice:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+@media (max-width: 480px) { .defense-rx-card dl { grid-template-columns: 1fr; } }

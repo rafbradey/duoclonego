@@ -1,3 +1,4 @@
+import { getNpcCaseById } from "./npcService.js";
 import { getUserBadges } from "./badgeService.js";
 import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
 import { onAuthStateChange } from "./authService.js";
@@ -708,6 +709,7 @@ export async function updateUserProgress({
     diamondsToAdd = 0,
     diamondsChange = 0,
     completedLessonId = null,
+    completedNpcId = null,
     completedStoryboardId = null,
     mistakeToAdd = null,
     mistakeToRemove = null,
@@ -735,6 +737,10 @@ export async function updateUserProgress({
     if (completedStoryboardId && !completedStoryboards.includes(completedStoryboardId)) {
         completedStoryboards.push(completedStoryboardId);
     }
+
+    const completedNpcs = [...(currentUser.completed_npcs || [])];
+    const isNewNpc = Boolean(completedNpcId && !completedNpcs.includes(completedNpcId));
+    if (isNewNpc) completedNpcs.push(completedNpcId);
 
     let mistakesQueue = Array.isArray(currentUser.mistakes_queue)
         ? [...currentUser.mistakes_queue]
@@ -804,7 +810,7 @@ export async function updateUserProgress({
         lessonsCompleted: (todayRecord.lessonsCompleted || 0) + (completedLessonId ? 1 : 0),
         practiceSessions: (todayRecord.practiceSessions || 0) + (practiceSessionCompleted ? 1 : 0),
         xpEarned: (todayRecord.xpEarned || 0) + Math.max(0, Number(xpToAdd) || 0),
-        npcsAssisted: todayRecord.npcsAssisted || 0
+        npcsAssisted: (todayRecord.npcsAssisted || 0) + (isNewNpc ? 1 : 0)
     };
     existingDailyMap[today] = updatedTodayRecord;
     const prunedDailyActivity = pruneDailyActivity(existingDailyMap);
@@ -821,6 +827,7 @@ export async function updateUserProgress({
         streak_freeze_count: newFreezes,
         last_active_date: newLastActive,
         completed_lessons: completedLessons,
+        completed_npcs: completedNpcs,
         completed_storyboards: completedStoryboards,
         mistakes_queue: mistakesQueue,
         practice_sessions_completed: practiceCount,
@@ -1147,7 +1154,8 @@ export async function claimQuestReward({
         // updateUserProgress commits synchronously before yielding, blocking repeated clicks.
         updatedUser = await updateUserProgress({
             xpToAdd: txEntry.xpAwarded, diamondsToAdd: txEntry.diamondsAwarded,
-            claimedQuestsUpdate: updatedClaims, rewardTransactionsUpdate: updatedTransactions
+            claimedQuestsUpdate: updatedClaims, rewardTransactionsUpdate: updatedTransactions,
+            completedNpcId: sourceType === "npc_encounter" && rewardKey.startsWith("npc:") ? rewardKey.slice(4) : null
         });
     }
 
@@ -1162,6 +1170,55 @@ export async function claimQuestReward({
             ? `${questTitle}: Claimed ${parts.join(" and ")}!`
             : `${questTitle} completed!`
     };
+}
+
+const pendingNpcCompletions = new Map();
+
+/** Claim and record an NPC together; replays leave all rewards/counters unchanged. */
+export async function completeNpcEncounter({ npcId, diamondsReward = 35, xpReward = 20, npcName = "NPC" } = {}) {
+    await authReadyPromise;
+    if (!currentUser) throw new Error("You must be logged in to complete an encounter.");
+    if (!getNpcCaseById(npcId)) throw new Error("Unknown NPC encounter.");
+    const rewardKey = `npc:${npcId}`;
+    const accountId = currentUser.id;
+    const replay = () => ({
+        success: true, alreadyCompleted: true, diamondsAwarded: 0, xpAwarded: 0,
+        user: { ...currentUser },
+        message: "Encounter completed (practice replay — one-time reward already claimed)."
+    });
+    if (currentUser.completed_npcs.includes(npcId)
+        || currentUser.claimed_quests.includes(rewardKey)
+        || currentUser.reward_transactions.some((transaction) => transaction?.rewardKey === rewardKey)) return replay();
+    const pendingKey = `${accountId}:${npcId}`;
+    if (pendingNpcCompletions.has(pendingKey)) {
+        await pendingNpcCompletions.get(pendingKey);
+        if (currentUser?.id !== accountId) throw new Error("Your account changed. Please reload.");
+        return replay();
+    }
+    const completion = (async () => {
+        try {
+            const result = await claimQuestReward({ rewardKey, sourceType: "npc_encounter",
+                diamondsReward, xpReward, questTitle: npcName });
+            return { ...result, alreadyCompleted: false, diamondsAwarded: Number(diamondsReward), xpAwarded: Number(xpReward) };
+        } catch (error) {
+            if (error.message !== "Reward already claimed.") throw error;
+            // Another tab/device may have committed the same encounter first.
+            if (supabase && currentAuthUser?.id === accountId) {
+                const refreshed = await fetchCloudProfile(currentAuthUser);
+                if (currentAuthUser?.id !== accountId) throw new Error("Your account changed. Please reload.", { cause: error });
+                currentUser = refreshed;
+                savePersistedUser(currentUser);
+                notifyUserUpdated(currentUser);
+            }
+            return replay();
+        }
+    })();
+    pendingNpcCompletions.set(pendingKey, completion);
+    try {
+        return await completion;
+    } finally {
+        pendingNpcCompletions.delete(pendingKey);
+    }
 }
 
 /**

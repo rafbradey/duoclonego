@@ -2,7 +2,7 @@ import { useLocalToday } from "../../hooks/useLocalToday.js";
 import "./RightInfoBar.css";
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router";
-import { Clapperboard, Trophy, CheckCircle2, Gem, ArrowRight } from "lucide-react";
+import { Trophy, CheckCircle2, Gem, ArrowRight } from "lucide-react";
 import { getCurrentUser, claimQuestReward, MAX_HEARTS } from "../../services/userService.js";
 import { getHudActiveQuests } from "../../services/questService.js";
 
@@ -173,15 +173,6 @@ function RightInfoBar() {
                 </Link>
             </section>
 
-            <Link to="/storyboard" className="storyboard-sidebar-promo-card" title="Explore Clinical Storyboards">
-                <div className="promo-card-icon" aria-hidden="true">
-                    <Clapperboard size={20} />
-                </div>
-                <div className="promo-card-content">
-                    <span className="promo-card-title">Clinical Storyboards</span>
-                    <span className="promo-card-desc">Solve simulated clinical encounters</span>
-                </div>
-            </Link>
         </aside>
     );
 }

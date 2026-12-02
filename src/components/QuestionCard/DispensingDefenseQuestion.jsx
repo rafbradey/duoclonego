@@ -1,0 +1,37 @@
+import { Check, ClipboardCheck, X } from "lucide-react";
+import TallManText from "../TallManText/TallManText.jsx";
+import { evaluateAnswer } from "../../services/lessonEngine.js";
+import "./MultipleChoiceQuestion.css";
+import "./DispensingDefenseQuestion.css";
+
+export default function DispensingDefenseQuestion({ question, selectedAnswer, onSelect, isSubmitted = false }) {
+    const order = question.rxOrder || {};
+    return (
+        <div className="dispensing-defense-question">
+            <section className="defense-rx-card" aria-label="Simulated prescription order">
+                <div className="defense-rx-heading"><ClipboardCheck size={20} /><strong>Simulated Prescription Order</strong></div>
+                <dl>
+                    {[["Patient", order.patientLabel], ["Prescriber", order.prescriber], ["Indication", order.indication], ["Ordered medication", order.orderedText], ["Dosage / formulation", order.dosage], ["Quantity", order.quantity]].map(([label, value]) => (
+                        <div key={label}><dt>{label}</dt><dd>{value || "Not specified"}</dd></div>
+                    ))}
+                </dl>
+                {order.alertNote && <p className="defense-rx-alert">{order.alertNote}</p>}
+            </section>
+            <h2 className="mc-question-prompt heading-md">{question.prompt}</h2>
+            <div className="mc-choices-grid" role="radiogroup" aria-label="Prescription verification choices">
+                {(question.choices || []).map((choice, index) => {
+                    const selected = selectedAnswer === choice;
+                    const correct = isSubmitted && evaluateAnswer(question, choice).isCorrect;
+                    const incorrect = isSubmitted && selected && !correct;
+                    return (
+                        <button key={choice} type="button" role="radio" aria-checked={selected} disabled={isSubmitted} onClick={() => onSelect(choice)} className={`mc-choice-btn defense-choice ${selected ? "selected" : ""} ${correct ? "correct" : ""} ${incorrect ? "incorrect" : ""}`}>
+                            <span className="mc-choice-index">{index + 1}</span>
+                            <span className="mc-choice-text"><TallManText name={choice} /></span>
+                            {correct ? <Check size={18} aria-label="Verified answer" /> : incorrect ? <X size={18} aria-label="Incorrect selection" /> : null}
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}

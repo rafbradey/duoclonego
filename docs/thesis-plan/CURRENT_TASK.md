@@ -1,305 +1,236 @@
-# CURRENT TASK — Phase 1: Mastery-Gated Progression, Persistence Alignment, 3-Tier Quest Engine & Persistent HUD
+# CURRENT TASK — Phase 3: Contextual NPC Interaction System, Dispensing Defense Drill & Storyboard Removal
 
-**Scope:** Implement **Phase 1 ONLY** from `docs/thesis-plan/ROADMAP.md`.  
-**Do NOT implement** Phase 2 (2D pharmacy map backgrounds/coordinates), Phase 3 (NPC encounter modals / Dispensing Defense), Phase 4 (Practice search / Shop avatars / Profile analytics), or Phase 5 (Admin console) in this task.
+**Scope:** Implement **Phase 3 ONLY** from `docs/thesis-plan/ROADMAP.md`.  
+**Do NOT implement** Phase 4 (Practice Hub search / Shop avatars / Profile longitudinal analytics) or Phase 5 (Auth enforcement / Admin console) in this task.
+
+---
+
+## Thesis Requirements Covered (Proposal pp. 15, 67–69, 73, 79, 81)
+1. **Dispensing Defense Challenge Mode:** Simulated clinical prescription order verification against erroneous look-alike medication substitutions (required by Table 3.2 p. 79, Software Specs p. 81, and Fellow Pharmacist NPC p. 68).
+2. **Contextual Non-Player Character (NPC) Interactions on the 2D Map:**
+   - **4 NPC Categories** placed in their designated pharmacy zones (`src/data/pharmacyZones.js`):
+     1. **Zone 1 (Storage) — Pharmacy Assistant (`npc_storage_assistant`):** Modified **Look-Alike Spotter** (`multiple_choice`).
+     2. **Zone 2 (Shelving) — Nurse (`npc_shelving_nurse`):** Adapted **Tall Man Rescue** (`tall_man` guided fill-in with contextual medication order dosage/quantity details, per Thesis p. 68).
+     3. **Zone 3 (Prescription Counter) — Fellow Pharmacist (`npc_counter_pharmacist`):** Adapted **Dispensing Defense** (`dispensing_defense`).
+     4. **Zone 4 (Counseling Booth) — Patient (`npc_booth_patient`):** Shortened **Sound-Alike Detector** (`sound_alike` using existing pre-generated MP3 audio in `public/audio/lasa/`).
+   - **5-Part Encounter Flow (pp. 67–68):**
+     1. **NPC Introduction:** Character avatar/role, zone context, brief dialogue introducing the situation.
+     2. **Case Presentation:** Concise clinical medication-safety scenario.
+     3. **Randomized Challenge:** Exactly **1 randomly selected question** from that NPC's curated case-specific question bank, with shuffled answer choices where applicable (reusing `QuestionRenderer` — no separate game engine).
+     4. **Immediate Feedback:** Indicates correctness, identifies the verified answer with Tall Man highlighting, and displays a brief clinical explanation connecting the distinction to the scenario. On an incorrect answer, the learner can retry with a **different randomly selected case** from the pool (p. 69).
+     5. **Reward & Progress Update:** On first-time completion, awards diamonds (+ XP), records `npcId` in `completed_npcs`, increments `daily_activity[today].npcsAssisted`, updates Global Quest `global_npc_3` ("Clinical Collaborator"), and enforces **one-time reward protection** via the existing `reward_transactions` ledger (`source_type: "npc_encounter"`). Replaying an already-completed NPC is allowed for practice with `0` duplicate diamonds.
+   - **Mastery Gate Preservation (p. 69):** NPC completion and rewards must **never** substitute for the 24/24 (4-Star Platinum) unit mastery requirement.
+3. **Retire Demo-Only STORYBOARD Section:** Remove `/storyboard` routes, navigation links, HUD promo card, and unused Storyboard files now that real map-integrated NPC encounters replace demo storyboards.
 
 ---
 
 ## Context & Constraints
-- **Stack:** React 19 + Vite 8 + React Router 8 (`react-router`) + Lucide React + Supabase (`@supabase/supabase-js`).
-- **Demo Mode Compatibility:** The app currently runs in Demo Mode by default (`IS_DEMO_MODE = true` in `src/services/supabaseClient.js`) using `localStorage` + `src/data/user.json`, with optional Supabase cloud sync when `VITE_ENABLE_LIVE_SUPABASE="true"`. Every Phase 1 feature **must work seamlessly in both Demo Mode and Cloud Mode**.
-- **Event Bus Convention:** User state updates broadcast via `window.dispatchEvent(new CustomEvent("duoclongo:user-updated", { detail: { user } }))`. Preserve this event name so existing subscribers do not break.
-- **No Regression Rule:** Do not break existing LessonSession gameplay, Practice Hub modes, Shop purchases, or Storyboard routes.
+- **Database Compatibility:** `public.profiles.completed_npcs` and `public.reward_transactions` (`source_type = 'npc_encounter'`) were **already created** in `supabase/migrations/01_phase1_mastery_quests.sql`. Do **NOT** break existing Phase 1 SQL or `claim_quest_reward` RPC. Keep the `completed_storyboards` column in `supabase_schema.sql` untouched for non-destructive backward compatibility.
+- **Reuse Existing Question Engine:** Evaluate NPC answers via `evaluateAnswer(question, selectedAnswer)` from `src/services/lessonEngine.js` and render them via `QuestionRenderer.jsx`.
+- **Zero Heart Deduction on NPCs:** NPC encounters are contextual map challenges (not standard curriculum drills); answering an NPC incorrectly gives corrective feedback and allows trying another randomized case without deducting curriculum hearts.
 
 ---
 
 ## File-by-File Technical Specification
 
-### 1. Database Schema Alignment
-**File:** `src/data/supabase_schema.sql` *(Edit)*
-
-Add missing columns to `public.profiles` (using idempotent `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) and add the `reward_transactions` ledger table so the SQL schema matches both the live frontend and Thesis Proposal p. 82:
-
-1. Extend `public.profiles` with:
-   - `role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'admin'))`
-   - `is_active BOOLEAN NOT NULL DEFAULT true`
-   - `level_stars JSONB NOT NULL DEFAULT '{}'::jsonb`
-   - `level_bounties_claimed JSONB NOT NULL DEFAULT '{}'::jsonb`
-   - `claimed_quests JSONB NOT NULL DEFAULT '[]'::jsonb`
-   - `completed_npcs JSONB NOT NULL DEFAULT '[]'::jsonb`
-   - `completed_storyboards JSONB NOT NULL DEFAULT '[]'::jsonb`
-   - `daily_activity JSONB NOT NULL DEFAULT '{}'::jsonb`
-   - `owned_themes JSONB NOT NULL DEFAULT '[]'::jsonb`
-   - `equipped_theme TEXT DEFAULT NULL`
-   - `equipped_avatar TEXT DEFAULT 'default_male'`
-2. Create `public.reward_transactions` table:
-   ```sql
-   CREATE TABLE IF NOT EXISTS public.reward_transactions (
-       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-       user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-       reward_key TEXT NOT NULL,
-       source_type TEXT NOT NULL CHECK (source_type IN ('quest_progression', 'quest_daily', 'quest_milestone', 'quest_global', 'npc_encounter', 'level_bounty')),
-       diamonds_awarded INTEGER NOT NULL DEFAULT 0,
-       xp_awarded INTEGER NOT NULL DEFAULT 0,
-       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-       UNIQUE (user_id, reward_key)
-   );
-   ```
-   Enable RLS on `public.reward_transactions` with `SELECT` and `INSERT` policies scoped to `auth.uid() = user_id`.
-
----
-
-### 2. User Seed & Persistence Layer
+### 1. Dispensing Defense Challenge Mode
 **Files:**
-- `src/data/user.json` *(Edit)*
-- `src/services/userService.js` *(Edit)*
+- `src/components/QuestionCard/DispensingDefenseQuestion.jsx` *(Create New)*
+- `src/components/QuestionCard/DispensingDefenseQuestion.css` *(Create New)*
+- `src/components/QuestionCard/QuestionRenderer.jsx` *(Edit)*
+- `src/services/lessonEngine.js` *(Edit)*
 
-#### `src/data/user.json`
-Ensure the seed user object includes default values for all new fields:
-- `"role": "student"`
-- `"is_active": true`
-- `"completed_npcs": []`
-- `"completed_storyboards": []`
-- `"daily_activity": {}`
-- `"reward_transactions": []`
-- `"equipped_avatar": "default_male"`
+#### `DispensingDefenseQuestion.jsx` & `DispensingDefenseQuestion.css`
+Create a clinical prescription order verification question component accepting `{ question, selectedAnswer, onSelect, isSubmitted }`:
+- Renders a structured **Simulated Prescription Order Card** displaying `question.rxOrder`:
+  - `patientLabel` (e.g. `"Adult Outpatient · Ward 3B"`)
+  - `prescriber` (e.g. `"Dr. M. Reyes, MD"`)
+  - `indication` (e.g. `"Hypertension / Blood Pressure Control"`)
+  - `orderedText` (e.g. `"Dispense medication for severe hypertension — verify look-alike shelf pick"`)
+  - `dosage` & `quantity` (contextual clinical details)
+  - Optional `alertNote` (e.g. `"High-Alert LASA Verification Checkpoint"`)
+- Renders `question.prompt` and selectable choice buttons (`question.choices`, styled consistently with `MultipleChoiceQuestion` with Tall Man highlighting via `TallManText` where appropriate, keyboard accessible, clear selected/correct/incorrect visual states when `isSubmitted`).
 
-#### `src/services/userService.js`
-1. Update `normalizeUserData(raw)`, `DEFAULT_GUEST_PROFILE`, and `fetchCloudProfile(authUser)` to include and safely default:
-   - `role` (`"student"` or `"admin"`, default `"student"`)
-   - `is_active` (boolean, default `true`)
-   - `completed_npcs` (array of strings, default `[]`)
-   - `daily_activity` (object keyed by `YYYY-MM-DD`, e.g. `{ "2026-12-02": { lessonsCompleted: 0, practiceSessions: 0, xpEarned: 0, npcsAssisted: 0 } }`)
-   - `reward_transactions` (array of `{ rewardKey, sourceType, diamondsAwarded, xpAwarded, claimedAt }` for local duplicate-claim ledger)
-   - `equipped_avatar` (string, default `raw.avatar || "default_male"`)
-2. Update `syncToCloud(user)` to include `level_stars`, `level_bounties_claimed`, `claimed_quests`, `completed_npcs`, `daily_activity`, `owned_themes`, `equipped_theme`, and `equipped_avatar` in the full payload (keeping the existing fallback retry with `corePayload` intact if a remote DB hasn't run the migration yet).
-3. Update `updateUserProgress(...)` so that whenever a lesson completes, practice completes, or XP is awarded, it also increments `daily_activity[getLocalTodayDate()]`:
-   - `lessonsCompleted += completedLessonId ? 1 : 0`
-   - `practiceSessions += practiceSessionCompleted ? 1 : 0`
-   - `xpEarned += Math.max(0, Number(xpToAdd) || 0)`
-   (Keep only the last 14 days of keys in `daily_activity` to prevent unbounded growth.)
-4. Export a generic atomic reward claim helper:
-   ```js
-   export async function claimQuestReward({ rewardKey, sourceType, xpReward = 0, diamondsReward = 0, questTitle = "Quest" })
-   ```
-   - Checks both `currentUser.claimed_quests` AND `currentUser.reward_transactions` for `rewardKey`. If already claimed, throws `new Error("Reward already claimed.")`.
-   - Records `rewardKey` in `claimed_quests`, appends a transaction entry to `reward_transactions`, adds `xpReward` and `diamondsReward`, updates `daily_activity[today].xpEarned` if `xpReward > 0`, persists to `localStorage` + Supabase (`profiles` update + `reward_transactions` insert if `supabase && currentAuthUser`), and dispatches `duoclongo:user-updated`.
-   - Refactor existing `claimDailyQuest(questId, xpReward, gemsReward)` to delegate to `claimQuestReward` using `rewardKey = `${getLocalTodayDate()}:${questId}`` and `sourceType = "quest_daily"` so existing callers remain backward-compatible.
+#### `src/components/QuestionCard/QuestionRenderer.jsx`
+- Import `DispensingDefenseQuestion` and add `case "dispensing_defense":` to the `switch (question.type)` dispatcher.
+
+#### `src/services/lessonEngine.js`
+- Verify `evaluateAnswer(question, selectedAnswer)` handles `question.type === "dispensing_defense"` cleanly (case-insensitive trimmed string match against `question.correctAnswer`, or case-sensitive if `question.isTallManChoice` is true — existing default MCQ branch already supports this; ensure `subject` in `recordSessionAnswer` also falls back cleanly if used in sessions).
 
 ---
 
-### 3. Mastery-Gated Unit Unlocking (24/24 Stars — 4-Star Platinum per Stage)
+### 2. Curated NPC Case-Question Banks & Randomization Service
 **Files:**
-- `src/services/lessonService.js` *(Edit)*
-- `src/pages/Learn/Learn.jsx` *(Edit)*
-- `src/components/LessonCompletion/LessonCompletion.jsx` *(Edit)*
+- `src/data/npcCases.js` *(Create New)*
+- `src/services/npcService.js` *(Create New)*
 
-#### `src/services/lessonService.js`
-1. Add and export two pure helper functions:
-   ```js
-   /**
-    * Computes star mastery progress for a given unit (6 levels × 4 Platinum stars = 24 max stars).
-    * @param {Object} unit - Normalized unit from allUnits
-    * @param {Object|null} user - User profile with level_stars
-    * @returns {{ earnedStars: number, maxStars: number, platinumLevels: number, totalLevels: number, isUnitMastered: boolean }}
-    */
-   export function getUnitMasteryStatus(unit, user)
-   ```
-   - `totalLevels = (unit?.levels || []).length` (6 per unit).
-   - `maxStars = totalLevels * 4` (24 per unit).
-   - For each level in `unit.levels`, read `const stars = Math.min(4, Math.max(0, Number(user?.level_stars?.[lvl.id] || 0)))`.
-   - `earnedStars` = sum of `stars` across all levels in the unit.
-   - `platinumLevels` = count of levels where `stars === 4`.
-   - `isUnitMastered = totalLevels > 0 && platinumLevels === totalLevels` (i.e., 24/24 stars — 4-star Platinum in all 6 levels).
-2. Update `isLevelUnlocked(levelOrId, user)`:
-   - Keep Level 1 of Unit 1 always unlocked.
-   - Keep sequential unlocking within a unit: normal level `idx > 0` requires `isCompleted(normalLevels[idx - 1].id)`; `mastery` level requires all `normalLevels` in that unit to be completed.
-   - **CHANGE unit-to-unit unlock rule (`normalIdx === 0 && uIdx > 0`):**
-     Instead of `prevMastery ? isCompleted(prevMastery.id) : false`, require:
-     `getUnitMasteryStatus(allUnits[uIdx - 1], user).isUnitMastered`!
-   - **Important:** Do NOT bypass this rule via `level.unlocked` for units `uIdx > 0`. Also check: if `isCompleted(levelId)` is true, it remains replayable (already handled at top of `isLevelUnlocked`).
+#### `src/data/npcCases.js`
+Define `NPC_CASES` keyed by the 4 canonical `npcPin.id` values from `src/data/pharmacyZones.js`. Every medication pair, Tall Man spelling, and audio ID **must** match verified entries in `src/data/lasaData.json` and `public/audio/lasa/`:
 
-#### `src/pages/Learn/Learn.jsx`
-1. Replace the duplicated local `isNormalLevelUnlocked` logic with a direct call to `isLevelUnlocked(level, user)` from `src/services/lessonService.js` (single source of truth).
-2. Compute `const unitMastery = getUnitMasteryStatus(unit, user)` and `const isUnitUnlocked = unitIdx === 0 || getUnitMasteryStatus(units[unitIdx - 1], user).isUnitMastered` for each unit.
-3. Display a clear **Unit Mastery Star Counter** pill in each `.unit-banner` (e.g., `★ {unitMastery.earnedStars} / {unitMastery.maxStars} Stars` and `{unitMastery.platinumLevels}/{unitMastery.totalLevels} Platinum`).
-4. When `unitIdx > 0 && !isUnitUnlocked`, render a clear lock callout banner at the top of that unit explaining: `"Earn 4-Star Platinum (0 errors) in all 6 levels of Unit {unitIdx} ({prevMastery.earnedStars}/24 Stars) to unlock this zone."`
-5. Fix the stale hardcoded copy on line 422: change `"Complete Levels 1, 2, and 3 to unlock Unit Mastery"` to `"Complete all ${normalLevels.length} levels in this unit to unlock Unit Mastery"`.
-6. Update the star pill display for `levelStars === 4` so it visually represents **4 Platinum stars** (or `4★ Platinum · 100%`) instead of 3 stars, matching Table 3.1 (p. 70) and the 24-star total.
+1. **`npc_storage_assistant`** (Zone 1: Storage — **Pharmacy Assistant** — `Look-Alike Spotter`, Reward: `35 💎`, `20 XP`):
+   - `introDialogue`: Brief stockroom greeting asking for help separating visually similar vials.
+   - `questions`: At least **4** curated `type: "multiple_choice"` questions grounded in Unit 1/ISMP look-alike pairs (e.g. `hydrALAZINE` vs `hydrOXYzine`, `predniSONE` vs `prednisoLONE`, `buPROPion` vs `busPIRone`, `clonazePAM` vs `clomiPRAMINE`), each with `id`, `lasaId`, `scenario`, `prompt`, `choices` (4 options), `correctAnswer`, `relatedDrug`, `explanation`.
+2. **`npc_shelving_nurse`** (Zone 2: Shelving — **Nurse** — `Tall Man Rescue`, Reward: `40 💎`, `25 XP`):
+   - `introDialogue`: Brief nurse handoff requesting confirmation of official FDA/ISMP Tall Man lettering on a medication order.
+   - `questions`: At least **4** curated `type: "tall_man"` guided fill-in questions (`scaffold: true`, `prefix`, `expectedSegment`, `suffix`, `standardName`, `tallManName`, plus `orderContext: { dosage, quantity, indication }` displayed as contextual info per Thesis p. 68) using verified ISMP pairs (e.g. `DOBUTamine`, `DOPamine`, `CARBOplatin`, `vinBLAStine`).
+3. **`npc_counter_pharmacist`** (Zone 3: Prescription Counter — **Fellow Pharmacist** — `Dispensing Defense`, Reward: `45 💎`, `30 XP`):
+   - `introDialogue`: Fellow pharmacist asking for a double-check at the verification terminal before dispensing.
+   - `questions`: At least **4** curated `type: "dispensing_defense"` questions with full `rxOrder` (`patientLabel`, `prescriber`, `indication`, `orderedText`, `dosage`, `quantity`, `alertNote`), `scenario`, `prompt`, `choices` (4 options), `correctAnswer`, `relatedDrug`, `explanation` (e.g. `ceFAZolin` vs `cefTRIAXone`, `glipiZIDE` vs `glyBURIDE`, `chlorproMAZINE` vs `chlorproPAMIDE`, `metFORMIN` vs `metroNIDAZOLE`).
+4. **`npc_booth_patient`** (Zone 4: Counseling Booth — **Patient** — `Sound-Alike Detector`, Reward: `50 💎`, `35 XP`):
+   - `introDialogue`: Patient at the counseling booth asking to confirm the medication name they heard over the phone/clinic.
+   - `questions`: At least **4** curated `type: "sound_alike"` (`subtype: "acoustic_mcq"`) questions referencing valid `audioDrugId` / `medicationId` entries that exist in `src/data/audioMapping.json` / `public/audio/lasa/` (e.g. `ZyPREXA` vs `ZyrTEC`, `TopAMAX` vs `Toprol-XL`, `LamICTAL` vs `Lamisil`, `PriLOSEC` vs `Prozac`), with `scenario`, `prompt`, `choices` (4 options), `correctAnswer`, `relatedDrug`, `explanation`.
 
-#### `src/components/LessonCompletion/LessonCompletion.jsx`
-1. Update the Platinum star row (`bountyInfo.isPlatinum`) to visually render **4 Platinum stars** (4 star slots when Platinum, or 4th bonus Platinum star slot that illuminates at 0 errors) and update the `aria-label` to `"Platinum 4-Star (0 Errors · 100% Flawless)"`.
-2. When the completed level is the last level of a unit and the next unit is still locked because `earnedStars < 24`, show a helpful callout below the actions: `"Unit Mastery Progress: X / 24 Stars — Achieve 4-Star Platinum on all 6 stages to unlock Unit {n+1}."`
+#### `src/services/npcService.js`
+Export clean, testable functions:
+- `getNpcCaseById(npcId)` — returns the NPC definition + metadata from `NPC_CASES[npcId]` (or `null`).
+- `isNpcAvailable(npcPin, unit, user, isUnitUnlocked)` — returns `{ available: boolean, reason: string | null }` (requires `isUnitUnlocked` AND the preceding introductory stage(s) per `npcPin.unlockAfterLevelIndex` cleared).
+- `selectRandomNpcQuestion(npcId, { excludeQuestionId = null, rng = Math.random } = {})`:
+  - Selects 1 random question from `NPC_CASES[npcId].questions` (excluding `excludeQuestionId` when `questions.length > 1`).
+  - Returns a shallow clone with `choices` Fisher-Yates shuffled (when `Array.isArray(question.choices)`), preserving `correctAnswer` mapping intact.
 
 ---
 
-### 4. Unified 3-Tier Quest Management Engine
+### 3. Atomic NPC Completion & Quest Integration
+**File:** `src/services/userService.js` *(Edit)*
+
+Add and export:
+```js
+export async function completeNpcEncounter({
+  npcId,
+  diamondsReward = 35,
+  xpReward = 20,
+  npcName = "NPC"
+} = {})
+```
+Behavior:
+1. Check whether `npcId` is already in `currentUser.completed_npcs` OR `rewardKey = "npc:${npcId}"` is already in `claimed_quests` / `reward_transactions`.
+2. If **already completed**: do **NOT** award duplicate diamonds/XP; return `{ success: true, alreadyCompleted: true, diamondsAwarded: 0, xpAwarded: 0, user: { ...currentUser }, message: "Encounter completed (practice replay — one-time reward already claimed)." }`.
+3. If **first-time completion**:
+   - Claim the one-time reward using the existing atomic reward flow (`claimQuestReward` / `claim_quest_reward` RPC with `rewardKey: "npc:${npcId}"`, `sourceType: "npc_encounter"`, `diamondsReward`, `xpReward`, `questTitle: npcName`).
+   - Add `npcId` (deduplicated) to `completed_npcs` and increment `daily_activity[getLocalTodayDate()].npcsAssisted += 1`.
+   - Persist to `localStorage` and sync to Supabase (`syncToCloud`) if cloud-synced, dispatch `duoclongo:user-updated`, and return `{ success: true, alreadyCompleted: false, diamondsAwarded: diamondsReward, xpAwarded: xpReward, user: updatedUser, message }`.
+4. Ensure `global_npc_3` ("Clinical Collaborator" in `questService.js`) automatically advances as `completed_npcs.length` increases.
+
+---
+
+### 4. 5-Part Contextual NPC Encounter Modal & Map Wiring
 **Files:**
-- `src/services/questService.js` *(Create New)*
-- `src/pages/Quests/Quests.jsx` *(Edit)*
-- `src/pages/Quests/Quests.css` *(Edit)*
+- `src/components/PharmacyMap/NpcEncounterModal.jsx` *(Create New)*
+- `src/components/PharmacyMap/NpcEncounterModal.css` *(Create New)*
+- `src/components/PharmacyMap/PharmacyMap.jsx` *(Edit — update NPC pin label/state from `"NPC · Preview"` to `"NPC · Assist"` / `"Completed"`)*
+- `src/pages/Learn/Learn.jsx` *(Edit — swap `NpcPreviewModal` for `NpcEncounterModal`)*
+- `src/components/PharmacyMap/NpcPreviewModal.jsx` *(Delete once replaced)*
 
-#### `src/services/questService.js` *(Create New)*
-Implement a pure, testable quest evaluation service covering all **3 thesis quest tiers** (Proposal pp. 66–67):
-
-1. **`getProgressionQuests(user)`** — tied directly to the 4 curriculum units & stages:
-   - `prog_u1_stages_1_3`: "Storage Foundations" — Complete Stages 1–3 of Unit 1 (Storage). Target: `3`, Reward: `+25 💎`, `+20 XP`.
-   - `prog_u1_mastery`: "Storage Platinum Mastery" — Earn 24/24 Stars (4-Star Platinum on all 6 stages) in Unit 1. Target: `24`, Reward: `+75 💎`, `+50 XP`.
-   - `prog_u2_stages_1_3`: "Shelving Precision" — Complete Stages 1–3 of Unit 2 (Shelving). Target: `3`, Reward: `+30 💎`, `+25 XP`.
-   - `prog_u2_mastery`: "Shelving Platinum Mastery" — Earn 24/24 Stars in Unit 2. Target: `24`, Reward: `+80 💎`, `+50 XP`.
-   - `prog_u3_mastery`: "Prescription Counter Mastery" — Earn 24/24 Stars in Unit 3. Target: `24`, Reward: `+90 💎`, `+60 XP`.
-   - `prog_u4_mastery`: "Counseling Booth Mastery" — Earn 24/24 Stars in Unit 4. Target: `24`, Reward: `+100 💎`, `+75 XP`.
-   - `rewardKey` format: `prog:${quest.id}`, `sourceType: "quest_progression"`.
-
-2. **`getDailyQuests(user)`** — truly date-scoped using `user.daily_activity[getLocalTodayDate()]`:
-   - `daily_lesson`: "Daily Focus" — Complete 1 curriculum stage today. Target: `1`, Reward: `+10 💎`, `+15 XP`.
-   - `daily_practice`: "Spaced Repetition Review" — Complete 1 Practice Hub session today. Target: `1`, Reward: `+15 💎`, `+20 XP`.
-   - `daily_xp`: "XP Power Goal" — Earn 30 XP today. Target: `30`, Reward: `+20 💎`, `+25 XP`.
-   - `rewardKey` format: `${today}:${quest.id}`, `sourceType: "quest_daily"`.
-
-3. **`getGlobalQuests(user)`** — cumulative one-time achievements with claimable diamond bounties (directly matching Thesis p. 66 examples):
-   - `global_stars_20`: "Rising Star" — Earn 20 total stars across completed levels. Target: `20`, Reward: `+50 💎`, `+30 XP`.
-   - `global_platinum_5`: "Flawless Dispenser" — Achieve 4-Star Platinum (0 errors) in 5 different levels. Target: `5`, Reward: `+75 💎`, `+50 XP`.
-   - `global_npc_3`: "Clinical Collaborator" — Meet and assist 3 NPCs on the pharmacy map (`(user.completed_npcs || []).length`). Target: `3`, Reward: `+60 💎`, `+40 XP`. *(Will become completable in Phase 3; show cleanly as `0/3` now.)*
-   - `global_srs_10`: "Retention Specialist" — Master 10 LASA pairs to Stage 3 in Spaced Repetition. Target: `10`, Reward: `+60 💎`, `+40 XP`.
-   - `global_stars_48`: "Halfway Master" — Earn 48 total stars across the curriculum. Target: `48`, Reward: `+100 💎`, `+60 XP`.
-   - `rewardKey` format: `global:${quest.id}`, `sourceType: "quest_global"`.
-
-4. **Shared Quest Shape:** Every evaluated quest object returned by `getAllQuests(user)` must have:
-   ```js
-   {
-     id, rewardKey, category, // "progression" | "daily" | "global"
-     sourceType, title, desc, iconName, colorClass,
-     current, target, percentage,
-     isCompleted, isClaimed, canClaim,
-     diamondsReward, xpReward
-   }
-   ```
-5. Export **`getHudActiveQuests(user, limit = 3)`**:
-   - Returns up to `limit` highest-priority quests for the Persistent HUD:
-     1. Claimable quests first (`isCompleted && !isClaimed`)
-     2. Next active Progression quest (`!isClaimed`)
-     3. Next active Daily quest (`!isClaimed`)
-     4. Next active Global quest (`!isClaimed`)
-
-#### `src/pages/Quests/Quests.jsx` & `Quests.css`
-- Replace hardcoded `dailyQuests` with `getAllQuests(user)` from `src/services/questService.js`.
-- Render 3 clear sections (or filter tabs + sections):
-  1. **Progression Quests** (Curriculum Map & Unit Mastery goals)
-  2. **Daily Quests** (Resets daily at midnight — now accurately tracked per calendar day)
-  3. **Global One-Time Achievements** (Cumulative stars, Platinum levels, NPC assists, SRS mastery — claimable once)
-- Keep the existing **LASA Mastery Milestones (Badges)** preview section below.
-- Wire every Claim button to `claimQuestReward(...)` from `userService.js` with duplicate-claim protection and toast feedback.
+#### `NpcEncounterModal.jsx`
+Use an accessible native `<dialog>` (preserving focus restoration, Escape/backdrop dismissal, and body scroll lock):
+- **Locked State (if `!npcAvailable`):** Displays the character intro, zone/challenge mode, and a clear unlock hint (`"Clear Stage 1 in {zoneName} to assist {npcPin.name}."`) with a Close button — no challenge started, no reward awarded.
+- **Unlocked 5-Part Flow:**
+  1. **Step 1 — Introduction & Case Presentation:** Character portrait/role badge, zone pill, `introDialogue`, clinical `question.scenario` (plus `orderContext` dosage/quantity pill for Nurse cases), and `"Start Case Challenge"` button (or present Step 1 + Step 2 cleanly with a clear transition into Step 3).
+  2. **Step 2 — Randomized Challenge:** Renders the single randomly selected question using `<QuestionRenderer question={activeQuestion} selectedAnswer={selectedAnswer} onSelect={setSelectedAnswer} onSubmit={handleSubmit} isSubmitted={isSubmitted} />` and a `"Submit Answer"` button.
+  3. **Step 3 — Immediate Explanatory Feedback:** Evaluates via `evaluateAnswer(activeQuestion, selectedAnswer)`, plays `playCorrectSound()` / `playIncorrectSound()`, displays correctness banner, verified answer (with Tall Man highlighting), and clinical `explanation`.
+     - If **incorrect:** Shows `"Try Another Case"` button which calls `selectRandomNpcQuestion(npcPin.id, { excludeQuestionId: activeQuestion.id })` and resets selection/submission so the learner gets a fresh randomized case.
+     - If **correct:** Automatically calls `completeNpcEncounter(...)` (guarded by a ref/flag so it cannot double-fire) and displays the **Step 5 Reward & Progress Summary** (`+X 💎`, `+Y XP`, `"NPC Assisted!"` / `"Practice Replay"` badge, and `"Return to Pharmacy Map"` button).
 
 ---
 
-### 5. Persistent Heads-Up Display (HUD)
-**Files:**
-- `src/components/RightInfoBar/RightInfoBar.jsx` *(Edit)*
-- `src/components/RightInfoBar/RightInfoBar.css` *(Edit)*
-- `src/components/Layout/AppLayout.jsx` *(Edit)*
-- `src/components/Layout/AppLayout.css` *(Edit)*
+### 5. Retire Demo-Only STORYBOARD Section
+**Files to Edit:**
+- `src/App.jsx` — Remove `Storyboard` and `StoryboardPlayer` imports and `/storyboard` + `/storyboard/:storyId` routes.
+- `src/components/Sidebar/Sidebar.jsx` — Remove `Clapperboard` import and the `STORYBOARD` `<SidebarNav>` item.
+- `src/components/MobileNav/MobileNav.jsx` — Remove `Clapperboard` import and the `/storyboard` `<NavLink>`.
+- `src/components/RightInfoBar/RightInfoBar.jsx` & `src/components/RightInfoBar/RightInfoBar.css` — Remove `Clapperboard` import, the `.storyboard-sidebar-promo-card` link, and its unused CSS rules.
 
-#### `src/components/RightInfoBar/RightInfoBar.jsx` & `RightInfoBar.css`
-Upgrade `RightInfoBar` into the thesis-specified **Persistent HUD** (Proposal pp. 15, 65, 72, 78):
-1. **Top Stats Bar:** Streak, Remaining Hearts (`hearts / 5`), Accumulated Diamonds (`diamonds`).
-2. **Learner Profile Card:** Avatar, display name, `@username`, and link to `/profile`.
-3. **Active Quests Panel (NEW — Required by Thesis):**
-   - Uses `getHudActiveQuests(user, 3)` from `questService.js`.
-   - Displays each quest's title, compact progress bar (`current / target`), diamond reward pill (`+X 💎`), and either:
-     - a green checkmark (`✓`) when claimed,
-     - an inline **"Claim"** button when `canClaim` is true (calling `claimQuestReward` directly from the HUD!), or
-     - progress count when in progress.
-   - Footer link: `"View All Quests →"` linking to `/quests`.
-4. Keep the Clinical Storyboards promo link below (compact) until Phase 3 integrates NPCs directly onto the map.
+**Files to Delete:**
+- `src/pages/Storyboard/Storyboard.jsx`
+- `src/pages/Storyboard/Storyboard.css`
+- `src/pages/Storyboard/StoryboardPlayer.jsx`
+- `src/pages/Storyboard/StoryboardPlayer.css`
+- `src/services/storyboardService.js`
+- `src/data/storyboards.json`
 
-#### `src/components/Layout/AppLayout.jsx` & `AppLayout.css`
-1. **Mobile Header HUD (`<= 768px`):**
-   - Add the user's **Diamonds** count (`Gem` icon + `user?.diamonds ?? 0`) alongside Streak and Hearts.
-   - Add a compact **Active Quests toggle button** (e.g., `Trophy` icon with a small badge dot if any quest is claimable) that opens a collapsible mobile HUD quest popover/drawer showing `getHudActiveQuests(user, 3)` with inline Claim buttons and a link to `/quests`, without obstructing the learning screen.
+*(Note: Keep `completed_storyboards` in `supabase_schema.sql` and `normalizeUserData` for non-destructive backward compatibility with existing profiles.)*
 
 ---
 
-## Verification Checklist (Must Pass Before Finishing Phase 1)
+## Verification Checklist (Must Pass Before Finishing Phase 3)
 
-1. **Static Checks:**
-   - `npm run lint` passes with zero new errors.
-   - `npm run build` succeeds cleanly.
-2. **Unit Mastery Gate Verification:**
-   - Completing Unit 1's 6 levels with `< 4` stars on any level keeps Unit 2 (`level_006`) **locked** and shows `X / 24 Stars` progress.
-   - Achieving 4-Star Platinum (`level_stars[id] = 4` for all 6 levels = 24/24 stars) unlocks Unit 2 (`level_006`).
-   - Replaying any completed level remains allowed.
-3. **Quest System Verification:**
-   - Daily Quests start at `0/1` / `0/30` on a fresh day (even if the user has prior lifetime XP or completed lessons from previous days) and increment only as today's activity occurs.
-   - Claiming a Progression, Daily, or Global quest awards the exact diamonds & XP once, shows a checkmark, and blocks duplicate claims on reload.
-4. **Persistent HUD Verification:**
-   - Desktop HUD (`RightInfoBar`) shows Profile, Hearts, Diamonds, and Active Quests with live progress bars, inline Claim buttons, and checkmarks.
-   - Mobile header (`<= 768px`) shows Streak, Hearts, Diamonds, and a collapsible Quests popover/drawer.
+1. **Static & Build Checks:**
+   - `npx eslint src scripts/testPhase1.js scripts/testPhase2.js` (and any new `scripts/testPhase3.js`) passes with **0 errors and 0 warnings**.
+   - `npm run build` succeeds cleanly with zero broken imports from removed Storyboard files.
+   - Zero remaining active UI links or routes to `/storyboard`.
+2. **Automated Regression Tests:**
+   - `node scripts/testPhase1.js` passes.
+   - `node scripts/testPhase2.js` updated (if needed for `NpcPreviewModal` → `NpcEncounterModal` / `"NPC · Assist"` label) and passes.
+   - Add `scripts/testPhase3.js` verifying:
+     - All 4 NPCs have curated multi-question pools referencing valid LASA pairs / audio IDs.
+     - `selectRandomNpcQuestion` excludes the previous question on retry and shuffles choices while keeping `correctAnswer` valid.
+     - `DispensingDefenseQuestion` evaluates correctly via `evaluateAnswer`.
+     - `completeNpcEncounter` awards diamonds/XP once, increments `completed_npcs` & `daily_activity.npcsAssisted`, updates `global_npc_3`, blocks duplicate rewards on replay, and does **NOT** bypass the 24/24 unit mastery gate.
+3. **Handoff Log:**
+   - Append a `## Phase 3 Execution Log` section at the bottom of `docs/thesis-plan/CURRENT_TASK.md` detailing every file created/modified/deleted, exact verification results, and a concise manual browser test checklist.
 
 
 ---
 
-## Phase 1 Execution Log
+## Phase 3 Execution Log
 
 **Branch:** `feat/thesis-final-product`
-**Status:** Phase 1 implementation reviewed and corrected; production build and automated regressions passed. Live Supabase SQL execution and interactive browser verification remain manual checks.
+**Date:** 2026-12-02
+**Status:** Phase 3 implemented. All required lint, regression, component-render, and production-build checks passed. Interactive browser behavior and live database migration execution remain manual verification steps.
 
 ### Files Created
-- `supabase/migrations/01_phase1_mastery_quests.sql` — Idempotent Supabase PostgreSQL migration adding Phase 1 `public.profiles` columns (`role`, `is_active`, `level_stars`, `level_bounties_claimed`, `claimed_quests`, `completed_npcs`, `completed_storyboards`, `daily_activity`, `owned_themes`, `equipped_theme`, `equipped_avatar`) and creating the `public.reward_transactions` duplicate-claim ledger table with RLS policies.
-- `src/services/questService.js` — Pure 3-tier quest evaluation engine (`getProgressionQuests`, `getDailyQuests`, `getGlobalQuests`, `getAllQuests`, `getHudActiveQuests`, `isRewardClaimed`).
+- `src/components/QuestionCard/DispensingDefenseQuestion.jsx` — Structured simulated prescription card, four keyboard-accessible medication choices, Tall Man highlighting, and selected/correct/incorrect submitted states, evaluated through the shared lesson engine.
+- `src/components/QuestionCard/DispensingDefenseQuestion.css` — Prescription detail grid, answer-state styling, focus indicators, and narrow-screen layout.
+- `src/data/npcCases.js` — Four authored training cases for each of the four canonical NPCs (16 total): storage label verification, guided nurse Tall Man handoffs, prescription verification, and patient acoustic discrimination. Every pair/answer/distractor uses existing `lasaData.json` names; the four acoustic cases use canonical audio IDs backed by existing MP3 files. Nurse and prescription contexts include formulation/dosage and quantity information without introducing patient-specific prescribing decisions.
+- `src/services/npcService.js` — Canonical NPC lookup, shared introductory-stage/zone availability checks, injectable random selection, Fisher–Yates choice shuffling, and exclusion of the preceding case on retry.
+- `src/components/PharmacyMap/NpcEncounterModal.jsx` — Native dialog with introduction, case presentation, a single randomized challenge, explanatory feedback with Tall Man answer display, and first-assist/practice-replay reward summary. Includes locked hints, fresh-case retries, save-failure retry, audio feedback/cleanup, guarded submissions, focus restoration, Escape/backdrop dismissal, and body scroll locking. NPC errors do not deduct hearts or change curriculum/SRS stars.
+- `src/components/PharmacyMap/NpcEncounterModal.css` — Encounter layout, five-part progress strip, clinical context cards, feedback/reward states, and mobile sizing.
+- `supabase/migrations/02_phase3_npc_completion.sql` — Extends the existing `claim_quest_reward` RPC with the same argument signature. NPC rewards, the unique transaction, `completed_npcs`, and daily assistance/XP counters commit in one database transaction under the existing profile lock/RLS. Duplicate ledger or completed-NPC records reject repeat rewards. Phase 1 migration remains unchanged.
+- `scripts/testPhase3.js` — Domain, component-render, demo persistence, and mocked-cloud regression assertions for the new Phase 3 behavior.
 
 ### Files Modified
-- `src/data/supabase_schema.sql` — Appended Phase 1 `profiles` columns and `reward_transactions` table + RLS policies so the master schema stays in sync with the migration.
-- `src/data/user.json` — Added default seed values for `role`, `is_active`, `equipped_avatar`, `completed_npcs`, `completed_storyboards`, `daily_activity`, and `reward_transactions`.
-- `src/services/userService.js` — Normalized new profile fields, added 14-day pruned calendar-scoped `daily_activity[YYYY-MM-DD]` increments inside `updateUserProgress`, extended `syncToCloud`, and added atomic `claimQuestReward(...)` (with `claimDailyQuest` delegating to it).
-- `src/services/lessonService.js` — Added `getUnitMasteryStatus(unit, user)` and updated `isLevelUnlocked` so subsequent curriculum units unlock strictly at **24/24 stars (4-Star Platinum across all 6 stages)**.
-- `src/pages/Learn/Learn.jsx` & `src/pages/Learn/Learn.css` — Replaced duplicated unlock logic with `isLevelUnlocked`, added `X / 24 Stars` unit header badges, added the Unit Mastery lock callout banner for locked units, updated Platinum pills to render 4 Platinum stars (`4★`), and fixed stale `"Complete Levels 1, 2, and 3..."` copy.
-- `src/components/LessonCompletion/LessonCompletion.jsx` & `src/components/LessonCompletion/LessonCompletion.css` — Updated the star display to 4 star slots (with 4th Platinum Star slot) and added the `Unit Mastery Progress: X / 24 Stars` callout when the next unit remains locked.
-- `src/pages/Quests/Quests.jsx` & `src/pages/Quests/Quests.css` — Replaced hardcoded daily quests with all 3 quest tiers (**Progression Quests**, **Daily Quests**, **Global One-Time Achievements**) wired to `claimQuestReward`.
-- `src/components/RightInfoBar/RightInfoBar.jsx` & `src/components/RightInfoBar/RightInfoBar.css` — Upgraded desktop rail into the Persistent HUD displaying Streak, Hearts (`X/5`), Diamonds, Profile, and a live **Active Quests** panel with progress bars, checkmarks, and inline Claim buttons.
-- `src/components/Layout/AppLayout.jsx` & `src/components/Layout/AppLayout.css` — Added Diamonds and a collapsible **Active Quests** HUD popover button (with claimable indicator dot) to the mobile header (`<= 768px`).
+- `src/components/QuestionCard/QuestionRenderer.jsx` — Registered `dispensing_defense` and documented the supported type.
+- `src/services/lessonEngine.js` — Confirmed Dispensing Defense uses existing trimmed/case-insensitive choice evaluation, with exact capitalization when requested; added a clean session-subject fallback to the verified medication name.
+- `src/services/userService.js` — Added `completeNpcEncounter` with all three replay guards, concurrent-call protection, remote duplicate reconciliation, and explicit zero-reward replay results. Local completion/assistance and reward state are persisted and broadcast together in one update. Cloud completion uses the atomic RPC; gameplay updates while that request is pending remain preserved. No curriculum-completion or star updates are used for NPCs.
+- `src/data/supabase_schema.sql` — Appended the Phase 3 RPC definition so fresh schema installs match migration 02. The `completed_storyboards` column declaration is untouched.
+- `src/components/PharmacyMap/PharmacyMap.jsx` — Reuses `isNpcAvailable`, shows `NPC · Assist` / `Completed`, and opens encounter/unlock dialogs from the existing pins.
+- `src/components/PharmacyMap/PharmacyMap.css` — Updated locked-pin selector and removed the obsolete preview-dialog styles.
+- `src/pages/Learn/Learn.jsx` — Replaced the preview modal with the encounter modal; preserves the selected NPC's canonical unit/zone context while user state changes. Existing map navigation, modals, and global HUD placement remain in place.
+- `src/App.jsx` — Removed both Storyboard imports and routes.
+- `src/components/Sidebar/Sidebar.jsx` — Removed Storyboard navigation/icon.
+- `src/components/MobileNav/MobileNav.jsx` — Removed Storyboard navigation/icon.
+- `src/components/RightInfoBar/RightInfoBar.jsx` — Removed the Storyboard promo/link/icon.
+- `src/components/RightInfoBar/RightInfoBar.css` — Removed the retired promo styling.
+- `scripts/testPhase2.js` — Updated the modal transition assertions to verify locked encounters expose no challenge-start control.
+- `docs/thesis-plan/CURRENT_TASK.md` — Appended this execution log. Pre-existing roadmap and Phase 1/2 handoff documentation edits were preserved.
 
-### Verification Results
-- `npx eslint src/` (via `npm run lint`): **0 errors / 0 warnings in `src/`** (13 pre-existing errors remain only in untouched `prototypes/` files).
-- `npm run build`: **Passed** (`vite build`, exit code `0`, 1973 modules transformed).
-- Node ESM domain assertions: **Passed** — verified `23/24` keeps Unit 2 locked, `24/24` unlocks Unit 2, fresh-day Daily Quests start at `0` despite lifetime XP, Global Quests unlock at thresholds, and HUD prioritizes claimable quests.
+### Files Deleted
+- `src/components/PharmacyMap/NpcPreviewModal.jsx`
+- `src/pages/Storyboard/Storyboard.jsx`
+- `src/pages/Storyboard/Storyboard.css`
+- `src/pages/Storyboard/StoryboardPlayer.jsx`
+- `src/pages/Storyboard/StoryboardPlayer.css`
+- `src/services/storyboardService.js`
+- `src/data/storyboards.json`
 
-### Supabase Test Project Setup Steps
-If testing in **Cloud Mode** (`VITE_ENABLE_LIVE_SUPABASE="true"` in `.env.local`):
-1. Open your Supabase test project's **SQL Editor**.
-2. Paste and execute the contents of `supabase/migrations/01_phase1_mastery_quests.sql`.
-3. Verify in **Table Editor** that `public.profiles` has the new columns (`role`, `level_stars`, `daily_activity`, etc.) and `public.reward_transactions` exists with RLS enabled.
-*(If testing in default **Demo Mode**, no SQL step is required — everything persists to `localStorage`.)*
+### Exact Verification Results
+- `npx eslint src scripts/testPhase1.js scripts/testPhase2.js scripts/testPhase3.js`: **PASS**, exit `0`, **0 errors / 0 warnings**.
+- `node scripts/testPhase1.js`: **PASS**, exit `0`; original mastery, quest, reward, demo-persistence, and mocked-cloud assertions passed unchanged.
+- `node scripts/testPhase2.js`: **PASS**, exit `0`; component-render checks passed for all four zones, including the replacement locked encounter dialog.
+- `node scripts/testPhase3.js`: **PASS**, exit `0`. Covers all four pools/16 cases; valid LASA names and existing acoustic MP3s; all-case random selection; retry exclusion and nonmutating choice shuffling; guided Tall Man reconstruction; Dispensing Defense normal/strict evaluation and submitted rendering; exact first-assist rewards; simultaneous calls; reload protection; all three replay guards; global NPC quest thresholds; unchanged hearts, curriculum completions, and mastery gate; pending gameplay updates during cloud claims; cloud failures, retries, remote duplicates, and cloud reloads.
+- `npm run build`: **PASS**, exit `0`, **1978 modules transformed**, **0 errors / 0 broken imports**. Vite still prints the existing advisory about minified chunks larger than 500 kB; the build is not warning-free.
+- Active Storyboard route/navigation/import scan: **PASS**. Only backward-compatible `completed_storyboards` state/schema fields remain in `src`.
+- SQL transaction structure and master-schema alignment were inspected; cloud tests use a deterministic mock transport. Migration 02 was **not executed against a live database**. Interactive browser/audio/focus checks were **not performed** in this phase; the previous browser-access-host limitation remains unresolved.
 
-### Manual Browser Verification Checklist
-1. **Mastery Gate & 4-Star Visuals (`/learn` & `/lesson/:id`):**
-   - Open `/learn`, verify Unit 1 shows `0 / 24 Stars` (or your current star total) and Units 2–4 display the yellow mastery-gate lock banner.
-   - Complete a level with 0 errors (use Dev Controls `ANSWER CORRECTLY` if in `npm run dev`) → verify the Completion screen shows **4 cyan Platinum stars** and `/learn` shows `4★` + `4 / 24 Stars`.
-   - Complete a level with 1+ errors → verify Unit 2 stays locked until all 6 stages of Unit 1 reach 4-Star Platinum (`24 / 24 Stars`).
-2. **3-Tier Quests & True Daily Reset (`/quests`):**
-   - Open `/quests` and confirm all 3 sections render: **Progression Quests**, **Daily Quests**, and **Global One-Time Achievements**.
-   - Complete 1 stage and verify **Daily Focus (`1/1`)** becomes claimable; click **Claim** → verify diamonds & XP increment, status changes to **Claimed**, and refreshing the page keeps it claimed (no duplicate claim).
-3. **Persistent HUD (Desktop & Mobile):**
-   - On desktop (`/learn`), confirm `RightInfoBar` shows Streak, `Hearts/5`, Diamonds, Profile card, and the **Active Quests** panel with live progress bars and inline **Claim** buttons.
-   - Resize browser to mobile (`<= 768px`) → confirm the top header shows Streak, Hearts, Diamonds, and the Trophy button that toggles the collapsible Active Quests popover.
+### Cloud Setup & Content Provenance
+- Before Cloud Mode testing, apply `supabase/migrations/02_phase3_npc_completion.sql` after migration 01. This installs the NPC completion/counter branch while preserving the quest RPC signature. Demo Mode requires no SQL step.
+- Scenarios are original educational simulations, not published WHO/ISMP patient case reports. Canonical medication spellings/pairs come from the existing repository dataset and were cross-checked against the [FDA Name Differentiation Project](https://www.fda.gov/drugs/medication-errors-related-cder-regulated-drug-products/fda-name-differentiation-project) and [ISMP Tall Man list](https://www.ismp.org/system/files/resources/2023-01/ISMP_Tallman_Letters_012523_MS5087%20%282%29.pdf). The safety-verification framework is linked to [WHO's LASA patient safety solution](https://www.who.int/publications/m/item/patient-safety-solution-look-alike-sound-alike-medication-names). No changes were made to the existing LASA dataset or audio mapping.
 
-
-### Senior Code Review & QA Corrections — 2026-12-02
-
-Reviewed the complete workspace diff and all Phase 1 requirements, including this execution log. Fixed:
-
-- **Direct URL gate bypass:** `LessonSession.jsx` now checks `isLevelUnlocked` for curriculum and capstone routes before creating a session. Practice routes retain their existing behavior. Legacy `lesson_` IDs now work in the shared unlock helper.
-- **Midnight reset state:** added `useLocalToday` to reevaluate the Quest Board and both HUDs at local midnight, on focus, and when a suspended tab resumes. Date is included in memo dependencies. Stale daily reward keys are rejected, including claims waiting in the cloud write queue.
-- **Cloud claim atomicity:** replaced fire-and-forget balance update + ledger insertion with the `claim_quest_reward` PostgreSQL function in both SQL entry points. It locks the authenticated profile, checks prior claims, inserts the unique ledger entry, updates balances and daily XP, and commits together under existing RLS. Failed claims award nothing. Cloud writes are serialized; gameplay changes during a pending claim are preserved when its response arrives.
-- **Cloud reload protection:** load the reward ledger from Supabase; merge legacy cached claims and best stars/bounties with cloud state instead of overwriting newer server data.
-- **Persistent HUD layout:** moved the desktop HUD from Learn into shared `AppLayout`, with a sticky, scrollable rail across application pages and coverage above the mobile breakpoint. Focused lesson/storyboard player routes keep their existing standalone layout. Mobile header spacing now fits narrow screens, the quest panel stays in page flow, and inline claims show success/error feedback.
-- **Progress and completion details:** added the visible Platinum-level count to unit banners; moved the mastery-gate completion callout outside the action branches so it also appears at zero hearts; preserve the actual awarded diamond amount in the completion ribbon after the bounty ledger updates.
-- **Data edge cases:** normalize and prune daily counters, deduplicate NPC identifiers, ignore unknown/non-finite star entries in global achievements, validate reward amounts, and disable all claim buttons while a claim is pending.
-- Added `scripts/testPhase1.js` with repeatable mastery, quest, reward, persistence, and mocked cloud regression assertions.
-
-**Review verification:**
-- `node scripts/testPhase1.js`: passed. Covers every 23/24 gate permutation, 24/24 unlock, completed-level replay, legacy IDs, capstone prerequisites, exact rewards for all 14 quests, fresh-day counters, duplicate claims, reload persistence, daily XP from claims, 14-day pruning, HUD priority, failed cloud claims, and gameplay changes during a pending mocked cloud claim.
-- `npx eslint src scripts/testPhase1.js`: passed with zero errors/warnings.
-- `npm run lint`: still fails on the same 13 pre-existing errors in untouched `prototypes/`; this is **not** a clean full-repository lint pass.
-- `npm run build`: passed with zero errors. Vite reports its existing advisory for a bundle larger than 500 kB.
-- SQL entry points were checked for matching transaction functions, uniqueness, grants, and RLS definitions. The migration was **not executed against a live database**, and the responsive UI was **not interactively browser-tested** in this review. Re-run the updated migration before Cloud Mode testing; the new atomic claim function is required.
+### Manual Browser Test Checklist
+1. **Locked NPCs:** Inspect all four zones before introductory stages are cleared. Open each NPC pin; confirm its role/mode, zone, Stage 1 hint, and preceding-zone mastery requirement appear, with no challenge or reward available.
+2. **Five-part flow:** With the zone and first stage unlocked, open each NPC, read the introduction/case, and start one challenge. Confirm storage choices, nurse dosage/quantity context and guided input, the pharmacist's full prescription card, and patient MP3 playback/replay/speed controls.
+3. **Feedback and retries:** Submit wrong answers in every mode; verify the corrected Tall Man answer and scenario explanation, unchanged hearts, and a different case after `Try Another Case`. Test keyboard submission and verify repeated clicks cannot submit/claim twice.
+4. **First-assist rewards:** Complete each NPC correctly. Verify Storage `35 diamonds / 20 XP`, Shelving `40 / 25`, Counter `45 / 30`, and Booth `50 / 35`; completed pin/checkmark, HUD balance/quest updates, today's assistance count, and `Clinical Collaborator` at three distinct NPCs. Refresh and replay; expect zero additional diamonds/XP/count increments.
+5. **Failure and gate checks:** In Cloud Mode with migration 02 installed, interrupt a claim request and verify its save-error/retry path; test two tabs completing the same NPC. Confirm no NPC completion changes curriculum stars or unlocks a zone below 24/24 Platinum.
+6. **Accessibility/mobile:** At desktop and 320/375/768px widths, check dialog scrolling, readable prescription fields and choices, focus containment/return to the pin, and dismissal by Close, Escape, and backdrop. Confirm audio stops on close and the global HUD/map navigation still work.
+7. **Storyboard retirement:** Confirm desktop/mobile navigation and HUD contain no Storyboard entry. Old `/storyboard` URLs should reach the normal not-found route. Spot-check curriculum lessons, Practice, Shop, and Profile for regressions.

@@ -1,4 +1,5 @@
 import { Compass, RotateCcw } from "lucide-react";
+import DispensingDefenseQuestion from "./DispensingDefenseQuestion.jsx";
 import MultipleChoiceQuestion from "./MultipleChoiceQuestion.jsx";
 import MatchingQuestion from "./MatchingQuestion.jsx";
 import TallManQuestion from "./TallManQuestion.jsx";
@@ -12,6 +13,7 @@ import "./QuestionRenderer.css";
  *
  * Supported types:
  * - "tall_man": Constructed-response Tall Man lettering capitalization
+ * - "dispensing_defense": Simulated prescription verification choice grid
  * - "multiple_choice": Standard multi-option choice grid
  * - "true_false": Binary choice evaluation (uses choice grid)
  * - "matching": Interactive tap-to-match pair tiles
@@ -45,6 +47,10 @@ function QuestionRenderer({
     let content;
 
     switch (question.type) {
+        case "dispensing_defense":
+            content = <DispensingDefenseQuestion question={question} selectedAnswer={selectedAnswer} onSelect={onSelect} isSubmitted={isSubmitted} />;
+            break;
+
         case "sound_alike":
             content = (
                 <SoundAlikeQuestion

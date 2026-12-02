@@ -4,11 +4,11 @@ import { Link, useLocation, useNavigate } from "react-router";
 import SidebarNav from "../SidebarNav/SidebarNav.jsx";
 import Mascot from "../Mascot/Mascot.jsx";
 import { allUnits } from "../../data/levels/index.js";
+import { getZoneByUnitId } from "../../data/pharmacyZones.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import {
     BookOpen,
     Dumbbell,
-    Clapperboard,
     Trophy,
     ShoppingBag,
     User,
@@ -84,6 +84,7 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
         setActiveLevelId(levelId);
 
         if (isLearnRoute) {
+            window.dispatchEvent(new CustomEvent("duoclongo:navigate-level", { detail: { levelId } }));
             const element = document.getElementById(levelId);
             if (element) {
                 element.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -119,7 +120,6 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
                 <ul className="sidebar-links-list">
                     <SidebarNav icon={BookOpen} iconSize={24} link="/learn" text="LEARN" onClick={onNavigate} />
                     <SidebarNav icon={Dumbbell} iconSize={24} link="/practice" text="PRACTICE" onClick={onNavigate} />
-                    <SidebarNav icon={Clapperboard} iconSize={24} link="/storyboard" text="STORYBOARD" onClick={onNavigate} />
                     <SidebarNav icon={Trophy} iconSize={24} link="/quests" text="QUESTS" onClick={onNavigate} />
                     <SidebarNav icon={ShoppingBag} iconSize={24} link="/shop" text="SHOP" onClick={onNavigate} />
                     <SidebarNav icon={User} iconSize={24} link="/profile" text="PROFILE" onClick={onNavigate} />
@@ -144,7 +144,8 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
                         <div className="sidebar-units-tree" ref={scrollContainerRef}>
                             {allUnits.map((unit, unitIdx) => {
                                 const unitNum = unitIdx + 1;
-                                const levels = unit.levels || unit.normalLevels || [];
+                                const levels = unit.normalLevels || (unit.levels || []).filter((level) => level.type !== "unit_mastery");
+                                const zone = getZoneByUnitId(unit.id);
                                 const masteryLevel = unit.masteryLevel;
                                 const isMasteryDone = masteryLevel ? isLevelCompleted(masteryLevel.id) : false;
                                 const isMasteryActive = masteryLevel ? (activeLevelId === masteryLevel.id) : false;
@@ -158,8 +159,8 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
                                             >
                                                 U{unitNum}
                                             </span>
-                                            <span className="sidebar-unit-name" title={unit.title || unit.description}>
-                                                {unit.title || unit.description}
+                                            <span className="sidebar-unit-name" title={`U${unitNum} ${zone?.zoneName || unit.title} — ${unit.description || unit.title}`}>
+                                                {zone?.zoneName || unit.title || unit.description}
                                             </span>
                                         </div>
 

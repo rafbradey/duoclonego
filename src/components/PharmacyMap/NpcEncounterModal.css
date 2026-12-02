@@ -1,0 +1,30 @@
+.npc-encounter-dialog { width: min(760px, calc(100% - 1.5rem)); max-height: calc(100dvh - 1.5rem); margin: auto; padding: 0; border: 2px solid var(--border-color); border-radius: 22px; background: var(--bg-surface); color: var(--text-white); overflow-y: auto; }
+.npc-encounter-dialog::backdrop { background: #000a; backdrop-filter: blur(4px); }
+.npc-encounter-content { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 1.1rem; padding: 1.75rem; min-width: 0; }
+.npc-encounter-close { position: absolute; right: 0.5rem; top: 0.5rem; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; color: var(--text-muted); cursor: pointer; }
+.npc-encounter-header { display: flex; align-items: center; gap: 0.8rem; padding-right: 1.8rem; }
+.npc-encounter-avatar { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 20px; flex-shrink: 0; background: var(--bg-page); color: var(--color-primary); }
+.npc-encounter-header h2 { margin: 0.3rem 0; font-size: clamp(1rem, 3vw, 1.4rem); }
+.npc-encounter-role { font-size: 0.7rem; font-weight: 800; color: var(--text-muted); margin: 0; }
+.npc-encounter-mode { font-size: 0.75rem; color: var(--color-primary); font-weight: 800; }
+.npc-encounter-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.3rem; list-style: none; padding: 0; margin: 0; }
+.npc-encounter-steps li { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.4rem 0; color: var(--text-muted); font-size: 0.65rem; font-weight: 800; border-bottom: 2px solid var(--border-color); }
+.npc-encounter-steps li[aria-current] { color: var(--color-primary); border-color: currentColor; }
+.npc-encounter-steps li > span { display: grid; place-items: center; width: 24px; height: 24px; background: var(--bg-page); border-radius: 50%; }
+.npc-encounter-content p { margin: 0; font-size: 0.9rem; line-height: 1.6; overflow-wrap: anywhere; }
+.npc-intro-dialogue, .npc-case-context { color: var(--text-muted); }
+.npc-case-card, .npc-feedback, .npc-reward-summary, .npc-encounter-locked { display: flex; flex-direction: column; gap: 0.8rem; padding: 1rem; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-page); }
+.npc-encounter-content h3 { margin: 0; font-size: 1rem; }
+.npc-encounter-locked { color: var(--text-muted); }
+.npc-feedback.correct { border-color: var(--color-primary); }
+.npc-feedback.incorrect { border-color: var(--color-danger); }
+.npc-feedback a { color: var(--color-secondary); font-size: 0.75rem; }
+.npc-order-context { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; }
+.npc-order-context > div { flex: 1 1 160px; padding: 0.7rem; border: 1px solid var(--border-color); border-radius: 10px; }
+.npc-order-context dt { text-transform: capitalize; font-size: 0.7rem; color: var(--text-muted); font-weight: 800; }
+.npc-order-context dd { margin: 0.3rem 0 0; font-size: 0.8rem; line-height: 1.5; }
+.npc-reward-summary h3 { display: flex; align-items: center; gap: 0.5rem; color: var(--color-primary); }
+.npc-encounter-reward-hint, .npc-no-hearts-note { color: var(--text-muted); }
+.npc-encounter-content .duo-button { min-height: 46px; white-space: normal; }
+.npc-encounter-content button:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+@media (max-width: 480px) { .npc-encounter-content { padding: 1rem; gap: 0.9rem; } .npc-encounter-steps li { font-size: 0.56rem; } .npc-encounter-avatar { width: 48px; height: 48px; } .npc-encounter-content .mc-choices-grid { grid-template-columns: minmax(0, 1fr); } }

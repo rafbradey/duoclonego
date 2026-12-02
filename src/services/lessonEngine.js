@@ -125,6 +125,8 @@ export function evaluateAnswer(question, selectedAnswer) {
         };
     }
 
+    // dispensing_defense shares the trimmed, case-insensitive choice evaluation below;
+    // isTallManChoice opts into exact capitalization just as in curriculum MCQs.
     // Detect if this is a Tall Man multiple choice question testing capitalization:
     // When options are capitalization variations of the same text or subtype is tall_man_mcq,
     // evaluate strictly case-sensitive.
@@ -372,6 +374,7 @@ export function recordSessionAnswer(
     const subject = question.relatedDrug ||
                     question.tallManName ||
                     question.standardName ||
+                    (question.type === "dispensing_defense" ? question.correctAnswer : "") ||
                     (question.pairs && question.pairs[0] ? `${question.pairs[0].left} ↔ ${question.pairs[0].right}` : "") ||
                     "";
 

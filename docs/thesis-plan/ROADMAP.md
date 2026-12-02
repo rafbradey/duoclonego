@@ -143,26 +143,27 @@ Every required user role, subsystem, feature, and workflow from Chapters 1 and 3
 
 ## 3. Phased Build Plan
 
-### Phase 1: Core Progression Rules, Data Model Alignment, Quest Engine & Persistent HUD *(Next — see `CURRENT_TASK.md`)*
+### Phase 1: Core Progression Rules, Data Model Alignment, Quest Engine & Persistent HUD *(Completed — see `PHASE_1_COMPLETE.md`)*
 **Goal:** Lock down the mathematical rules, persistence layer, 3-tier quest system, and persistent HUD so every subsequent phase plugs into a clean, thesis-accurate core.
-- Enforce sequential level unlocking + **24/24 (4-star Platinum across all 6 levels)** unit mastery gating in `lessonService.js` and `Learn.jsx`.
-- Extend `supabase_schema.sql`, `user.json`, and `userService.js` with `role`, `level_stars`, `level_bounties_claimed`, `claimed_quests`, `completed_npcs`, `daily_activity`, `owned_themes`, `equipped_theme`, `equipped_avatar`, plus `reward_transactions` and CMS table definitions.
-- Build `src/services/questService.js` supporting **Progression Quests**, date-scoped **Daily & Milestone Quests**, and **Global One-Time Achievements** with atomic duplicate-claim prevention.
-- Upgrade `RightInfoBar.jsx` and `AppLayout.jsx` into the **Persistent HUD** (profile, hearts, diamonds, active quests tracker with checkmarks/rewards) across desktop and compact/collapsible mobile.
-- Upgrade `Quests.jsx` to render all 3 quest tiers cleanly.
+- [x] Enforce sequential level unlocking + **24/24 (4-star Platinum across all 6 levels)** unit mastery gating in `lessonService.js`, `LessonSession.jsx` (direct-URL guard), `Learn.jsx`, and `LessonCompletion.jsx`.
+- [x] Extend `supabase_schema.sql`, `supabase/migrations/01_phase1_mastery_quests.sql`, `user.json`, and `userService.js` with `role`, `level_stars`, `level_bounties_claimed`, `claimed_quests`, `completed_npcs`, `daily_activity`, `owned_themes`, `equipped_theme`, `equipped_avatar`, `reward_transactions`, and the atomic `claim_quest_reward` PostgreSQL RPC.
+- [x] Build `src/services/questService.js` supporting **Progression Quests**, calendar-resetting **Daily Quests** (`useLocalToday`), and **Global One-Time Achievements** with atomic duplicate-claim prevention.
+- [x] Upgrade `RightInfoBar.jsx` and `AppLayout.jsx` into the **Persistent HUD** across desktop and mobile (`<= 768px`).
+- [x] Upgrade `Quests.jsx` to render all 3 quest tiers cleanly and add `scripts/testPhase1.js` regression suite.
 
-### Phase 2: 2D Interactive Pharmacy-Themed Learning Map
+### Phase 2: 2D Interactive Pharmacy-Themed Learning Map *(Completed — see `PHASE_2_COMPLETE.md`)*
 **Goal:** Replace the vertical Duolingo list in `Learn.jsx` with the 4-zone 2D node-based pharmacy map.
-- Create zone metadata (`src/data/pharmacyZones.js`) mapping Unit 1 → **Storage**, Unit 2 → **Shelving**, Unit 3 → **Prescription Counter**, Unit 4 → **Counseling Booth**, with node coordinates, SVG/illustrated pharmacy environment backdrops, quest marker anchors, and NPC pin anchors.
-- Build `PharmacyMap.jsx` + zone selector tabs/path showing unit lock state (`X / 24 ★ Platinum Required`), interactive level nodes (locked/active/completed + 4-star Platinum display), quest indicators, and clickable NPC pins.
-- Preserve existing `GuidebookModal`, `UnitDescriptionModal`, `OutOfHeartsModal`, and sidebar synchronization.
+- [x] Created `src/data/pharmacyZones.js` mapping Unit 1 → **Storage**, Unit 2 → **Shelving**, Unit 3 → **Prescription Counter**, Unit 4 → **Counseling Booth** with node coordinates, quest mappings, and NPC pin anchors.
+- [x] Created `PharmacyZoneBackdrop.jsx`, `PharmacyMap.jsx`, `PharmacyMap.css`, and `NpcPreviewModal.jsx` showing unit lock state (`X / 24 ★ Platinum Required`), interactive level nodes (locked/active/completed + 4-star Platinum display), quest indicators, and clickable NPC pins.
+- [x] Refactored `Learn.jsx`, `Learn.css`, and `Sidebar.jsx` with 4-zone navigation, cross-zone hash/event sync, and `scripts/testPhase2.js` render assertions.
 
-### Phase 3: Contextual NPC Interaction System & Dispensing Defense Drill
-**Goal:** Deliver the 4 NPC encounter categories on the map and the missing Dispensing Defense challenge mode.
+### Phase 3: Contextual NPC Interaction System, Dispensing Defense Drill & Storyboard Removal *(Next — see `CURRENT_TASK.md`)*
+**Goal:** Deliver the 4 NPC encounter categories on the map, add the missing Dispensing Defense challenge mode, and retire the demo-only `/storyboard` section now superseded by map-integrated NPCs.
 - Build `DispensingDefenseQuestion.jsx` (simulated clinical prescription order verification UI) and register `dispensing_defense` in `QuestionRenderer.jsx` and `lessonEngine.js`.
 - Build `src/data/npcCases.js` and `src/services/npcService.js` covering all 4 NPC categories (**Patient** → Sound-Alike, **Fellow Pharmacist** → Dispensing Defense, **Pharmacy Assistant** → Look-Alike, **Nurse** → Tall Man Rescue) with curated multi-question pools per NPC, random question selection, choice shuffling, and one-time reward tracking.
-- Build `NpcEncounterModal.jsx` implementing the 5-part flow (Introduction → Case Presentation → Randomized Challenge → Immediate Explanatory Feedback → Diamond Reward & Quest Update) triggered directly from map NPC pins.
-- Integrate NPC completion counts with Progression & Global Quests.
+- Build `NpcEncounterModal.jsx` implementing the 5-part flow (Introduction → Case Presentation → Randomized Challenge → Immediate Explanatory Feedback → Diamond Reward & Quest Update) triggered directly from map NPC pins (replacing `NpcPreviewModal.jsx`).
+- Integrate NPC completion counts with Progression & Global Quests (`global_npc_3`, daily `npcsAssisted`).
+- **Remove Demo-Only Storyboard Section:** Remove `/storyboard` and `/storyboard/:storyId` routes from `App.jsx`, remove the `STORYBOARD` link from `Sidebar.jsx` and `MobileNav.jsx`, remove the "Clinical Storyboards" promo card from `RightInfoBar.jsx`, and clean up unused `src/pages/Storyboard/`, `src/services/storyboardService.js`, and `src/data/storyboards.json`.
 
 ### Phase 4: Practice Hub Search, Shop Customizations & Profile Longitudinal Analytics
 **Goal:** Close all remaining Student-side gaps in Practice, Shop, and Profile.
