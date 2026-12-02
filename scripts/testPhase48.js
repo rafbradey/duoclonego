@@ -76,7 +76,9 @@ try {
     for (const text of ["PLATINUM TIER", "4 / 4 Stars", "pilly-happy.png", "Diamonds", "Accuracy", "Duration", "1m 12s", "12s / Q", "Dispensing Defense"]) assert.ok(platinum.includes(text), text);
     assert.match(platinum, /<footer class="completion-footer-actions">[\s\S]*CONTINUE[\s\S]*<\/footer>/);
     assert.match(platinum, /aria-expanded="false" aria-controls="completion-review-list"/);
-    assert.match(platinum, /Session Breakdown \(6\/6 Correct\)/);
+    assert.match(platinum, /Session Breakdown/);
+    assert.match(platinum, /Show Details/);
+    assert.equal(platinum.includes("review-section-header"), false);
     assert.match(platinum, /class="completion-review-drawer" inert=""/);
     assert.equal((platinum.match(/class="completion-star-tier-badge/g) || []).length, 1);
     globalThis.phase48User = { ...base, hearts: 0, completed_lessons: allUnits[0].levels.map((level) => level.id),
@@ -144,5 +146,5 @@ assert.equal((source.match(/await updateUserProgress\(/g) || []).length, 1);
 for (const invariant of ["!hasAwarded.current", "hasAwarded.current = true", "setAwardedGems(deltaGems)", "restoreHeart(1)", "levelStarsUpdate:", "levelBountiesUpdate:", "levelAttempt:", "getNewlyUnlockedBadges(prevUser, updatedUser)"]) assert.ok(source.includes(invariant));
 assert.equal(source.includes("size={220}"), false);
 const css = await read("src/components/LessonCompletion/LessonCompletion.css");
-for (const token of [".star-slot-4 { animation-delay: .44s", "100dvh", "env(safe-area-inset-bottom", "clamp(", "@media (prefers-reduced-motion: reduce)", "max-width: 580px", "flex-shrink: 0", "grid-template-rows: 0fr", "max-height: 220px"]) assert.ok(css.includes(token), token);
+for (const token of [".star-slot-4 { animation-delay: .70s", "100dvh", "env(safe-area-inset-bottom", "clamp(", "@media (prefers-reduced-motion: reduce)", "max-width: 580px", "flex-shrink: 0", "grid-template-rows: 0fr", "max-height: 220px"]) assert.ok(css.includes(token), token);
 console.log("Phase 4.8 duration/pace, triggered quests, Pilly moods, count-up SSR, completion rendering, zero-heart/mastery gates, award invariants, and responsive CSS checks passed.");

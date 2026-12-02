@@ -1,5 +1,5 @@
 .completion-root { width: 100%; min-height: 100dvh; display: grid; place-items: center; padding: clamp(24px, 4vw, 56px); }
-.completion-card.duo-card { width: 100%; max-width: 580px; max-height: calc(100dvh - 64px); display: flex; flex-direction: column; overflow: hidden; padding: 0; border: 1px solid rgb(255 255 255 / 7%); border-radius: 28px; background: var(--bg-surface); box-shadow: 0 24px 80px #0003; animation: completionEnter 240ms ease-out; }
+.completion-card.duo-card { position: relative; width: 100%; max-width: 580px; max-height: calc(100dvh - clamp(48px, 8vw, 112px)); display: flex; flex-direction: column; overflow: hidden; padding: 0; border: 1px solid rgb(255 255 255 / 7%); border-radius: 28px; background: var(--bg-surface); box-shadow: 0 24px 80px #0003; animation: completionEnter 240ms ease-out; }
 .completion-body { min-height: 0; display: flex; flex-direction: column; gap: 22px; padding: 28px 32px 16px; overflow-y: auto; }
 .completion-col-celebration, .completion-col-details { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .completion-col-celebration { text-align: center; }
@@ -15,14 +15,14 @@
 .completion-pilly-quip { margin: 0 auto; max-width: 400px; font-size: .75rem; line-height: 1.4; color: var(--text-muted); }
 .completion-stars-container { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .completion-stars-row { display: flex; justify-content: center; gap: 10px; }
-.completion-star-slot { display: grid; place-items: center; width: 48px; aspect-ratio: 1; color: #ffc800; animation: starPop 300ms ease-out both; }
+.completion-star-slot { display: grid; place-items: center; width: 48px; aspect-ratio: 1; color: #ffc800;  }
 .completion-star-icon { width: 90%; height: 90%; }
 .completion-star-slot.star-platinum-earned { color: #b6f4e0; filter: drop-shadow(0 0 8px #79e8c34d); }
 .star-platinum-earned .completion-star-icon { animation: platinumShimmer 2.5s ease-in-out infinite; }
-.completion-star-slot.star-slot-1 { animation-delay: .08s; }
-.completion-star-slot.star-slot-2 { animation-delay: .2s; }
-.completion-star-slot.star-slot-3 { animation-delay: .32s; }
-.completion-star-slot.star-slot-4 { animation-delay: .44s; }
+.completion-star-slot.star-slot-1 { animation-delay: .16s; }
+.completion-star-slot.star-slot-2 { animation-delay: .34s; }
+.completion-star-slot.star-slot-3 { animation-delay: .52s; }
+.completion-star-slot.star-slot-4 { animation-delay: .70s; }
 .completion-star-slot.star-empty { color: var(--text-muted); opacity: .35; }
 .completion-star-tier-badge { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; padding: 6px 12px; border-radius: 20px; background: rgb(255 255 255 / 4%); color: var(--text-muted); font-size: .62rem; font-weight: 800; text-transform: uppercase; }
 .completion-star-tier-badge.badge-platinum { color: #b6f4e0; background: #79e8c30c; }
@@ -57,14 +57,11 @@
 .completion-unit-gate-note strong { color: #b6f4e0; }
 .completion-review-pane { min-width: 0; border-top: 1px solid rgb(255 255 255 / 6%); }
 .completion-breakdown-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 4px 0; color: var(--text-muted); font-size: .75rem; font-weight: 600; cursor: pointer; text-align: left; }
-.completion-breakdown-toggle > svg { transition: transform 180ms ease; }
-.breakdown-open .completion-breakdown-toggle > svg { transform: rotate(90deg); }
+.completion-breakdown-action > svg { transition: transform 180ms ease; }
+.breakdown-open .completion-breakdown-action > svg { transform: rotate(90deg); }
 .completion-review-drawer { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows 220ms ease, opacity 180ms ease, visibility 220ms; }
 .breakdown-open .completion-review-drawer { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
 .completion-review-drawer-content { min-height: 0; max-height: 220px; overflow-y: auto; overscroll-behavior: contain; }
-.review-section-header { display: flex; justify-content: flex-end; margin: 0 0 4px; }
-.review-header-title-block { display: none; }
-.review-expand-all-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; color: var(--text-muted); font-size: .68rem; cursor: pointer; }
 .review-accordion-list { display: flex; flex-direction: column; }
 .accordion-item-wrap { border-bottom: 1px solid rgb(255 255 255 / 6%); }
 .accordion-item-wrap:last-child { border-bottom: 0; }
@@ -95,7 +92,7 @@
 .completion-btn-large:active, .review-expand-all-btn:active { transform: translateY(1px) scale(.985); }
 .completion-card :is(button, a):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; border-radius: 5px; }
 @keyframes completionEnter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes starPop { from { opacity: 0; transform: scale(.65); } to { opacity: 1; transform: scale(1); } }
+@keyframes starPop { 0% { opacity: 0; transform: scale(0); } 65% { opacity: 1; transform: scale(1.25); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes platinumShimmer { 50% { opacity: .8; transform: scale(1.04); } }
 @media (max-width: 768px) {
     .completion-root { height: 100dvh; max-height: 100dvh; min-height: 0; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
@@ -130,4 +127,30 @@
 @media (prefers-reduced-motion: reduce) {
     .completion-card.duo-card, .completion-star-slot, .star-platinum-earned .completion-star-icon { animation: none; }
     .completion-card :is(button, a, .accordion-chevron-icon, .completion-review-drawer) { transition: none; }
+}
+
+/* One accordion header and scroll surfaces that blend into the emerald room. */
+.completion-body, .completion-review-drawer-content {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(46, 204, 113, .35) transparent;
+}
+:is(.completion-body, .completion-review-drawer-content)::-webkit-scrollbar { width: 5px; height: 5px; }
+:is(.completion-body, .completion-review-drawer-content)::-webkit-scrollbar-track { background: transparent; }
+:is(.completion-body, .completion-review-drawer-content)::-webkit-scrollbar-thumb { background: rgba(46, 204, 113, .35); border-radius: 8px; }
+:is(.completion-body, .completion-review-drawer-content)::-webkit-scrollbar-thumb:hover { background: rgba(46, 204, 113, .55); }
+.completion-breakdown-action { display: inline-flex; align-items: center; flex-shrink: 0; gap: 6px; font-size: .65rem; color: var(--color-primary); }
+.completion-sound-controls { position: absolute; z-index: 2; right: 12px; top: 10px; display: flex; gap: 2px; }
+.completion-sound-controls button { display: grid; place-items: center; width: 32px; height: 32px; color: var(--text-muted); border-radius: 50%; cursor: pointer; background: var(--bg-surface); }
+.completion-sound-controls button:hover { color: var(--text-white); background: rgb(255 255 255 / 5%); }
+.completion-sound-controls button:disabled { opacity: .35; cursor: default; }
+.completion-star-slot:is(.star-earned, .star-platinum-earned) { animation-name: starPop; animation-duration: 400ms; animation-timing-function: cubic-bezier(.2, .7, .3, 1); animation-fill-mode: both; }
+.completion-card.celebration-tier-0, .completion-card.celebration-tier-1 { animation: encouragementFade 350ms ease-out; }
+.badge-platinum { position: relative; overflow: hidden; }
+.badge-platinum::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 20%, #d4fff266 50%, transparent 80%); transform: translateX(-150%); animation: platinumSweep 700ms ease-out 850ms 1 both; }
+@keyframes platinumSweep { to { transform: translateX(150%); } }
+@keyframes encouragementFade { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 400px) { .completion-breakdown-toggle { font-size: .68rem; } .completion-breakdown-action { font-size: .6rem; gap: 3px; } }
+@media (prefers-reduced-motion: reduce) {
+    .completion-card.duo-card, .completion-star-slot:is(.star-earned, .star-platinum-earned), .badge-platinum::after { animation: none; }
+    .badge-platinum::after { display: none; }
 }

@@ -9,11 +9,13 @@ import {
     Check,
     X,
     ChevronRight,
-    Layers,
     Dumbbell,
     Star,
     RotateCcw,
-    Clock
+    Clock,
+    Volume2,
+    VolumeX,
+    RotateCw
 } from "lucide-react";
 import Mascot from "../Mascot/Mascot.jsx";
 import { calculateLessonXP } from "../../services/lessonEngine.js";
@@ -29,6 +31,7 @@ import { getNextLevel, getUnitMasteryStatus } from "../../services/lessonService
 import { allLevels, allUnits } from "../../data/levels/index.js";
 import diamondIcon from "../../assets/items/diamond.png";
 import heartIcon from "../../assets/items/heart.png";
+import { getCelebrationTier, launchCelebration, playVictorySound, isCelebrationMuted, setCelebrationMuted } from "../../utils/celebrationEffects.js";
 import useCountUp from "../../hooks/useCountUp.js";
 import { formatSessionDuration, getTriggeredQuestProgress, getPillyCompletionMood } from "../../services/completionSummaryService.js";
 import "./LessonCompletion.css";
@@ -96,6 +99,10 @@ function resolveQuestionMeta(ans) {
 
 function LessonCompletion({ session, lesson }) {
     const hasAwarded = useRef(false);
+    const starsRef = useRef(null);
+    const celebrationRef = useRef(null);
+    const replayStop = useRef(null);
+    const [soundMuted, setSoundMuted] = useState(isCelebrationMuted);
     const [user, setUser] = useState(null);
     const [newBadges, setNewBadges] = useState([]);
     const [awardedGems, setAwardedGems] = useState(null);
@@ -121,6 +128,32 @@ function LessonCompletion({ session, lesson }) {
         { errors, totalQuestions, correctCount }
     );
     const gemsEarned = awardedGems ?? (isPractice ? 10 : bountyInfo.bountyDelta);
+    const celebrationStars = isPractice ? 0 : bountyInfo.starsEarned;
+    useEffect(() => {
+        if (!session || !lesson) return;
+        // Deferred start survives StrictMode's setup/cleanup probe without duplicate bursts.
+        const frame = requestAnimationFrame(() => {
+            celebrationRef.current = launchCelebration(celebrationStars, { origin: starsRef.current?.getBoundingClientRect() });
+        });
+        return () => {
+            cancelAnimationFrame(frame);
+            celebrationRef.current?.dispose();
+            replayStop.current?.();
+        };
+    }, [session, lesson, celebrationStars]);
+    const toggleSound = () => {
+        const next = !soundMuted;
+        setSoundMuted(next);
+        setCelebrationMuted(next);
+        celebrationRef.current?.stopSound();
+        replayStop.current?.();
+        if (!next) replayStop.current = playVictorySound(celebrationStars, { muted: false });
+    };
+    const replaySound = () => {
+        celebrationRef.current?.stopSound();
+        replayStop.current?.();
+        replayStop.current = playVictorySound(celebrationStars, { muted: soundMuted });
+    };
 
     const [heartRestored, setHeartRestored] = useState(false);
     const [expandedItems, setExpandedItems] = useState({});
@@ -132,19 +165,6 @@ function LessonCompletion({ session, lesson }) {
         }));
     };
 
-    const toggleAll = () => {
-        const answers = session?.answers || [];
-        const allOpen = answers.length > 0 && answers.every((_, i) => expandedItems[i]);
-        if (allOpen) {
-            setExpandedItems({});
-        } else {
-            const nextState = {};
-            answers.forEach((_, i) => {
-                nextState[i] = true;
-            });
-            setExpandedItems(nextState);
-        }
-    };
 
     useEffect(() => {
         let isMounted = true;
@@ -225,7 +245,7 @@ function LessonCompletion({ session, lesson }) {
     );
 
     const durationInfo = formatSessionDuration(session?.startedAt, session?.completedAt ?? completedAtFallback, totalQuestions);
-    const pillyMood = getPillyCompletionMood({ isPractice, accuracy, starsEarned: bountyInfo.starsEarned, isPlatinum: bountyInfo.isPlatinum });
+    const pillyMood = { ...getPillyCompletionMood({ isPractice, accuracy, starsEarned: bountyInfo.starsEarned, isPlatinum: bountyInfo.isPlatinum }), ...(!isPractice ? { expression: getCelebrationTier(celebrationStars).expression } : {}) };
     const animatedXp = useCountUp(xpEarned);
     const animatedGems = useCountUp(gemsEarned);
     const animatedAccuracy = useCountUp(accuracy);
@@ -235,7 +255,11 @@ function LessonCompletion({ session, lesson }) {
 
     return (
         <div className="completion-root">
-            <div className="completion-card duo-card">
+            <div className={`completion-card duo-card celebration-tier-${celebrationStars}`}>
+                <div className="completion-sound-controls" aria-label="Celebration sound controls">
+                    <button type="button" onClick={toggleSound} aria-label={soundMuted ? "Unmute celebration sound" : "Mute celebration sound"} aria-pressed={soundMuted} title={soundMuted ? "Unmute celebration sound" : "Mute celebration sound"}>{soundMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
+                    <button type="button" onClick={replaySound} disabled={soundMuted} aria-label="Replay celebration sound" title="Replay celebration sound"><RotateCw size={15} /></button>
+                </div>
                 <div className="completion-body">
                     <div className="completion-col-celebration">
                         {/* Performance-matched Pilly and curriculum rating */}
@@ -274,6 +298,7 @@ function LessonCompletion({ session, lesson }) {
                         {!isPractice && (
                             <div className="completion-stars-container">
                                 <div
+                                    ref={starsRef}
                                     className={`completion-stars-row ${bountyInfo.isPlatinum ? "stars-row-platinum" : ""}`}
                                     aria-label={`${bountyInfo.isPlatinum ? "Platinum 4-Star (0 Errors · 100% Flawless)" : `${bountyInfo.starsEarned} of 4 Stars Earned`}`}
                                 >
@@ -377,25 +402,10 @@ function LessonCompletion({ session, lesson }) {
 
                         <section className={`completion-review-pane ${isBreakdownOpen ? "breakdown-open" : ""}`}>
                             <button type="button" className="completion-breakdown-toggle" aria-expanded={isBreakdownOpen} aria-controls="completion-review-list" onClick={() => setIsBreakdownOpen((open) => !open)}>
-                                Session Breakdown ({correctCount}/{totalQuestions} Correct) <ChevronRight size={16} />
+                                <span>Session Breakdown <span aria-hidden="true">•</span> {correctCount}/{totalQuestions} Correct</span>
+                                <span className="completion-breakdown-action">{isBreakdownOpen ? "Hide Details" : "Show Details"}<ChevronRight size={16} /></span>
                             </button>
                             <div className="completion-review-drawer" inert={!isBreakdownOpen}><div className="completion-review-drawer-content">
-                            <div className="review-section-header">
-                                <div className="review-header-title-block">
-                                    <span className="review-title">Session Breakdown</span>
-                                    <span className="review-count-tag">{correctCount} / {totalQuestions} Correct</span>
-                                </div>
-                                <button
-                                    type="button"
-                                    className="review-expand-all-btn"
-                                    onClick={toggleAll}
-                                    title="Toggle all question details"
-                                >
-                                    <Layers size={13} />
-                                    <span>Toggle Details</span>
-                                </button>
-                            </div>
-
                             <div id="completion-review-list" className="review-accordion-list" role="list">
                                 {(session.answers || []).map((ans, idx) => {
                                     const { subject, category, qType, explanation } = resolveQuestionMeta(ans);

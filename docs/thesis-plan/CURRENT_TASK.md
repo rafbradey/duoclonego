@@ -257,3 +257,47 @@ Updated visual checklist (supersedes the two-column and desktop-expanded review 
 - [ ] Verify Session Breakdown starts closed at every width; open it with touch/keyboard, scroll long reviews within 220px, expand rationales, and confirm closed rows leave the tab order.
 - [ ] Verify Practice and zero-heart completion routes, the independent X/24 mastery callout, claim links, reduced motion, and long medication titles.
 
+## Completion Screen Polish & Celebrations Log
+
+### Files changed
+
+- Created `src/utils/celebrationEffects.js`: reusable tier plans, persisted completion-sound mute preference, synthesized Web Audio melodies/pop ticks, and self-contained canvas bursts. Two stars use emerald/cream; three use emerald/gold/white side cannons; Platinum uses ice-cyan/gold/emerald shower plus radial sparkles. Zero/one stars have no particles. No dependencies or MP3 files were added.
+- Updated `src/components/LessonCompletion/LessonCompletion.jsx`: one clickable `Session Breakdown • X/Y Correct` header with Show/Hide Details and animated chevron; removed the second header and Toggle Details control. Added deferred once-per-mount celebrations, star-tier Pilly expressions, saved mute toggle, and user-gesture sound replay. Existing awards, telemetry, bounty and progression guards are unchanged.
+- Updated `src/components/LessonCompletion/LessonCompletion.css`: emerald thin scrollbars for the body/review drawer, corrected desktop card/viewport padding budget, earned-star spring reveals 180ms apart, gentle encouragement fade, Platinum pill shimmer sweep, and sound-control placement. Reduced motion disables bursts/reveal/shimmer animations; audio follows mute independently.
+- Updated `scripts/testPhase48.js`: single-header assertions and the updated fourth-star stagger timing.
+- Created `scripts/testCelebrationEffects.js`: tier notes/palettes/particle counts, saved mute, SSR, reduced motion, blocked autoplay, and idempotent audio/canvas disposal.
+- Updated `docs/thesis-plan/CURRENT_TASK.md`: this log.
+
+### Playback and cleanup behavior
+
+No existing application sound/mute setting was found. The new completion preference uses `duoclongo_completion_muted` in localStorage, with an in-memory fallback when storage is unavailable. The top-right speaker toggles mute; unmuting or pressing replay makes a fresh browser user-gesture playback attempt. Browser autoplay denial is swallowed safely. Replay does not re-award progress or replay confetti.
+
+Each effect owns and closes its AudioContext/nodes, cancels RAF, removes its canvas/listeners, and stops on unmount. Confetti also stops on resize, hidden-page transitions, or reduced-motion activation. Audio auto-cleans after 2.6 seconds; particles end automatically after the burst. Deferred mount startup avoids duplicate effects during React StrictMode setup/cleanup. Practice retains its existing Pilly mood and uses the gentle no-confetti cue.
+
+### Verification
+
+- `node scripts/testCelebrationEffects.js`: exit 0 — `Celebration tier palettes/cues, mute, SSR/reduced motion, autoplay rejection, and audio/canvas cleanup checks passed.`
+- `node scripts/testPhase48.js`: exit 0 — completion helpers, SSR, count-up, remediation/mastery, awards and responsive CSS checks passed.
+- `npx eslint src scripts/testPhase48.js scripts/testCelebrationEffects.js`: exit 0; zero errors and warnings.
+- `npm run build`: exit 0; 2,012 modules transformed; built in 1.26s. Main CSS 222.05 kB / 36.31 kB gzip; main JS 2,419.51 kB / 345.77 kB gzip. Zero compilation/import errors. Existing >500 kB bundle advisory remains.
+
+### How to test each tier (manual browser checks pending)
+
+Use a six-question curriculum run or a deterministic developer completion fixture. Count every recorded retry when setting the final error total; bounty/stars retain the existing error-count rules.
+
+| Tier | Final recorded errors | Expected Pilly / particles | Expected synthesized cue |
+| --- | --- | --- | --- |
+| 1 star | 3, with at least one correct answer | Thinking; one earned star; no confetti; gentle fade | Soft two-note encouraging bell cadence |
+| 2 stars | 2 | Neutral; two star pops; small emerald/cream burst at the stars | C5 → G5 |
+| 3 stars | 1 | Happy; three star pops; emerald/gold/white double side cannons | C5 → E5 → G5 |
+| 4 stars / Platinum | 0 | Happy; four star pops; shower + radial sparkle burst; one brief Platinum pill sweep | C5 → E5 → G5 → C6 with bell overtones |
+
+Also test 4+ errors for zero stars: Warning Pilly, soft two-note cadence, no earned-star pops or confetti.
+
+- [ ] On desktop and mobile, open Session Breakdown: one header remains, Show changes to Hide, chevron rotates, and long rationales scroll in the dark-emerald 220px drawer. On short viewports verify outer body scrollbar matches and the footer stays accessible.
+- [ ] Verify earned stars reveal 180ms apart with pop ticks at their landing; reload/return or change mute without duplicate bursts.
+- [ ] Mute during playback, reload to verify the saved choice, unmute and replay; confirm replay never changes XP, diamonds, stars, hearts or quests. Test a browser that blocks initial autoplay and use replay to hear the cue.
+- [ ] Enable reduced motion, resize during confetti, switch tabs, and navigate away: verify no lingering canvas, audio, or animation work. Confirm collapsed desktop card has no unnecessary outer scrollbar on ordinary-height viewports.
+
+Automated tests cover configuration, synthesized scheduling, disposal, and SSR behavior. Visual burst placement, perceived audio quality, and native scrollbar appearance still need live browser verification.
+
