@@ -1,39 +1,35 @@
-.npc-encounter-dialog { width: min(760px, calc(100% - 1.5rem)); max-height: calc(100dvh - 1.5rem); margin: auto; padding: 0; border: 2px solid var(--border-color); border-radius: 22px; background: var(--bg-surface); color: var(--text-white); overflow-y: auto; }
-.npc-encounter-dialog::backdrop { background: #000a; backdrop-filter: blur(4px); }
-.npc-encounter-content { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 1.1rem; padding: 1.75rem; min-width: 0; }
-.npc-encounter-close { position: absolute; right: 0.5rem; top: 0.5rem; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; color: var(--text-muted); cursor: pointer; }
-.npc-encounter-header { display: flex; align-items: center; gap: 0.8rem; padding-right: 1.8rem; }
-.npc-encounter-avatar { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 20px; flex-shrink: 0; background: var(--bg-page); color: var(--color-primary); overflow: hidden; }
-.npc-encounter-portrait-img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
-.npc-encounter-header h2 { margin: 0.3rem 0; font-size: clamp(1rem, 3vw, 1.4rem); }
-.npc-encounter-role { font-size: 0.7rem; font-weight: 800; color: var(--text-muted); margin: 0; }
-.npc-encounter-mode { font-size: 0.75rem; color: var(--color-primary); font-weight: 800; }
-.npc-encounter-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.3rem; list-style: none; padding: 0; margin: 0; }
-.npc-encounter-steps li { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.4rem 0; color: var(--text-muted); font-size: 0.65rem; font-weight: 800; border-bottom: 2px solid var(--border-color); }
-.npc-encounter-steps li[aria-current] { color: var(--color-primary); border-color: currentColor; }
-.npc-encounter-steps li > span { display: grid; place-items: center; width: 24px; height: 24px; background: var(--bg-page); border-radius: 50%; }
-.npc-encounter-content p { margin: 0; font-size: 0.9rem; line-height: 1.6; overflow-wrap: anywhere; }
-.npc-intro-dialogue, .npc-case-context { color: var(--text-muted); }
-.npc-case-card, .npc-feedback, .npc-reward-summary, .npc-encounter-locked { display: flex; flex-direction: column; gap: 0.8rem; padding: 1rem; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-page); }
-.npc-encounter-content h3 { margin: 0; font-size: 1rem; }
-.npc-encounter-locked { color: var(--text-muted); }
-.npc-feedback.correct { border-color: var(--color-primary); }
-.npc-feedback.incorrect { border-color: var(--color-danger); }
-.npc-feedback a { color: var(--color-secondary); font-size: 0.75rem; }
-.npc-order-context { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; }
-.npc-order-context > div { flex: 1 1 160px; padding: 0.7rem; border: 1px solid var(--border-color); border-radius: 10px; }
-.npc-order-context dt { text-transform: capitalize; font-size: 0.7rem; color: var(--text-muted); font-weight: 800; }
-.npc-order-context dd { margin: 0.3rem 0 0; font-size: 0.8rem; line-height: 1.5; }
-.npc-reward-summary h3 { display: flex; align-items: center; gap: 0.5rem; color: var(--color-primary); }
-.npc-encounter-reward-hint, .npc-no-hearts-note { color: var(--text-muted); }
-.npc-encounter-content .duo-button { min-height: 46px; white-space: normal; }
-.npc-encounter-content button:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
-@media (max-width: 480px) { .npc-encounter-content { padding: 1rem; gap: 0.9rem; } .npc-encounter-steps li { font-size: 0.56rem; } .npc-encounter-avatar { width: 48px; height: 48px; } .npc-encounter-content .mc-choices-grid { grid-template-columns: minmax(0, 1fr); } }
-
-/* Entrance is composited; the global motion guard shortens it for reduced motion. */
-.npc-encounter-dialog[open] { animation: dialogPopIn 200ms cubic-bezier(.22, 1, .36, 1); }
-
-@media (max-width: 768px) {
-    .npc-encounter-dialog, .npc-encounter-content { padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
-    .npc-reward-summary .duo-button { width: 100%; }
-}
+.npc-order-context, .npc-rx-order dl { display: flex; flex-wrap: wrap; gap: .5rem; margin: .3rem 0; }
+.npc-order-context > div, .npc-rx-order dl > div { flex: 1 1 140px; padding: .5rem; background: var(--bg-page); border-radius: 8px; }
+.npc-order-context dt, .npc-rx-order dt { text-transform: capitalize; font-size: .65rem; color: var(--text-muted); }
+.npc-order-context dd, .npc-rx-order dd { margin: .25rem 0 0; font-size: .75rem; color: var(--text-white); overflow-wrap: anywhere; }
+.npc-rx-order h3 { margin: .4rem 0; font-size: .9rem; }
+.npc-spoken-order { color: var(--text-white); font-size: .8rem; line-height: 1.5; }
+.npc-return-map { color: var(--text-muted); font-size: .8rem; min-height: 40px; cursor: pointer; }
+.npc-scene-status-bar { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; }
+.npc-checkpoint-chip { padding: .2rem .5rem; border-radius: 999px; background: #ffffff08; min-width: 0; flex: 1; color: var(--text-muted); font-size: .68rem; font-weight: 700; line-height: 1.5; }
+.npc-phase-dots { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.npc-phase-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); opacity: .3; }
+.npc-phase-dot.is-active { opacity: 1; background: var(--color-primary); box-shadow: 0 0 8px #2ecc7155; }
+.npc-phase-dot.is-complete { opacity: .75; background: var(--color-primary); }
+.npc-reward-preview { padding: .2rem .55rem; border-radius: 99px; background: #ffffff08; color: var(--text-muted); font-size: .68rem; font-weight: 700; }
+.npc-debrief-card { padding: 1rem; border-radius: 14px; background: color-mix(in srgb, var(--color-primary) 4%, var(--bg-page)); color: var(--text-white); }
+.npc-debrief-header, .npc-debrief-chips { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.npc-debrief-header { justify-content: space-between; margin-bottom: .75rem; }
+.npc-status-pill, .npc-source-chip, .npc-drug-pill, .npc-reward-chip, .npc-no-hearts-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .6rem; border-radius: 99px; font-size: .72rem; font-weight: 800; max-width: 100%; overflow-wrap: anywhere; }
+.npc-status-pill.is-correct { color: #7ce6b5; background: #2ecc7118; }
+.npc-status-pill.is-review { color: #f4cf82; background: #f4cf8214; }
+.npc-source-chip { color: var(--text-muted); font-size: .65rem; text-decoration: none; }
+.npc-source-chip:hover { color: var(--text-white); background: #ffffff08; }
+.npc-drug-pill { background: #ffffff0a; border-radius: 10px; padding: .5rem .7rem; }
+.npc-drug-pill > span:first-child { font-size: .6rem; color: var(--text-muted); text-transform: uppercase; }
+.npc-reward-chip { background: #2ecc7118; color: #8cf1cf; animation: npcChipPop 320ms cubic-bezier(.2,.9,.3,1.3) both; box-shadow: 0 0 12px #2ecc7112; }
+.npc-reward-chip.is-xp { color: #f4cf82; background: #f4cf8214; animation-delay: 90ms; }
+.npc-reward-chip.is-replay, .npc-no-hearts-chip { background: #ffffff08; color: var(--text-muted); box-shadow: none; animation: none; }
+.npc-clinical-note { margin-top: .85rem; font-size: .78rem; line-height: 1.65; }
+.npc-clinical-note strong { color: var(--text-muted); font-size: .65rem; text-transform: uppercase; letter-spacing: .05em; }
+.npc-clinical-note p { margin: .25rem 0 0; }
+.npc-save-status, .npc-save-error { font-size: .75rem; line-height: 1.5; margin-top: .65rem; }
+.npc-save-error { color: #f4cf82; }
+@keyframes npcChipPop { from { opacity: 0; transform: translateY(4px) scale(.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 768px) { .npc-debrief-card { padding: .75rem; } .npc-scene-status-bar { gap: .4rem; } .vn-scene-overlay { padding-bottom: calc(.85rem + env(safe-area-inset-bottom, 0px)); } }
+@media (prefers-reduced-motion: reduce) { .npc-reward-chip { animation: none; } }

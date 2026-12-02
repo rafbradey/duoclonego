@@ -1,18 +1,20 @@
-import { NPC_CASES } from "../data/npcCases.js";
+import { NPC_CASES, LEGACY_NPC_ALIASES } from "../data/npcCases.js";
 
 export function getNpcCaseById(npcId) {
-    return Object.hasOwn(NPC_CASES, npcId) ? NPC_CASES[npcId] : null;
+    return Object.hasOwn(NPC_CASES, npcId) ? NPC_CASES[npcId] : Object.hasOwn(LEGACY_NPC_ALIASES, npcId) ? NPC_CASES[LEGACY_NPC_ALIASES[npcId]] : null;
 }
 
 export function isNpcAvailable(npcPin, unit, user, isUnitUnlocked) {
-    if (!npcPin || !unit) return { available: false, reason: "Encounter unavailable." };
-    if (!isUnitUnlocked) return { available: false, reason: "Earn 24/24 Platinum stars in the preceding zone to enter this zone." };
-    const required = Math.max(0, Number(npcPin.unlockAfterLevelIndex) || 0);
-    const levels = unit.normalLevels || unit.levels || [];
+    const levels = unit?.normalLevels || unit?.levels || [];
+    const required = Math.max(1, Math.trunc(Number(npcPin?.unlockAfterLevelIndex) || 2));
     const completed = Array.isArray(user?.completed_lessons) ? user.completed_lessons : [];
-    const ready = levels.length >= required && levels.slice(0, required).every((level) =>
-        completed.includes(level.id) || completed.includes(level.id.replace(/^level_/, "lesson_")));
-    return { available: ready, reason: ready ? null : `Clear ${required === 1 ? "Stage 1" : `Stages 1–${required}`} in this zone to assist this NPC.` };
+    const ready = Boolean(npcPin && unit && isUnitUnlocked && levels.length >= required && levels.slice(0, required).every((level) =>
+        completed.includes(level.id) || completed.includes(level.id.replace(/^level_/, "lesson_"))));
+    return { available: ready, requiredStageNumber: required, prerequisiteLevelId: levels[required - 1]?.id || null,
+        nextLevelId: required === 5 ? (unit?.masteryLevel?.id || unit?.levels?.[5]?.id || null) : unit?.levels?.[required]?.id || null,
+        nextLevelLabel: required === 5 ? "Unit Mastery" : `Stage ${required + 1}`,
+        statusLabel: !isUnitUnlocked ? "Zone Locked" : ready ? (npcPin.gatesMastery ? "Pre-Mastery Sign-Off" : npcPin.checkpointLabel || "NPC Checkpoint") : `Unlocks after Stage ${required}`,
+        reason: ready ? null : `Clear Stages 1–${required} in this zone to assist ${npcPin?.name || "this NPC"}.` };
 }
 
 export function selectRandomNpcQuestion(npcId, { excludeQuestionId = null, rng = Math.random } = {}) {
@@ -29,4 +31,21 @@ export function selectRandomNpcQuestion(npcId, { excludeQuestionId = null, rng =
         }
     }
     return selected;
+}
+
+
+export function buildNpcVnScene({ definition, question, npcPortraitSrc = null, accentColor = "var(--color-primary)" }) {
+    if (!definition || !question) return { introLines: [], decisionLine: [], buildDebriefLines: () => [] };
+    const npcLine = (text) => ({ text, speakerName: definition.name.split(" (")[0], speakerRole: definition.role, portraitSrc: npcPortraitSrc, portraitAlt: definition.name, accentColor });
+    const pillyLine = (text, expression) => ({ text, speakerName: "Pilly", speakerRole: "Pharmacy Mentor", expression, accentColor: "var(--color-primary)" });
+    return {
+        introLines: [npcLine(definition.introDialogue), npcLine(question.scenario), pillyLine(definition.pillyCue, "guide")],
+        decisionLine: [npcLine(question.prompt)],
+        buildDebriefLines: (evaluation) => !evaluation ? [] : [
+            npcLine(evaluation.isCorrect ? definition.reactions.npcCorrect : definition.reactions.npcIncorrect),
+            pillyLine(evaluation.isCorrect
+                ? (definition.gatesMastery ? "Sign-off complete! You’re cleared for Unit Mastery." : definition.reactions.pillyCorrect)
+                : definition.reactions.pillyIncorrect, evaluation.isCorrect ? "happy" : "warning")
+        ]
+    };
 }

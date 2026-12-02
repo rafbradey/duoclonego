@@ -6,8 +6,6 @@ import { Trophy, CheckCircle2, Gem, ArrowRight } from "lucide-react";
 import { getCurrentUser, claimQuestReward, MAX_HEARTS } from "../../services/userService.js";
 import { getHudActiveQuests } from "../../services/questService.js";
 
-import UserAvatar from "../UserAvatar/UserAvatar.jsx";
-import { getEmblemById } from "../../data/customizations.js";
 import streakIcon from "../../assets/items/fire_streak.png";
 import heartIcon from "../../assets/items/heart.png";
 import diamondIcon from "../../assets/items/diamond.png";
@@ -94,15 +92,6 @@ function RightInfoBar() {
                     <span className="user-stat-value">{user.diamonds}</span>
                 </Link>
             </div>
-
-            <Link to="/profile" className="user-profile-card" title="View Profile">
-                <UserAvatar avatarId={user.equipped_avatar || user.avatar} emblemId={user.equipped_emblem} displayName={user.display_name} size={44} />
-                <div className="user-profile-details">
-                    <span className="user-profile-name">{user.display_name}</span>
-                    <span className="user-profile-username">@{user.username}</span>
-                    {getEmblemById(user.equipped_emblem) && <span className="hud-equipped-emblem">{getEmblemById(user.equipped_emblem).name}</span>}
-                </div>
-            </Link>
 
             {/* Persistent Active Quests HUD Panel */}
             <section className="hud-quests-card" aria-label="Active Quests">

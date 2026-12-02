@@ -27,7 +27,8 @@ import {
     MAX_HEARTS
 } from "../../services/userService.js";
 import { getNewlyUnlockedBadges } from "../../services/badgeService.js";
-import { getNextLevel, getUnitMasteryStatus } from "../../services/lessonService.js";
+import { getPreMasteryNpcPin } from "../../data/pharmacyZones.js";
+import { getNextLevel, getUnitMasteryStatus, isUnitMasterySignedOff } from "../../services/lessonService.js";
 import { allLevels, allUnits } from "../../data/levels/index.js";
 import diamondIcon from "../../assets/items/diamond.png";
 import heartIcon from "../../assets/items/heart.png";
@@ -95,6 +96,10 @@ function resolveQuestionMeta(ans) {
         qType,
         explanation: ans?.explanation || refQ?.explanation || ""
     };
+}
+
+function isLevelReadyForSignOff(unit, user, completedLevelId) {
+    return unit.normalLevels.every((level) => level.id === completedLevelId || (user?.completed_lessons || []).some((id) => id.replace(/^lesson_/, "level_") === level.id));
 }
 
 function LessonCompletion({ session, lesson }) {
@@ -232,13 +237,18 @@ function LessonCompletion({ session, lesson }) {
     // Determine next level in the curriculum hierarchy and current unit's 24-star mastery status
     const nextLevelInfo = (!isPractice && lesson?.id) ? getNextLevel(lesson.id, user) : null;
     const currentUnit = (!isPractice && lesson?.unitId)
-        ? allUnits.find((u) => u.id === lesson.unitId || String(u.unitNumber) === String(lesson.unitNumber))
+        ? (allUnits.find((u) => u.id === lesson.unitId) || allUnits.find((u) => String(u.unitNumber) === String(lesson.unitNumber)))
         : null;
     const currentUnitMastery = currentUnit ? getUnitMasteryStatus(currentUnit, user) : null;
+    const preMasteryPin = currentUnit ? getPreMasteryNpcPin(currentUnit.id) : null;
+    const nextIsSameUnitMastery = Boolean(currentUnit && nextLevelInfo?.level?.id === currentUnit.masteryLevel?.id);
+    const showPreMasteryCallout = Boolean(!isPractice && nextIsSameUnitMastery && !nextLevelInfo.isUnlocked
+        && !isUnitMasterySignedOff(currentUnit.id, user) && isLevelReadyForSignOff(currentUnit, user, lesson.id));
     const showUnitMasteryGateCallout = Boolean(
         !isPractice &&
         nextLevelInfo &&
         !nextLevelInfo.isUnlocked &&
+        !nextIsSameUnitMastery &&
         currentUnit &&
         currentUnitMastery &&
         !currentUnitMastery.isUnitMastered
@@ -394,6 +404,7 @@ function LessonCompletion({ session, lesson }) {
                             </div>
                         )}
 
+                                    {showPreMasteryCallout && <p className="completion-unit-gate-note" role="status">Pre-Mastery Sign-Off Ready: Meet {preMasteryPin?.name} on the Pharmacy Map to unlock Unit Mastery!</p>}
                                     {showUnitMasteryGateCallout && (
                                         <p className="completion-unit-gate-note" role="status">
                                             Unit Mastery Progress: <strong>{currentUnitMastery.earnedStars} / {currentUnitMastery.maxStars} Stars</strong> — Achieve 4-Star Platinum (0 errors) on all {currentUnitMastery.totalLevels} stages to unlock Unit {(currentUnit.unitNumber || 1) + 1}.

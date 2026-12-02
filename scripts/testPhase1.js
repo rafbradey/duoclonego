@@ -30,7 +30,8 @@ for (const level of unit.levels) {
 }
 assert.equal(isLevelUnlocked("lesson_001", null), true);
 assert.equal(isLevelUnlocked("missing", null), false);
-assert.equal(isLevelUnlocked(unit.masteryLevel, { completed_lessons: unit.normalLevels.map((l) => l.id) }), true);
+assert.equal(isLevelUnlocked(unit.masteryLevel, { completed_lessons: unit.normalLevels.map((l) => l.id) }), false);
+assert.equal(isLevelUnlocked(unit.masteryLevel, { completed_lessons: unit.normalLevels.map((l) => l.id), completed_npcs: ["npc_storage_assistant_c"] }), true);
 assert.equal(isLevelUnlocked(unit.masteryLevel, null), false);
 assert.equal(Number.isFinite(getUnitMasteryStatus(unit, { level_stars: { level_001: "invalid" } }).earnedStars), true);
 

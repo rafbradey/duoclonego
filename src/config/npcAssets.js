@@ -33,5 +33,6 @@ export const NPC_PORTRAITS = {
 };
 
 export function getNpcPortraitAsset(npcId) {
-    return NPC_PORTRAITS[npcId] || null;
+    const characterId = typeof npcId === "string" ? npcId.replace(/_[abc]$/, "") : "";
+    return Object.hasOwn(NPC_PORTRAITS, characterId) ? NPC_PORTRAITS[characterId] : null;
 }

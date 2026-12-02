@@ -1,7 +1,7 @@
 import { useLocalToday } from "../../hooks/useLocalToday.js";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Outlet, Link, useLocation } from "react-router";
-import { Menu, X, Flame, Heart, Gem, Trophy, CheckCircle2, ArrowRight } from "lucide-react";
+import { Menu, X, Flame, Heart, Gem, Trophy, CheckCircle2, ArrowRight, Map } from "lucide-react";
 import RightInfoBar from "../RightInfoBar/RightInfoBar.jsx";
 import Sidebar from "../Sidebar/Sidebar.jsx";
 import MobileNav from "../MobileNav/MobileNav.jsx";
@@ -13,15 +13,19 @@ import "./AppLayout.css";
 function AppLayout() {
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isMobileQuestsOpen, setIsMobileQuestsOpen] = useState(false);
+    const [isDesktopQuestsOpen, setIsDesktopQuestsOpen] = useState(false);
+    const desktopDrawerRef = useRef(null);
     const [claimingKey, setClaimingKey] = useState(null);
     const [questNotice, setQuestNotice] = useState("");
     const [user, setUser] = useState(null);
     const today = useLocalToday();
     const location = useLocation();
+    const isLearnMap = location.pathname === "/learn";
 
     const [prevPath, setPrevPath] = useState(location.pathname);
     if (prevPath !== location.pathname) {
         setPrevPath(location.pathname);
+        if (isDesktopQuestsOpen) setIsDesktopQuestsOpen(false);
         if (isDrawerOpen) {
             setIsDrawerOpen(false);
         }
@@ -31,38 +35,56 @@ function AppLayout() {
     }
 
     useEffect(() => {
-        const closeOverlays = () => { setIsDrawerOpen(false); setIsMobileQuestsOpen(false); };
+        const closeOverlays = () => { setIsDrawerOpen(false); setIsMobileQuestsOpen(false); setIsDesktopQuestsOpen(false); };
         window.addEventListener("duoclongo:onboarding-started", closeOverlays);
         return () => window.removeEventListener("duoclongo:onboarding-started", closeOverlays);
     }, []);
 
     useEffect(() => {
-        window.dispatchEvent(new CustomEvent("duoclongo:layout-overlay", { detail: { open: isDrawerOpen || isMobileQuestsOpen } }));
-    }, [isDrawerOpen, isMobileQuestsOpen]);
+        window.dispatchEvent(new CustomEvent("duoclongo:layout-overlay", { detail: { open: isDrawerOpen || isMobileQuestsOpen || isDesktopQuestsOpen } }));
+    }, [isDrawerOpen, isMobileQuestsOpen, isDesktopQuestsOpen]);
 
     // Close drawer / mobile quests popover on Escape key
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.key === "Escape") {
+                if (isDesktopQuestsOpen) setIsDesktopQuestsOpen(false);
                 if (isDrawerOpen) setIsDrawerOpen(false);
                 if (isMobileQuestsOpen) setIsMobileQuestsOpen(false);
             }
         };
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [isDrawerOpen, isMobileQuestsOpen]);
+    }, [isDrawerOpen, isMobileQuestsOpen, isDesktopQuestsOpen]);
 
-    // Lock body scrolling when drawer is open
     useEffect(() => {
-        if (isDrawerOpen) {
-            document.body.style.overflow = "hidden";
-        } else {
-            document.body.style.overflow = "";
-        }
-        return () => {
-            document.body.style.overflow = "";
+        if (!isDrawerOpen && !isDesktopQuestsOpen) return;
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        return () => { document.body.style.overflow = previousOverflow; };
+    }, [isDrawerOpen, isDesktopQuestsOpen]);
+
+    useEffect(() => {
+        if (!isDesktopQuestsOpen) return;
+        const previousFocus = document.activeElement;
+        desktopDrawerRef.current?.focus();
+        const trap = (event) => {
+            if (event.key !== "Tab") return;
+            const nodes = [...desktopDrawerRef.current?.querySelectorAll('button:not(:disabled), a[href]') || []];
+            const index = nodes.indexOf(document.activeElement);
+            event.preventDefault();
+            nodes[index < 0 ? (event.shiftKey ? nodes.length - 1 : 0) : (index + (event.shiftKey ? -1 : 1) + nodes.length) % nodes.length]?.focus();
         };
-    }, [isDrawerOpen]);
+        document.addEventListener("keydown", trap);
+        return () => { document.removeEventListener("keydown", trap); if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true }); };
+    }, [isDesktopQuestsOpen]);
+
+    useEffect(() => {
+        const media = window.matchMedia?.("(min-width: 769px)");
+        const closeOnMobile = (event) => { if (!event.matches) setIsDesktopQuestsOpen(false); };
+        media?.addEventListener("change", closeOnMobile);
+        return () => media?.removeEventListener("change", closeOnMobile);
+    }, []);
 
     // Load and listen to user updates for mobile header stats
     useEffect(() => {
@@ -92,7 +114,9 @@ function AppLayout() {
     }, []);
 
     const mobileQuestSummary = useMemo(() => getAllQuests(user, today), [user, today]);
-    const mobileActiveQuests = useMemo(() => getHudActiveQuests(user, 3, today), [user, today]);
+    const mobileActiveQuests = useMemo(() => getHudActiveQuests(user, 5, today), [user, today]);
+
+    const activeUnclaimedCount = mobileQuestSummary.all.filter((quest) => !quest.isClaimed).length;
 
     const handleMobileQuestClaim = async (quest) => {
         if (claimingKey || !quest?.canClaim) return;
@@ -114,7 +138,7 @@ function AppLayout() {
     };
 
     return (
-        <div className="app-layout-root">
+        <div className={`app-layout-root ${isLearnMap ? "learn-map-shell" : ""}`}>
             {/* Desktop Sidebar Column */}
             <div className="app-sidebar-column">
                 <Sidebar />
@@ -277,11 +301,33 @@ function AppLayout() {
             )}
 
             {/* Main Application Content */}
-            <main className="app-main-viewport">
+            <main className={`app-main-viewport ${isLearnMap ? "is-learn-map" : ""}`}>
+                {isLearnMap && <header className="desktop-learn-hud-bar">
+                    <div className="desktop-learn-map-label"><Map size={16} /><span>PHARMACY LEARNING MAP</span></div>
+                    <div className="desktop-hud-cluster" data-onboarding-target="hud-stats-bar">
+                        <span className="desktop-hud-pill streak" title="Current Day Streak"><Flame size={15} />{user?.streak ?? 0}</span>
+                        <Link to="/shop" className="desktop-hud-pill hearts" title="Hearts Remaining"><Heart size={15} />{user?.hearts ?? 5}/5</Link>
+                        <Link to="/shop" className="desktop-hud-pill diamonds" title="Diamonds Available"><Gem size={15} />{user?.diamonds ?? 0}</Link>
+                        <button type="button" className={`desktop-quests-trigger ${mobileQuestSummary.claimableCount > 0 ? "ready" : ""}`} aria-expanded={isDesktopQuestsOpen} aria-controls="desktop-quests-drawer" onClick={() => setIsDesktopQuestsOpen((open) => !open)}><Trophy size={15} /><span>Quests</span><span className="desktop-quest-count">{mobileQuestSummary.claimableCount > 0 ? `${mobileQuestSummary.claimableCount} ready` : activeUnclaimedCount}</span></button>
+                    </div>
+                </header>}
                 <div key={location.pathname} className="ui-route-enter"><Outlet /></div>
             </main>
 
-            <div className="app-hud-column"><RightInfoBar /></div>
+            {!isLearnMap && <div className="app-hud-column"><RightInfoBar /></div>}
+            {isLearnMap && isDesktopQuestsOpen && <div className="desktop-quests-overlay">
+                <div className="desktop-quests-backdrop" onClick={() => setIsDesktopQuestsOpen(false)} aria-hidden="true" />
+                <section ref={desktopDrawerRef} id="desktop-quests-drawer" className="desktop-quests-drawer" role="dialog" aria-modal="true" aria-label="Active Quests" tabIndex={-1}>
+                    <header><h2><Trophy size={18} /> Active Quests</h2><button type="button" onClick={() => setIsDesktopQuestsOpen(false)} aria-label="Close Active Quests"><X size={22} /></button></header>
+                    {questNotice && <p role="status">{questNotice}</p>}
+                    <div className="desktop-drawer-quests">{mobileActiveQuests.map((quest) => <article key={quest.id} className="desktop-drawer-quest">
+                        <div><strong>{quest.title}</strong><span>+{quest.diamondsReward} 💎</span></div>
+                        <div className="desktop-quest-progress" role="progressbar" aria-label={quest.title} aria-valuenow={quest.current} aria-valuemin={0} aria-valuemax={quest.target}><span style={{ width: `${quest.percentage}%` }} /></div>
+                        <div><small>{quest.current}/{quest.target}</small>{quest.isClaimed ? <CheckCircle2 size={16} /> : quest.canClaim && <button type="button" disabled={Boolean(claimingKey)} onClick={() => handleMobileQuestClaim(quest)}>{claimingKey === quest.rewardKey ? "Claiming…" : "Claim"}</button>}</div>
+                    </article>)}</div>
+                    <Link to="/quests" className="desktop-quests-footer" onClick={() => setIsDesktopQuestsOpen(false)}>Open Full Quest Board <ArrowRight size={16} /></Link>
+                </section>
+            </div>}
 
             {/* Mobile Bottom Navigation Bar */}
             <MobileNav />

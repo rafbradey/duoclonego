@@ -1,204 +1,235 @@
-# CURRENT TASK — Phase 4.8: Level / Challenge Completion Screen Responsive Overhaul
+# CURRENT TASK — Phase 4.13: Full `/learn` UI & Adventure Map Overhaul
 
-**Scope:** Implement **Phase 4.8 ONLY** from `docs/thesis-plan/ROADMAP.md` on `feat/thesis-final-product`.
-**Do NOT implement** Phase 5 (Auth enforcement / Admin console), do **NOT** add new npm packages (zero Framer Motion / animation libraries — pure CSS + React 19 hooks only), and do **NOT** create new SQL migrations.
+**Scope:** Implement **Phase 4.13 ONLY** from `docs/thesis-plan/ROADMAP.md` on `feat/thesis-final-product`.
+**Do NOT implement** Phase 5 (Auth enforcement / Admin console), do **NOT** install new npm packages, do **NOT** add SQL migrations, and do **NOT** modify Supabase progress persistence, 24/24 Platinum gating, Checkpoint C Pre-Mastery Sign-Off rules, or VN NPC encounter scoring/mechanics.
 
 ---
 
-## Root Causes Diagnosed in Current `LessonCompletion`
-1. **Hardcoded Oversized Mascot:** `LessonCompletion.jsx` passes `size={220}` to `<Mascot />` (plus a `240px` radial glow), consuming ~35% of a `667px` mobile viewport before stars, stats, or CTA buttons render.
-2. **Unbounded Single-Column Stack:** `.completion-card` stacks Hero + 4 Stars + Bounty + Stats + Banners + CTA + full Session Breakdown vertically in a narrow `560px` column — looking cramped/awkwardly tall on widescreen desktops (`> 768px`) and pushing the primary **Continue** CTA below the fold on mobile (`<= 768px`).
-3. **Missing 4th-Star Stagger & Narrow-Screen Fit:** `LessonCompletion.css` only animates `.star-slot-1..3` (missing `.star-slot-4` delay for the 4-Star Platinum slot), and fixed `58px` star slots with `0.85rem` gaps crowd `320px` screens.
-4. **Missing Duration/Pace & Triggered Quest Progress:** `session.startedAt` and `session.completedAt` already exist in `lessonEngine.js`, and `getAllQuests(user)` exists in `questService.js`, yet `LessonCompletion` displays neither elapsed speed nor quests advanced/unlocked by the run. Also `resolveQuestionMeta()` lacks a label branch for `dispensing_defense`.
-5. **Pilly Pose Mapping:** `LessonCompletion.jsx` only switches between `"maracas"` and `"default"` instead of using Pilly's performance-matched expressions (`happy`, `neutral`, `thinking`, `warning`) in `src/config/pillyAssets.js`.
+## Architecture Overview
+Transform `/learn` from a boxed dashboard + repetitive sine-wave curve into a **full-bleed `100dvh` 2D pharmacy adventure canvas** with:
+1. **4 Unique Room-Tailored Spatial Routes (Desktop + Mobile)** aligned directly to the illustrated furniture in `zone-storage.webp`, `zone-shelving.webp`, `zone-prescription-counter.webp`, and `zone-counseling-booth.webp` (plus their `-mobile.webp` portrait variants).
+2. **Sleek Animated Architectural Floor-Guide SVG Path** (smooth cubic Bezier curves: glowing completed segments, animated dashed active next segment, muted dotted locked segments).
+3. **Diegetic Station Nodes & 3 Interactive Room Inspection Hotspots Per Zone** (clicking a subtle room prop hotspot opens a lightweight 1-line Pilly observation bubble without blocking gameplay or colliding with VN modals/onboarding).
+4. **Floating Glassmorphic HUD Chrome** (Top-Left Zone Selector dropdown/pill + `Briefing` / `Guidebook` / `Overview` icon buttons, Top-Right Stats & Quests pill + slide-over Quests drawer, and Bottom-Center **"Current Objective"** quick-launch bar).
+5. **100% Forceful Onboarding Preservation:** All 5 `OnboardingTour` target selectors (`zone-selector`, `zone-tab-1`, `zone-tab-2`, `hud-stats-bar`, `mobile-hud-stats`, `first-stage-node`) remain live and spotlightable.
 
 ---
 
 ## File-by-File Technical Specification
 
-### 1. Lightweight Reduced-Motion-Safe Count-Up Hook
-**File:** `src/hooks/useCountUp.js` *(Create New)*
+### 1. 4 Bespoke Zone Routes (Desktop + Mobile) & Interactive Room Hotspots
+**File:** `src/data/pharmacyZones.js` *(Edit)*
 
-Create a zero-dependency React hook `useCountUp(targetValue, { duration = 420, enabled = true } = {})`:
-- Safely coerces `targetValue` to a finite non-negative integer (`const safeTarget = Math.max(0, Math.round(Number(targetValue) || 0))`).
-- Immediately returns `safeTarget` (no animation / no RAF) when:
-  - Running in SSR / non-browser (`typeof window === "undefined"` or `typeof requestAnimationFrame === "undefined"`), OR
-  - `!enabled` or `safeTarget === 0`, OR
-  - `window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true`.
-- Otherwise animates smoothly from `0` to `safeTarget` with cubic ease-out (`1 - (1 - t) ** 3`) over `duration` ms via `requestAnimationFrame`, cancelling cleanly on unmount or target change.
+Replace the identical sine-wave coordinates across all 4 zones with **4 unique, furniture-aligned waypoint maps** (keeping `nodePositions.length === 6` with every desktop `{ x, y }` strictly inside `x: 12..88, y: 24..80` so `testPhase2.js` bounds stay green!). Also add `mobileNodePositions` (6 `{ x, y }` entries in `x: 24..76, y: 12..88`), `mobilePos: { x, y }` on each entry in `npcPins`, `routeStyle` metadata, and `roomHotspots` (3 per zone, each with `<= 120` char Pilly observation line!):
 
----
+1. **Zone 1 (`storage` — Perimeter Stockroom Inspection Loop):**
+   - Desktop `nodePositions` (Stages 1–5 + Mastery):
+     `[{ x: 18, y: 74 }, { x: 18, y: 44 }, { x: 50, y: 31 }, { x: 68, y: 34 }, { x: 76, y: 74 }, { x: 40, y: 58 }]`
+   - Desktop `npcPins` (`A`, `B`, `C`):
+     - `A` (`pathInsertAfterIndex: 1`): `{ x: 32, y: 34 }`
+     - `B` (`pathInsertAfterIndex: 3`): `{ x: 80, y: 46 }`
+     - `C` (`pathInsertAfterIndex: 4`): `{ x: 56, y: 74 }`
+   - Mobile `mobileNodePositions`:
+     `[{ x: 28, y: 12 }, { x: 26, y: 24 }, { x: 56, y: 44 }, { x: 72, y: 54 }, { x: 68, y: 74 }, { x: 50, y: 90 }]`
+   - Mobile `npcPins[].mobilePos`:
+     - `A`: `{ x: 40, y: 34 }`, `B`: `{ x: 74, y: 64 }`, `C`: `{ x: 48, y: 81 }`
+   - `roomHotspots` (3):
+     - `storage_crates` (`x: 9, y: 80`, label `"Receiving Crates"`): `"Fresh delivery crates! Check every outer carton label before unpacking look-alikes."`
+     - `storage_bay` (`x: 34, y: 20`, label `"LASA Stocking Bay"`): `"Look-alike cartons never share a bin—one glance too fast can mix up hydrALAZINE and hydrOXYzine."`
+     - `storage_fridge` (`x: 88, y: 23`, label `"Cold-Chain Fridge"`): `"Cold-chain storage holds high-alert injectables and insulins—verify full names before opening."`
 
-### 2. Pure Testable Completion Summary Helper
-**File:** `src/services/completionSummaryService.js` *(Create New)*
+2. **Zone 2 (`shelving` — Winding Aisle-by-Aisle Dispensary Sweep):**
+   - Desktop `nodePositions`:
+     `[{ x: 19, y: 36 }, { x: 42, y: 34 }, { x: 81, y: 42 }, { x: 64, y: 56 }, { x: 22, y: 58 }, { x: 74, y: 76 }]`
+   - Desktop `npcPins`:
+     - `A`: `{ x: 64, y: 34 }`, `B`: `{ x: 42, y: 54 }`, `C`: `{ x: 46, y: 76 }`
+   - Mobile `mobileNodePositions`:
+     `[{ x: 28, y: 12 }, { x: 72, y: 22 }, { x: 28, y: 42 }, { x: 72, y: 52 }, { x: 28, y: 72 }, { x: 50, y: 90 }]`
+   - Mobile `npcPins[].mobilePos`:
+     - `A`: `{ x: 54, y: 32 }`, `B`: `{ x: 50, y: 62 }`, `C`: `{ x: 50, y: 81 }`
+   - `roomHotspots` (3):
+     - `shelving_bins` (`x: 21, y: 17`, label `"Color-Coded Bins"`): `"Color-coded bins and Tall Man dividers physically break visual look-alike habits on the shelf."`
+     - `shelving_stool` (`x: 13, y: 80`, label `"Dispensary Step Stool"`): `"Never grab a high-shelf vial by memory—bring it to eye level and read the emphasized letters."`
+     - `shelving_cart` (`x: 92, y: 82`, label `"Ward Handoff Cart"`): `"Sam’s ward cart carries bedside preparations—every label needs crystal-clear Tall Man contrast."`
 
-Export three pure, side-effect-free functions (easy to unit-test in Node):
+3. **Zone 3 (`prescription_counter` — U-Shaped Dispensing Workflow):**
+   - Desktop `nodePositions`:
+     `[{ x: 22, y: 36 }, { x: 18, y: 60 }, { x: 48, y: 76 }, { x: 54, y: 52 }, { x: 82, y: 40 }, { x: 68, y: 76 }]`
+   - Desktop `npcPins`:
+     - `A`: `{ x: 28, y: 76 }`, `B`: `{ x: 66, y: 34 }`, `C`: `{ x: 82, y: 64 }`
+   - Mobile `mobileNodePositions`:
+     `[{ x: 26, y: 12 }, { x: 26, y: 24 }, { x: 48, y: 44 }, { x: 68, y: 54 }, { x: 74, y: 72 }, { x: 50, y: 90 }]`
+   - Mobile `npcPins[].mobilePos`:
+     - `A`: `{ x: 30, y: 34 }`, `B`: `{ x: 72, y: 63 }`, `C`: `{ x: 54, y: 81 }`
+   - `roomHotspots` (3):
+     - `counter_window` (`x: 27, y: 13`, label `"Drop-Off Window"`): `"Every safe dispense starts at intake—read the full prescription order, never just the first letters."`
+     - `counter_terminal` (`x: 69, y: 13`, label `"Verification Terminal"`): `"Jordan’s monitor flags LASA alerts, but an independent human double-check is irreplaceable."`
+     - `counter_tray` (`x: 89, y: 87`, label `"Counting Tray"`): `"Before counting tablets on the tray, match the bottle’s full name, strength, and dosage to the order."`
 
-1. `formatSessionDuration(startedAt, completedAt, totalQuestions = 1)`:
-   - Computes elapsed seconds from `startedAt` and `completedAt` (if `completedAt` is missing, falls back to `null` — never invents fake negative/huge durations; clamps valid positive durations to `>= 1s`).
-   - Returns `{ elapsedSeconds, elapsedLabel, paceLabel }`:
-     - When timestamps are valid: e.g. `elapsedSeconds = 72` → `elapsedLabel: "1m 12s"` (or `"42s"` when `< 60s`), `paceLabel: "12s / Q"` (`Math.max(1, Math.round(elapsedSeconds / Math.max(1, totalQuestions)))`).
-     - When timestamps are missing/invalid: `{ elapsedSeconds: null, elapsedLabel: "—", paceLabel: "Session complete" }`.
+4. **Zone 4 (`counseling_booth` — Focused Consultation Arc):**
+   - Desktop `nodePositions`:
+     `[{ x: 24, y: 74 }, { x: 16, y: 52 }, { x: 40, y: 40 }, { x: 60, y: 40 }, { x: 82, y: 54 }, { x: 48, y: 66 }]`
+   - Desktop `npcPins`:
+     - `A`: `{ x: 24, y: 34 }`, `B`: `{ x: 76, y: 34 }`, `C`: `{ x: 66, y: 68 }`
+   - Mobile `mobileNodePositions`:
+     `[{ x: 50, y: 12 }, { x: 28, y: 24 }, { x: 36, y: 44 }, { x: 64, y: 54 }, { x: 72, y: 72 }, { x: 50, y: 90 }]`
+   - Mobile `npcPins[].mobilePos`:
+     - `A`: `{ x: 28, y: 34 }`, `B`: `{ x: 70, y: 63 }`, `C`: `{ x: 54, y: 81 }`
+   - `roomHotspots` (3):
+     - `booth_desk` (`x: 50, y: 12`, label `"Consultation Desk"`): `"Quiet privacy lets patients ask about sound-alike drug names without feeling rushed."`
+     - `booth_glass` (`x: 11, y: 24`, label `"Privacy Partition"`): `"Acoustic privacy keeps spoken read-backs clear—have the patient repeat the full name aloud."`
+     - `booth_tablet` (`x: 90, y: 84`, label `"Check-In Tablet"`): `"Reviewing clinic notes beside the spoken name catches sound-alike swaps like ZyPREXA and ZyrTEC."`
 
-2. `getTriggeredQuestProgress(prevUser, updatedUser, today)`:
-   - Uses `getAllQuests(prevUser, today).all` vs `getAllQuests(updatedUser, today).all` from `src/services/questService.js`.
-   - Returns quests (sorted with `newlyClaimable` first, then highest progress delta, capped at `3` items) where `after.current > before.current` OR (`!before.canClaim && after.canClaim`):
-     ```js
-     {
-       id: after.id,
-       title: after.title,
-       category: after.category,
-       current: after.current,
-       target: after.target,
-       delta: Math.max(0, after.current - before.current),
-       percentage: after.percentage,
-       newlyClaimable: !before.canClaim && after.canClaim,
-       diamondsReward: after.diamondsReward
-     }
-     ```
-   - Safely returns `[]` if either `prevUser` or `updatedUser` is null/undefined.
-
-3. `getPillyCompletionMood({ isPractice = false, accuracy = 0, starsEarned = 0, isPlatinum = false })`:
-   - Maps performance to canonical Pilly expressions in `src/config/pillyAssets.js` (`happy`, `neutral`, `thinking`, `warning`) + an encouraging 1-line mentor quip + mascot animation type (`"dance"`, `"bounce"`, `"float"`):
-     - `isPractice`:
-       - `accuracy >= 80` → `{ expression: "happy", animation: "dance", line: "Sharp recall! Practice keeps those high-risk pairs locked in." }`
-       - `accuracy < 80` → `{ expression: "thinking", animation: "float", line: "Good warm-up—review the missed pairs below to build speed." }`
-     - Curriculum level:
-       - `isPlatinum || starsEarned >= 4` → `{ expression: "happy", animation: "dance", line: "Zero dispensing errors! Flawless 4-Star Platinum clearance." }`
-       - `starsEarned === 3 || accuracy >= 80` → `{ expression: "happy", animation: "bounce", line: "Strong shift! One clean run with 0 errors unlocks 4-Star Platinum." }`
-       - `starsEarned >= 1` → `{ expression: "neutral", animation: "bounce", line: "Solid progress—tighten those missed pairs to boost your star rank." }`
-       - `starsEarned === 0` → `{ expression: "warning", animation: "float", line: "Watch out for those look-alike traps! Review each rationale and retry." }`
-
----
-
-### 3. Overhaul `LessonCompletion` Component
-**File:** `src/components/LessonCompletion/LessonCompletion.jsx` *(Edit)*
-
-#### Preserve All Existing Award, Telemetry & Progression Invariants
-- Keep `hasAwarded` ref guard, `updateUserProgress(...)` payload (including `levelStarsUpdate`, `levelBountiesUpdate`, `levelAttempt`), `awardedGems` state preservation, Practice `+1 Heart` restoration, `getNewlyUnlockedBadges(prevUser, updatedUser)`, zero-heart remediation banner/CTA (`user?.hearts === 0 && !isPractice`), and `showUnitMasteryGateCallout` (visible whenever next level is locked by `X / 24` unit mastery, even when `hearts === 0`).
-- Update `resolveQuestionMeta(ans)` to also recognize `qType === "dispensing_defense"` → `category = "Dispensing Defense"`.
-
-#### New State & Derived Summary Data
-- Track `triggeredQuests` state populated right after `updateUserProgress` succeeds using `getTriggeredQuestProgress(prevUser, updatedUser)`.
-- Compute `durationInfo = formatSessionDuration(session?.startedAt, session?.completedAt, totalQuestions)` (fallback `completedAt` via a stable `useRef(Date.now())` captured once on mount if `session.completedAt` is null so real sessions always show accurate elapsed time while SSR/unit tests with explicit timestamps remain deterministic).
-- Compute `pillyMood = getPillyCompletionMood({ isPractice, accuracy, starsEarned: bountyInfo.starsEarned, isPlatinum: bountyInfo.isPlatinum })` and render Pilly via `<Mascot mascotType={pillyMood.expression} animationType={pillyMood.animation} className="completion-pilly-mascot" />` (remove the hardcoded `size={220}` prop; size responsively via CSS so aspect ratio `1:1` is always preserved and Pilly never clips or overlaps text).
-- Animate stat ribbon numbers using `useCountUp`: `animatedXp`, `animatedGems`, `animatedAccuracy`.
-- Add `isBreakdownOpen` toggle state for mobile/compact mode:
-  - Keep the Session Breakdown **collapsible on mobile (`<= 768px`)** via a dedicated `"Review Answers (X / Y)"` toggle button (closed by default on mobile so the primary completion view + CTA fits cleanly inside `100dvh` without scrolling; always expanded/accessible in the right column on desktop `> 768px` with its own bounded internal scroll container!).
-
-#### Responsive Semantic Layout Structure
-Restructure `.completion-card` into a clean responsive shell that adapts cleanly between desktop two-column and mobile `100dvh` viewport-fit:
-- `.completion-root` → outer viewport shell.
-- `.completion-card.duo-card` → main container (`max-width: 960px` on desktop; `100dvh` flex column on mobile).
-  - `.completion-body` → grid (`grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr)` on `> 768px`; scrollable flex body on `<= 768px`):
-    - **Left Column (`.completion-col-celebration`):**
-      1. `.completion-hero`: Pilly portrait (`.completion-mascot-glow`) + status pill (`PRACTICE COMPLETED` / `UNIT MASTERED` / `LEVEL COMPLETED`), responsive `clamp()` title, concise subtitle, and a compact Pilly mentor quip pill (`.completion-pilly-quip`).
-      2. **4-Star Platinum Rating Block** (`.completion-stars-container`, when `!isPractice`):
-         - 4 interactive/animated star slots (`star-slot-1..4`) with explicit `X / 4 Stars` + Platinum tier badge (`PLATINUM TIER · 0 ERRORS` vs `3 STARS · MASTERY`, etc.) and concise bounty delta callout.
-         - Include current unit mastery progress pill (`Unit X Mastery: Y / 24 ★`) inline when `currentUnitMastery` exists so learners immediately see how this run moves their 24-star Platinum gate.
-      3. **Desktop Primary & Secondary CTAs** (or unified `.completion-footer-actions` positioned at the bottom of the card / left column on desktop and pinned/sticky at the bottom of the `100dvh` viewport on mobile).
-    - **Right Column (`.completion-col-details`):**
-      1. **4-Metric Stat Ribbon** (`.completion-stats-ribbon`): `+XP` (count-up), `+Diamonds` (count-up), `Accuracy %` (count-up), and `Duration / Speed` (`Clock` icon from `lucide-react`, showing `elapsedLabel` + `paceLabel`).
-      2. **Triggered Quest Progress Strip** (`.completion-quests-card`, rendered when `triggeredQuests.length > 0`): compact progress rows showing quest title, `+delta` / `current/target` mini bar, and a `"Claim +X 💎"` `<Link to="/quests">` badge when `newlyClaimable` is true.
-      3. **Status Banners** (only when active): Heart Restored pill, Newly Unlocked Badge banner, Zero-Heart Remediation Gate banner, and `showUnitMasteryGateCallout` status note.
-      4. **Session Breakdown Panel** (`.completion-review-pane`):
-         - Header with `Session Breakdown`, `correctCount / totalQuestions Correct`, `Toggle Details` button, and a mobile-only expand/collapse trigger (`aria-expanded`) so mobile users can inspect every medication rationale on demand without bloating the initial `100dvh` view.
-  - **Pinned Action Footer (`.completion-footer-actions`):**
-    - Houses the primary CTA (`RESTORE HEARTS IN PRACTICE HUB` / `RETURN TO PRACTICE HUB` / `CONTINUE TO NEXT LEVEL` / `CONTINUE TO DASHBOARD`) and secondary `"Return to Dashboard"` link (plus `"Claim Quests"` quick link if any quest became claimable).
-    - On desktop (`> 768px`): clean horizontal action bar anchored cleanly at the bottom of `.completion-card` (never floating awkwardly far down).
-    - On mobile (`<= 768px`): pinned at the bottom of the `100dvh` flex shell (`flex-shrink: 0; padding-bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px))`) with a subtle top border so the primary Continue CTA is **always visible and tappable with zero scrolling**.
+Export helper `getZoneHotspots(zone)` returning `Array.isArray(zone?.roomHotspots) ? zone.roomHotspots : []`.
 
 ---
 
-### 4. Responsive Styles & Lightweight Animations
-**File:** `src/components/LessonCompletion/LessonCompletion.css` *(Edit)*
+### 2. Pure "Current Objective" & Bezier Path Geometry Service
+**File:** `src/services/mapObjectiveService.js` *(Create New — pure, testable)*
 
-1. **Desktop Layout (`> 768px`):**
-   - `.completion-root`: `min-height: 100dvh; display: grid; place-items: center; padding: clamp(1rem, 2.5vw, 2rem);`
-   - `.completion-card`: `width: 100%; max-width: 960px; max-height: calc(100dvh - 2.5rem); display: flex; flex-direction: column; overflow: hidden;`
-   - `.completion-body`: `display: grid; grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr); gap: 1.5rem; padding: 1.75rem 2rem 1.25rem; overflow-y: auto; align-items: start;`
-   - `.completion-pilly-mascot`: `width: clamp(104px, 12vw, 148px) !important; aspect-ratio: 1; flex-shrink: 0;` with `.mascot-image { width: 100%; height: 100%; object-fit: contain; }` — clean aspect ratio, subtle radial glow sized to `100%` of wrapper (no oversized `240px` overflow).
-   - `.completion-stats-ribbon`: `display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));` (or `repeat(2, minmax(0, 1fr))` below `1024px` if narrow) with crisp borders and zero clipping.
-   - `.completion-review-pane .review-accordion-list`: bounded `max-height: clamp(180px, 30dvh, 300px); overflow-y: auto;` on desktop so long 12-question sessions scroll cleanly inside the breakdown panel without pushing the card past viewport height.
-   - `.completion-footer-actions`: clean full-width footer bar at bottom of `.completion-card` (`border-top: 1px solid var(--border-color); padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-direction: row-reverse;` so primary CTA sits right or centered cleanly).
+Export two pure helpers:
+1. **`getCurrentZoneObjective({ unit, unitIdx, zone, user, isUnitUnlocked, allUnits })`:**
+   Computes the single highest-priority next stop for the active zone:
+   - **If `!isUnitUnlocked`:** `{ kind: "locked_zone", badge: "ZONE LOCKED", title: "Earn 24/24 ★ Platinum in Zone ${unitIdx}", ctaLabel: "Go to Zone ${unitIdx}", targetZoneIdx: Math.max(0, unitIdx - 1) }`
+   - **If Checkpoint C (`gatesMastery: true`) is available (`isNpcAvailable === true`) and NOT yet completed:** `{ kind: "npc", badge: "PRE-MASTERY SIGN-OFF", title: "${pin.name.split(' (')[0]} · ${pin.sceneTitle}", ctaLabel: "Meet ${pin.name.split(' (')[0]}", pin }`
+   - **If Checkpoint A or B is available and NOT yet completed AND the stage immediately following it is not yet completed:** `{ kind: "npc", badge: pin.checkpointLabel, title: "${pin.name.split(' (')[0]} · +${diamonds} 💎", ctaLabel: "Assist ${pin.name.split(' (')[0]}", pin }`
+   - **If an unlocked stage (Stages 1–5 or Unit Mastery) is NOT yet completed:** `{ kind: "stage", badge: isMastery ? "UNIT MASTERY" : "STAGE ${stageNum}", title: level.title, ctaLabel: isMastery ? "Start Mastery" : "Start Stage ${stageNum}", route, level }`
+   - **If all 6 stages are completed, but unit is NOT yet 24/24 Platinum (`stars < 4` on any stage):** Pick the first stage with `stars < 4` → `{ kind: "stage", badge: "STAGE ${stageNum} · ${stars}/4 ★", title: "${level.title} · Replay for 4★ Platinum", ctaLabel: "Continue: Stage ${stageNum}", route, level, stars }`
+   - **If unit is 24/24 Platinum Mastered:**
+     - If another zone exists (`unitIdx + 1 < allUnits.length`): `{ kind: "next_zone", badge: "24/24 ★ MASTERED", title: "Ready for Zone ${unitIdx + 2}: ${nextZone.zoneName}", ctaLabel: "Enter ${nextZone.zoneName}", targetZoneIdx: unitIdx + 1 }`
+     - Else (all 4 zones mastered): `{ kind: "all_complete", badge: "96/96 ★ CLEARANCE", title: "Full LASA Safety Clearance Earned!", ctaLabel: "Practice Hub", route: "/practice" }`
 
-2. **Mobile Viewport-Fit Layout (`@media (max-width: 768px)`):**
-   - `.completion-root`: `height: 100dvh; max-height: 100dvh; padding: 0; overflow: hidden; display: flex; flex-direction: column;`
-   - `.completion-card`: `flex: 1; min-height: 0; max-width: 100%; max-height: 100%; border-radius: 0; border: none; display: flex; flex-direction: column; overflow: hidden;`
-   - `.completion-body`: `flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 0.75rem; padding: calc(0.85rem + env(safe-area-inset-top, 0px)) 1rem 0.85rem;`
-   - **Compact Horizontal Mobile Hero:** `.completion-hero` switches to a tight horizontal row (`flex-direction: row; align-items: center; text-align: left; gap: 0.85rem;`) with `.completion-pilly-mascot { width: clamp(68px, 19vw, 88px) !important; }` so Pilly sits cleanly beside the title & badge without overlapping text or stealing vertical height.
-   - **Compact Typography (`clamp()`):**
-     - `.completion-title { font-size: clamp(1.15rem, 4.8vw, 1.5rem); line-height: 1.15; }`
-     - `.completion-subtitle { font-size: clamp(0.8rem, 3.2vw, 0.9rem); }`
-     - `.completion-pilly-quip { font-size: 0.78rem; padding: 0.45rem 0.7rem; }`
-   - **Compact 4-Star Platinum Strip:**
-     - `.completion-stars-row { gap: clamp(0.35rem, 2vw, 0.65rem); }`
-     - `.completion-star-slot { width: clamp(42px, 12vw, 50px); height: clamp(42px, 12vw, 50px); }` so all 4 stars fit cleanly even at `320px` width with zero horizontal overflow.
-   - **Compact 2×2 Stat Grid:** `.completion-stats-ribbon` becomes a tight `grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; padding: 0.65rem;` so XP, Diamonds, Accuracy, and Time remain crisp and readable at `320px–480px`.
-   - **Collapsible Breakdown on Mobile:** When collapsed on `<= 768px`, `.completion-review-pane` renders only its single-row toggle header (`~44px` tall), allowing Hero + 4 Stars + 2×2 Stats + Quest chip + Pinned Continue CTA to fit comfortably within a single `667px` (`375×667`) or `812px` mobile viewport with zero scrolling required to press **Continue**. Tapping the toggle smoothly reveals the scrollable answer breakdown inside `.completion-body`.
-   - **Pinned Bottom CTA Bar:** `.completion-footer-actions { flex-shrink: 0; display: flex; flex-direction: column; gap: 0.45rem; padding: 0.75rem 1rem calc(0.85rem + env(safe-area-inset-bottom, 0px)); background: var(--bg-surface); border-top: 2px solid var(--border-color); }` with `.completion-btn-large { width: 100%; min-height: 48px; }`.
-
-3. **Zero-Dependency Animations & Reduced-Motion Compliance:**
-   - Entrance fade/scale on `.completion-card` (`transform`, `opacity` only, `240ms cubic-bezier(0.22, 1, 0.36, 1)`).
-   - Staggered 4-star pop-in across ALL 4 slots:
-     - `.star-slot-1` (`0.08s`), `.star-slot-2` (`0.2s`), `.star-slot-3` (`0.32s`), **`.star-slot-4` (`0.44s`)** with a subtle cyan Platinum shimmer ring when `.star-platinum-earned` is active.
-   - Smooth hover/active micro-interactions on `.completion-btn-large`, `.review-expand-all-btn`, and `.completion-quest-chip`.
-   - Explicit `@media (prefers-reduced-motion: reduce)` rule disabling star pop-ins, Platinum shimmer, and entrance animations cleanly (instant final state).
+2. **`buildSmoothFloorSegmentPath(from, to, prev, next)`:**
+   Computes a smooth Catmull-Rom-derived cubic Bezier SVG path string (`M x1 y1 C cx1 cy1, cx2 cy2, x2 y2`) between consecutive waypoints `(from → to)` using optional `prev` and `next` tangent neighbors (tension `0.22`) so curved perimeter loops, U-turns, and arcs bend gracefully around room corners instead of rigid horizontal S-kinks!
 
 ---
 
-### 5. NPC Encounter Completion Summary Mobile Parity (Minor Polish)
-**File:** `src/components/PharmacyMap/NpcEncounterModal.css` *(Edit — CSS only, keep `NpcEncounterModal.jsx` semantics & `testPhase3.js` assertions untouched)*
+### 3. Full-Bleed Adventure Canvas, Floating HUD Chrome & Bottom Objective Bar
+**Files:**
+- `src/components/Layout/AppLayout.jsx` *(Edit)*
+- `src/components/Layout/AppLayout.css` *(Edit)*
+- `src/pages/Learn/Learn.jsx` *(Edit)*
+- `src/pages/Learn/Learn.css` *(Edit)*
 
-- Ensure `@media (max-width: 768px)` on `.npc-encounter-dialog` and `.npc-encounter-content` adds `padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px))` and ensures `.npc-reward-summary .duo-button` stays comfortably full-width (`width: 100%`) and unobstructed on narrow viewports.
+#### `AppLayout.jsx` & `AppLayout.css`:
+- Keep right `.app-hud-column` suppressed on `/learn` (preserving Phase 4.11 behavior!).
+- Turn `.desktop-learn-hud-bar` on `/learn` (`> 768px`) from a solid block header into a **transparent floating glassmorphic overlay rail** anchored at the top-right (`position: fixed` or `position: absolute; top: 0.75rem; right: 1rem; z-index: 60; pointer-events: none;` with `pointer-events: auto` on `.desktop-hud-cluster`) so the pharmacy backdrop fills the full `100dvh` height behind it!
+  - Preserve `.desktop-hud-cluster` with `data-onboarding-target="hud-stats-bar"`, Streak, Hearts, Diamonds, clickable `Quests` trigger (`aria-controls="desktop-quests-drawer"`), and the slide-over `#desktop-quests-drawer` 100% intact!
+  - Keep `.app-mobile-header` on `<= 768px` (with `data-onboarding-target="mobile-hud-stats"`), and ensure `.app-main-viewport.is-learn-map` removes excess padding on `/learn` so the adventure canvas fills the full viewport cleanly.
+
+#### `Learn.jsx` & `Learn.css`:
+1. **Full-Bleed Viewport Adventure Container (`.learn-layout.learn-adventure`):**
+   - Desktop (`> 768px`): `height: 100dvh; max-height: 100dvh; width: 100%; max-width: none; padding: 0; overflow: hidden; position: relative;` — zero boxed borders, zero double-header chrome, zero footer bar pushing the map off-screen!
+   - Mobile (`<= 768px`): fills viewport height between `.app-mobile-header` (`56px`) and `MobileNav` (`var(--mobile-nav-height)`), with clean internal scrolling for the tall vertical portrait room.
+2. **Floating Top-Left Glassmorphic Zone Selector Dropdown + Action Icons (`.learn-floating-top-left`):**
+   - Anchored at `top: 0.75rem; left: 0.9rem; z-index: 55;` (desktop) / sticky top inside the mobile adventure viewport (`<= 768px`).
+   - **Zone Selector Pill Button (`data-onboarding-target="zone-selector"`):**
+     - Displays `Zone {zone.unitNumber}: {zone.zoneName} · {unitMastery.earnedStars}/{unitMastery.maxStars} ★` + chevron `<ChevronDown />` (`aria-expanded`, `aria-haspopup="menu"`).
+     - Clicking toggles `isZoneMenuOpen` (and **automatically renders open whenever `onboardingActive` is true** so `OnboardingTour` Steps 1–3 can always spotlight & click `[data-onboarding-target="zone-tab-2"]` and `[data-onboarding-target="zone-tab-1"]` with zero regressions!).
+     - Popover menu lists all 4 zones with `data-onboarding-target={`zone-tab-${entry.unitNumber}`}`, zone color dot, lock/Platinum icon, and `X/24 ★` count (Escape and outside-click close it when not in onboarding).
+   - **Compact Glass Icon/Pill Actions right beside the Zone Pill:**
+     - `Briefing` button (when `isUnitUnlocked`, `<UserRound size={15} />` + label on `> 960px`, icon + `aria-label="Zone Briefing"` on compact widths)
+     - `Overview` icon button (`<Info size={15} />`, `aria-label="Zone Overview"`)
+     - `Guidebook` icon button (`<BookOpen size={15} />`, `aria-label="Zone Guidebook"`)
+     - Optional compact inline Quest chip (`<Link to="/quests">`) when a zone quest is ready/active (preserving `href="/quests"`).
+3. **Bottom-Center Floating "Current Objective" Quick-Launch Bar (`.learn-objective-bar`):**
+   - Rendered cleanly at the bottom-center of the adventure canvas (`bottom: 0.9rem; left: 50%; transform: translateX(-50%); z-index: 55;` on desktop; pinned cleanly above `MobileNav` on `<= 768px` with `safe-area-inset-bottom`).
+   - Driven by `getCurrentZoneObjective(...)`:
+     - Displays crisp objective eyebrow (`STAGE 1 · 3/4 ★` / `PRE-MASTERY SIGN-OFF` / `ZONE LOCKED`), concise title, and a tactile primary CTA button/link (`Continue: Stage 1 →`, `Meet Alex →`, `Enter Shelving →`).
+     - Stage links invoke `handleAttemptLevel` (respecting the `hearts <= 0` remediation modal!); NPC objectives open `<NpcEncounterModal />`; locked/next-zone objectives call `selectZone(targetZoneIdx)`.
+   - Also include subtle `<` / `>` zone quick-step buttons flanking or tucked cleanly next to the Zone Selector pill (replacing the old bottom `.learn-zone-footer` that wasted vertical space!).
 
 ---
 
-## Verification Checklist (Must Pass Before Finishing Phase 4.8)
+### 4. Diegetic Station Nodes, Animated Floor-Guide Path & Room Hotspots
+**Files:**
+- `src/components/PharmacyMap/PharmacyMap.jsx` *(Edit)*
+- `src/components/PharmacyMap/PharmacyMap.css` *(Edit)*
 
-1. **Automated Unit & SSR Regression Suite:**
-   - Create `scripts/testPhase48.js` verifying:
-     - `formatSessionDuration` handles seconds, minutes+seconds, pace per question, and missing/invalid timestamps cleanly.
-     - `getTriggeredQuestProgress` detects incremented quests and newly claimable quests across Progression, Daily, and Global tiers, sorts newly claimable first, caps at 3, and handles null inputs safely.
-     - `getPillyCompletionMood` maps Practice, Platinum (`4★`), 3★, 1–2★, and 0★ runs to valid `src/config/pillyAssets.js` expressions (`happy`, `neutral`, `thinking`, `warning`) — never `icon-energy.png`.
-     - SSR render (`renderToStaticMarkup`) of `<LessonCompletion />` inside `<MemoryRouter>` for:
-       1. **4-Star Platinum run:** renders 4 star slots (`star-slot-1`..`star-slot-4`), `PLATINUM TIER`, Pilly portrait from `pilly-happy.png`, XP/Diamonds/Accuracy/Duration metrics, and `CONTINUE` CTA inside `.completion-footer-actions`.
-       2. **0-Heart + Locked Next Unit run:** preserves both the `Stamina Depleted (0/5 Hearts)` remediation banner + `RESTORE HEARTS IN PRACTICE HUB` CTA AND the `Unit Mastery Progress: X / 24 Stars` status note.
-       3. **Practice run:** hides the 4-star curriculum block, renders `PRACTICE COMPLETED`, `Practice Stipend`, and `RETURN TO PRACTICE HUB`.
-       4. **Dispensing Defense breakdown item:** labels `type: "dispensing_defense"` as `"Dispensing Defense"`.
-     - Static CSS assertions on `LessonCompletion.css` verifying `star-slot-4` animation delay, `100dvh` mobile shell, `env(safe-area-inset-bottom`, `clamp(`, and `@media (prefers-reduced-motion: reduce)`.
-2. **Static Lint, Regression Suites & Build:**
-   - Run `npx eslint src scripts/testPhase1.js scripts/testPhase2.js scripts/testPhase3.js scripts/testPhase4.js scripts/testPhase45.js scripts/testPhase46.js scripts/testPhase48.js` → **0 errors, 0 warnings**.
-   - Run all 7 regression suites (`node scripts/testPhase1.js` through `node scripts/testPhase48.js`) → all must pass.
-   - Run `npm run build` → must exit 0.
-3. **Handoff Log:**
-   - Append a `## Phase 4.8 Execution Log` section at the bottom of `docs/thesis-plan/CURRENT_TASK.md` summarizing files changed, verification output, and a desktop (`1440×900`, `1024×768`) + mobile (`320×568`, `375×667`, `390×844`, `768×1024`) manual browser checklist.
+#### `PharmacyMap.jsx`:
+1. **Remove the Old Boxed `.pharmacy-zone-header` & `.pharmacy-map-caption` Chrome** (or render only a slim floating locked-zone notice pill inside the canvas when `unitIdx > 0 && !isUnitUnlocked` so locked zones still explain the `24/24 ★ Platinum` requirement clearly!).
+   - Keep `BRIEFING`, `OVERVIEW`, `GUIDEBOOK`, and single mastery summary accessible via the floating Top-Left HUD (passed cleanly or rendered inside `PharmacyMap` floating controls so standalone `<PharmacyMap />` SSR tests in `testPhase2.js`, `testPhase45.js`, and `testPhase411.js` continue seeing `BRIEFING`, `★ Platinum`, and `href="/quests"`!).
+   - **Important Test Preservation:** Keep rendering the floating top-left zone pill/controls (including the single `.pharmacy-mastery-pill` with `★ Platinum`, `BRIEFING` when `isUnitUnlocked`, and `.pharmacy-header-quest-chip` `href="/quests"` when `activeProgressionQuests.length > 0`) inside `PharmacyMap` (or as a unified floating bar owned by `PharmacyMap` with optional `zoneSelectorSlot` prop from `Learn.jsx`) so standalone SSR renders of `<PharmacyMap />` in `testPhase2.js`, `testPhase45.js`, `testPhase410.js`, and `testPhase411.js` stay 100% self-contained!
+2. **Animated Architectural Floor-Guide SVG Path (Desktop & Mobile):**
+   - Compute 9-stop desktop `pathPoints` AND 9-stop mobile `mobilePathPoints` from `zone.nodePositions` / `zone.mobileNodePositions` + `zone.npcPins`.
+   - Classify each of the 8 segments into 3 distinct states:
+     - `segment-completed`: solid glowing architectural floor guide (`stroke: var(--zone-accent)` with soft SVG drop-shadow/glow stroke beneath it).
+     - `segment-active`: the **exact next segment** leading from the last cleared stop to the current active unlocked stage or active unlocked NPC checkpoint — animated flowing dashed line (`stroke-dasharray: 7 7; animation: floorPathFlow 1.2s linear infinite;`, disabled under `prefers-reduced-motion`).
+     - `segment-locked`: subtle muted architectural dotted line (`stroke-dasharray: 2 7; opacity: 0.48`).
+   - Render smooth Bezier paths using `buildSmoothFloorSegmentPath(from, to, prev, next)` on desktop (and a matching mobile `<svg className="pharmacy-path-overlay mobile-path">` on `<= 768px`!).
+3. **Diegetic Grounded Station Nodes & NPC Medallions:**
+   - **Stage Nodes (`.pharmacy-map-node`):**
+     - Pass both desktop (`--node-x`, `--node-y`) and mobile (`--mobile-x`, `--mobile-y`) CSS custom properties so mobile positions every stop smoothly along the zone's bespoke portrait path!
+     - Ground every station node with a soft elliptical floor shadow (`.pharmacy-station-shadow`) and concentric grounded ring (`.pharmacy-node-circle`):
+       - **4★ Platinum (`platinum`):** Cyan-mint iridescent ring + subtle platinum floor glow + crisp `4★ Platinum` pill.
+       - **Completed 1–3★ (`completed`):** Warm gold grounded ring + star count badge (`3★`, `2★`, `1★`).
+       - **Active Next (`active`):** Elevated emerald station beacon with smooth pulse + visible title pill.
+       - **Locked (`locked`):** Subtle slate floor marker (`disabled`, `"Locked"` / `"Sign-Off Needed"`).
+     - **Clean Floating Labels:** Always show crisp compact label pills on active/capstone/mobile nodes, and smoothly reveal/elevate full stage title pills on `:hover` / `:focus-visible` (keeping stage titles accessible and legible without cluttering the room art!).
+   - **NPC Medallions (`.pharmacy-npc-node`):**
+     - Preserve `.pharmacy-npc-medallion`, `.pharmacy-checkpoint-badge` (`A` / `B` / `Sign-Off`), `.pharmacy-npc-name-pill`, `.pharmacy-npc-meta-pill`, and grounded floor shadow—matching the diegetic scale of the circular stage stations on both desktop and mobile!
+4. **Interactive Room Inspection Hotspots (2–3 per zone):**
+   - Render `getZoneHotspots(zone)` as subtle, tasteful diegetic floor/prop beacons (`.pharmacy-room-hotspot`, `28px` glassmorphic pulsing dot with `<Sparkles size={13} />` / `<Search size={13} />`, desktop positioned at `hotspot.x%, hotspot.y%`, hidden cleanly on locked zones or when `!isUnitUnlocked`).
+   - Clicking a hotspot opens a **lightweight 1-line Pilly observation bubble** (`.pharmacy-hotspot-bubble`, anchored near the bottom-left/above the objective bar, featuring a `32px` circular `pilly-thinking.png` thumbnail via `getPillyAsset("thinking")`, prop title, crisp 1-line clinical observation, and click/Escape/auto-close `X` button).
+   - Opening a hotspot bubble NEVER locks scroll, NEVER slows down clicking a stage/NPC node, and auto-dismisses when switching zones or opening any modal/VN encounter!
 
-## Phase 4.8 Execution Log
+---
 
-Implemented on `feat/thesis-final-product` over the existing Phase 1–4.7 workspace. No Phase 5 code, new npm packages, SQL migrations, or asset/config edits were introduced. Existing workspace changes were preserved; no commit was made.
+## Verification Checklist (Must Pass Before Finishing Phase 4.13)
 
-### Files created/modified
+1. **Align Existing Regression Suites Cleanly (Zero Weakened Gameplay Invariants):**
+   - **`scripts/testPhase410.js`:** Update lines 32–33 (which previously asserted identical sine-wave coordinates across all 4 zones) to verify all 4 zones have **4 distinct bespoke `nodePositions` and `npcPins` coordinate maps** within valid room bounds while keeping all 12 checkpoints, 24 cases, staged gating, and sign-off assertions untouched.
+   - **`scripts/testPhase411.js`:** Align CSS token checks if the old boxed canvas height clamp (`max-height: calc(100dvh - 215px)`) is superseded by the full-bleed `100dvh` adventure canvas, while keeping all rail-suppression, `hud-stats-bar`, quest drawer, medallion, and single-mastery-pill assertions green.
+2. **Add Dedicated Phase 4.13 Regression Suite (`scripts/testPhase413.js`):**
+   - **4 Bespoke Routes & Hotspots Data Checks:**
+     - Assert all 4 zones have distinct `nodePositions` (`Set.size === 4`), distinct `mobileNodePositions` (`Set.size === 4`), 6 coordinates each inside valid bounds (`desktop x: 12..88, y: 24..80`; `mobile x: 20..80, y: 10..92`), distinct `npcPins` coordinates + `mobilePos`, and `3` `roomHotspots` per zone (`12` total, every observation `<= 120` chars).
+   - **Pure Service Unit Tests (`mapObjectiveService.js`):**
+     - Test `getCurrentZoneObjective` across all 6 states: locked zone, Stage 1 fresh, Checkpoint A active after Stage 2, Checkpoint C Pre-Mastery Sign-Off after Stage 5, non-Platinum replay (`3/4 ★`) when all stages cleared, 24/24 next-zone transition, and 96/96 final clearance.
+     - Test `buildSmoothFloorSegmentPath` emits valid `M ... C ...` cubic Bezier path syntax with finite numbers.
+   - **SSR Render Checks:**
+     - `<PharmacyMap />` renders `segment-active` / `segment-completed` / `segment-locked` Bezier paths, `pharmacy-station-shadow`, `pharmacy-room-hotspot` buttons (hidden when locked), and `data-onboarding-target="first-stage-node"`.
+     - `<Learn />` (or floating chrome + objective bar) preserves `data-onboarding-target="zone-selector"`, `data-onboarding-target="zone-tab-1"`, `data-onboarding-target="zone-tab-2"`, and renders `.learn-objective-bar`.
+   - **Static CSS Checks:** Verify `100dvh` full-bleed canvas, `floorPathFlow`, `backdrop-filter`, `prefers-reduced-motion`, and mobile `--mobile-x` / `--mobile-y` positioning.
+3. **Static Lint, All Regression Suites & Production Build:**
+   - Run `npx eslint src scripts/testPhase1.js scripts/testPhase2.js scripts/testPhase3.js scripts/testPhase4.js scripts/testPhase45.js scripts/testPhase46.js scripts/testPhase48.js scripts/testPhase49.js scripts/testPhase410.js scripts/testPhase411.js scripts/testPhase412.js scripts/testPhase413.js scripts/testCelebrationEffects.js` → **0 errors, 0 warnings**.
+   - Run **all 13 regression scripts** (`testPhase1` through `testPhase413` + `testCelebrationEffects`) → all exit 0.
+   - Run `npm run build` → exit 0.
+4. **Handoff Log:**
+   - Append a `## Phase 4.13 Execution Log` section at the bottom of `docs/thesis-plan/CURRENT_TASK.md` summarizing modified files, exact verification output, and a desktop (`1280×720`, `1440×900`) + mobile (`320×568`, `375×667`, `390×844`, `768×1024`) manual browser checklist.
 
-- Created `src/hooks/useCountUp.js`: finite nonnegative integer normalization, cubic ease-out RAF animation, target-change/unmount cancellation, immediate SSR/disabled/zero/reduced-motion values, and live motion-preference subscription.
-- Created `src/services/completionSummaryService.js`: validated elapsed duration/pace, capped and sorted before/after quest progress, and canonical performance-matched Pilly mood/quip selection.
-- Modified `src/components/LessonCompletion/LessonCompletion.jsx`: responsive two-column shell, compact Pilly hero, four-star rating/count and unit-progress pill, actual awarded-gem display, four animated metrics, triggered-quest rows/claim links, preserved status banners, mobile-collapsible answer review, and a separate footer outside the scroll body. Dispensing Defense labels accept both recorded `questionType` and direct `type` metadata.
-- Modified `src/components/LessonCompletion/LessonCompletion.css`: desktop bounded layout/review scrolling, 100dvh mobile flex shell with safe-area footer, compact four-star strip and 2×2 metrics, expression portrait sizing, fourth-star delay/shimmer, tactile interactions, and explicit reduced-motion rules.
-- Modified `src/components/PharmacyMap/NpcEncounterModal.css`: mobile-only dialog/content bottom safe-area padding and full-width reward-summary buttons; NPC JSX semantics unchanged.
-- Created `scripts/testPhase48.js`: duration/pace edge cases, quest progression across all tiers/order/cap/null inputs, mood mappings, count-up SSR plus deterministic RAF easing/cancellation/reduced-motion checks, SSR completion cases, preserved award payload/guards, and responsive CSS assertions.
-- Modified `docs/thesis-plan/CURRENT_TASK.md`: this execution log.
+## Phase 4.13 Execution Log
 
-### Preserved invariants and implementation notes
+Implemented on `feat/thesis-final-product` on December 3, 2026. Pre-existing Phase 1–4.12 workspace changes were preserved.
 
-`hasAwarded` still guards the single `updateUserProgress` call. The existing XP/diamond/lesson/practice payload, `levelStarsUpdate`, `levelBountiesUpdate`, and `levelAttempt` fields remain intact, as do `awardedGems`, Practice +1 Heart restoration, and newly unlocked badge evaluation. Triggered quests are computed only after a successful progress update. The zero-heart remediation CTA and independent X/24 mastery callout remain visible together; SSR verifies this case explicitly.
+### Files created
 
-Missing completion timestamps use a stable lazy-state mount timestamp instead of reading `useRef(Date.now())` during render: the latter triggers this repository's React hooks purity/refs lint errors. The fallback has the same once-per-mount behavior and explicit session timestamps remain deterministic.
+- `src/services/mapObjectiveService.js`: pure objective selection for locked zones, optional A/B assists, mandatory Checkpoint C sign-off, fresh stages/mastery, non-Platinum replays, next-zone entry, and final clearance. Eligibility delegates to `isLevelUnlocked`, `getUnitMasteryStatus`, and `isNpcAvailable`. Added Catmull-Rom-derived cubic Bezier segments with tension `0.22`.
+- `scripts/testPhase413.js`: distinct/bounded desktop/mobile routes and checkpoint positions, 12 concise room observations, objective priorities and legacy completion IDs, replay/star/mastery transitions, immutable progress inputs, finite Bezier geometry, real Map/Learn SSR, onboarding auto-open selector parity, hotspot dismissal/isolation, and responsive CSS guards.
+
+### Files modified
+
+- `src/data/pharmacyZones.js`: all four exact desktop/mobile waypoint sets from the specification, bespoke checkpoint coordinates and `mobilePos`, descriptive `routeStyle`, three furniture observation hotspots per zone, and `getZoneHotspots`. Mobile mastery uses the specified `y: 90` coordinate and the verification section’s `10..92` mobile bounds.
+- `src/components/Layout/AppLayout.jsx`: `/learn` shell and `is-learn-map` viewport classes. Existing HUD anchors, quest trigger/drawer, layout-overlay events, Escape/focus handling, and instant quest claims remain intact.
+- `src/components/Layout/AppLayout.css`: full-height Learn viewport, top-right transparent floating HUD rail and glass cluster, mobile header/navigation spacing, and overlaid mobile quest popover.
+- `src/pages/Learn/Learn.jsx`: shared floating zone selector slot with menu auto-open during onboarding, outside-click/Escape dismissal otherwise, previous/next quick steps, and objective quick-launch CTA. Stage launches retain the zero-heart remediation handler; NPC launches use the existing encounter modal; locked/next-zone launches only select a zone preview. Removed the redundant heading and bottom zone footer.
+- `src/pages/Learn/Learn.css`: full-bleed adventure sizing, desktop/mobile floating controls, zone menu, objective bar, mobile internal scrolling/safe areas, and compact-width spacing.
+- `src/components/PharmacyMap/PharmacyMap.jsx`: self-contained floating mastery/actions/quest chrome; responsive nine-stop Bezier floor guides with completed/active/locked states; mobile coordinate variables; grounded station shadows and Platinum state; prop hotspot observations with a Pilly thumbnail. Observations close on node activation, zone change, Escape, timeout, or modal/onboarding/narrative activation, without scroll locking.
+- `src/components/PharmacyMap/PharmacyMap.css`: removed boxed header/caption and old grid/dashed pseudo-connectors; introduced diegetic station rings, frosted labels, mobile absolute waypoint placement, animated floor guides, hotspot/bubble styling, and reduced-motion guards. NPC medallions and A/B/Sign-Off identities remain.
+- `scripts/testPhase410.js`: replaced identical-route assertions with four distinct bounded routes; recognizes the new active segment state and mobile coordinate positioning. All 12-checkpoint/24-case/scoring/mastery/reward assertions remain.
+- `scripts/testPhase411.js`: replaced obsolete boxed-height/max-width CSS expectations with full-height/max-width-none expectations; retained rail, HUD, quest drawer, medallion and single-mastery-pill checks.
+- `scripts/testPhase49.js`: replaced only the obsolete mobile CSS grid-placement token with mobile coordinate placement; all gameplay/VN assertions remain.
+- `docs/thesis-plan/CURRENT_TASK.md`: appended this handoff log.
+
+No new packages or migrations were added. Phase 5, Supabase progress persistence, 24/24 Platinum gating, Checkpoint C rules, and VN NPC encounter mechanics/scoring were not changed by Phase 4.13.
 
 ### Exact verification results
 
-`npx eslint src scripts/testPhase1.js scripts/testPhase2.js scripts/testPhase3.js scripts/testPhase4.js scripts/testPhase45.js scripts/testPhase46.js scripts/testPhase48.js` exited **0**, with **0 errors and 0 warnings** (no diagnostic output).
+```text
+npx eslint src scripts/testPhase1.js scripts/testPhase2.js scripts/testPhase3.js scripts/testPhase4.js scripts/testPhase45.js scripts/testPhase46.js scripts/testPhase48.js scripts/testPhase49.js scripts/testPhase410.js scripts/testPhase411.js scripts/testPhase412.js scripts/testPhase413.js scripts/testCelebrationEffects.js
+Exit 0; no output (0 errors, 0 warnings).
+```
 
-All seven scripts exited **0**, with these success messages:
+Ran each of these sequentially with `node scripts/<name>`: `testPhase1.js`, `testPhase2.js`, `testPhase3.js`, `testPhase4.js`, `testPhase45.js`, `testPhase46.js`, `testPhase48.js`, `testPhase49.js`, `testPhase410.js`, `testPhase411.js`, `testPhase412.js`, `testPhase413.js`, `testCelebrationEffects.js`. All 13 exited 0. Exact success lines (mock-cloud debug dumps and Vite dependency-optimization notices omitted):
 
 ```text
 Phase 1 regression assertions passed (demo persistence and mocked cloud transport).
@@ -208,96 +239,39 @@ Phase 4 search, cosmetics, cloud failure/concurrency, analytics, reset, and Prof
 Phase 4.5 dialogue, selectors, spotlight fallback, narrative isolation/mastery, persistence/reload/reset, cloud compatibility, and migration checks passed.
 Phase 4.6 guide normalization, compatibility, concurrency/reload/reset, cloud fallback, all hub/mode selectors, rendering, pause guards, animations, and migration checks passed.
 Phase 4.8 duration/pace, triggered quests, Pilly moods, count-up SSR, completion rendering, zero-heart/mastery gates, award invariants, and responsive CSS checks passed.
+Phase 4.9 Checkpoint gating, multi-speaker scripts, shared VN/Pilly markup, nine-stop map states, all decision artifacts, save retry, and cleanup guards passed.
+Phase 4.10 twelve checkpoints, 24 verified cases, distinct scripts/rewards, staged unlocking, sign-off/mastery replay, portrait aliases, nine-stop map and dynamic debrief/CTA checks passed.
+Phase 4.11 Learn rail suppression, compact HUD/quest drawer, hub HUD compatibility, slim zone header, NPC medallions, and responsive CSS checks passed.
+Phase 4.12 passed: 442 spoken beats audited; 12 checkpoints / 24 cases; zero stat narration; transcript ordering/deduplication; VN/Pilly log compatibility; first-assist/replay/review/save debriefs; keyboard, cleanup, and reduced-motion guards.
+Phase 4.13 bespoke desktop/mobile routes, 12 observations, objective priorities/replays/clearance, Bezier geometry, responsive floor paths, diegetic stations, onboarding selectors, hotspot isolation, and full-bleed HUD checks passed.
+Celebration tier palettes/cues, mute, SSR/reduced motion, autoplay rejection, and audio/canvas cleanup checks passed.
 ```
-
-`npm run build` exited **0**:
 
 ```text
+npm run build
+> duoclonego@0.0.0 build
+> vite build
 vite v8.0.16 building client environment for production...
-transforming...✓ 2011 modules transformed.
-dist/assets/index-COm0JZh8.css  220.18 kB │ gzip: 35.91 kB
-dist/assets/index-DdmbLR86.js  2,415.99 kB │ gzip: 344.01 kB
-✓ built in 1.29s
+✓ 2016 modules transformed.
+dist/assets/index-BgAqKmDD.css      235.43 kB │ gzip: 39.08 kB
+dist/assets/index-DoR6nQjP.js     2,448.46 kB │ gzip: 354.80 kB
+✓ built in 1.41s
+Exit 0; zero compilation/import errors. All four desktop and mobile zone backdrops bundled.
 ```
 
-Zero build errors; Vite retains the existing advisory that some minified chunks exceed 500 kB. All existing desktop/mobile zone assets remain bundled.
+The existing Vite advisory remains: `(!) Some chunks are larger than 500 kB after minification.`
 
-### Desktop/mobile browser checklist (pending live verification)
+`git diff --check` exited 0 (only the existing Windows LF/CRLF normalization notice).
 
-- [ ] **1440×900 and 1024×768 desktop:** verify the two columns, 1:1 Pilly portrait/glow, four-star strip, four metrics, bounded answer list, and footer remain inside the card. Expand all answers in a long 12-question session; confirm independent review scrolling and accessible rationale text.
-- [ ] **320×568, 375×667, 390×844, and 768×1024 mobile:** confirm no horizontal overflow, all four stars fit, the hero remains compact/horizontal, and Continue is always visible outside the scrolling body. Review Answers starts collapsed; open/close it and expand individual/all rationales without losing access to the footer.
-- [ ] Check a **Platinum run**, 3-star run, 1–2-star run, and 0-star run: verify correct Pilly moods, all four stagger delays (including the fourth at 0.44s), accurate bounty delta, and the current unit X/24 pill.
-- [ ] Check a **zero-heart run with a locked next unit**: verify Stamina Depleted, RESTORE HEARTS IN PRACTICE HUB, and the independent Unit Mastery Progress X/24 note; confirm the CTA opens remediation instead of the next stage.
-- [ ] Complete **Practice below max hearts**: confirm +1 Heart restoration, +10 Diamond Practice Stipend, no curriculum stars, and RETURN TO PRACTICE HUB. Replay a previously capped curriculum stage and confirm no duplicate bounty while XP/attempt telemetry retains existing behavior.
-- [ ] Advance multiple quests and a newly claimable one: verify at most three rows, claimable-first ordering, correct progress/deltas, and Claim Quests navigation without automatically claiming rewards.
-- [ ] Verify recorded duration/pace, missing-timestamp fallback, animated XP/diamonds/accuracy, and immediate final values when reduced motion is enabled; navigate away during count-up and confirm no residual animation updates.
-- [ ] Inspect Dispensing Defense and Matching answer review: verify category labels, correct/incorrect answers, and complete clinical rationales. Confirm keyboard focus and touch targets remain usable at every width.
-- [ ] On a mobile device with bottom safe-area insets, inspect both lesson footer and NPC encounter reward summary: confirm full-width actions stay unobstructed.
+### Desktop/mobile manual browser checklist
 
-Automated verification covers helper behavior, SSR markup, deterministic RAF callbacks, existing regression assertions, and CSS rules. Live browser geometry, interaction, and visual fit checks above have not been performed.
+Browser inspection was attempted against the local dev server, but the browser tool returned `The browser access host is unavailable`. The temporary servers started for this attempt were stopped; no live visual pass is claimed. The following checks remain pending:
 
-### UI/UX Revision — Centered Completion Stage
-
-Updated the completion screen to the requested single-column focal hierarchy. Desktop uses a centered 580px card with viewport breathing room. The hero has a soft radial glow; four borderless mint-platinum stars lead into one compact tier/star/unit-mastery pill. Four metrics share a single horizontal strip with subtle hairline dividers. Quest progress and question review rows use spacing and typography without nested card borders.
-
-Session Breakdown is now collapsed by default at every breakpoint. Its toggle exposes a smoothly expanding drawer bounded to 220px with internal scrolling; collapsed contents use `inert` to prevent hidden keyboard interaction. The footer aligns Return to Dashboard on the left and the primary action on the right at matching 48px heights, retaining remediation and Practice routing. Mobile keeps the footer outside the scrolling body, a compact centered hero, and four metrics in one row; short-height rules reduce decorative space.
-
-Files modified: `src/components/LessonCompletion/LessonCompletion.jsx`, `src/components/LessonCompletion/LessonCompletion.css`, `scripts/testPhase48.js`, and this log. Award, telemetry, bounty, heart-restoration, and mastery-gate logic remain unchanged. Regression assertions now check the single-column width, collapsed/inert drawer, single summary pill, and 220px review bound.
-
-Verification:
-
-- `npm run build`: exit 0, 2,011 modules transformed, built in 1.07s. Main CSS 220.18 kB / 35.97 kB gzip; main JS 2,414.77 kB / 343.82 kB gzip. Zero build errors; existing >500 kB chunk advisory remains.
-- `node scripts/testPhase48.js`: exit 0; duration/pace, quests, moods, count-up, completion SSR, remediation/mastery, awards, and responsive CSS checks passed.
-- `npx eslint src/components/LessonCompletion/LessonCompletion.jsx scripts/testPhase48.js`: exit 0, zero errors/warnings.
-
-Updated visual checklist (supersedes the two-column and desktop-expanded review checks above; pending live browser verification):
-
-- [ ] Desktop 1440×900 / 1024×768: verify centered single-column card, soft Pilly glow, borderless stars, one mastery pill, hairline metric strip, and aligned ghost/primary footer actions.
-- [ ] Mobile widths 360 / 375 / 390 / 430px: confirm the collapsed hero, stars, metrics, and ordinary quest summary fit the viewport; Continue stays thumb-reachable without scrolling. Check safe-area insets and short-height devices; exceptional status messages can scroll in the body while actions remain visible.
-- [ ] Verify Session Breakdown starts closed at every width; open it with touch/keyboard, scroll long reviews within 220px, expand rationales, and confirm closed rows leave the tab order.
-- [ ] Verify Practice and zero-heart completion routes, the independent X/24 mastery callout, claim links, reduced motion, and long medication titles.
-
-## Completion Screen Polish & Celebrations Log
-
-### Files changed
-
-- Created `src/utils/celebrationEffects.js`: reusable tier plans, persisted completion-sound mute preference, synthesized Web Audio melodies/pop ticks, and self-contained canvas bursts. Two stars use emerald/cream; three use emerald/gold/white side cannons; Platinum uses ice-cyan/gold/emerald shower plus radial sparkles. Zero/one stars have no particles. No dependencies or MP3 files were added.
-- Updated `src/components/LessonCompletion/LessonCompletion.jsx`: one clickable `Session Breakdown • X/Y Correct` header with Show/Hide Details and animated chevron; removed the second header and Toggle Details control. Added deferred once-per-mount celebrations, star-tier Pilly expressions, saved mute toggle, and user-gesture sound replay. Existing awards, telemetry, bounty and progression guards are unchanged.
-- Updated `src/components/LessonCompletion/LessonCompletion.css`: emerald thin scrollbars for the body/review drawer, corrected desktop card/viewport padding budget, earned-star spring reveals 180ms apart, gentle encouragement fade, Platinum pill shimmer sweep, and sound-control placement. Reduced motion disables bursts/reveal/shimmer animations; audio follows mute independently.
-- Updated `scripts/testPhase48.js`: single-header assertions and the updated fourth-star stagger timing.
-- Created `scripts/testCelebrationEffects.js`: tier notes/palettes/particle counts, saved mute, SSR, reduced motion, blocked autoplay, and idempotent audio/canvas disposal.
-- Updated `docs/thesis-plan/CURRENT_TASK.md`: this log.
-
-### Playback and cleanup behavior
-
-No existing application sound/mute setting was found. The new completion preference uses `duoclongo_completion_muted` in localStorage, with an in-memory fallback when storage is unavailable. The top-right speaker toggles mute; unmuting or pressing replay makes a fresh browser user-gesture playback attempt. Browser autoplay denial is swallowed safely. Replay does not re-award progress or replay confetti.
-
-Each effect owns and closes its AudioContext/nodes, cancels RAF, removes its canvas/listeners, and stops on unmount. Confetti also stops on resize, hidden-page transitions, or reduced-motion activation. Audio auto-cleans after 2.6 seconds; particles end automatically after the burst. Deferred mount startup avoids duplicate effects during React StrictMode setup/cleanup. Practice retains its existing Pilly mood and uses the gentle no-confetti cue.
-
-### Verification
-
-- `node scripts/testCelebrationEffects.js`: exit 0 — `Celebration tier palettes/cues, mute, SSR/reduced motion, autoplay rejection, and audio/canvas cleanup checks passed.`
-- `node scripts/testPhase48.js`: exit 0 — completion helpers, SSR, count-up, remediation/mastery, awards and responsive CSS checks passed.
-- `npx eslint src scripts/testPhase48.js scripts/testCelebrationEffects.js`: exit 0; zero errors and warnings.
-- `npm run build`: exit 0; 2,012 modules transformed; built in 1.26s. Main CSS 222.05 kB / 36.31 kB gzip; main JS 2,419.51 kB / 345.77 kB gzip. Zero compilation/import errors. Existing >500 kB bundle advisory remains.
-
-### How to test each tier (manual browser checks pending)
-
-Use a six-question curriculum run or a deterministic developer completion fixture. Count every recorded retry when setting the final error total; bounty/stars retain the existing error-count rules.
-
-| Tier | Final recorded errors | Expected Pilly / particles | Expected synthesized cue |
-| --- | --- | --- | --- |
-| 1 star | 3, with at least one correct answer | Thinking; one earned star; no confetti; gentle fade | Soft two-note encouraging bell cadence |
-| 2 stars | 2 | Neutral; two star pops; small emerald/cream burst at the stars | C5 → G5 |
-| 3 stars | 1 | Happy; three star pops; emerald/gold/white double side cannons | C5 → E5 → G5 |
-| 4 stars / Platinum | 0 | Happy; four star pops; shower + radial sparkle burst; one brief Platinum pill sweep | C5 → E5 → G5 → C6 with bell overtones |
-
-Also test 4+ errors for zero stars: Warning Pilly, soft two-note cadence, no earned-star pops or confetti.
-
-- [ ] On desktop and mobile, open Session Breakdown: one header remains, Show changes to Hide, chevron rotates, and long rationales scroll in the dark-emerald 220px drawer. On short viewports verify outer body scrollbar matches and the footer stays accessible.
-- [ ] Verify earned stars reveal 180ms apart with pop ticks at their landing; reload/return or change mute without duplicate bursts.
-- [ ] Mute during playback, reload to verify the saved choice, unmute and replay; confirm replay never changes XP, diamonds, stars, hearts or quests. Test a browser that blocks initial autoplay and use replay to hear the cue.
-- [ ] Enable reduced motion, resize during confetti, switch tabs, and navigate away: verify no lingering canvas, audio, or animation work. Confirm collapsed desktop card has no unnecessary outer scrollbar on ordinary-height viewports.
-
-Automated tests cover configuration, synthesized scheduling, disposal, and SSR behavior. Visual burst placement, perceived audio quality, and native scrollbar appearance still need live browser verification.
+- [ ] **Desktop 1280×720 and 1440×900:** inspect all four illustrated rooms, their distinct nine-stop routes, furniture alignment, full-height backdrop, floating controls/HUD, and bottom objective CTA. Confirm no clipped Mastery/Sign-Off labels or chrome collisions, including narrower desktop widths.
+- [ ] **Mobile 320×568, 375×667, 390×844, and 768×1024:** scroll each portrait corridor from Stage 1 to Mastery. Confirm the mobile SVG matches every node/checkpoint, sticky selector/actions remain usable, all stops are reachable above the objective bar/MobileNav, safe areas are respected, and no horizontal overflow occurs.
+- [ ] **Objectives:** verify fresh Stage 1, A after Stage 2, B after Stage 4, C after Stage 5, Mastery only after sign-off, first non-Platinum replay after all stages clear, next-zone entry at 24/24, and final Practice Hub clearance at 96/96. At zero hearts, stage/objective links must open the existing remediation modal.
+- [ ] **Onboarding:** complete all five steps on desktop/mobile; confirm the menu stays auto-open so Zone 2 and Zone 1 remain spotlightable, then verify both HUD target variants and Stage 1. Outside onboarding, check menu toggle, outside-click/Escape closure, and previous/next zone preview controls.
+- [ ] **Room props:** inspect all 12 hotspots; confirm concise Pilly observations, thumbnail and title, Close/Escape/9-second dismissal, and uninterrupted stage/NPC clicks. Switching zones or opening Guidebook, Overview, Briefing, an NPC/VN, or Quests must dismiss/hide observations.
+- [ ] **HUD and compatibility:** open/close Quests via trigger, backdrop and Escape; claim a ready reward and confirm immediate HUD refresh. Verify Guidebook/Overview, VN log/audio/scoring/replays, hash/sidebar cross-zone navigation, and normal right HUD rails on other hubs.
+- [ ] **Motion/accessibility:** test keyboard focus/labels and reduced motion. Active floor dashes and station/prop pulses must stop with reduced motion; completed/active/locked routes and Platinum/gold/slate station states remain distinguishable.
 

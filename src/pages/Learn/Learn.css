@@ -1,17 +1,39 @@
-.learn-layout { width: 100%; max-width: 1160px; min-width: 0; margin: 0 auto; padding: 1.5rem; }
-.learn-map-heading { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.7rem; font-weight: 900; letter-spacing: 0.1em; margin-bottom: 1rem; }
-.learn-zone-selector { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 1.25rem; }
-.learn-zone-tab { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; padding: 0.75rem; text-align: left; border: 1px solid var(--border-color); border-bottom: 3px solid var(--border-color); border-radius: 12px; color: var(--text-muted); background: var(--bg-surface); cursor: pointer; }
-.learn-zone-tab.selected { border-color: var(--zone-accent); background: color-mix(in srgb, var(--zone-accent) 10%, var(--bg-surface)); color: var(--text-white); }
-.learn-zone-tab-name { display: flex; align-items: center; gap: 0.4rem; justify-content: space-between; font-size: 0.75rem; font-weight: 800; line-height: 1.4; }
-.learn-zone-tab-name svg { flex-shrink: 0; }
-.learn-zone-tab-stars { font-size: 0.7rem; font-weight: 700; }
-.learn-zone-platinum { color: #00cbdc; }
-.learn-zone-tab:focus-visible, .learn-zone-footer button:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
-.learn-zone-footer { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-top: 1.2rem; color: var(--text-muted); font-size: 0.75rem; }
-.learn-zone-footer button { display: inline-flex; justify-content: center; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0.5rem 0.75rem; border: 1px solid var(--border-color); border-radius: 10px; color: var(--text-white); background: var(--bg-surface); font-weight: 750; cursor: pointer; }
-.learn-zone-footer button:disabled { opacity: 0.4; cursor: not-allowed; }
-.learn-loading { padding: 3rem 1rem; text-align: center; color: var(--text-muted); }
-@media (max-width: 1200px) { .learn-zone-selector { grid-template-columns: repeat(2, minmax(0, 1fr)); } .learn-layout { padding: 1rem; } }
-@media (max-width: 768px) { .learn-layout { padding: 1rem 0.75rem; } .learn-zone-tab { min-height: 80px; } }
-@media (max-width: 380px) { .learn-zone-footer button { font-size: 0.65rem; padding: 0.45rem; gap: 0.2rem; } }
+.learn-layout.learn-adventure { height: 100dvh; max-height: 100dvh; width: 100%; max-width: none; min-width: 0; padding: 0; overflow: hidden; position: relative; }
+.learn-adventure > .ui-zone-enter { height: 100%; animation: none; }
+.learn-floating-top-left { position: absolute; top: .75rem; left: .9rem; z-index: 55; display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; max-width: calc(100% - 2rem); }
+.learn-zone-selector { position: relative; display: flex; align-items: center; gap: .25rem; min-width: 0; }
+.learn-zone-selector > .pharmacy-mastery-pill { cursor: pointer; text-align: left; min-height: 38px; }
+.learn-zone-selector .pharmacy-mastery-pill > span { overflow: hidden; text-overflow: ellipsis; }
+.learn-zone-step { display: grid; place-items: center; width: 24px; min-height: 34px; color: var(--text-white); border-radius: 99px; background: #071e20ad; cursor: pointer; }
+.learn-zone-step:disabled { opacity: .3; cursor: default; }
+.learn-zone-menu { position: absolute; left: 0; top: calc(100% + .5rem); width: min(330px, calc(100vw - 2rem)); padding: .4rem; border: 1px solid #ffffff1a; border-radius: 16px; background: #0b242bed; backdrop-filter: blur(20px); box-shadow: 0 16px 45px #0007; }
+.learn-zone-tab { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 48px; padding: .6rem; text-align: left; border-radius: 10px; color: var(--text-muted); cursor: pointer; }
+.learn-zone-tab.selected, .learn-zone-tab:hover { background: #ffffff0b; color: var(--text-white); }
+.learn-zone-tab-name { flex: 1; font-size: .75rem; font-weight: 800; }
+.learn-zone-tab-stars { font-size: .65rem; white-space: nowrap; }
+.learn-zone-color-dot { width: 7px; height: 7px; flex-shrink: 0; background: var(--zone-accent); border-radius: 50%; }
+.learn-zone-platinum { color: #8df0e7; }
+.learn-zone-selector :is(button, a):focus-visible, .learn-objective-bar :is(button, a):focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+.learn-objective-bar { position: absolute; bottom: .9rem; left: 50%; transform: translateX(-50%); z-index: 55; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(620px, calc(100% - 2rem)); padding: .7rem .85rem; border: 1px solid #ffffff1c; border-radius: 18px; background: #0b242be6; backdrop-filter: blur(20px); color: var(--text-white); box-shadow: 0 10px 35px #0005; }
+.learn-objective-copy { min-width: 0; }
+.learn-objective-label { display: block; color: var(--text-muted); font-size: .55rem; text-transform: uppercase; letter-spacing: .1em; margin-bottom: .15rem; }
+.learn-objective-copy strong { display: block; color: #94e8bd; font-size: .65rem; }
+.learn-objective-copy p { margin: .15rem 0 0; font-size: .78rem; line-height: 1.35; }
+.learn-objective-bar .duo-button { display: flex; align-items: center; justify-content: center; gap: .4rem; flex-shrink: 0; min-height: 42px; padding: .6rem .8rem; font-size: .72rem; text-decoration: none; white-space: normal; max-width: 48%; }
+.learn-loading { padding: 4rem 1rem; color: var(--text-muted); text-align: center; }
+@media (min-width: 769px) and (max-width: 1200px) { .learn-floating-top-left { top: 3.8rem; } }
+@media (max-width: 768px) {
+    .learn-layout.learn-adventure { height: calc(100dvh - 56px - var(--mobile-nav-height, 64px) - env(safe-area-inset-bottom, 0px)); max-height: none; overflow: hidden; }
+    .learn-adventure > .ui-zone-enter { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #2ecc7159 transparent; }
+    .learn-floating-top-left { position: sticky; top: .5rem; left: auto; margin: 0 .5rem; padding-top: .5rem; width: calc(100% - 1rem); max-width: none; height: 86px; align-content: flex-start; pointer-events: none; }
+    .learn-floating-top-left > * { pointer-events: auto; }
+    .learn-zone-selector { width: 100%; }
+    .learn-zone-selector > .pharmacy-mastery-pill { flex: 1; justify-content: space-between; font-size: .64rem; min-width: 0; }
+    .learn-zone-step { width: 26px; }
+    .learn-zone-menu { max-width: 100%; }
+    .learn-objective-bar { bottom: calc(.5rem + env(safe-area-inset-bottom, 0px)); width: calc(100% - 1rem); padding: .55rem .65rem; gap: .5rem; border-radius: 14px; }
+    .learn-objective-copy p { font-size: .68rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .learn-objective-copy strong { font-size: .58rem; }
+    .learn-objective-bar .duo-button { min-height: 44px; font-size: .65rem; padding: .5rem .6rem; }
+}
+@media (prefers-reduced-motion: reduce) { .learn-zone-tab { transition: none; } }

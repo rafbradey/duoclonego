@@ -59,52 +59,6 @@
     color: var(--text-white);
 }
 
-.user-profile-card {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    background-color: var(--bg-surface);
-    border: 2px solid var(--border-color);
-    border-radius: 14px;
-    padding: 0.75rem 1rem;
-    text-decoration: none;
-    color: inherit;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.user-profile-card:hover {
-    background-color: var(--bg-surface-hover);
-    border-color: var(--color-secondary);
-}
-
-.user-profile-avatar {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: 2px solid var(--color-secondary);
-    object-fit: cover;
-}
-
-.user-profile-details {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-}
-
-.user-profile-name {
-    font-size: 0.95rem;
-    font-weight: 800;
-    color: var(--text-white);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.user-profile-username {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-}
-
 /* Persistent Active Quests HUD Card */
 .hud-quests-card {
     display: flex;
@@ -324,4 +278,3 @@
         padding: 1rem 1.5rem 0 1.5rem;
     }
 }
-.hud-equipped-emblem { display: inline-block; font-size: 0.65rem; font-weight: 800; color: var(--color-primary); padding: 0.2rem 0.4rem; border: 1px solid var(--border-color); border-radius: 8px; }

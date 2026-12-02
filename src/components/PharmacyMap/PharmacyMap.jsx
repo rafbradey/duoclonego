@@ -1,8 +1,13 @@
+import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { BookOpen, CheckCircle2, Compass, Info, Lock, Star, Trophy, UserRound } from "lucide-react";
-import { isNpcAvailable } from "../../services/npcService.js";
-import { isLevelUnlocked } from "../../services/lessonService.js";
+import { BookOpen, CheckCircle2, Compass, Info, Lock, Star, Trophy, UserRound, Sparkles, X } from "lucide-react";
+import { isNpcAvailable, getNpcCaseById } from "../../services/npcService.js";
+import { getZoneNpcPins, getZoneHotspots } from "../../data/pharmacyZones.js";
+import { isLevelUnlocked, isUnitMasterySignedOff } from "../../services/lessonService.js";
 import { getNpcPortraitAsset } from "../../config/npcAssets.js";
+import { getPillyAsset } from "../../config/pillyAssets.js";
+import { buildSmoothFloorSegmentPath, getCurrentZoneObjective } from "../../services/mapObjectiveService.js";
+import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import PharmacyZoneBackdrop from "./PharmacyZoneBackdrop.jsx";
 import "./PharmacyMap.css";
 
@@ -19,31 +24,63 @@ function StarBadge({ stars }) {
     );
 }
 
-export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked, unitMastery, prevUnitMastery, activeProgressionQuests = [], onAttemptLevel, onOpenOverview, onOpenGuidebook, onOpenBriefing, onSelectNpc }) {
+export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked, unitMastery, prevUnitMastery, activeProgressionQuests = [], onAttemptLevel, onOpenOverview, onOpenGuidebook, onOpenBriefing, onSelectNpc, zoneSelectorSlot = null, hotspotsDisabled = false }) {
+    const [observation, setObservation] = useState(null);
+    const otherModalOpen = useGuideModalOpen();
+    const suppressHotspots = hotspotsDisabled || otherModalOpen || !isUnitUnlocked;
+    if (observation && (observation.zoneKey !== zone.zoneKey || suppressHotspots)) setObservation(null);
+    useEffect(() => {
+        if (!observation) return;
+        const timer = setTimeout(() => setObservation(null), 9000);
+        const closeOnEscape = (event) => { if (event.key === "Escape" && !event.defaultPrevented) setObservation(null); };
+        window.addEventListener("keydown", closeOnEscape);
+        return () => { clearTimeout(timer); window.removeEventListener("keydown", closeOnEscape); };
+    }, [observation]);
     const levels = unit.levels || [];
     const completed = levels.map((level) => isCompleted(user, level.id));
-    const npcCompleted = (user?.completed_npcs || []).includes(zone.npcPin.id);
-    const { available: npcAvailable } = isNpcAvailable(zone.npcPin, unit, user, isUnitUnlocked);
+    const pins = getZoneNpcPins(zone);
+    const isNpcCompleted = (pin) => (user?.completed_npcs || []).includes(pin.id);
+    const pathPoints = zone.nodePositions.flatMap((point, index) => [{ ...point, levelIndex: index }, ...pins.filter((pin) => pin.pathInsertAfterIndex === index).map((pin) => ({ x: pin.x, y: pin.y, pin }))]);
+    const mobilePathPoints = (zone.mobileNodePositions || zone.nodePositions).flatMap((point, index) => [{ ...point, levelIndex: index }, ...pins.filter((pin) => pin.pathInsertAfterIndex === index).map((pin) => ({ ...(pin.mobilePos || pin), pin }))]);
+    const objective = getCurrentZoneObjective({ unit, unitIdx, zone, user, isUnitUnlocked });
+    const segmentState = (position, next) => {
+        const isTarget = objective?.kind === "npc" ? next.pin?.id === objective.pin.id : objective?.kind === "stage" && levels[next.levelIndex]?.id === objective.level.id;
+        if (isUnitUnlocked && isTarget && !(next.pin ? isNpcCompleted(next.pin) : completed[next.levelIndex])) return "segment-active";
+        const done = isUnitUnlocked && (next.pin ? completed[position.levelIndex] : position.pin ? (position.pin.gatesMastery ? isNpcCompleted(position.pin) : completed[position.pin.pathInsertAfterIndex] && (completed[next.levelIndex] || isNpcCompleted(position.pin))) : completed[position.levelIndex] && completed[next.levelIndex]);
+        return done ? "segment-completed" : "segment-locked";
+    };
+    const renderFloorPaths = (points, mobile = false) => <svg className={`pharmacy-path-overlay ${mobile ? "mobile-path" : "desktop-path"}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {points.slice(0, -1).map((position, i) => <path key={i} className={`${segmentState(position, points[i + 1])}${mobile ? " mobile-floor-segment" : ""}`} d={buildSmoothFloorSegmentPath(position, points[i + 1], points[i - 1] || position, points[i + 2] || points[i + 1])} vectorEffect="non-scaling-stroke" />)}
+    </svg>;
+    const needsSignOff = !isUnitMasterySignedOff(unit.id, user) && (unit.normalLevels || []).every((level) => isCompleted(user, level.id));
+    const renderNpcNode = (pin) => {
+        const availability = isNpcAvailable(pin, unit, user, isUnitUnlocked);
+        const npcAvailable = availability.available;
+        const npcCompleted = isNpcCompleted(pin);
+        return <button type="button" key={pin.id} className={`pharmacy-npc-node ${!npcAvailable ? "locked" : npcCompleted ? "completed" : "active"}${pin.gatesMastery ? " premastery is-premastery" : ""}`} disabled={!npcAvailable}
+            style={{ "--node-x": `${pin.x}%`, "--node-y": `${pin.y}%`, "--mobile-x": `${pin.mobilePos?.x ?? pin.x}%`, "--mobile-y": `${pin.mobilePos?.y ?? pin.y}%`, "--node-order": pathPoints.findIndex((point) => point.pin?.id === pin.id) }} onClick={() => { setObservation(null); onSelectNpc?.(pin); }}
+            aria-label={`${pin.name}: ${!npcAvailable ? availability.statusLabel : npcCompleted ? "Assisted · Replay" : pin.checkpointLabel}`}>
+            <span className="pharmacy-station-shadow" aria-hidden="true" /><span className="pharmacy-npc-medallion">
+                <span className="pharmacy-npc-node-portrait">{!npcAvailable ? <Lock size={22} /> : getNpcPortraitAsset(pin.id) ? <img src={getNpcPortraitAsset(pin.id)} alt="" /> : <UserRound size={24} />}</span>
+                <span className="pharmacy-checkpoint-badge">{pin.gatesMastery ? "Sign-Off" : pin.checkpointKey?.toUpperCase()}</span>
+                {npcAvailable && npcCompleted && <CheckCircle2 className="pharmacy-npc-completed-mark" size={16} />}
+            </span>
+            <span className="pharmacy-npc-name-pill">{pin.name.split(" (")[0]}</span>
+            <span className={`pharmacy-npc-meta-pill ${npcAvailable && !npcCompleted ? "is-reward" : ""}`}>{!npcAvailable ? availability.statusLabel : npcCompleted ? "Assisted · Replay" : `+${getNpcCaseById(pin.id)?.diamondsReward || 0} 💎 · ${pin.gatesMastery ? "Sign-Off" : "Assist"}`}</span>
+        </button>;
+    };
 
     return (
-        <section className="pharmacy-zone" style={{ "--zone-accent": zone.accentColor }} aria-labelledby="pharmacy-zone-title">
-            <header className="pharmacy-zone-header">
-                <div>
-                    <p className="pharmacy-eyebrow">ZONE {zone.unitNumber} • {zone.zoneName.toUpperCase()}</p>
-                    <h1 id="pharmacy-zone-title">{zone.zoneSubtitle}</h1>
-                    <p className="pharmacy-unit-subtitle">{unit.description || unit.title}</p>
-                    <div className={`pharmacy-mastery-pill ${unitMastery.isUnitMastered ? "platinum" : ""}`}>
-                        <Star size={14} fill="currentColor" />
-                        <span>{unitMastery.earnedStars} / {unitMastery.maxStars} Stars</span>
-                        <span>{unitMastery.platinumLevels}/{unitMastery.totalLevels} Platinum</span>
-                    </div>
-                </div>
+        <section className="pharmacy-zone" style={{ "--zone-accent": zone.accentColor }} aria-label={`${zone.zoneName} pharmacy learning map`}>
+            <div className="learn-floating-top-left">
+                {zoneSelectorSlot || <div className={`pharmacy-mastery-pill ${unitMastery.isUnitMastered ? "platinum" : ""}`}><Star size={13} fill="currentColor" /><span>Zone {zone.unitNumber}: {zone.zoneName} · {unitMastery.earnedStars} / {unitMastery.maxStars} ★ Platinum</span></div>}
                 <div className="pharmacy-zone-actions">
-                    {isUnitUnlocked && <button type="button" className="pharmacy-briefing-button" onClick={onOpenBriefing}><UserRound size={16} /> BRIEFING</button>}
-                    <button type="button" onClick={onOpenOverview}><Info size={16} /> OVERVIEW</button>
-                    <button type="button" onClick={onOpenGuidebook}><BookOpen size={16} /> GUIDEBOOK</button>
+                    {isUnitUnlocked && <button type="button" className="pharmacy-briefing-button" aria-label="Zone Briefing" onClick={onOpenBriefing}><UserRound size={15} /><span>BRIEFING</span></button>}
+                    <button type="button" onClick={onOpenOverview} aria-label="Zone Overview"><Info size={15} /></button>
+                    <button type="button" onClick={onOpenGuidebook} aria-label="Zone Guidebook"><BookOpen size={15} /></button>
+                    {activeProgressionQuests.length > 0 && <Link to="/quests" aria-label="Zone quests" className={`pharmacy-header-quest-chip ${activeProgressionQuests.some((quest) => quest.canClaim) ? "claimable" : ""}`}><Compass size={13} /><span>{activeProgressionQuests.some((quest) => quest.canClaim) ? "Quest Ready" : `${activeProgressionQuests.length} Quests`}</span></Link>}
                 </div>
-            </header>
+            </div>
 
             {unitIdx > 0 && !isUnitUnlocked && prevUnitMastery && (
                 <div className="pharmacy-gate-banner" role="status">
@@ -52,26 +89,11 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked,
                 </div>
             )}
 
-            {activeProgressionQuests.length > 0 && (
-                <nav className="pharmacy-zone-quests" aria-label="Zone progression quests">
-                    {activeProgressionQuests.map((quest) => (
-                        <Link key={quest.id} to="/quests" className={quest.canClaim ? "claimable" : ""}>
-                            <Compass size={15} /><span>{quest.title} · {quest.canClaim ? "Reward ready" : `${quest.current}/${quest.target}`}</span>
-                        </Link>
-                    ))}
-                </nav>
-            )}
-
             <div className={`pharmacy-map-canvas ${!isUnitUnlocked ? "zone-locked" : ""}`}>
                 <PharmacyZoneBackdrop zoneKey={zone.zoneKey} isLocked={!isUnitUnlocked} />
-                <svg className="pharmacy-path-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                    {zone.nodePositions.slice(0, -1).map((position, i) => {
-                        const next = zone.nodePositions[i + 1];
-                        const middle = (position.x + next.x) / 2;
-                        const done = isUnitUnlocked && completed[i] && completed[i + 1];
-                        return <path key={i} className={done ? "segment-completed" : "segment-locked"} d={`M ${position.x} ${position.y} C ${middle} ${position.y}, ${middle} ${next.y}, ${next.x} ${next.y}`} vectorEffect="non-scaling-stroke" />;
-                    })}
-                </svg>
+                {renderFloorPaths(pathPoints)}
+                {renderFloorPaths(mobilePathPoints, true)}
+                {!suppressHotspots && getZoneHotspots(zone).map((hotspot) => <button key={hotspot.id} type="button" className="pharmacy-room-hotspot" style={{ left: `${hotspot.x}%`, top: `${hotspot.y}%` }} aria-label={`Inspect ${hotspot.label}`} onClick={() => setObservation({ ...hotspot, zoneKey: zone.zoneKey })}><Sparkles size={13} /><span>{hotspot.label}</span></button>)}
 
                 {levels.map((level, index) => {
                     const pos = zone.nodePositions[index];
@@ -85,37 +107,27 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked,
                     const state = !unlocked ? "locked" : done ? "completed" : "active";
                     const Icon = !unlocked ? Lock : done ? CheckCircle2 : mastery ? Trophy : Star;
                     return (
-                        <div key={level.id} id={level.id} tabIndex={-1} className={`pharmacy-map-node ${state} ${mastery ? "capstone" : ""}`} style={{ "--node-x": `${pos.x}%`, "--node-y": `${pos.y}%`, "--node-order": index }} onFocus={() => window.dispatchEvent(new CustomEvent("duoclongo:active-level", { detail: { levelId: level.id } }))}>
-                            <div className="pharmacy-node-control">
+                        <Fragment key={level.id}><div id={level.id} data-before-npc={pins.some((pin) => pin.pathInsertAfterIndex === index) || undefined} tabIndex={-1} className={`pharmacy-map-node ${state}${done && stars === 4 ? " platinum" : ""} ${mastery ? "capstone" : ""}`} style={{ "--node-x": `${pos.x}%`, "--node-y": `${pos.y}%`, "--mobile-x": `${zone.mobileNodePositions?.[index]?.x ?? pos.x}%`, "--mobile-y": `${zone.mobileNodePositions?.[index]?.y ?? pos.y}%`, "--node-order": pathPoints.findIndex((point) => point.levelIndex === index), "--node-column": index % 2 + 1 }} onFocus={() => window.dispatchEvent(new CustomEvent("duoclongo:active-level", { detail: { levelId: level.id } }))}>
+                            <span className="pharmacy-station-shadow" aria-hidden="true" /><div className="pharmacy-node-control">
                                 {unlocked ? (
-                                    <Link data-onboarding-target={level.id === "level_001" ? "first-stage-node" : undefined} to={route} className="pharmacy-node-circle" onClick={(event) => onAttemptLevel(event, level)} aria-label={`${done ? "Review" : "Start"} ${mastery ? "Unit Mastery" : `Stage ${index + 1}`}: ${level.title}`}>
+                                    <Link data-onboarding-target={level.id === "level_001" ? "first-stage-node" : undefined} to={route} className="pharmacy-node-circle" onClick={(event) => { setObservation(null); onAttemptLevel?.(event, level); }} aria-label={`${done ? "Review" : "Start"} ${mastery ? "Unit Mastery" : `Stage ${index + 1}`}: ${level.title}`}>
                                         <Icon size={26} />
                                     </Link>
                                 ) : (
-                                    <button type="button" className="pharmacy-node-circle" disabled aria-label={`${level.title} is locked`}><Icon size={25} /></button>
+                                    <button type="button" className="pharmacy-node-circle" disabled aria-label={mastery && needsSignOff ? `${level.title}: Pre-Mastery Sign-Off Needed from ${pins.find((pin) => pin.gatesMastery)?.name}` : `${level.title} is locked`}><Icon size={25} /></button>
                                 )}
                                 {targetQuests.length > 0 && <span className="pharmacy-node-quest" role="img" aria-label={`Quest: ${targetQuests.map((quest) => quest.title).join(", ")}`} title={targetQuests.map((quest) => quest.title).join(" · ")}><Compass size={13} /></span>}
                             </div>
                             <span className="pharmacy-stage-label">{mastery ? "UNIT MASTERY" : `STAGE ${index + 1}`}</span>
-                            {done ? <StarBadge stars={stars} /> : unlocked ? <span className="pharmacy-xp-tag">+{level.xp} XP</span> : <span className="pharmacy-locked-label">Locked</span>}
+                            {done ? <StarBadge stars={stars} /> : unlocked ? <span className="pharmacy-xp-tag">+{level.xp} XP</span> : <span className="pharmacy-locked-label">{mastery && needsSignOff ? "Sign-Off Needed" : "Locked"}</span>}
                             <span className="pharmacy-node-title" title={level.title}>{level.title}</span>
-                        </div>
+                        </div>{pins.filter((pin) => pin.pathInsertAfterIndex === index).map(renderNpcNode)}</Fragment>
                     );
                 })}
 
-                <button type="button" className={`pharmacy-npc-pin ${npcAvailable ? "available" : "encounter-locked"}`} style={{ "--node-x": `${zone.npcPin.x}%`, "--node-y": `${zone.npcPin.y}%` }} onClick={() => onSelectNpc(zone.npcPin)} aria-label={`${npcAvailable ? "Assist" : "View unlock requirements for"} ${zone.npcPin.role}: ${zone.npcPin.challengeMode}`}>
-                    <span className="pharmacy-npc-icon">
-                        {getNpcPortraitAsset(zone.npcPin.id) ? (
-                            <img src={getNpcPortraitAsset(zone.npcPin.id)} alt="" className="pharmacy-npc-pin-portrait" />
-                        ) : (
-                            <UserRound size={22} />
-                        )}
-                    </span>
-                    <span><strong>{zone.npcPin.role}</strong><small>{npcCompleted ? "Completed" : npcAvailable ? "NPC · Assist" : "NPC · Clear Stage 1"}</small></span>
-                    {npcCompleted ? <CheckCircle2 size={15} /> : !npcAvailable ? <Lock size={12} /> : null}
-                </button>
+
             </div>
-            <p className="pharmacy-map-caption">Follow the path · 5 stages + Unit Mastery · 4-Star Platinum in every stage opens the next zone</p>
+            {observation && !suppressHotspots && <aside className="pharmacy-hotspot-bubble" role="status"><img src={getPillyAsset("thinking")} alt="Pilly" /><div><strong>{observation.label}</strong><p>{observation.observation}</p></div><button type="button" onClick={() => setObservation(null)} aria-label="Close observation"><X size={15} /></button></aside>}
         </section>
     );
 }

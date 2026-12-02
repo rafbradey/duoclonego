@@ -25,19 +25,20 @@ const { getLocalTodayDate } = await import("../src/services/streakService.js");
 const today = getLocalTodayDate();
 const knownNames = new Set(lasaData.entries.flatMap((pair) => [pair.tallManName, pair.confusedTallManName]));
 const expectedTypes = ["multiple_choice", "tall_man", "dispensing_defense", "sound_alike"];
-assert.equal(Object.keys(NPC_CASES).length, 4);
+assert.equal(Object.keys(NPC_CASES).length, 12);
 assert.equal(getNpcCaseById("unknown"), null);
 assert.equal(getNpcCaseById("toString"), null);
 assert.equal(selectRandomNpcQuestion("unknown"), null);
 for (const [index, zone] of PHARMACY_ZONES.entries()) {
-    const npc = getNpcCaseById(zone.npcPin.id);
-    assert.ok(npc.questions.length >= 4);
+  for (const pin of zone.npcPins) {
+    const npc = getNpcCaseById(pin.id);
+    assert.ok(npc.questions.length >= 2);
     assert.equal(npc.unitId, zone.unitId);
     assert.equal(new Set(npc.questions.map((q) => q.id)).size, npc.questions.length);
-    assert.equal(isNpcAvailable(zone.npcPin, allUnits[index], null, true).available, false);
-    const introductory = { completed_lessons: [allUnits[index].normalLevels[0].id.replace(/^level_/, "lesson_")] };
-    assert.equal(isNpcAvailable(zone.npcPin, allUnits[index], introductory, true).available, true);
-    assert.equal(isNpcAvailable(zone.npcPin, allUnits[index], introductory, false).available, false);
+    assert.equal(isNpcAvailable(pin, allUnits[index], null, true).available, false);
+    const introductory = { completed_lessons: allUnits[index].normalLevels.slice(0, pin.unlockAfterLevelIndex).map((level) => level.id.replace(/^level_/, "lesson_")) };
+    assert.equal(isNpcAvailable(pin, allUnits[index], introductory, true).available, true);
+    assert.equal(isNpcAvailable(pin, allUnits[index], introductory, false).available, false);
     for (const question of npc.questions) {
         const pair = lasaData.entries.find((entry) => entry.id === question.lasaId);
         assert.ok(pair);
@@ -81,8 +82,10 @@ for (const [index, zone] of PHARMACY_ZONES.entries()) {
         assert.deepEqual([...a.choices].sort(), [...b.choices].sort());
     }
     assert.equal(JSON.stringify(npc.questions), original, "Randomization must not mutate the bank");
+  }
 }
-const defense = NPC_CASES.npc_counter_pharmacist.questions[0];
+assert.equal(Object.values(NPC_CASES).flatMap((npc) => npc.questions).length, 24);
+const defense = getNpcCaseById("npc_counter_pharmacist").questions[0];
 assert.equal(evaluateAnswer(defense, ` ${defense.correctAnswer.toLowerCase()} `).isCorrect, true);
 assert.equal(evaluateAnswer({ ...defense, isTallManChoice: true }, defense.correctAnswer.toLowerCase()).isCorrect, false);
 const fallback = { ...defense, relatedDrug: null };
@@ -119,9 +122,9 @@ let profile = await users.getCurrentUser();
 assert.equal(profile.diamonds, 1200 + totalDiamonds);
 assert.equal(profile.xp, totalXp);
 assert.equal(profile.hearts, 0);
-assert.equal(profile.completed_npcs.length, 4);
-assert.equal(profile.reward_transactions.filter((tx) => tx.sourceType === "npc_encounter").length, 4);
-assert.equal(profile.daily_activity[today].npcsAssisted, 4);
+assert.equal(profile.completed_npcs.length, 12);
+assert.equal(profile.reward_transactions.filter((tx) => tx.sourceType === "npc_encounter").length, 12);
+assert.equal(profile.daily_activity[today].npcsAssisted, 12);
 assert.equal(profile.daily_activity[today].xpEarned, totalXp);
 assert.equal(profile.daily_activity[today].lessonsCompleted, 0);
 assert.deepEqual(profile.completed_lessons, []);
@@ -129,10 +132,10 @@ assert.deepEqual(profile.level_stars, {});
 assert.equal(getUnitMasteryStatus(allUnits[0], profile).earnedStars, 0);
 assert.equal(isLevelUnlocked(allUnits[1].normalLevels[0], profile), false);
 assert.equal(getGlobalQuests(profile).find((quest) => quest.id === "global_npc_3").canClaim, true);
-assert.equal(events, 4);
+assert.equal(events, 12);
 const reload = await import(`../src/services/userService.js?phase3-reload=${Date.now()}`);
 assert.equal((await reload.completeNpcEncounter({ npcId: PHARMACY_ZONES[0].npcPin.id })).alreadyCompleted, true);
-assert.equal((await reload.getCurrentUser()).daily_activity[today].npcsAssisted, 4);
+assert.equal((await reload.getCurrentUser()).daily_activity[today].npcsAssisted, 12);
 await assert.rejects(users.completeNpcEncounter({ npcId: "unknown" }), /Unknown/);
 // Both independent replay guards also work if only one legacy field survives.
 for (const partial of [
@@ -157,10 +160,13 @@ try {
     const { default: Modal } = await vite.ssrLoadModule("/src/components/PharmacyMap/NpcEncounterModal.jsx");
     const zone = PHARMACY_ZONES[0];
     const intro = renderToStaticMarkup(createElement(Modal, { npcPin: zone.npcPin, zoneName: zone.zoneName, unit: allUnits[0], isUnitUnlocked: true,
-        user: { completed_lessons: [allUnits[0].levels[0].id] }, onClose: () => {} }));
-    assert.ok(intro.includes("Start Case Challenge"));
-    assert.ok(intro.includes("Case presentation"));
-    assert.equal((intro.match(/<li[\s>]/g) || []).length, 5);
+        user: { completed_lessons: allUnits[0].levels.slice(0, 3).map((level) => level.id) }, onClose: () => {} }));
+    assert.ok(intro.includes("data-vn-scene"));
+    assert.ok(intro.includes("pilly-nameplate"));
+    assert.ok(intro.includes("Alex"));
+    assert.ok(intro.includes(NPC_CASES[zone.npcPin.id].introDialogue));
+    assert.ok(intro.includes("npc-scene-status-bar"));
+    assert.equal((intro.match(/class="npc-phase-dot[ "]/g) || []).length, 3);
 } finally {
     await vite.close();
 }
@@ -221,7 +227,7 @@ cloudSource = cloudSource.replace(/from "(\.{1,2}\/[^"\n]+)"/g, (_match, specifi
 const loadCloud = (suffix) => import(`data:text/javascript;base64,${Buffer.from(cloudSource + suffix).toString("base64")}`);
 const cloud = await loadCloud("");
 await cloud.getCurrentUser();
-const assistant = NPC_CASES.npc_storage_assistant;
+const assistant = getNpcCaseById("npc_storage_assistant");
 const args = { npcId: assistant.id, xpReward: assistant.xpReward, diamondsReward: assistant.diamondsReward };
 const first = cloud.completeNpcEncounter(args);
 const duplicate = cloud.completeNpcEncounter(args);
@@ -231,24 +237,24 @@ releaseRpc();
 const results = await Promise.all([first, duplicate]);
 assert.equal(results.filter((result) => result.alreadyCompleted).length, 1);
 profile = await cloud.getCurrentUser();
-assert.equal(profile.xp, 27);
-assert.equal(profile.diamonds, 1235);
+assert.equal(profile.xp, assistant.xpReward + 7);
+assert.equal(profile.diamonds, 1200 + assistant.diamondsReward);
 assert.equal(profile.daily_activity[today].npcsAssisted, 1);
 assert.equal(profile.daily_activity[today].lessonsCompleted, 1);
-assert.equal(profile.daily_activity[today].xpEarned, 27);
+assert.equal(profile.daily_activity[today].xpEarned, assistant.xpReward + 7);
 assert.equal(profile.hearts, 3);
 assert.equal(profile.completed_npcs.length, 1);
 assert.equal(isLevelUnlocked(allUnits[1].normalLevels[0], profile), false);
-const nurse = NPC_CASES.npc_shelving_nurse;
+const nurse = getNpcCaseById("npc_shelving_nurse");
 rpcError = { message: "Network unavailable" };
 await assert.rejects(cloud.completeNpcEncounter({ npcId: nurse.id, xpReward: nurse.xpReward, diamondsReward: nurse.diamondsReward }), /Network unavailable/);
 assert.equal((await cloud.getCurrentUser()).completed_npcs.length, 1);
-assert.equal((await cloud.getCurrentUser()).xp, 27);
+assert.equal((await cloud.getCurrentUser()).xp, assistant.xpReward + 7);
 rpcError = null;
 await cloud.completeNpcEncounter({ npcId: nurse.id, xpReward: nurse.xpReward, diamondsReward: nurse.diamondsReward });
 assert.equal((await cloud.getCurrentUser()).daily_activity[today].npcsAssisted, 2);
 // Simulate a third encounter being committed on another device before this client refreshes.
-const pharmacist = NPC_CASES.npc_counter_pharmacist;
+const pharmacist = getNpcCaseById("npc_counter_pharmacist");
 const remoteKey = `npc:${pharmacist.id}`;
 cloudServer.completed_npcs.push(pharmacist.id);
 cloudServer.claimed_quests.push(remoteKey);
@@ -261,7 +267,7 @@ assert.equal((await cloud.completeNpcEncounter({ npcId: pharmacist.id })).alread
 profile = await cloud.getCurrentUser();
 assert.equal(profile.completed_npcs.length, 3);
 assert.equal(getGlobalQuests(profile).find((quest) => quest.id === "global_npc_3").canClaim, true);
-assert.equal(profile.xp, 82);
+assert.equal(profile.xp, assistant.xpReward + nurse.xpReward + pharmacist.xpReward + 7);
 const cloudReload = await loadCloud("\n// Reload cloud profile");
 await cloudReload.getCurrentUser();
 assert.equal((await cloudReload.completeNpcEncounter(args)).diamondsAwarded, 0);

@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ScrollText, UserRound, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { getPillyAsset } from "../../config/pillyAssets.js";
+import { advancePillyDialogue } from "../../services/pillyService.js";
+import "../PillyDialogue/PillyDialogueBox.css";
+import "./VNDialogueBox.css";
+import DialogueLogDrawer from "./DialogueLogDrawer.jsx";
+
+// Normalize only spoken beats; prior choice entries retain their verification metadata.
+// eslint-disable-next-line react-refresh/only-export-components -- Shared pure transcript API required by scene hosts.
+export function buildDialogueTranscript(priorEntries = [], currentLines = [], currentLineIndex = 0) {
+    const normalized = currentLines.slice(0, Math.max(0, currentLineIndex + 1)).map((line) => {
+        const speakerName = line.speakerName || "Pilly";
+        const expression = line.expression || "default";
+        return { speakerName, speakerRole: line.speakerRole || (speakerName === "Pilly" ? "Pharmacy Mentor" : ""),
+            portraitSrc: Object.hasOwn(line, "portraitSrc") ? line.portraitSrc : speakerName === "Pilly" ? getPillyAsset(expression) : null,
+            expression, accentColor: line.accentColor, text: line.text || "", kind: "dialogue" };
+    });
+    return [...priorEntries, ...normalized].filter((entry, index, entries) => {
+        const previous = entries[index - 1];
+        return !previous || entry.speakerName !== previous.speakerName || entry.text !== previous.text || entry.kind !== previous.kind;
+    });
+}
+
+export default function VNDialogueBox({ lines = [], badgeText = "", actionPrompt = "", hideContinueButton = false, allowSkip = false, position = "bottom", onComplete, onSkip, style, sceneMode = false, topSlot = null, choices = [], onSelectChoice, footerSlot = null, onClose, transcript = null, showLogButton = true }) {
+    const [isLogOpen, setIsLogOpen] = useState(false);
+    const logButtonRef = useRef(null);
+    const [state, setState] = useState({ lineIndex: 0, revealed: 0 });
+    const [reducedMotion, setReducedMotion] = useState(() => typeof window === "undefined" || Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches));
+    const completedRef = useRef(false);
+    const cardRef = useRef(null);
+    const currentLine = lines[state.lineIndex] || { text: "", expression: "default" };
+    const expression = currentLine.expression || "default";
+    const speakerName = currentLine.speakerName || "Pilly";
+    const speakerRole = currentLine.speakerRole || (speakerName === "Pilly" ? "Pharmacy Mentor" : "");
+    const portrait = Object.hasOwn(currentLine, "portraitSrc") ? currentLine.portraitSrc : (speakerName === "Pilly" ? getPillyAsset(expression) : null);
+    const fullText = currentLine.text || "";
+    const revealed = reducedMotion ? fullText.length : state.revealed;
+    const isTyping = revealed < fullText.length;
+    const transcriptEntries = buildDialogueTranscript(transcript || [], lines, state.lineIndex);
+    const closeLog = useCallback(() => { setIsLogOpen(false); logButtonRef.current?.focus({ preventScroll: true }); }, []);
+
+    useEffect(() => {
+        const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+        const handlePreference = (event) => setReducedMotion(event.matches);
+        preference?.addEventListener("change", handlePreference);
+        return () => preference?.removeEventListener("change", handlePreference);
+    }, []);
+
+    useEffect(() => {
+        if (isLogOpen || reducedMotion || state.revealed >= fullText.length) return;
+        const timer = setInterval(() => setState((previous) => ({ ...previous, revealed: Math.min(fullText.length, previous.revealed + 1) })), 22);
+        return () => clearInterval(timer);
+    }, [fullText, state.lineIndex, state.revealed, reducedMotion, isLogOpen]);
+
+    const advance = () => {
+        if (isLogOpen || completedRef.current) return;
+        const next = advancePillyDialogue(state, lines, { hideContinueButton, reducedMotion });
+        if (next.complete) {
+            completedRef.current = true;
+            onComplete?.();
+        } else setState(next.state);
+    };
+    const skip = () => {
+        if (isLogOpen || !allowSkip || completedRef.current) return;
+        completedRef.current = true;
+        (onSkip || onComplete)?.();
+    };
+    useEffect(() => {
+        const handleKey = (event) => {
+            if (event.defaultPrevented || isLogOpen) return;
+            if (event.key === "Escape" && sceneMode) { event.preventDefault(); onClose?.(); return; }
+            if (event.key === "Tab" && sceneMode) {
+                const nodes = [...cardRef.current?.closest("[data-vn-scene]")?.querySelectorAll('button:not(:disabled), a[href], input, textarea, select, [tabindex="0"]') || []];
+                const index = nodes.indexOf(document.activeElement);
+                event.preventDefault();
+                nodes[index < 0 ? (event.shiftKey ? nodes.length - 1 : 0) : (index + (event.shiftKey ? -1 : 1) + nodes.length) % nodes.length]?.focus();
+                return;
+            }
+            if (event.key === "Escape" && allowSkip) {
+                event.preventDefault();
+                skip();
+                return;
+            }
+            if (!["Enter", " "].includes(event.key) || (sceneMode && choices.length > 0)) return;
+            const focused = document.activeElement;
+            // Native controls keep their own activation behavior; the text surface has its own handler.
+            if (focused?.closest("button, a, input, textarea, select, [role='button'], [contenteditable='true']")) return;
+            event.preventDefault();
+            advance();
+        };
+        window.addEventListener("keydown", handleKey);
+        return () => window.removeEventListener("keydown", handleKey);
+    });
+
+    useEffect(() => {
+        if (sceneMode) (cardRef.current?.closest("[data-vn-scene]")?.querySelector("input") || cardRef.current?.querySelector('[tabindex="0"]'))?.focus({ preventScroll: true });
+    }, [sceneMode]);
+    const card = (
+        <section ref={cardRef} data-pilly-dialogue className={`pilly-dialogue-box pilly-position-${position}`} style={{ "--vn-speaker-accent": currentLine.accentColor || "var(--color-primary)", ...style }} role={sceneMode ? "group" : "dialog"} aria-label={`${speakerName}, ${speakerRole}${badgeText ? ` · ${badgeText}` : ""}`}>
+            <div className="vn-header-controls">{showLogButton && transcriptEntries.length > 0 && <button ref={logButtonRef} type="button" className="vn-log-button" onClick={() => setIsLogOpen(true)} aria-label="Open dialogue log" aria-expanded={isLogOpen}><ScrollText size={13} /><span>Log</span></button>}</div>
+            <div className="pilly-nameplate"><strong>{speakerName}</strong><span>{speakerRole}</span></div>
+            <div className={`pilly-portrait expression-${expression}`}>{portrait ? <img key={`${speakerName}:${expression}`} src={portrait} alt={currentLine.portraitAlt || `${speakerName} · ${expression} expression`} /> : <UserRound key={`${speakerName}:${expression}`} className="vn-fallback-portrait" size={48} aria-label={`${speakerName} portrait`} />}</div>
+            <div className="pilly-dialogue-content">
+                {badgeText && <span className="pilly-context-badge">{badgeText}</span>}
+                <div className="pilly-dialogue-text" role="button" tabIndex={0} aria-label={isTyping ? `Reveal ${speakerName}’s full line` : hideContinueButton ? `${speakerName}’s instructions` : `Advance ${speakerName}’s dialogue`} onClick={advance} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); advance(); } }}>
+                    <span aria-hidden="true">{fullText.slice(0, revealed)}{isTyping && <span className="pilly-type-cursor">▌</span>}</span>
+                    <span className="pilly-screen-reader-text" aria-live="polite" aria-atomic="true">{fullText}</span>
+                </div>
+                <div className="pilly-dialogue-actions">
+                    {hideContinueButton ? !isTyping && <span className="pilly-action-prompt">{actionPrompt || "Click the highlighted button to continue"}</span> : <button type="button" className="pilly-next-button" onClick={advance}>{isTyping ? "Reveal text" : "Next ▸"}</button>}
+                    {allowSkip && <button type="button" className="pilly-skip-button" onClick={skip}>Skip</button>}
+                </div>
+            </div>
+        </section>
+    );
+    const content = sceneMode ? <div className="vn-scene-overlay" data-vn-scene role="dialog" aria-modal="true" aria-label={badgeText || "Clinical NPC encounter"}>
+        <div className="vn-scene-stage">
+            <button className="vn-scene-close" type="button" onClick={onClose} aria-label="Close NPC encounter"><X size={22} /></button>
+            {(topSlot || choices.length > 0) && <div className="vn-clinical-slot">
+                {topSlot}
+                {choices.length > 0 && <div className="vn-choices" role="radiogroup" aria-label="Clinical decision choices">
+                    {choices.map((choice, index) => <button type="button" role="radio" aria-checked={Boolean(choice.selected)} disabled={choice.disabled} key={choice.value} onClick={() => onSelectChoice?.(choice.value)} className={`vn-choice ${choice.selected ? "selected" : ""} ${choice.status || ""}`}><span className="vn-choice-keycap">{String.fromCharCode(65 + index)}</span><span>{choice.renderLabel || choice.label}</span></button>)}
+                </div>}
+            </div>}
+            {card}
+            {footerSlot && <div className="vn-scene-footer">{footerSlot}</div>}
+        </div>
+    </div> : card;
+    const output = <>{content}<DialogueLogDrawer isOpen={isLogOpen} entries={transcriptEntries} onClose={closeLog} /></>;
+    return typeof document !== "undefined" ? createPortal(output, document.body) : output;
+}

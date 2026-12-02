@@ -16,6 +16,7 @@ try {
     const { getUnitMasteryStatus } = await server.ssrLoadModule("/src/services/lessonService.js");
     const { getProgressionQuests } = await server.ssrLoadModule("/src/services/questService.js");
     const mastered = {
+        completed_npcs: PHARMACY_ZONES.flatMap((zone) => zone.npcPins.map((pin) => pin.id)),
         completed_lessons: allUnits.flatMap((unit) => unit.levels.map((level) => level.id)),
         level_stars: Object.fromEntries(allUnits.flatMap((unit) => unit.levels.map((level) => [level.id, 4])))
     };
@@ -55,14 +56,14 @@ try {
         const html = render(PharmacyMap, props);
         assert.equal((html.match(/class="pharmacy-map-node /g) || []).length, 6);
         assert.equal((html.match(/class="pharmacy-star-badge platinum"/g) || []).length, 6);
-        assert.equal((html.match(/class="segment-completed"/g) || []).length, 5);
+        assert.equal((html.match(/class="segment-completed"/g) || []).length, 8);
         assert.ok(html.includes(`/unit/${unit.id}/mastery`));
         for (const level of unit.levels) assert.ok(html.includes(`id="${level.id}"`));
         assert.ok(html.includes(zone.npcPin.role));
 
         // A locked preview must block even historical completed/replayable levels.
         const locked = render(PharmacyMap, { ...props, isUnitUnlocked: false });
-        assert.equal((locked.match(/ disabled=""/g) || []).length, 6);
+        assert.equal((locked.match(/ disabled=""/g) || []).length, 9);
         assert.equal(/href="\/(lesson|unit)\//.test(locked), false);
         if (index > 0) assert.ok(locked.includes("to unlock"));
 
@@ -71,6 +72,9 @@ try {
         const fresh = render(PharmacyMap, { ...props, user: null, activeProgressionQuests, unitMastery: getUnitMasteryStatus(unit, null), isUnitUnlocked: index === 0 });
         assert.ok(fresh.includes('href="/quests"'));
         assert.ok(fresh.includes('class="pharmacy-node-quest"'));
+        assert.ok(fresh.includes('class="pharmacy-npc-node locked"'));
+        for (const stage of [2, 4, 5]) assert.ok(fresh.includes(index === 0 ? `Unlocks after Stage ${stage}` : "Zone Locked"));
+        assert.equal((fresh.match(/class="pharmacy-npc-node locked/g) || []).length, 3);
         const preview = render(NpcEncounterModal, { npcPin: zone.npcPin, zoneName: zone.zoneName, unit, isUnitUnlocked: false, user: null, onClose: () => {} });
         assert.ok(preview.includes("Encounter locked"));
         assert.equal(preview.includes("Start Case Challenge"), false);

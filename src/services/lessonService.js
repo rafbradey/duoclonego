@@ -1,3 +1,4 @@
+import { getPreMasteryNpcPin } from "../data/pharmacyZones.js";
 import { allLevels, allLessons, allUnits } from "../data/levels/index.js";
 
 /**
@@ -67,7 +68,7 @@ export function getUnitMasteryStatus(unit, user) {
  * - Level 1 of Unit 1 is always unlocked
  * - Completed levels remain replayable
  * - Normal levels require the previous normal level in that unit to be completed
- * - Unit Mastery requires all normal levels in that unit to be completed
+ * - Unit Mastery requires all normal levels completed plus Checkpoint C sign-off
  * - Level 1 of subsequent units requires full 4-star Platinum mastery (24/24 stars) in all 6 levels of the preceding unit
  *
  * @param {string|Object} levelOrId - Level object or level ID
@@ -114,8 +115,8 @@ export function isLevelUnlocked(levelOrId, user) {
         }
 
         if (mastery && mastery.id === levelId) {
-            // Unit Mastery unlocked when all normal levels of that unit are completed
-            return normalLevels.length > 0 && normalLevels.every((l) => isCompleted(l.id));
+            // Unit Mastery requires normal-stage completion and this zone’s sign-off
+            return normalLevels.length > 0 && normalLevels.every((l) => isCompleted(l.id)) && isUnitMasterySignedOff(unit.id, user);
         }
     }
 
@@ -156,8 +157,8 @@ export function getNextLevel(currentLessonOrLevelId, user) {
 
     let route = `/lesson/${nextLevel.id}`;
     if (nextLevel.type === "unit_mastery" || nextLevel.isMasteryLevel) {
-        const unitNumber = nextLevel.unitNumber || (nextLevel.unitId ? String(nextLevel.unitId).replace(/\D/g, "") : "1");
-        route = `/unit/${unitNumber}/mastery`;
+        const targetUnit = allUnits.find((unit) => unit.masteryLevel?.id === nextLevel.id);
+        route = `/unit/${targetUnit?.id || nextLevel.unitId || nextLevel.unitNumber || "1"}/mastery`;
     }
 
     return {
@@ -203,4 +204,10 @@ export async function getLessonById(lessonId) {
  */
 export async function getLessonsByUnit(unitId) {
     return getLevelsByUnit(unitId);
+}
+
+
+export function isUnitMasterySignedOff(unitId, user) {
+    const pin = getPreMasteryNpcPin(unitId);
+    return Boolean(pin && Array.isArray(user?.completed_npcs) && user.completed_npcs.includes(pin.id));
 }

@@ -70,7 +70,7 @@ export const CONTEXTUAL_GUIDES = {
         guideStep("shop_style", "shop-customizations", "Collect Site Themes, Profile Avatars, and Emblems. Your purchases stay in your collection, ready to equip!", "proud")
     ],
     practice_hub: [
-        guideStep("practice_modes", "practice-modes", "Choose Spaced Review, Mistakes, Quick Practice, or Audio. Reviews have zero heart penalties and completing one restores +1 Heart!", "excited"),
+        guideStep("practice_modes", "practice-modes", "Choose Spaced Review, Mistakes, Quick Practice, or Audio. No heart penalties; a completed review restores +1 Heart!", "excited"),
         guideStep("practice_reference", "practice-reference-search", "Search all 50 FDA/ISMP confusable medication pairs by drug or keyword, and filter across Levels 1–5.")
     ],
     quests_board: [
@@ -78,16 +78,16 @@ export const CONTEXTUAL_GUIDES = {
         guideStep("quests_daily", "quests-daily", "Daily Quests reset at local midnight. Global Achievements below them award a one-time bounty per account.", "proud")
     ],
     profile_analytics: [
-        guideStep("profile_patterns", "profile-analytics", "Longitudinal Accuracy tracks your progress. Error Vulnerability Patterns point you toward the LASA skills that need practice."),
-        guideStep("profile_matrix", "profile-stage-matrix", "Your 24-stage matrix groups ratings by Pharmacy Zone. Earn 24/24 Platinum stars in each zone to gain clearance for the next.", "proud")
+        guideStep("profile_patterns", "profile-analytics", "Longitudinal Accuracy tracks progress. Error Vulnerability Patterns highlight LASA skills that need practice."),
+        guideStep("profile_matrix", "profile-stage-matrix", "Your 24-stage matrix groups ratings by Pharmacy Zone. Earn 24/24 Platinum stars per zone to unlock the next.", "proud")
     ],
     mode_look_alike: [
-        guideStep("look_compare", "lesson-question-stage", "Compare the complete medication names visually, syllable by syllable. Similar packaging or spelling can hide an important difference."),
+        guideStep("look_compare", "lesson-question-stage", "Compare full medication names, syllable by syllable. Similar packaging or spelling can hide a crucial difference."),
         guideStep("look_check", "lesson-check-btn", "Select your answer, then press CHECK or Enter to submit. Take a careful second look first!", "proud")
     ],
-    mode_sound_alike: [guideStep("sound_listen", "lesson-question-stage", "Play the spoken audio clip and listen closely to each syllable. Use replay and speed controls to distinguish sound-alike names by ear.", "thinking")],
-    mode_tall_man: [guideStep("tall_man_case", "lesson-question-stage", "Type the exact FDA/ISMP TALLman spelling, including uppercase and lowercase letters on the distinguishing syllable. Capitalization counts!", "alert")],
-    mode_matching: [guideStep("matching_pairs", "lesson-question-stage", "Tap a drug on one side, then its commonly confused LASA counterpart on the other. Link every pair before checking your answer.")],
-    mode_dispensing_defense: [guideStep("dispense_check", "lesson-question-stage", "Review the Simulated Prescription Order: indication, dosage, and quantity. Reject dangerous look-alike substitutions before dispensing.", "alert")],
-    mode_unit_mastery: [guideStep("mastery_clearance", "lesson-progress-header", "Unit Mastery tests unassisted recall across this zone’s high-risk pairs. Aim for 0 errors and 4-Star Platinum to unlock the next zone.", "proud")]
+    mode_sound_alike: [guideStep("sound_listen", "lesson-question-stage", "Play the clip and listen to each syllable. Use replay and speed controls to distinguish sound-alike names by ear.", "thinking")],
+    mode_tall_man: [guideStep("tall_man_case", "lesson-question-stage", "Type exact FDA/ISMP TALLman spelling: match uppercase and lowercase in the distinguishing syllable. Case counts!", "alert")],
+    mode_matching: [guideStep("matching_pairs", "lesson-question-stage", "Tap a drug, then its LASA counterpart on the other side. Link every pair before checking your answer.")],
+    mode_dispensing_defense: [guideStep("dispense_check", "lesson-question-stage", "Check the simulated order’s indication, dosage, and quantity. Reject look-alike substitutions before dispensing.", "alert")],
+    mode_unit_mastery: [guideStep("mastery_clearance", "lesson-progress-header", "Unit Mastery tests unassisted recall of high-risk pairs. Aim for 0 errors and 4-Star Platinum to unlock the next zone.", "proud")]
 };

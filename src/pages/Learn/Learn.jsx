@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
-import { ArrowLeft, ArrowRight, CheckCircle2, Lock, Map } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { ArrowLeft, ArrowRight, CheckCircle2, Lock, ChevronDown } from "lucide-react";
 import { getUnits } from "../../services/unitService.js";
 import { isLevelUnlocked, getUnitMasteryStatus } from "../../services/lessonService.js";
 import { getCurrentUser, markNarrativeBeatSeen } from "../../services/userService.js";
+import { getCurrentZoneObjective } from "../../services/mapObjectiveService.js";
 import { getProgressionQuests } from "../../services/questService.js";
 import { PHARMACY_ZONES, getZoneByUnitId } from "../../data/pharmacyZones.js";
 import { useLocalToday } from "../../hooks/useLocalToday.js";
@@ -26,6 +27,9 @@ function Learn() {
     const location = useLocation();
     const navigate = useNavigate();
     useLocalToday();
+    const [isZoneMenuOpen, setIsZoneMenuOpen] = useState(false);
+    const zoneMenuRef = useRef(null);
+    const zoneButtonRef = useRef(null);
     const [layoutOverlayOpen, setLayoutOverlayOpen] = useState(false);
     const [replay, setReplay] = useState(null);
     const [dismissed, setDismissed] = useState({ userId: null, ids: [] });
@@ -121,6 +125,7 @@ function Learn() {
 
     const selectZone = (index) => {
         setReplay(null);
+        setIsZoneMenuOpen(false);
         setSelectedZoneIdx(index);
         setSelectedNpc(null);
         navigate({ pathname: "/learn", search: location.search, hash: "" });
@@ -156,40 +161,57 @@ function Learn() {
         markNarrativeBeatSeen(beatId).catch((error) => console.error("Could not save briefing:", error));
     };
 
+    const zoneMenuOpen = onboardingActive || isZoneMenuOpen;
+    useEffect(() => {
+        if (!isZoneMenuOpen || onboardingActive) return;
+        const closeOutside = (event) => { if (!zoneMenuRef.current?.contains(event.target)) setIsZoneMenuOpen(false); };
+        const closeOnEscape = (event) => { if (event.key === "Escape" && !event.defaultPrevented) { setIsZoneMenuOpen(false); zoneButtonRef.current?.focus(); } };
+        window.addEventListener("pointerdown", closeOutside);
+        window.addEventListener("keydown", closeOnEscape);
+        return () => { window.removeEventListener("pointerdown", closeOutside); window.removeEventListener("keydown", closeOnEscape); };
+    }, [isZoneMenuOpen, onboardingActive]);
+    const objective = getCurrentZoneObjective({ unit, unitIdx: activeZoneIdx, zone, user, isUnitUnlocked, allUnits: units });
+    const zoneSelector = zone && <nav ref={zoneMenuRef} className="learn-zone-selector" aria-label="Pharmacy zones">
+        <button type="button" className="learn-zone-step" aria-label="Previous Zone" disabled={activeZoneIdx === 0} onClick={() => selectZone(activeZoneIdx - 1)}><ArrowLeft size={13} /></button>
+        <button ref={zoneButtonRef} type="button" data-onboarding-target="zone-selector" className={`pharmacy-mastery-pill ${unitMastery.isUnitMastered ? "platinum" : ""}`} aria-expanded={zoneMenuOpen} aria-haspopup="menu" aria-controls="learn-zone-menu" onClick={() => setIsZoneMenuOpen((open) => !open)}>
+            <span>Zone {zone.unitNumber}: {zone.zoneName} · {unitMastery.earnedStars}/{unitMastery.maxStars} ★ Platinum</span><ChevronDown size={14} />
+        </button>
+        <button type="button" className="learn-zone-step" aria-label="Next Zone" disabled={activeZoneIdx === PHARMACY_ZONES.length - 1} onClick={() => selectZone(activeZoneIdx + 1)}><ArrowRight size={13} /></button>
+        {zoneMenuOpen && <div id="learn-zone-menu" className="learn-zone-menu" role="menu" aria-label="Choose pharmacy zone">
+            {PHARMACY_ZONES.map((entry, index) => {
+                const mastery = getUnitMasteryStatus(units[index], user);
+                const unlocked = index === 0 || getUnitMasteryStatus(units[index - 1], user).isUnitMastered;
+                return <button role="menuitem" data-onboarding-target={`zone-tab-${entry.unitNumber}`} key={entry.unitId} type="button" onClick={() => selectZone(index)} aria-current={index === activeZoneIdx ? "location" : undefined} className={`learn-zone-tab ${index === activeZoneIdx ? "selected" : ""}`} style={{ "--zone-accent": entry.accentColor }}>
+                    <span className="learn-zone-color-dot" /><span className="learn-zone-tab-name">{entry.unitNumber}. {entry.zoneName}</span>
+                    {mastery.isUnitMastered ? <CheckCircle2 size={15} className="learn-zone-platinum" /> : !unlocked ? <Lock size={14} aria-label="Locked zone preview" /> : null}
+                    <span className="learn-zone-tab-stars">{mastery.earnedStars}/{mastery.maxStars || 24} ★</span>
+                </button>;
+            })}
+        </div>}
+    </nav>;
+
     return (
-        <div className="learn-layout">
-            <div className="learn-map-heading"><Map size={20} /><span>YOUR PHARMACY LEARNING MAP</span></div>
-            <nav data-onboarding-target="zone-selector" className="learn-zone-selector" aria-label="Pharmacy zones">
-                {PHARMACY_ZONES.map((entry, index) => {
-                    const mastery = getUnitMasteryStatus(units[index], user);
-                    const unlocked = index === 0 || getUnitMasteryStatus(units[index - 1], user).isUnitMastered;
-                    return (
-                        <button data-onboarding-target={`zone-tab-${entry.unitNumber}`} key={entry.unitId} type="button" onClick={() => selectZone(index)} aria-current={index === activeZoneIdx ? "location" : undefined} className={`learn-zone-tab ${index === activeZoneIdx ? "selected" : ""}`} style={{ "--zone-accent": entry.accentColor }}>
-                            <span className="learn-zone-tab-name"><span>{entry.unitNumber}. {entry.zoneName}</span>{mastery.isUnitMastered ? <CheckCircle2 size={15} className="learn-zone-platinum" /> : !unlocked ? <Lock size={14} aria-label="Locked zone preview" /> : null}</span>
-                            <span className="learn-zone-tab-stars">{mastery.earnedStars}/{mastery.maxStars || 24} ★</span>
-                        </button>
-                    );
-                })}
-            </nav>
+        <div className="learn-layout learn-adventure">
             {loading ? <p className="learn-loading">Loading pharmacy map…</p> : unit && zone ? <>
                 <div key={zone.zoneKey} className="ui-zone-enter"><PharmacyMap unit={unit} unitIdx={activeZoneIdx} zone={zone} user={user} isUnitUnlocked={isUnitUnlocked} unitMastery={unitMastery} prevUnitMastery={prevUnitMastery}
                     activeProgressionQuests={progressionQuests.filter((quest) => zone.progressionQuestIds.includes(quest.id) && !quest.isClaimed)}
+                    zoneSelectorSlot={zoneSelector} hotspotsDisabled={Boolean(modalOpen || onboardingActive || narrativeBeat)}
                     onAttemptLevel={handleAttemptLevel} onOpenOverview={() => setSelectedUnitForModal(unit)}
                     onOpenGuidebook={() => setGuidebookState({ isOpen: true, levelId: zone.unitNumber, levelTitle: unit.description || unit.title })}
                     onOpenBriefing={() => { if (canReplay) setReplay({ userId: user.id, zoneKey: zone.zoneKey, beat: ZONE_NARRATIVE_BEATS[zone.zoneKey], key: Date.now() }); }}
                     onSelectNpc={(pin) => setSelectedNpc({ ...pin, unitId: unit.id })} /></div>
-                <nav className="learn-zone-footer" aria-label="Switch pharmacy zone">
-                    <button type="button" disabled={activeZoneIdx === 0} onClick={() => selectZone(activeZoneIdx - 1)}><ArrowLeft size={16} /> Previous Zone</button>
-                    <span>{activeZoneIdx + 1} / {PHARMACY_ZONES.length}</span>
-                    <button type="button" disabled={activeZoneIdx === PHARMACY_ZONES.length - 1} onClick={() => selectZone(activeZoneIdx + 1)}>Next Zone <ArrowRight size={16} /></button>
-                </nav>
+                {objective && <aside className="learn-objective-bar" aria-label="Current Objective">
+                    <div className="learn-objective-copy"><span className="learn-objective-label">Current Objective</span><strong>{objective.badge}</strong><p>{objective.title}</p></div>
+                    {objective.route ? <Link className="duo-button duo-button-primary" to={objective.route} onClick={(event) => { if (objective.kind === "stage") handleAttemptLevel(event, objective.level); }}>{objective.ctaLabel} <ArrowRight size={15} /></Link>
+                        : <button type="button" className="duo-button duo-button-primary" onClick={() => { if (objective.kind === "npc") setSelectedNpc({ ...objective.pin, unitId: unit.id }); else selectZone(objective.targetZoneIdx); }}>{objective.ctaLabel} <ArrowRight size={15} /></button>}
+                </aside>}
             </> : <p className="learn-loading">The pharmacy map could not be loaded. Please refresh to try again.</p>}
             {onboardingActive && <OnboardingTour key={user.id} />}
             {narrativeBeat && <PillyDialogueBox key={`${user.id}:${narrativeBeat.beatId}:${replayBeat?.key || "automatic"}`} lines={narrativeBeat.lines} badgeText={narrativeBeat.title} allowSkip onComplete={dismissNarrative} onSkip={dismissNarrative} />}
             <GuidebookModal isOpen={guidebookState.isOpen} onClose={() => setGuidebookState((previous) => ({ ...previous, isOpen: false }))} levelId={guidebookState.levelId} levelTitle={guidebookState.levelTitle} />
             <UnitDescriptionModal isOpen={Boolean(selectedUnitForModal)} onClose={() => setSelectedUnitForModal(null)} unit={selectedUnitForModal} />
             <OutOfHeartsModal isOpen={remediationModal.isOpen} levelTitle={remediationModal.title} onClose={() => setRemediationModal({ isOpen: false, title: "" })} />
-            {selectedNpc && npcZone && <NpcEncounterModal key={selectedNpc.id} npcPin={selectedNpc} zoneName={npcZone.zoneName} unit={npcUnit} isUnitUnlocked={npcUnitUnlocked} user={user} onClose={() => setSelectedNpc(null)} />}
+            {selectedNpc && npcZone && <NpcEncounterModal key={selectedNpc.id} npcPin={selectedNpc} zoneName={npcZone.zoneName} zoneAccent={npcZone.accentColor} onCompleted={(nextLevelId) => { if (nextLevelId && npcUnit?.levels.some((level) => level.id === nextLevelId)) requestAnimationFrame(() => window.dispatchEvent(new CustomEvent("duoclongo:navigate-level", { detail: { levelId: nextLevelId } }))); }} unit={npcUnit} isUnitUnlocked={npcUnitUnlocked} user={user} onClose={() => setSelectedNpc(null)} />}
         </div>
     );
 }
