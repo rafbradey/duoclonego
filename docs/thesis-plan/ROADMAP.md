@@ -1,0 +1,181 @@
+# LASA-Quest — Thesis Audit & Implementation Roadmap
+
+**Sources of Truth:**
+- Thesis Proposal: `docs/thesis-plan/proposal.md` (extracted from `CNS-PROPOSAL-THESIS-DOCUMENT (4).pdf`, 101 pages)
+- Actual Codebase: `src/`, `public/`, `scripts/`, `package.json`
+
+**Scope Note:** Deployment (Vercel/production hosting) is intentionally deferred and not prioritized in this roadmap.
+
+---
+
+## 1. Proposal Extraction & Codebase Gap Analysis
+
+Every required user role, subsystem, feature, and workflow from Chapters 1 and 3 (specifically Scope & Delimitation pp. 14–16, Process Flow pp. 61–69, Performance/Economy Matrix Table 3.1 p. 70, Use Case Architecture Figures 3.3–3.4 & Table 3.2 pp. 71–81, and Software Specifications pp. 81–82) has been audited against the actual codebase.
+
+### Legend
+- **Working:** Implemented and matches the proposal's core behavior.
+- **Partially Implemented:** Exists in code, but diverges from proposal rules, misses required sub-features, or relies on temporary/local-only workarounds.
+- **Missing:** Not implemented in the current codebase.
+
+---
+
+### 1.1 User Roles & Authentication
+
+| Requirement (Proposal Ref) | Status | Codebase Evidence & Gap Notes |
+|---|---|---|
+| **Student Role:** Register Accounts, Log In, Log Out (pp. 61–62, 72, 77) | **Partially Implemented** | `Login.jsx`, `AuthContext.jsx`, `authService.js` exist, but `supabaseClient.js` defaults to `IS_DEMO_MODE = true`, `ProtectedRoute.jsx` is a 5-line pass-through (`return <Outlet />`), and `authService.js` silently falls back to a fake demo session instead of enforcing authentication. |
+| **Administrator Role:** RBAC, Manage Accounts (create, edit, deactivate, reset credentials, assign roles) (Fig. 3.4, pp. 75–77) | **Missing** | No `role` column in `profiles`, no `AdminRoute`, no `/admin` views, and no account management service/UI. |
+| **Session Persistence & Cloud Sync via Supabase PostgreSQL** (pp. 81–82) | **Partially Implemented** | `supabase_schema.sql` only defines `profiles` and `level_attempts`. Frontend state fields (`level_stars`, `level_bounties_claimed`, `claimed_quests`, `completed_storyboards`, `owned_themes`, `equipped_theme`) are missing from SQL and silently fall back to `localStorage`. |
+
+---
+
+### 1.2 Curriculum Structure, Learning Map & Progression
+
+| Requirement (Proposal Ref) | Status | Codebase Evidence & Gap Notes |
+|---|---|---|
+| **4 Curriculum Units / 24 Sequential Levels** (pp. 14–15, 63–64) | **Working** | `src/data/levels/` has 4 units (`unit_001`–`unit_004`), each with 5 normal levels + 1 `unit_mastery` level = 24 total levels backed by 50 verified ISMP/WHO LASA pairs (`lasaData.json`) and 100 MP3 audio files (`public/audio/lasa/`). |
+| **2D Interactive Pharmacy-Themed Progression Map** — 4 zones: **Storage**, **Shelving**, **Prescription Counter**, **Counseling Booth** with pharmacy backgrounds, level nodes, quest markers, and NPC pins (pp. 14–15, 63–65, 72, 78) | **Missing** | `Learn.jsx` renders a vertical Duolingo-style list of unit banners (`SECTION 1 • UNIT 1`, etc.) and circular buttons. No 2D pharmacy zone map, no zone theming/backgrounds, no quest markers, and no map-placed NPC pins. |
+| **Sequential Level Unlocking** (each level requires preceding level cleared; completed levels replayable) (pp. 15, 64, 73, 78) | **Working** | Implemented in `lessonService.js` (`isLevelUnlocked`) and `Learn.jsx`. Note: `Learn.jsx` line 422 still has stale hardcoded copy `"Complete Levels 1, 2, and 3 to unlock Unit Mastery"` despite 5 normal levels per unit. |
+| **Mastery-Gated Unit Unlocking** — succeeding unit locked until learner earns **4-star Platinum (0 errors) in all 6 levels (24/24 stars)** of the preceding unit (pp. 15, 62, 64–65, 73, 78) | **Missing** | `lessonService.js` (lines 71–76) and `Learn.jsx` (lines 136–142) only check whether `prevMastery.id` is in `completed_lessons` (even 0-star completion unlocks the next unit). Star counts are NOT checked for unit unlocking. |
+| **Criterion-Referenced Error-Count Star & Economy Matrix** (Table 3.1 p. 70: 0 err = 4★ Plat / 65💎, 1 err = 3★ / 50💎, 2 err = 2★ / 30💎, 3 err = 1★ / 15💎, 4+ err = 0★ / 0💎, delta bounties) | **Working** | `userService.js` (`calculateLevelStarsAndBounty`, `STAR_BOUNTIES`) and `LessonCompletion.jsx` implement the exact Table 3.1 thresholds and delta-bounty logic. Minor UI alignment: Platinum currently renders 3 cyan stars + `"100%"` badge rather than explicitly showing 4 stars / `X/24` unit star progress. |
+| **Heart / Stamina Deduction & Zero-Heart Gate** (5 starting hearts; incorrect answer deducts 1 heart; `hearts <= 0` blocks curriculum stages and routes to Practice Hub) (pp. 62–63, 72) | **Working** | Implemented in `LessonSession.jsx`, `userService.js` (`deductHeart`, `restoreHeart`), `OutOfHeartsModal.jsx`, and `Practice.jsx`. |
+
+---
+
+### 1.3 Challenge Modes & Feedback Loop
+
+| Requirement (Proposal Ref) | Status | Codebase Evidence & Gap Notes |
+|---|---|---|
+| **Look-Alike Visual Matching / Look-Alike Spotter** (pp. 14, 58, 73, 79) | **Working** | Implemented via `MultipleChoiceQuestion.jsx` across all 4 unit JSONs. |
+| **Sound-Alike Acoustic Discrimination / Sound-Alike Detector** (pp. 14, 58–59, 73, 79) | **Working** | Implemented via `SoundAlikeQuestion.jsx` + `AudioPronounceButton.jsx` + 100 MP3s (`public/audio/lasa/`) + Web Speech API fallback. |
+| **Tall Man Lettering Selection & Rescue** (MCQ + constructed-response text input) (pp. 14, 59, 73, 79) | **Working** | Implemented via `TallManQuestion.jsx` (guided fill-in + unassisted mastery) and `MultipleChoiceQuestion.jsx` (`tall_man_mcq`), with case-sensitive grading in `lessonEngine.js`. |
+| **Paired Association Retrieval** (pp. 14) | **Working** | Implemented via `MatchingQuestion.jsx` (tap-to-match pairs). |
+| **Dispensing Defense Drill** (simulated clinical prescription order verification against look-alike substitutions) (pp. 7, 59, 68, 73, 79, 81) | **Missing** | No dedicated `DispensingDefenseQuestion` component or question type in `QuestionRenderer.jsx` / `lessonEngine.js`. Only loosely resembled by static `/storyboard` checkpoints. |
+| **LASA Survival Mode** (timed endurance drill) (pp. 7, 59 — *contradicted by pp. 14, 72–81*) | **Missing** | Not implemented. Flagged in Section 2 (Document Anomaly #1) for resolution before building. |
+| **Immediate Corrective Feedback + Tall Man Highlighting + Mistake Queue Recording** (pp. 7, 62–63) | **Working** | Implemented via `FeedbackDrawer.jsx`, `TallManText.jsx`, `LessonSession.jsx` (re-queues missed items), and `practiceService.js` (`recordQuestionOutcome`). |
+
+---
+
+### 1.4 Persistent HUD & Quest Management System
+
+| Requirement (Proposal Ref) | Status | Codebase Evidence & Gap Notes |
+|---|---|---|
+| **Persistent Heads-Up Display (HUD)** — displays profile, remaining hearts, accumulated diamonds, and **active quests** (desktop persistent panel; compact/collapsible on mobile) (pp. 15, 65, 72, 78) | **Partially Implemented** | `RightInfoBar.jsx` is only rendered inside `Learn.jsx` (not persistent across hubs), omits active quests completely (shows a "Clinical Storyboards" promo card instead), and mobile header in `AppLayout.jsx` omits diamonds and active quests. |
+| **Progression Quests** (tied to map stages/units/NPCs, checkmarks, diamond rewards) (pp. 15, 66, 78) | **Missing** | `Quests.jsx` has no progression quests. |
+| **Optional Daily & Milestone Quests** (recurring daily challenges + milestone tasks) (pp. 15, 66, 78) | **Partially Implemented** | `Quests.jsx` has 3 daily quests, **but they have a logic bug**: they read lifetime totals (`completed_lessons.length > 0`, `xp >= 30`, `practice_sessions_completed > 0`) instead of today's activity, so after day 1 they auto-complete every day without playing. |
+| **Global One-Time Quests / Achievements** (e.g., assist 3 NPCs, earn 20 stars, 4-star Platinum in 5 levels; claimable diamond rewards with one-time claim ledger) (pp. 15, 66, 78, 82) | **Partially Implemented** | `badgeService.js` computes 10 read-only badges with 0 diamond rewards and no claim mechanism. No global one-time diamond quests (stars, Platinum count, NPC assists) and no DB reward transaction ledger. |
+
+---
+
+### 1.5 Contextual Non-Player Character (NPC) Interactions
+
+| Requirement (Proposal Ref) | Status | Codebase Evidence & Gap Notes |
+|---|---|---|
+| **Map-Placed NPC Encounters** across 4 categories: **Patient** (Sound-Alike), **Fellow Pharmacist** (Dispensing Defense), **Pharmacy Assistant** (Look-Alike), **Nurse** (Tall Man Rescue) (pp. 15, 67–69, 73, 79) | **Missing** | Codebase has a standalone `/storyboard` route (`Storyboard.jsx`, `StoryboardPlayer.jsx`, `storyboards.json`) with 5 static linear stories, not map-placed NPCs tied to the 4 zones/categories. |
+| **5-Part NPC Flow + Randomized Case-Question Bank + Shuffled Choices + One-Time Diamond Reward + Quest Integration** (pp. 67–69, 82) | **Missing** | `StoryboardPlayer.jsx` has fixed panels/options, no randomized question bank per NPC, no choice shuffling, and no quest/map integration. |
+
+---
+
+### 1.6 Practice Hub, Item Shop, & Profile Analytics
+
+| Requirement (Proposal Ref) | Status | Codebase Evidence & Gap Notes |
+|---|---|---|
+| **Practice Hub:** Track Review Statistics, Start Remediation (+1 heart), Daily Spaced Review (24h SRS), Targeted Mistakes Review, Quick Practice, Sound-Alike Audio Practice (pp. 63, 73–74, 79–80) | **Working** | All 4 practice modes, remediation banner, +1 heart recovery, SRS scheduling (`userService.js`), and review stats are working in `Practice.jsx` and `practiceService.js`. |
+| **Confusable Medication Pairs Reference (Searchable)** (pp. 74, 80) | **Partially Implemented** | `Practice.jsx` renders all 50 pairs with Level 1/2/3 tabs (note: `lasaData.json` has 5 levels, so Levels 4–5 are inaccessible via tabs!) and **has no search box**, even though `drugService.searchLasaEntries()` already exists. |
+| **Item Shop:** Power-Ups & Boosts (Heart Refill, Streak Freeze) (pp. 74, 80) | **Working** | Implemented in `Shop.jsx` and `shopService.js` with Supabase RPC + local fallback. |
+| **Item Shop:** Customizations (interface themes, cosmetic profile avatars, badges) (pp. 74, 80) | **Partially Implemented** | Site themes are fully implemented (`themes.js`, `Shop.jsx`). Cosmetic **avatars** and **shop badges** are missing (`default_avatar_male.png` is hardcoded in `RightInfoBar.jsx` and `Profile.jsx`). |
+| **Profile & Longitudinal Analytics:** accuracy %, error vulnerability patterns, stage star ratings, unit mastery badges (pp. 74, 81) | **Partially Implemented** | `Profile.jsx` shows streak, gems, level, XP, SRS distribution, unit completion bars, and badges, but **does not display** longitudinal accuracy %, error vulnerability breakdown by error driver, or per-stage star ratings. |
+
+---
+
+### 1.7 Administrator Content Authoring (Figure 3.4 & Table 3.2)
+
+| Requirement (Proposal Ref) | Status | Codebase Evidence & Gap Notes |
+|---|---|---|
+| **Manage Accounts** (create, edit, deactivate, role management, credential reset) (pp. 76–77) | **Missing** | Not implemented. |
+| **Edit Questions** (CRUD / retire LASA questions across all 24 stages & 4 challenge modes) (pp. 76, 81) | **Missing** | Questions are static JSON files in `src/data/levels/`. |
+| **Edit NPC Interaction** (author/revise dialogues, case scenarios, rationales) (pp. 76, 81) | **Missing** | NPC system itself is missing; `storyboards.json` is static. |
+| **Edit Confusable Medication Pairs Reference** (curate drug pairs & Tall Man conventions) (pp. 76–77, 81) | **Missing** | `lasaData.json` is static. |
+
+---
+
+## 2. Document & Feasibility Audit (Anomalies, Contradictions & Workarounds)
+
+### Anomaly 1: Conflicting Challenge Mode Lists Across Chapters
+- **Contradiction:**
+  - **Page 7 & Page 59 (Increment 3)** list **5 modes**: Sound-Alike Detector, Look-Alike Spotter, Tall Man Rescue, Dispensing Defense, and **LASA Survival Mode** (timed endurance drill).
+  - **Page 14 (Scope & Delimitation)** lists **4 modes**: Look-Alike Visual Matching, Sound-Alike Acoustic Discrimination, Tall Man Lettering Selection, and **Paired Association Retrieval** (omitting Dispensing Defense and LASA Survival Mode).
+  - **Pages 73, 79, 81 (Use Cases & Software Specs)** list **4 modes**: Look-Alike Visual Matching, Sound-Alike Discrimination, Tall Man Lettering Selection, and **Dispensing Defense Drill** (omitting Paired Association Retrieval and LASA Survival Mode).
+- **Engineering Recommendation:** Keep existing `MatchingQuestion` (Paired Association Retrieval) working, build **Dispensing Defense Drill** in Phase 3 (since it is explicitly required by Use Case Table 3.2, Software Specs p. 81, and the Fellow Pharmacist NPC p. 68), and **do NOT build LASA Survival Mode** unless the thesis panel asks for it — it is absent from Scope, Use Cases, and Software Specs. Flag this in the thesis manuscript for final editing.
+
+### Anomaly 2: 4-Star Platinum Visuals vs. 24-Star Unit Mastery Math
+- **Contradiction:** Pages 15, 62, 64–65, 70, and 78 specify a **4-star Platinum rating** (24/24 stars across 6 levels per unit). However, the current UI (`Learn.jsx`, `LessonCompletion.jsx`) renders **3 star icons** (colored cyan with a `100%` tag) while storing numeric `4` in `level_stars`.
+- **Engineering Recommendation:** Keep `level_stars[levelId]` on the `0–4` scale (where `4` = Platinum) and display explicit `X / 24 ★` unit mastery counters plus a 4th Platinum star (or clearly labeled `4/4 ★ Platinum` badge) so the UI visually matches the 24-star thesis math.
+
+### Anomaly 3: Strict 24/24 Platinum Unit Gate vs. 30–40 Minute Usability Test Session
+- **Feasibility Risk:** Requiring 0 errors across all 6 levels (24/24 stars) to unlock Unit 2 is pedagogically defensible, but during the 30–40 minute on-site evaluation (p. 87), most students will only experience Zone 1 (Storage). Page 87 acknowledges this (*"researchers will provide a consistent demonstration of features that cannot reasonably be unlocked"*).
+- **Engineering Recommendation:** Enforce the strict 24/24 Platinum gate by default for all Student accounts, and allow **Admin** accounts (or a clearly labeled `Preview All Zones` admin toggle) to inspect all 4 zones cleanly during demonstrations without altering student rules or scores.
+
+### Anomaly 4: Missing Database Entities & Security Risks in Current Schema
+- **Missing Entities in `supabase_schema.sql`:**
+  - `profiles` lacks: `role`, `level_stars`, `level_bounties_claimed`, `claimed_quests`, `completed_npcs`, `daily_activity`, `owned_themes`, `equipped_theme`, `equipped_avatar`.
+  - Missing tables required by Page 82 & Figure 3.4: `reward_transactions` (duplicate-claim prevention), `cms_questions`, `cms_npc_cases`, `cms_lasa_pairs`.
+- **Security Note:** `supabase_schema.sql` lines 138–141 grant `ALL` on `profiles` and `level_attempts` to `anon` (relying solely on RLS), and `profiles` `SELECT` policy is `USING (true)` (exposing student `email` to `anon`). Restrict `profiles` reads/writes appropriately when enabling live Supabase auth in Phase 5.
+
+### Anomaly 5: Admin Account Provisioning & Password Reset in Client-Only SPA
+- **Feasibility Constraint:** The proposal specifies a client-only React/Vite SPA + Supabase (no custom Node/Express backend). In Supabase, creating/deactivating other `auth.users` or resetting another user's password requires the `service_role` key, which **must NEVER be exposed in client-side Vite code**.
+- **Practical Engineering Workaround:** Implement Admin account management via:
+  1. `public.profiles` fields (`role`, `is_active`, `display_name`, `username`) editable by Admins via RLS-protected Supabase queries/RPCs.
+  2. Password resets triggered via Supabase's standard `supabase.auth.resetPasswordForEmail(email)` (safe from client).
+  3. Account deactivation enforced in `AuthContext` / `ProtectedRoute` by checking `profile.is_active === false`.
+  4. Optional Supabase Edge Function later if direct admin user creation without email invite is needed.
+
+### Anomaly 6: Static JSON Curriculum vs. Admin CRUD Authoring
+- **Feasibility Constraint:** Currently all 24 levels, 50 LASA pairs, and storyboards are static `.json` imports bundled at build time, so Admin edits cannot persist.
+- **Practical Engineering Workaround:** Use a **Seed + Overlay** pattern: keep static JSON files as the immutable fallback/seed baseline, and merge live edits from Supabase (`cms_questions`, `cms_npc_cases`, `cms_lasa_pairs`) or `localStorage` (in Demo Mode) inside `unitService.js`, `drugService.js`, and `npcService.js`. This keeps the app 100% functional offline/in Demo Mode while making Admin CRUD immediately live.
+
+### Anomaly 7: Minor Data Mismatches Found in Codebase
+- `lasaData.json` has **5 levels** (`level: 1..5`), but `Practice.jsx` line 286 only renders filter tabs `["all", "1", "2", "3"]`, hiding Levels 4 and 5 when filtering.
+- `user.json` and `profiles` initialize new users with `1200` diamonds (high for a fresh student); verify whether starting diamonds should remain `1200` for demo/testing or start lower (e.g., `100` or `0`) in production.
+- `Quests.jsx` checks lifetime totals for Daily Quests instead of daily counters.
+
+---
+
+## 3. Phased Build Plan
+
+### Phase 1: Core Progression Rules, Data Model Alignment, Quest Engine & Persistent HUD *(Next — see `CURRENT_TASK.md`)*
+**Goal:** Lock down the mathematical rules, persistence layer, 3-tier quest system, and persistent HUD so every subsequent phase plugs into a clean, thesis-accurate core.
+- Enforce sequential level unlocking + **24/24 (4-star Platinum across all 6 levels)** unit mastery gating in `lessonService.js` and `Learn.jsx`.
+- Extend `supabase_schema.sql`, `user.json`, and `userService.js` with `role`, `level_stars`, `level_bounties_claimed`, `claimed_quests`, `completed_npcs`, `daily_activity`, `owned_themes`, `equipped_theme`, `equipped_avatar`, plus `reward_transactions` and CMS table definitions.
+- Build `src/services/questService.js` supporting **Progression Quests**, date-scoped **Daily & Milestone Quests**, and **Global One-Time Achievements** with atomic duplicate-claim prevention.
+- Upgrade `RightInfoBar.jsx` and `AppLayout.jsx` into the **Persistent HUD** (profile, hearts, diamonds, active quests tracker with checkmarks/rewards) across desktop and compact/collapsible mobile.
+- Upgrade `Quests.jsx` to render all 3 quest tiers cleanly.
+
+### Phase 2: 2D Interactive Pharmacy-Themed Learning Map
+**Goal:** Replace the vertical Duolingo list in `Learn.jsx` with the 4-zone 2D node-based pharmacy map.
+- Create zone metadata (`src/data/pharmacyZones.js`) mapping Unit 1 → **Storage**, Unit 2 → **Shelving**, Unit 3 → **Prescription Counter**, Unit 4 → **Counseling Booth**, with node coordinates, SVG/illustrated pharmacy environment backdrops, quest marker anchors, and NPC pin anchors.
+- Build `PharmacyMap.jsx` + zone selector tabs/path showing unit lock state (`X / 24 ★ Platinum Required`), interactive level nodes (locked/active/completed + 4-star Platinum display), quest indicators, and clickable NPC pins.
+- Preserve existing `GuidebookModal`, `UnitDescriptionModal`, `OutOfHeartsModal`, and sidebar synchronization.
+
+### Phase 3: Contextual NPC Interaction System & Dispensing Defense Drill
+**Goal:** Deliver the 4 NPC encounter categories on the map and the missing Dispensing Defense challenge mode.
+- Build `DispensingDefenseQuestion.jsx` (simulated clinical prescription order verification UI) and register `dispensing_defense` in `QuestionRenderer.jsx` and `lessonEngine.js`.
+- Build `src/data/npcCases.js` and `src/services/npcService.js` covering all 4 NPC categories (**Patient** → Sound-Alike, **Fellow Pharmacist** → Dispensing Defense, **Pharmacy Assistant** → Look-Alike, **Nurse** → Tall Man Rescue) with curated multi-question pools per NPC, random question selection, choice shuffling, and one-time reward tracking.
+- Build `NpcEncounterModal.jsx` implementing the 5-part flow (Introduction → Case Presentation → Randomized Challenge → Immediate Explanatory Feedback → Diamond Reward & Quest Update) triggered directly from map NPC pins.
+- Integrate NPC completion counts with Progression & Global Quests.
+
+### Phase 4: Practice Hub Search, Shop Customizations & Profile Longitudinal Analytics
+**Goal:** Close all remaining Student-side gaps in Practice, Shop, and Profile.
+- Add live search input and fix Level `1–5` filter tabs in `Practice.jsx` Confusable Medication Pairs Reference (wired to `drugService.js`).
+- Add cosmetic **Avatars** and **Profile Emblems/Badges** to `Shop.jsx` / `shopService.js` and dynamically render the user's equipped avatar in `RightInfoBar.jsx` and `Profile.jsx`.
+- Upgrade `Profile.jsx` with longitudinal accuracy %, error vulnerability breakdown by challenge driver (Look-Alike, Sound-Alike, Tall Man, Dispensing Defense), and a per-stage 24-level star matrix.
+
+### Phase 5: Auth Enforcement & Administrator Authoring Console
+**Goal:** Deliver the complete Administrator actor (Figure 3.4 & Table 3.2) and real role-based access control.
+- Enforce real session checking in `ProtectedRoute.jsx` (respecting `IS_DEMO_MODE` only when explicitly configured) and add `AdminRoute.jsx` checking `user.role === "admin"`.
+- Build `/admin` console with 4 tabs matching Figure 3.4:
+  1. **Manage Accounts** (view users, toggle active status, assign `student`/`admin` role, trigger password reset).
+  2. **Edit Questions** (CRUD overlay across all 24 stages & 4 challenge modes).
+  3. **Edit NPC Interactions** (author/edit NPC dialogues, scenarios, question banks, and rationales).
+  4. **Edit Confusable Medication Pairs Reference** (add/edit LASA pairs, risk profiles, and Tall Man capitalizations).
+- Wire the Seed + Overlay persistence layer so Admin edits immediately reflect in Learn, NPC encounters, and Practice Reference.
