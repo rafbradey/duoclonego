@@ -1,15 +1,22 @@
-import { useState, useEffect } from "react";
+import { useLocalToday } from "../../hooks/useLocalToday.js";
+import { useState, useEffect, useMemo } from "react";
 import { Outlet, Link, useLocation } from "react-router";
-import { Menu, X, Flame, Heart } from "lucide-react";
+import { Menu, X, Flame, Heart, Gem, Trophy, CheckCircle2, ArrowRight } from "lucide-react";
+import RightInfoBar from "../RightInfoBar/RightInfoBar.jsx";
 import Sidebar from "../Sidebar/Sidebar.jsx";
 import MobileNav from "../MobileNav/MobileNav.jsx";
 import Mascot from "../Mascot/Mascot.jsx";
-import { getCurrentUser } from "../../services/userService.js";
+import { getCurrentUser, claimQuestReward } from "../../services/userService.js";
+import { getAllQuests, getHudActiveQuests } from "../../services/questService.js";
 import "./AppLayout.css";
 
 function AppLayout() {
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+    const [isMobileQuestsOpen, setIsMobileQuestsOpen] = useState(false);
+    const [claimingKey, setClaimingKey] = useState(null);
+    const [questNotice, setQuestNotice] = useState("");
     const [user, setUser] = useState(null);
+    const today = useLocalToday();
     const location = useLocation();
 
     const [prevPath, setPrevPath] = useState(location.pathname);
@@ -18,18 +25,22 @@ function AppLayout() {
         if (isDrawerOpen) {
             setIsDrawerOpen(false);
         }
+        if (isMobileQuestsOpen) {
+            setIsMobileQuestsOpen(false);
+        }
     }
 
-    // Close drawer on Escape key
+    // Close drawer / mobile quests popover on Escape key
     useEffect(() => {
         const handleKeyDown = (e) => {
-            if (e.key === "Escape" && isDrawerOpen) {
-                setIsDrawerOpen(false);
+            if (e.key === "Escape") {
+                if (isDrawerOpen) setIsDrawerOpen(false);
+                if (isMobileQuestsOpen) setIsMobileQuestsOpen(false);
             }
         };
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [isDrawerOpen]);
+    }, [isDrawerOpen, isMobileQuestsOpen]);
 
     // Lock body scrolling when drawer is open
     useEffect(() => {
@@ -70,6 +81,28 @@ function AppLayout() {
         };
     }, []);
 
+    const mobileQuestSummary = useMemo(() => getAllQuests(user, today), [user, today]);
+    const mobileActiveQuests = useMemo(() => getHudActiveQuests(user, 3, today), [user, today]);
+
+    const handleMobileQuestClaim = async (quest) => {
+        if (claimingKey || !quest?.canClaim) return;
+        setClaimingKey(quest.rewardKey);
+        try {
+            const result = await claimQuestReward({
+                rewardKey: quest.rewardKey,
+                sourceType: quest.sourceType,
+                xpReward: quest.xpReward,
+                diamondsReward: quest.diamondsReward,
+                questTitle: quest.title
+            });
+            setQuestNotice(result.message);
+        } catch (err) {
+            setQuestNotice(err.message || "Could not claim reward.");
+        } finally {
+            setClaimingKey(null);
+        }
+    };
+
     return (
         <div className="app-layout-root">
             {/* Desktop Sidebar Column */}
@@ -77,12 +110,15 @@ function AppLayout() {
                 <Sidebar />
             </div>
 
-            {/* Mobile Header (visible only on <= 768px) */}
-            <header className="app-mobile-header" aria-label="Mobile Header">
+            {/* Mobile Header HUD (visible only on <= 768px) */}
+            <header className="app-mobile-header" aria-label="Mobile HUD Header">
                 <button
                     type="button"
                     className="mobile-menu-btn"
-                    onClick={() => setIsDrawerOpen(true)}
+                    onClick={() => {
+                        setIsMobileQuestsOpen(false);
+                        setIsDrawerOpen(true);
+                    }}
                     aria-label="Open navigation menu"
                     aria-expanded={isDrawerOpen}
                 >
@@ -90,21 +126,102 @@ function AppLayout() {
                 </button>
 
                 <Link to="/learn" className="mobile-brand-link" aria-label="LASA-Quest Home">
-                    <Mascot mascotType="shadow" size={28} flipped={false} animationType="none" />
+                    <Mascot mascotType="shadow" size={26} flipped={false} animationType="none" />
                     <span className="mobile-brand-title">LASA-Quest</span>
                 </Link>
 
                 <div className="mobile-header-stats">
                     <div className="mobile-stat-item streak" title="Current Day Streak">
-                        <Flame size={18} className="mobile-stat-icon-streak" />
+                        <Flame size={16} className="mobile-stat-icon-streak" />
                         <span className="mobile-stat-value">{user?.streak ?? 0}</span>
                     </div>
                     <Link to="/shop" className="mobile-stat-item hearts" title="Hearts Remaining — Tap to Visit Shop">
-                        <Heart size={18} className="mobile-stat-icon-heart" />
+                        <Heart size={16} className="mobile-stat-icon-heart" />
                         <span className="mobile-stat-value">{user?.hearts ?? 5}</span>
                     </Link>
+                    <Link to="/shop" className="mobile-stat-item diamonds" title="Diamonds Available — Tap to Visit Shop">
+                        <Gem size={16} className="mobile-stat-icon-diamond" />
+                        <span className="mobile-stat-value">{user?.diamonds ?? 0}</span>
+                    </Link>
+                    <button
+                        type="button"
+                        className={`mobile-quests-toggle-btn ${isMobileQuestsOpen ? "active" : ""}`}
+                        onClick={() => setIsMobileQuestsOpen((prev) => !prev)}
+                        aria-label="Toggle Active Quests HUD"
+                        aria-expanded={isMobileQuestsOpen}
+                        title="Active Quests"
+                    >
+                        <Trophy size={17} />
+                        {mobileQuestSummary.claimableCount > 0 && (
+                            <span className="mobile-quests-badge-dot" aria-label={`${mobileQuestSummary.claimableCount} rewards ready`} />
+                        )}
+                    </button>
                 </div>
             </header>
+
+            {/* Collapsible Mobile Active Quests Popover */}
+            {isMobileQuestsOpen && (
+                <div className="mobile-quests-popover" role="region" aria-label="Active Quests HUD">
+                    <div className="mobile-quests-popover-header">
+                        <div className="mobile-quests-popover-title">
+                            <Trophy size={15} />
+                            <span>Active Quests</span>
+                        </div>
+                        <button
+                            type="button"
+                            className="mobile-quests-close-btn"
+                            onClick={() => setIsMobileQuestsOpen(false)}
+                            aria-label="Close Active Quests"
+                        >
+                            <X size={16} />
+                        </button>
+                    </div>
+
+                    {questNotice && <div role="status">{questNotice}</div>}
+                    <div className="mobile-quests-popover-list">
+                        {mobileActiveQuests.map((quest) => (
+                            <div key={quest.id} className={`mobile-hud-quest-row ${quest.canClaim ? "claimable" : ""}`}>
+                                <div className="mobile-hud-quest-info">
+                                    <div className="mobile-hud-quest-top">
+                                        <span className="mobile-hud-quest-title">{quest.title}</span>
+                                        <span className="mobile-hud-quest-reward">+{quest.diamondsReward} 💎</span>
+                                    </div>
+                                    <div className="mobile-hud-quest-progress">
+                                        <div className="mobile-hud-quest-track">
+                                            <div
+                                                className="mobile-hud-quest-fill"
+                                                style={{ width: `${quest.percentage}%` }}
+                                            />
+                                        </div>
+                                        <span className="mobile-hud-quest-count">{quest.current}/{quest.target}</span>
+                                    </div>
+                                </div>
+                                {quest.isClaimed ? (
+                                    <CheckCircle2 size={16} className="mobile-hud-quest-done" />
+                                ) : quest.canClaim ? (
+                                    <button
+                                        type="button"
+                                        className="mobile-hud-claim-btn"
+                                        disabled={Boolean(claimingKey)}
+                                        onClick={() => handleMobileQuestClaim(quest)}
+                                    >
+                                        {claimingKey === quest.rewardKey ? "..." : "Claim"}
+                                    </button>
+                                ) : null}
+                            </div>
+                        ))}
+                    </div>
+
+                    <Link
+                        to="/quests"
+                        className="mobile-quests-popover-footer"
+                        onClick={() => setIsMobileQuestsOpen(false)}
+                    >
+                        <span>Open Full Quest Board</span>
+                        <ArrowRight size={14} />
+                    </Link>
+                </div>
+            )}
 
             {/* Mobile Navigation Drawer Overlay */}
             {isDrawerOpen && (
@@ -153,6 +270,8 @@ function AppLayout() {
             <main className="app-main-viewport">
                 <Outlet />
             </main>
+
+            <div className="app-hud-column"><RightInfoBar /></div>
 
             {/* Mobile Bottom Navigation Bar */}
             <MobileNav />

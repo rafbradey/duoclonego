@@ -250,6 +250,25 @@
     color: var(--text-muted, #778f9b);
 }
 
+.completion-unit-gate-note {
+    margin: 0.5rem 0 0;
+    padding: 0.65rem 0.9rem;
+    border-radius: 12px;
+    background: rgba(0, 240, 255, 0.08);
+    border: 1px solid rgba(0, 240, 255, 0.3);
+    color: var(--text-muted, #b8ccd6);
+    font-size: 0.82rem;
+    line-height: 1.4;
+}
+
+.completion-unit-gate-note strong {
+    color: #00f0ff;
+}
+
+.star-platinum-slot {
+    opacity: 0.45;
+}
+
 /* 3. Primary & Secondary Actions */
 .completion-actions {
     display: flex;

@@ -28,19 +28,57 @@ export async function getLevelById(levelId) {
 }
 
 /**
+ * Computes star mastery progress for a given unit (6 levels × 4 Platinum stars = 24 max stars).
+ * Full unit mastery requires achieving the 4-star Platinum rating (0 errors) in every level of the unit.
+ *
+ * @param {Object} unit - Normalized unit from allUnits
+ * @param {Object|null} user - User profile with level_stars
+ * @returns {{ earnedStars: number, maxStars: number, platinumLevels: number, totalLevels: number, isUnitMastered: boolean }}
+ */
+export function getUnitMasteryStatus(unit, user) {
+    const unitLevels = Array.isArray(unit?.levels) ? unit.levels : [];
+    const totalLevels = unitLevels.length;
+    const maxStars = totalLevels * 4;
+    const starMap = user?.level_stars && typeof user.level_stars === "object" ? user.level_stars : {};
+
+    let earnedStars = 0;
+    let platinumLevels = 0;
+
+    unitLevels.forEach((lvl) => {
+        const raw = Number(starMap[lvl.id] || 0);
+        const clamped = Math.min(4, Math.max(0, Number.isFinite(raw) ? raw : 0));
+        earnedStars += clamped;
+        if (clamped === 4) {
+            platinumLevels += 1;
+        }
+    });
+
+    return {
+        earnedStars,
+        maxStars,
+        platinumLevels,
+        totalLevels,
+        isUnitMastered: totalLevels > 0 && platinumLevels === totalLevels
+    };
+}
+
+/**
  * Checks whether a level is unlocked according to LASA-Quest's progression rules:
  * - Level 1 of Unit 1 is always unlocked
+ * - Completed levels remain replayable
  * - Normal levels require the previous normal level in that unit to be completed
  * - Unit Mastery requires all normal levels in that unit to be completed
- * - Level 1 of subsequent units requires the previous unit's mastery to be completed
+ * - Level 1 of subsequent units requires full 4-star Platinum mastery (24/24 stars) in all 6 levels of the preceding unit
  *
  * @param {string|Object} levelOrId - Level object or level ID
- * @param {Object} user - User profile containing completed_lessons
+ * @param {Object} user - User profile containing completed_lessons and level_stars
  * @returns {boolean} Whether the level is unlocked
  */
 export function isLevelUnlocked(levelOrId, user) {
     if (!levelOrId) return false;
-    const levelId = typeof levelOrId === "string" ? levelOrId : levelOrId.id;
+    const rawId = typeof levelOrId === "string" ? levelOrId : levelOrId.id;
+    const levelId = typeof rawId === "string" ? rawId.replace(/^lesson_/, "level_") : null;
+    if (!levelId) return false;
     const completed = Array.isArray(user?.completed_lessons) ? user.completed_lessons : [];
 
     const isCompleted = (id) => {
@@ -63,16 +101,15 @@ export function isLevelUnlocked(levelOrId, user) {
             // Level 1 of Unit 1 is always unlocked
             if (uIdx === 0 && normalIdx === 0) return true;
 
-            // Level 2 or 3 in unit: unlocked when previous level is completed
+            // Level 2..N in unit: unlocked when previous level is completed
             if (normalIdx > 0) {
                 return isCompleted(normalLevels[normalIdx - 1]?.id);
             }
 
-            // Level 1 of Unit 2, 3, 4: unlocked when previous unit's mastery challenge is completed
+            // Level 1 of Unit 2, 3, 4: requires 4-star Platinum mastery (24/24 stars) in all 6 levels of the preceding unit
             if (normalIdx === 0 && uIdx > 0) {
                 const prevUnit = allUnits[uIdx - 1];
-                const prevMastery = prevUnit?.masteryLevel || (prevUnit?.levels || []).find((l) => l.type === "unit_mastery");
-                return prevMastery ? isCompleted(prevMastery.id) : false;
+                return getUnitMasteryStatus(prevUnit, user).isUnitMastered;
             }
         }
 

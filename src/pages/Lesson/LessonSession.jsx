@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link, useSearchParams } from "react-router";
 import { X, BookOpen, AlertCircle, Sparkles, Wrench, Check } from "lucide-react";
-import { getLessonById } from "../../services/lessonService.js";
+import { getLessonById, isLevelUnlocked } from "../../services/lessonService.js";
 import { getMasteryLevelByUnitId } from "../../services/unitService.js";
 import { createSession, recordSessionAnswer, prepareSessionLesson, evaluateAnswer } from "../../services/lessonEngine.js";
 import { getCurrentUser, deductHeart } from "../../services/userService.js";
@@ -39,6 +39,10 @@ function LessonSession() {
                         getCurrentUser()
                     ]);
                     if (isMounted) {
+                        if (masteryData && !isLevelUnlocked(masteryData, userData)) {
+                            navigate("/learn", { replace: true });
+                            return;
+                        }
                         if (masteryData) {
                             const prepared = prepareSessionLesson(masteryData);
                             setLesson(prepared);
@@ -72,6 +76,10 @@ function LessonSession() {
                         getCurrentUser()
                     ]);
                     if (isMounted) {
+                        if (lessonData && !isLevelUnlocked(lessonData, userData)) {
+                            navigate("/learn", { replace: true });
+                            return;
+                        }
                         if (lessonData) {
                             const prepared = prepareSessionLesson(lessonData);
                             setLesson(prepared);
@@ -90,7 +98,7 @@ function LessonSession() {
         }
         loadData();
         return () => { isMounted = false; };
-    }, [lessonId, unitId, searchParams]);
+    }, [lessonId, unitId, searchParams, navigate]);
 
     const handleExit = () => {
         if (!session?.isCompleted && session?.currentIndex > 0) {

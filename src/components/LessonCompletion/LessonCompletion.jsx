@@ -24,8 +24,8 @@ import {
     MAX_HEARTS
 } from "../../services/userService.js";
 import { getNewlyUnlockedBadges } from "../../services/badgeService.js";
-import { getNextLevel } from "../../services/lessonService.js";
-import { allLevels } from "../../data/levels/index.js";
+import { getNextLevel, getUnitMasteryStatus } from "../../services/lessonService.js";
+import { allLevels, allUnits } from "../../data/levels/index.js";
 import diamondIcon from "../../assets/items/diamond.png";
 import heartIcon from "../../assets/items/heart.png";
 import "./LessonCompletion.css";
@@ -93,6 +93,7 @@ function LessonCompletion({ session, lesson }) {
     const hasAwarded = useRef(false);
     const [user, setUser] = useState(null);
     const [newBadges, setNewBadges] = useState([]);
+    const [awardedGems, setAwardedGems] = useState(null);
 
     const isPractice = Boolean(lesson?.isPractice);
     const isMastery = Boolean(lesson?.type === "unit_mastery" || lesson?.isMasteryLevel);
@@ -110,7 +111,7 @@ function LessonCompletion({ session, lesson }) {
         user?.level_stars || {},
         { errors, totalQuestions, correctCount }
     );
-    const gemsEarned = isPractice ? 10 : bountyInfo.bountyDelta;
+    const gemsEarned = awardedGems ?? (isPractice ? 10 : bountyInfo.bountyDelta);
 
     const [heartRestored, setHeartRestored] = useState(false);
     const [expandedItems, setExpandedItems] = useState({});
@@ -175,6 +176,7 @@ function LessonCompletion({ session, lesson }) {
                         }
                     });
                     if (updatedUser) {
+                        setAwardedGems(deltaGems);
                         setUser(updatedUser);
                     }
                     if (isPractice && prevUser && typeof prevUser.hearts === "number" && prevUser.hearts < MAX_HEARTS) {
@@ -196,8 +198,20 @@ function LessonCompletion({ session, lesson }) {
         }
     }, [session, lesson, xpEarned, isPractice, accuracy, correctCount, errors, totalQuestions]);
 
-    // Determine next level in the curriculum hierarchy
+    // Determine next level in the curriculum hierarchy and current unit's 24-star mastery status
     const nextLevelInfo = (!isPractice && lesson?.id) ? getNextLevel(lesson.id, user) : null;
+    const currentUnit = (!isPractice && lesson?.unitId)
+        ? allUnits.find((u) => u.id === lesson.unitId || String(u.unitNumber) === String(lesson.unitNumber))
+        : null;
+    const currentUnitMastery = currentUnit ? getUnitMasteryStatus(currentUnit, user) : null;
+    const showUnitMasteryGateCallout = Boolean(
+        !isPractice &&
+        nextLevelInfo &&
+        !nextLevelInfo.isUnlocked &&
+        currentUnit &&
+        currentUnitMastery &&
+        !currentUnitMastery.isUnitMastered
+    );
 
     if (!session || !lesson) return null;
 
@@ -243,10 +257,13 @@ function LessonCompletion({ session, lesson }) {
                     <div className="completion-stars-container">
                         <div
                             className={`completion-stars-row ${bountyInfo.isPlatinum ? "stars-row-platinum" : ""}`}
-                            aria-label={`${bountyInfo.isPlatinum ? "Platinum 3-Star (100% Flawless)" : `${bountyInfo.starsEarned} of 3 Stars Earned`}`}
+                            aria-label={`${bountyInfo.isPlatinum ? "Platinum 4-Star (0 Errors · 100% Flawless)" : `${bountyInfo.starsEarned} of 4 Stars Earned`}`}
                         >
-                            {[1, 2, 3].map((starNum) => {
-                                const isEarned = bountyInfo.isPlatinum || bountyInfo.starsEarned >= starNum;
+                            {[1, 2, 3, 4].map((starNum) => {
+                                const isPlatinumSlot = starNum === 4;
+                                const isEarned = bountyInfo.isPlatinum
+                                    ? true
+                                    : (!isPlatinumSlot && bountyInfo.starsEarned >= starNum);
                                 return (
                                     <div
                                         key={starNum}
@@ -255,11 +272,14 @@ function LessonCompletion({ session, lesson }) {
                                                 ? "star-platinum-earned"
                                                 : isEarned
                                                 ? "star-earned"
+                                                : isPlatinumSlot
+                                                ? "star-empty star-platinum-slot"
                                                 : "star-empty"
                                         } star-slot-${starNum}`}
+                                        title={isPlatinumSlot ? "4th Star: Platinum Tier (0 Errors)" : undefined}
                                     >
                                         <Star
-                                            size={42}
+                                            size={isPlatinumSlot ? 38 : 42}
                                             className={`completion-star-icon ${
                                                 bountyInfo.isPlatinum
                                                     ? "star-platinum-filled"
@@ -437,12 +457,21 @@ function LessonCompletion({ session, lesson }) {
                             </Link>
                         </>
                     ) : (
-                        <Link to="/learn" className="duo-button duo-button-primary completion-btn-large">
-                            <span>CONTINUE TO DASHBOARD</span>
-                            <ArrowRight size={18} />
-                        </Link>
+                        <>
+                            <Link to="/learn" className="duo-button duo-button-primary completion-btn-large">
+                                <span>CONTINUE TO DASHBOARD</span>
+                                <ArrowRight size={18} />
+                            </Link>
+
+                        </>
                     )}
                 </div>
+
+                            {showUnitMasteryGateCallout && (
+                                <p className="completion-unit-gate-note" role="status">
+                                    Unit Mastery Progress: <strong>{currentUnitMastery.earnedStars} / {currentUnitMastery.maxStars} Stars</strong> — Achieve 4-Star Platinum (0 errors) on all {currentUnitMastery.totalLevels} stages to unlock Unit {(currentUnit.unitNumber || 1) + 1}.
+                                </p>
+                            )}
 
                 {/* 4. Interactive Review Drawer with Toggle Details Button */}
                 <div className="completion-review-pane">

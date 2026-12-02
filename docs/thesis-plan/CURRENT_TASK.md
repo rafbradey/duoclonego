@@ -235,3 +235,71 @@ Upgrade `RightInfoBar` into the thesis-specified **Persistent HUD** (Proposal pp
 4. **Persistent HUD Verification:**
    - Desktop HUD (`RightInfoBar`) shows Profile, Hearts, Diamonds, and Active Quests with live progress bars, inline Claim buttons, and checkmarks.
    - Mobile header (`<= 768px`) shows Streak, Hearts, Diamonds, and a collapsible Quests popover/drawer.
+
+
+---
+
+## Phase 1 Execution Log
+
+**Branch:** `feat/thesis-final-product`
+**Status:** Phase 1 implementation reviewed and corrected; production build and automated regressions passed. Live Supabase SQL execution and interactive browser verification remain manual checks.
+
+### Files Created
+- `supabase/migrations/01_phase1_mastery_quests.sql` — Idempotent Supabase PostgreSQL migration adding Phase 1 `public.profiles` columns (`role`, `is_active`, `level_stars`, `level_bounties_claimed`, `claimed_quests`, `completed_npcs`, `completed_storyboards`, `daily_activity`, `owned_themes`, `equipped_theme`, `equipped_avatar`) and creating the `public.reward_transactions` duplicate-claim ledger table with RLS policies.
+- `src/services/questService.js` — Pure 3-tier quest evaluation engine (`getProgressionQuests`, `getDailyQuests`, `getGlobalQuests`, `getAllQuests`, `getHudActiveQuests`, `isRewardClaimed`).
+
+### Files Modified
+- `src/data/supabase_schema.sql` — Appended Phase 1 `profiles` columns and `reward_transactions` table + RLS policies so the master schema stays in sync with the migration.
+- `src/data/user.json` — Added default seed values for `role`, `is_active`, `equipped_avatar`, `completed_npcs`, `completed_storyboards`, `daily_activity`, and `reward_transactions`.
+- `src/services/userService.js` — Normalized new profile fields, added 14-day pruned calendar-scoped `daily_activity[YYYY-MM-DD]` increments inside `updateUserProgress`, extended `syncToCloud`, and added atomic `claimQuestReward(...)` (with `claimDailyQuest` delegating to it).
+- `src/services/lessonService.js` — Added `getUnitMasteryStatus(unit, user)` and updated `isLevelUnlocked` so subsequent curriculum units unlock strictly at **24/24 stars (4-Star Platinum across all 6 stages)**.
+- `src/pages/Learn/Learn.jsx` & `src/pages/Learn/Learn.css` — Replaced duplicated unlock logic with `isLevelUnlocked`, added `X / 24 Stars` unit header badges, added the Unit Mastery lock callout banner for locked units, updated Platinum pills to render 4 Platinum stars (`4★`), and fixed stale `"Complete Levels 1, 2, and 3..."` copy.
+- `src/components/LessonCompletion/LessonCompletion.jsx` & `src/components/LessonCompletion/LessonCompletion.css` — Updated the star display to 4 star slots (with 4th Platinum Star slot) and added the `Unit Mastery Progress: X / 24 Stars` callout when the next unit remains locked.
+- `src/pages/Quests/Quests.jsx` & `src/pages/Quests/Quests.css` — Replaced hardcoded daily quests with all 3 quest tiers (**Progression Quests**, **Daily Quests**, **Global One-Time Achievements**) wired to `claimQuestReward`.
+- `src/components/RightInfoBar/RightInfoBar.jsx` & `src/components/RightInfoBar/RightInfoBar.css` — Upgraded desktop rail into the Persistent HUD displaying Streak, Hearts (`X/5`), Diamonds, Profile, and a live **Active Quests** panel with progress bars, checkmarks, and inline Claim buttons.
+- `src/components/Layout/AppLayout.jsx` & `src/components/Layout/AppLayout.css` — Added Diamonds and a collapsible **Active Quests** HUD popover button (with claimable indicator dot) to the mobile header (`<= 768px`).
+
+### Verification Results
+- `npx eslint src/` (via `npm run lint`): **0 errors / 0 warnings in `src/`** (13 pre-existing errors remain only in untouched `prototypes/` files).
+- `npm run build`: **Passed** (`vite build`, exit code `0`, 1973 modules transformed).
+- Node ESM domain assertions: **Passed** — verified `23/24` keeps Unit 2 locked, `24/24` unlocks Unit 2, fresh-day Daily Quests start at `0` despite lifetime XP, Global Quests unlock at thresholds, and HUD prioritizes claimable quests.
+
+### Supabase Test Project Setup Steps
+If testing in **Cloud Mode** (`VITE_ENABLE_LIVE_SUPABASE="true"` in `.env.local`):
+1. Open your Supabase test project's **SQL Editor**.
+2. Paste and execute the contents of `supabase/migrations/01_phase1_mastery_quests.sql`.
+3. Verify in **Table Editor** that `public.profiles` has the new columns (`role`, `level_stars`, `daily_activity`, etc.) and `public.reward_transactions` exists with RLS enabled.
+*(If testing in default **Demo Mode**, no SQL step is required — everything persists to `localStorage`.)*
+
+### Manual Browser Verification Checklist
+1. **Mastery Gate & 4-Star Visuals (`/learn` & `/lesson/:id`):**
+   - Open `/learn`, verify Unit 1 shows `0 / 24 Stars` (or your current star total) and Units 2–4 display the yellow mastery-gate lock banner.
+   - Complete a level with 0 errors (use Dev Controls `ANSWER CORRECTLY` if in `npm run dev`) → verify the Completion screen shows **4 cyan Platinum stars** and `/learn` shows `4★` + `4 / 24 Stars`.
+   - Complete a level with 1+ errors → verify Unit 2 stays locked until all 6 stages of Unit 1 reach 4-Star Platinum (`24 / 24 Stars`).
+2. **3-Tier Quests & True Daily Reset (`/quests`):**
+   - Open `/quests` and confirm all 3 sections render: **Progression Quests**, **Daily Quests**, and **Global One-Time Achievements**.
+   - Complete 1 stage and verify **Daily Focus (`1/1`)** becomes claimable; click **Claim** → verify diamonds & XP increment, status changes to **Claimed**, and refreshing the page keeps it claimed (no duplicate claim).
+3. **Persistent HUD (Desktop & Mobile):**
+   - On desktop (`/learn`), confirm `RightInfoBar` shows Streak, `Hearts/5`, Diamonds, Profile card, and the **Active Quests** panel with live progress bars and inline **Claim** buttons.
+   - Resize browser to mobile (`<= 768px`) → confirm the top header shows Streak, Hearts, Diamonds, and the Trophy button that toggles the collapsible Active Quests popover.
+
+
+### Senior Code Review & QA Corrections — 2026-12-02
+
+Reviewed the complete workspace diff and all Phase 1 requirements, including this execution log. Fixed:
+
+- **Direct URL gate bypass:** `LessonSession.jsx` now checks `isLevelUnlocked` for curriculum and capstone routes before creating a session. Practice routes retain their existing behavior. Legacy `lesson_` IDs now work in the shared unlock helper.
+- **Midnight reset state:** added `useLocalToday` to reevaluate the Quest Board and both HUDs at local midnight, on focus, and when a suspended tab resumes. Date is included in memo dependencies. Stale daily reward keys are rejected, including claims waiting in the cloud write queue.
+- **Cloud claim atomicity:** replaced fire-and-forget balance update + ledger insertion with the `claim_quest_reward` PostgreSQL function in both SQL entry points. It locks the authenticated profile, checks prior claims, inserts the unique ledger entry, updates balances and daily XP, and commits together under existing RLS. Failed claims award nothing. Cloud writes are serialized; gameplay changes during a pending claim are preserved when its response arrives.
+- **Cloud reload protection:** load the reward ledger from Supabase; merge legacy cached claims and best stars/bounties with cloud state instead of overwriting newer server data.
+- **Persistent HUD layout:** moved the desktop HUD from Learn into shared `AppLayout`, with a sticky, scrollable rail across application pages and coverage above the mobile breakpoint. Focused lesson/storyboard player routes keep their existing standalone layout. Mobile header spacing now fits narrow screens, the quest panel stays in page flow, and inline claims show success/error feedback.
+- **Progress and completion details:** added the visible Platinum-level count to unit banners; moved the mastery-gate completion callout outside the action branches so it also appears at zero hearts; preserve the actual awarded diamond amount in the completion ribbon after the bounty ledger updates.
+- **Data edge cases:** normalize and prune daily counters, deduplicate NPC identifiers, ignore unknown/non-finite star entries in global achievements, validate reward amounts, and disable all claim buttons while a claim is pending.
+- Added `scripts/testPhase1.js` with repeatable mastery, quest, reward, persistence, and mocked cloud regression assertions.
+
+**Review verification:**
+- `node scripts/testPhase1.js`: passed. Covers every 23/24 gate permutation, 24/24 unlock, completed-level replay, legacy IDs, capstone prerequisites, exact rewards for all 14 quests, fresh-day counters, duplicate claims, reload persistence, daily XP from claims, 14-day pruning, HUD priority, failed cloud claims, and gameplay changes during a pending mocked cloud claim.
+- `npx eslint src scripts/testPhase1.js`: passed with zero errors/warnings.
+- `npm run lint`: still fails on the same 13 pre-existing errors in untouched `prototypes/`; this is **not** a clean full-repository lint pass.
+- `npm run build`: passed with zero errors. Vite reports its existing advisory for a bundle larger than 500 kB.
+- SQL entry points were checked for matching transaction functions, uniqueness, grants, and RLS definitions. The migration was **not executed against a live database**, and the responsive UI was **not interactively browser-tested** in this review. Re-run the updated migration before Cloud Mode testing; the new atomic claim function is required.

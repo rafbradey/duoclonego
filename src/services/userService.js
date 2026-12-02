@@ -116,19 +116,39 @@ export function calculateLevelStarsAndBounty(
 }
 
 /**
+ * Keeps only the most recent 14 YYYY-MM-DD entries in daily_activity to prevent unbounded growth.
+ */
+function pruneDailyActivity(activityMap) {
+    if (!activityMap || typeof activityMap !== "object" || Array.isArray(activityMap)) return {};
+    const keys = Object.keys(activityMap).filter((key) => /^\d{4}-\d{2}-\d{2}$/.test(key)).sort();
+    const kept = {};
+    keys.slice(-14).forEach((k) => {
+        const stats = activityMap[k];
+        kept[k] = Object.fromEntries(["lessonsCompleted", "practiceSessions", "xpEarned", "npcsAssisted"].map((field) => {
+            const value = Number(stats?.[field]);
+            return [field, Number.isFinite(value) ? Math.max(0, value) : 0];
+        }));
+    });
+    return kept;
+}
+
+/**
  * Normalizes a user profile object, ensuring arrays and nested SRS dicts are properly typed.
  */
 function normalizeUserData(raw) {
     if (!raw) return null;
 
-    const today = new Date().toISOString().split("T")[0];
+    const today = getLocalTodayDate();
 
     return {
         id: raw.id,
         email: raw.email || "",
         username: raw.username || raw.email?.split("@")[0] || "learner",
         display_name: raw.display_name || raw.username || raw.email?.split("@")[0] || "Learner",
+        role: raw.role === "admin" ? "admin" : "student",
+        is_active: raw.is_active !== false,
         avatar: raw.avatar || "default_male",
+        equipped_avatar: typeof raw.equipped_avatar === "string" ? raw.equipped_avatar : (typeof raw.avatar === "string" ? raw.avatar : "default_male"),
         level: typeof raw.level === "number" ? raw.level : 1,
         hearts: typeof raw.hearts === "number" ? Math.min(MAX_HEARTS, Math.max(0, raw.hearts)) : MAX_HEARTS,
         streak: typeof raw.streak === "number" ? raw.streak : 1,
@@ -137,10 +157,15 @@ function normalizeUserData(raw) {
         streak_freeze_count: typeof raw.streak_freeze_count === "number" ? raw.streak_freeze_count : 0,
         last_active_date: raw.last_active_date || today,
         completed_lessons: Array.isArray(raw.completed_lessons) ? raw.completed_lessons : [],
+        completed_npcs: Array.isArray(raw.completed_npcs) ? [...new Set(raw.completed_npcs.filter((id) => typeof id === "string"))] : [],
         completed_storyboards: Array.isArray(raw.completed_storyboards) ? raw.completed_storyboards : [],
         unlocked_badges: Array.isArray(raw.unlocked_badges) ? raw.unlocked_badges : [],
         mistakes_queue: Array.isArray(raw.mistakes_queue) ? raw.mistakes_queue : [],
         claimed_quests: Array.isArray(raw.claimed_quests) ? raw.claimed_quests : [],
+        daily_activity: raw.daily_activity && typeof raw.daily_activity === "object"
+            ? pruneDailyActivity(raw.daily_activity)
+            : {},
+        reward_transactions: Array.isArray(raw.reward_transactions) ? raw.reward_transactions : [],
         practice_sessions_completed: typeof raw.practice_sessions_completed === "number"
             ? raw.practice_sessions_completed
             : 0,
@@ -172,18 +197,25 @@ const DEFAULT_GUEST_PROFILE = {
     email: SEED_USER.email || "student@lasa-quest.local",
     username: SEED_USER.username || "pharmacy_student",
     display_name: SEED_USER.display_name || "Pharmacy Student",
+    role: SEED_USER.role === "admin" ? "admin" : "student",
+    is_active: SEED_USER.is_active !== false,
     avatar: SEED_USER.avatar || "default_male",
+    equipped_avatar: SEED_USER.equipped_avatar || SEED_USER.avatar || "default_male",
     level: typeof SEED_USER.level === "number" ? SEED_USER.level : 1,
     hearts: typeof SEED_USER.hearts === "number" ? Math.min(MAX_HEARTS, Math.max(0, SEED_USER.hearts)) : MAX_HEARTS,
     streak: typeof SEED_USER.streak === "number" ? SEED_USER.streak : 1,
     xp: typeof SEED_USER.xp === "number" ? SEED_USER.xp : 0,
     diamonds: typeof SEED_USER.diamonds === "number" ? SEED_USER.diamonds : 1200,
     streak_freeze_count: typeof SEED_USER.streak_freeze_count === "number" ? SEED_USER.streak_freeze_count : 0,
-    last_active_date: SEED_USER.last_active_date || new Date().toISOString().split("T")[0],
+    last_active_date: SEED_USER.last_active_date || getLocalTodayDate(),
     completed_lessons: Array.isArray(SEED_USER.completed_lessons) ? SEED_USER.completed_lessons : [],
+    completed_npcs: Array.isArray(SEED_USER.completed_npcs) ? SEED_USER.completed_npcs : [],
+    completed_storyboards: Array.isArray(SEED_USER.completed_storyboards) ? SEED_USER.completed_storyboards : [],
     unlocked_badges: Array.isArray(SEED_USER.unlocked_badges) ? SEED_USER.unlocked_badges : [],
     mistakes_queue: Array.isArray(SEED_USER.mistakes_queue) ? SEED_USER.mistakes_queue : [],
     claimed_quests: Array.isArray(SEED_USER.claimed_quests) ? SEED_USER.claimed_quests : [],
+    daily_activity: SEED_USER.daily_activity && typeof SEED_USER.daily_activity === "object" ? SEED_USER.daily_activity : {},
+    reward_transactions: Array.isArray(SEED_USER.reward_transactions) ? SEED_USER.reward_transactions : [],
     practice_sessions_completed: typeof SEED_USER.practice_sessions_completed === "number"
         ? SEED_USER.practice_sessions_completed
         : 0,
@@ -257,16 +289,24 @@ async function fetchCloudProfile(authUser) {
         email: authUser.email,
         username: authUser.user_metadata?.username || authUser.email?.split("@")[0] || "learner",
         display_name: authUser.user_metadata?.display_name || authUser.user_metadata?.username || authUser.email?.split("@")[0] || "Learner",
+        role: "student",
+        is_active: true,
         avatar: authUser.user_metadata?.avatar || "default_male",
+        equipped_avatar: authUser.user_metadata?.avatar || "default_male",
         xp: 0,
         hearts: MAX_HEARTS,
         streak: 1,
         diamonds: 1200,
         streak_freeze_count: 0,
-        last_active_date: new Date().toISOString().split("T")[0],
+        last_active_date: getLocalTodayDate(),
         completed_lessons: [],
+        completed_npcs: [],
+        completed_storyboards: [],
         unlocked_badges: [],
         mistakes_queue: [],
+        claimed_quests: [],
+        daily_activity: {},
+        reward_transactions: [],
         practice_sessions_completed: 0,
         srs_records: {},
         level_stars: {},
@@ -328,15 +368,22 @@ async function fetchCloudProfile(authUser) {
             try {
                 const cachedClaims = localStorage.getItem(`duoclongo_claimed_quests_${authUser.id}`);
                 if (cachedClaims) {
-                    profile.claimed_quests = JSON.parse(cachedClaims);
+                    const parsed = JSON.parse(cachedClaims);
+                    if (Array.isArray(parsed)) profile.claimed_quests = [...new Set([...profile.claimed_quests, ...parsed])];
                 }
                 const cachedStars = localStorage.getItem(`duoclongo_level_stars_${authUser.id}`);
                 if (cachedStars) {
-                    profile.level_stars = JSON.parse(cachedStars);
+                    const parsed = JSON.parse(cachedStars);
+                    for (const [id, stars] of Object.entries(parsed || {})) {
+                        profile.level_stars[id] = Math.max(Number(profile.level_stars[id]) || 0, Number(stars) || 0);
+                    }
                 }
                 const cachedBounties = localStorage.getItem(`duoclongo_level_bounties_${authUser.id}`);
                 if (cachedBounties) {
-                    profile.level_bounties_claimed = JSON.parse(cachedBounties);
+                    const parsed = JSON.parse(cachedBounties);
+                    for (const [id, amount] of Object.entries(parsed || {})) {
+                        profile.level_bounties_claimed[id] = Math.max(Number(profile.level_bounties_claimed[id]) || 0, Number(amount) || 0);
+                    }
                 }
                 const cachedOwned = localStorage.getItem(`duoclongo_owned_themes_${authUser.id}`);
                 if (cachedOwned) {
@@ -353,6 +400,18 @@ async function fetchCloudProfile(authUser) {
             } catch {
                 // Ignore storage read errors
             }
+        }
+
+        // The database ledger remains authoritative across browsers and devices.
+        const { data: ledger, error: ledgerError } = await supabase.from("reward_transactions")
+            .select("reward_key, source_type, diamonds_awarded, xp_awarded, created_at")
+            .eq("user_id", authUser.id);
+        if (!ledgerError && Array.isArray(ledger)) {
+            profile.reward_transactions = ledger.map((tx) => ({
+                rewardKey: tx.reward_key, sourceType: tx.source_type,
+                diamondsAwarded: tx.diamonds_awarded, xpAwarded: tx.xp_awarded,
+                claimedAt: tx.created_at
+            }));
         }
 
         // Dynamically evaluate calendar streak and streak freezes on login
@@ -397,7 +456,22 @@ async function fetchCloudProfile(authUser) {
 /**
  * Asynchronously syncs in-memory updates directly to the Supabase database.
  */
-async function syncToCloud(user) {
+let cloudWriteQueue = Promise.resolve();
+function enqueueCloudWrite(write) {
+    const result = cloudWriteQueue.then(write);
+    cloudWriteQueue = result.catch(() => {});
+    return result;
+}
+
+function syncToCloud(user) {
+    const authId = currentAuthUser?.id;
+    return enqueueCloudWrite(() => {
+        if (!authId || currentAuthUser?.id !== authId) return;
+        return writeCloudProfile(currentUser?.id === user?.id ? currentUser : user, authId);
+    });
+}
+
+async function writeCloudProfile(user, authId) {
     if (!supabase || !currentAuthUser || !user) return;
 
     try {
@@ -408,19 +482,28 @@ async function syncToCloud(user) {
             xp: user.xp,
             diamonds: user.diamonds,
             streak_freeze_count: user.streak_freeze_count ?? 0,
-            last_active_date: user.last_active_date || new Date().toISOString().split("T")[0],
+            last_active_date: user.last_active_date || getLocalTodayDate(),
             completed_lessons: user.completed_lessons,
+            completed_npcs: user.completed_npcs || [],
+            completed_storyboards: user.completed_storyboards || [],
             unlocked_badges: user.unlocked_badges,
             mistakes_queue: user.mistakes_queue,
+            claimed_quests: user.claimed_quests || [],
+            daily_activity: user.daily_activity || {},
             practice_sessions_completed: user.practice_sessions_completed,
             srs_records: user.srs_records,
+            level_stars: user.level_stars || {},
+            level_bounties_claimed: user.level_bounties_claimed || {},
+            owned_themes: user.owned_themes || [],
+            equipped_theme: user.equipped_theme || null,
+            equipped_avatar: user.equipped_avatar || user.avatar || "default_male",
             updated_at: new Date().toISOString()
         };
 
         const { error } = await supabase
             .from("profiles")
             .update(payload)
-            .eq("id", currentAuthUser.id);
+            .eq("id", authId);
 
         if (error) {
             console.warn("[DEBUG syncToCloud] full payload FAILED:", error.message, "| diamonds sent:", payload.diamonds);
@@ -441,7 +524,7 @@ async function syncToCloud(user) {
             const { error: retryError } = await supabase
                 .from("profiles")
                 .update(corePayload)
-                .eq("id", currentAuthUser.id);
+                .eq("id", authId);
             if (retryError) {
                 console.warn("[DEBUG syncToCloud] core retry ALSO FAILED:", retryError.message);
             } else {
@@ -631,6 +714,7 @@ export async function updateUserProgress({
     practiceSessionCompleted = false,
     levelAttempt = null,
     claimedQuestsUpdate = null,
+    rewardTransactionsUpdate = null,
     levelStarsUpdate = null,
     levelBountiesUpdate = null
 } = {}) {
@@ -706,6 +790,28 @@ export async function updateUserProgress({
         });
     }
 
+    // Update calendar-date-scoped daily_activity counters so Daily Quests reset cleanly at midnight
+    const existingDailyMap = currentUser.daily_activity && typeof currentUser.daily_activity === "object"
+        ? { ...currentUser.daily_activity }
+        : {};
+    const todayRecord = existingDailyMap[today] || {
+        lessonsCompleted: 0,
+        practiceSessions: 0,
+        xpEarned: 0,
+        npcsAssisted: 0
+    };
+    const updatedTodayRecord = {
+        lessonsCompleted: (todayRecord.lessonsCompleted || 0) + (completedLessonId ? 1 : 0),
+        practiceSessions: (todayRecord.practiceSessions || 0) + (practiceSessionCompleted ? 1 : 0),
+        xpEarned: (todayRecord.xpEarned || 0) + Math.max(0, Number(xpToAdd) || 0),
+        npcsAssisted: todayRecord.npcsAssisted || 0
+    };
+    existingDailyMap[today] = updatedTodayRecord;
+    const prunedDailyActivity = pruneDailyActivity(existingDailyMap);
+
+    const rewardTransactions = rewardTransactionsUpdate
+        || (Array.isArray(currentUser.reward_transactions) ? [...currentUser.reward_transactions] : []);
+
     const updatedUser = {
         ...currentUser,
         xp: Math.max(0, (currentUser.xp || 0) + xpToAdd),
@@ -719,6 +825,8 @@ export async function updateUserProgress({
         mistakes_queue: mistakesQueue,
         practice_sessions_completed: practiceCount,
         claimed_quests: claimedQuests,
+        daily_activity: prunedDailyActivity,
+        reward_transactions: rewardTransactions,
         level_stars: levelStars,
         level_bounties_claimed: levelBounties
     };
@@ -944,6 +1052,119 @@ export function setUserProfileCache(partialOrFullUser, { syncCloud = false } = {
 }
 
 /**
+ * Atomically claims a quest or one-time reward with duplicate-claim protection.
+ * Checks both `claimed_quests` and `reward_transactions` and persists to Supabase when cloud-synced.
+ *
+ * @param {Object} params
+ * @param {string} params.rewardKey - Unique idempotency key (e.g. 'prog:prog_u1_mastery', '2026-12-02:daily_lesson', 'global:global_stars_20')
+ * @param {"quest_progression"|"quest_daily"|"quest_milestone"|"quest_global"|"npc_encounter"|"level_bounty"} [params.sourceType="quest_daily"]
+ * @param {number} [params.xpReward=0]
+ * @param {number} [params.diamondsReward=0]
+ * @param {string} [params.questTitle="Quest"]
+ * @returns {Promise<{ success: boolean, message: string, user: Object }>}
+ */
+export async function claimQuestReward({
+    rewardKey,
+    sourceType = "quest_daily",
+    xpReward = 0,
+    diamondsReward = 0,
+    questTitle = "Quest"
+} = {}) {
+    if (!currentUser) {
+        throw new Error("You must be logged in to claim quest rewards.");
+    }
+    if (!rewardKey) {
+        throw new Error("Missing reward key for quest claim.");
+    }
+
+    const claimed = Array.isArray(currentUser.claimed_quests) ? [...currentUser.claimed_quests] : [];
+    const transactions = Array.isArray(currentUser.reward_transactions) ? [...currentUser.reward_transactions] : [];
+
+    const alreadyInClaims = claimed.includes(rewardKey);
+    const alreadyInLedger = transactions.some((tx) => tx && tx.rewardKey === rewardKey);
+
+    if (alreadyInClaims || alreadyInLedger) {
+        throw new Error("Reward already claimed.");
+    }
+
+    const updatedClaims = [...claimed, rewardKey];
+    const txEntry = {
+        rewardKey,
+        sourceType,
+        diamondsAwarded: Number(diamondsReward) || 0,
+        xpAwarded: Number(xpReward) || 0,
+        claimedAt: new Date().toISOString()
+    };
+    const updatedTransactions = [...transactions, txEntry];
+
+    if (![xpReward, diamondsReward].every((value) => Number.isSafeInteger(Number(value)) && Number(value) >= 0)) {
+        throw new Error("Invalid reward amount.");
+    }
+    if (sourceType === "quest_daily" && !rewardKey.startsWith(`${getLocalTodayDate()}:`)) {
+        throw new Error("This daily quest has expired. Please refresh your quests.");
+    }
+
+    let updatedUser;
+    if (supabase && currentAuthUser) {
+        const authId = currentAuthUser.id;
+        // Ledger insertion and balance changes commit together in one DB transaction.
+        updatedUser = await enqueueCloudWrite(async () => {
+            if (currentAuthUser?.id !== authId) throw new Error("Your account changed. Please try again.");
+            if (sourceType === "quest_daily" && !rewardKey.startsWith(`${getLocalTodayDate()}:`)) {
+                throw new Error("This daily quest has expired. Please refresh your quests.");
+            }
+            const before = currentUser;
+            const { data, error } = await supabase.rpc("claim_quest_reward", {
+                p_reward_key: rewardKey, p_source_type: sourceType,
+                p_xp: txEntry.xpAwarded, p_diamonds: txEntry.diamondsAwarded,
+                p_today: getLocalTodayDate()
+            });
+            if (error) {
+                if (error.code === "23505") throw new Error("Reward already claimed.");
+                throw new Error(error.message || "Could not persist reward. Please try again.");
+            }
+            if (currentAuthUser?.id !== authId) throw new Error("Your account changed. Please reload.");
+            // Preserve gameplay updates made while the network request was pending.
+            const dailyActivity = { ...data.daily_activity };
+            for (const [day, stats] of Object.entries(currentUser.daily_activity || {})) {
+                const previous = before.daily_activity?.[day] || {};
+                const merged = { ...(dailyActivity[day] || {}) };
+                for (const field of ["lessonsCompleted", "practiceSessions", "xpEarned", "npcsAssisted"]) {
+                    merged[field] = (Number(merged[field]) || 0) + (Number(stats[field]) || 0) - (Number(previous[field]) || 0);
+                }
+                dailyActivity[day] = merged;
+            }
+            currentUser = normalizeUserData({ ...currentUser, ...data,
+                xp: data.xp + currentUser.xp - before.xp,
+                diamonds: data.diamonds + currentUser.diamonds - before.diamonds,
+                daily_activity: dailyActivity,
+                reward_transactions: [...(currentUser.reward_transactions || []), txEntry], is_cloud: true });
+            savePersistedUser(currentUser);
+            notifyUserUpdated(currentUser);
+            return { ...currentUser };
+        });
+    } else {
+        // updateUserProgress commits synchronously before yielding, blocking repeated clicks.
+        updatedUser = await updateUserProgress({
+            xpToAdd: txEntry.xpAwarded, diamondsToAdd: txEntry.diamondsAwarded,
+            claimedQuestsUpdate: updatedClaims, rewardTransactionsUpdate: updatedTransactions
+        });
+    }
+
+    const parts = [];
+    if (txEntry.diamondsAwarded > 0) parts.push(`+${txEntry.diamondsAwarded} Diamonds`);
+    if (txEntry.xpAwarded > 0) parts.push(`+${txEntry.xpAwarded} XP`);
+
+    return {
+        success: true,
+        user: updatedUser,
+        message: parts.length > 0
+            ? `${questTitle}: Claimed ${parts.join(" and ")}!`
+            : `${questTitle} completed!`
+    };
+}
+
+/**
  * Claims a daily quest reward (Gems & XP) for the active user.
  * Prevents multiple claims on the same calendar day for the same quest.
  *
@@ -953,29 +1174,14 @@ export function setUserProfileCache(partialOrFullUser, { syncCloud = false } = {
  * @returns {Promise<{ success: boolean, message: string }>}
  */
 export async function claimDailyQuest(questId, xpReward = 0, gemsReward = 0) {
-    if (!currentUser) {
-        throw new Error("You must be logged in to claim quest rewards.");
-    }
-
     const today = getLocalTodayDate();
-    const claimKey = `${today}:${questId}`;
-    const claimed = Array.isArray(currentUser.claimed_quests) ? [...currentUser.claimed_quests] : [];
-
-    if (claimed.includes(claimKey)) {
-        throw new Error("Quest reward has already been claimed for today.");
-    }
-
-    const updatedClaims = [...claimed, claimKey];
-    await updateUserProgress({
-        xpToAdd: xpReward,
-        diamondsToAdd: gemsReward,
-        claimedQuestsUpdate: updatedClaims
+    return claimQuestReward({
+        rewardKey: `${today}:${questId}`,
+        sourceType: "quest_daily",
+        xpReward,
+        diamondsReward: gemsReward,
+        questTitle: "Daily Quest"
     });
-
-    return {
-        success: true,
-        message: `Claimed +${gemsReward} Gems and +${xpReward} XP!`
-    };
 }
 
 /**

@@ -2,8 +2,8 @@ import { useEffect, useState, useRef } from "react";
 import { Link, useLocation } from "react-router";
 import { BookOpen, CheckCircle, Info, Lock, Sparkles, Star, Trophy } from "lucide-react";
 import { getUnits } from "../../services/unitService.js";
+import { isLevelUnlocked, getUnitMasteryStatus } from "../../services/lessonService.js";
 import { getCurrentUser } from "../../services/userService.js";
-import RightInfoBar from "../../components/RightInfoBar/RightInfoBar.jsx";
 import GuidebookModal from "../../components/GuidebookModal/GuidebookModal.jsx";
 import UnitDescriptionModal from "../../components/UnitDescriptionModal/UnitDescriptionModal.jsx";
 import OutOfHeartsModal from "../../components/OutOfHeartsModal/OutOfHeartsModal.jsx";
@@ -125,25 +125,6 @@ function Learn() {
         );
     };
 
-    const isNormalLevelUnlocked = (level, idx, unitIdx, normalLevels) => {
-        if (isLevelCompleted(level.id)) return true;
-        if (unitIdx === 0 && idx === 0) return true;
-
-        if (idx > 0) {
-            return isLevelCompleted(normalLevels[idx - 1]?.id);
-        }
-
-        if (idx === 0 && unitIdx > 0) {
-            const prevUnit = units[unitIdx - 1];
-            const prevMastery = prevUnit?.masteryLevel || (prevUnit?.levels || []).find((l) => l.type === "unit_mastery");
-            if (prevMastery && isLevelCompleted(prevMastery.id)) {
-                return true;
-            }
-        }
-
-        return Boolean(level.unlocked);
-    };
-
     const handleAttemptLevel = (e, targetLevel) => {
         if ((user?.hearts ?? 5) <= 0) {
             e.preventDefault();
@@ -165,9 +146,13 @@ function Learn() {
                             const normalLevels = unit.normalLevels || (unit.levels || []).filter((l) => l.type === "level");
                             const masteryLevel = unit.masteryLevel || (unit.levels || []).find((l) => l.type === "unit_mastery");
 
+                            const unitMastery = getUnitMasteryStatus(unit, user);
+                            const prevUnitMastery = unitIdx > 0 ? getUnitMasteryStatus(units[unitIdx - 1], user) : null;
+                            const isUnitUnlocked = unitIdx === 0 || Boolean(prevUnitMastery?.isUnitMastered);
+
                             const isNormalSequenceDone = normalLevels.length > 0 && normalLevels.every((l) => isLevelCompleted(l.id));
                             const isMasteryCompleted = masteryLevel ? isLevelCompleted(masteryLevel.id) : false;
-                            const isMasteryUnlocked = isNormalSequenceDone;
+                            const isMasteryUnlocked = masteryLevel ? isLevelUnlocked(masteryLevel, user) : isNormalSequenceDone;
                             const isMasteryActive = isMasteryUnlocked && !isMasteryCompleted;
                             const masteryUnitParam = unit.unitNumber || unit.unit_number || unit.id.replace(/^unit_00?/, "");
 
@@ -195,6 +180,13 @@ function Learn() {
                                             <div className="unit-header-meta">
                                                 <span className="unit-meta-badge">
                                                     SECTION {sectionNum} &bull; UNIT {unitNum}
+                                                </span>
+                                                <span
+                                                    className={`unit-star-progress-pill ${unitMastery.isUnitMastered ? "mastered" : ""}`}
+                                                    title={`${unitMastery.platinumLevels} of ${unitMastery.totalLevels} stages at 4-Star Platinum`}
+                                                >
+                                                    <Star size={12} fill="currentColor" />
+                                                    <span>{unitMastery.earnedStars} / {unitMastery.maxStars} Stars · {unitMastery.platinumLevels}/{unitMastery.totalLevels} Platinum</span>
                                                 </span>
                                             </div>
                                             <h2 id={`unit-${unit.id}-title`} className="unit-title">
@@ -234,10 +226,19 @@ function Learn() {
                                         <span>{unit.unit_message}</span>
                                     </div>
 
+                                    {unitIdx > 0 && !isUnitUnlocked && prevUnitMastery && (
+                                        <div className="unit-mastery-gate-banner" role="status">
+                                            <Lock size={16} className="unit-gate-icon" />
+                                            <span>
+                                                Earn 4-Star Platinum (0 errors) in all {prevUnitMastery.totalLevels} levels of Unit {unitIdx} (<strong>{prevUnitMastery.earnedStars}/{prevUnitMastery.maxStars} Stars</strong>) to unlock this zone.
+                                            </span>
+                                        </div>
+                                    )}
+
                                     <div className="lesson-tree-container">
                                         {normalLevels.map((level, idx) => {
                                             const isCompleted = isLevelCompleted(level.id);
-                                            const isUnlocked = isNormalLevelUnlocked(level, idx, unitIdx, normalLevels);
+                                            const isUnlocked = isLevelUnlocked(level, user);
                                             const isActive = isUnlocked && !isCompleted;
                                             const rawStars = user?.level_stars?.[level.id];
                                             const levelStars = rawStars !== undefined ? rawStars : 0;
@@ -248,13 +249,12 @@ function Learn() {
                                                         <Link
                                                             to={`/lesson/${level.id}`}
                                                             className="lesson-node-btn lesson-node-completed"
-                                                            aria-label={`Review Level ${level.levelNumber || idx + 1}: ${level.title} (${
-                                                                levelStars === 4
-                                                                    ? "Platinum Tier · 100% Accuracy"
+                                                            aria-label={`Review Level ${level.levelNumber || idx + 1}: ${level.title} (${levelStars === 4
+                                                                    ? "4-Star Platinum Tier · 100% Accuracy"
                                                                     : levelStars > 0
-                                                                    ? `${levelStars} of 3 Stars`
-                                                                    : "0 of 3 Stars · Needs Practice"
-                                                            })`}
+                                                                        ? `${levelStars} of 4 Stars`
+                                                                        : "0 of 4 Stars · Needs Practice"
+                                                                })`}
                                                             title={`${level.learningObjective || level.title} (Completed - Click to review)`}
                                                         >
                                                             <div className="lesson-node-icon-wrapper">
@@ -296,37 +296,36 @@ function Learn() {
                                                             title="Click to review level"
                                                         >
                                                             <div
-                                                                className={`lesson-node-stars-pill ${
-                                                                    levelStars === 4
+                                                                className={`lesson-node-stars-pill ${levelStars === 4
                                                                         ? "stars-platinum"
                                                                         : levelStars === 0
-                                                                        ? "stars-zero"
-                                                                        : ""
-                                                                }`}
+                                                                            ? "stars-zero"
+                                                                            : ""
+                                                                    }`}
                                                                 title={
                                                                     levelStars === 4
                                                                         ? "💎 Platinum Tier · 0 Errors (Flawless Precision)"
                                                                         : levelStars === 3
-                                                                        ? "3 Stars · Mastery (1 Error)"
-                                                                        : levelStars === 2
-                                                                        ? "2 Stars · Proficient (2 Errors)"
-                                                                        : levelStars === 1
-                                                                        ? "1 Star · Competent (3 Errors)"
-                                                                        : "0 Stars (4+ Errors) · Replay with ≤3 errors to earn stars & diamond bounty"
+                                                                            ? "3 Stars · Mastery (1 Error)"
+                                                                            : levelStars === 2
+                                                                                ? "2 Stars · Proficient (2 Errors)"
+                                                                                : levelStars === 1
+                                                                                    ? "1 Star · Competent (3 Errors)"
+                                                                                    : "0 Stars (4+ Errors) · Replay with ≤3 errors to earn stars & diamond bounty"
                                                                 }
                                                             >
                                                                 {levelStars === 4 ? (
                                                                     <>
                                                                         <Sparkles size={11} className="node-star-platinum-sparkle" />
-                                                                        {[1, 2, 3].map((s) => (
+                                                                        {[1, 2, 3, 4].map((s) => (
                                                                             <Star
                                                                                 key={s}
-                                                                                size={12}
+                                                                                size={11}
                                                                                 className="node-star-icon star-platinum"
                                                                                 fill="#00f0ff"
                                                                             />
                                                                         ))}
-                                                                        <span className="node-star-platinum-tag">100%</span>
+                                                                        <span className="node-star-platinum-tag">4★</span>
                                                                     </>
                                                                 ) : (
                                                                     [1, 2, 3].map((s) => (
@@ -419,7 +418,7 @@ function Learn() {
                                                                 <span className="unit-mastery-badge badge-locked">LOCKED</span>
                                                             </div>
                                                             <h3 className="unit-mastery-name">{masteryLevel.title}</h3>
-                                                            <p className="unit-mastery-desc">Complete Levels 1, 2, and 3 to unlock Unit Mastery</p>
+                                                            <p className="unit-mastery-desc">Complete all {normalLevels.length} levels in this unit to unlock Unit Mastery</p>
                                                         </div>
                                                     </div>
                                                 )}
@@ -433,9 +432,6 @@ function Learn() {
                 )}
             </div>
 
-            <div className="learn-rail-column">
-                <RightInfoBar />
-            </div>
 
             <GuidebookModal
                 isOpen={guidebookState.isOpen}
@@ -459,4 +455,4 @@ function Learn() {
     );
 }
 
-export default Learn;
+export default Learn;

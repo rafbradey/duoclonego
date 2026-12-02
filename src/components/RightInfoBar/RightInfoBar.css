@@ -105,6 +105,219 @@
     color: var(--text-muted);
 }
 
+/* Persistent Active Quests HUD Card */
+.hud-quests-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    background-color: var(--bg-surface);
+    border: 2px solid var(--border-color);
+    border-radius: 14px;
+    padding: 0.9rem 1rem;
+}
+
+.hud-quests-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.hud-quests-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.hud-quests-icon {
+    color: #ffd700;
+}
+
+.hud-quests-title {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--text-white);
+}
+
+.hud-quests-view-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--color-secondary);
+    text-decoration: none;
+}
+
+.hud-quests-view-all:hover {
+    text-decoration: underline;
+}
+
+.hud-quest-notice {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    background: rgba(88, 204, 2, 0.12);
+    border: 1px solid rgba(88, 204, 2, 0.3);
+    border-radius: 8px;
+    padding: 0.4rem 0.6rem;
+}
+
+.hud-quests-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.hud-quest-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.6rem 0.7rem;
+    border-radius: 10px;
+    background: var(--bg-page);
+    border: 1.5px solid var(--border-color);
+}
+
+.hud-quest-item.claimable {
+    border-color: rgba(88, 204, 2, 0.55);
+    background: rgba(88, 204, 2, 0.06);
+}
+
+.hud-quest-item.claimed {
+    opacity: 0.78;
+}
+
+.hud-quest-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.hud-quest-name {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-white);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hud-quest-reward {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #ffd700;
+    background: rgba(255, 200, 0, 0.12);
+    padding: 0.15rem 0.45rem;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.hud-quest-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.hud-quest-bar-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.hud-quest-bar-track {
+    flex: 1;
+    height: 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+
+.hud-quest-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--color-primary);
+    transition: width 0.25s ease;
+}
+
+.hud-quest-bar-fill.color-blue {
+    background: #1cb0f6;
+}
+
+.hud-quest-bar-fill.color-yellow {
+    background: #ffc800;
+}
+
+.hud-quest-bar-fill.color-mint {
+    background: #2bb696;
+}
+
+.hud-quest-progress-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.hud-quest-claim-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 800;
+    background: var(--color-primary);
+    color: #ffffff;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 2px var(--color-primary-shadow);
+    transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.hud-quest-claim-btn:hover {
+    filter: brightness(1.08);
+}
+
+.hud-quest-claim-btn:active {
+    transform: translateY(1px);
+}
+
+.hud-quest-claim-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.hud-quest-done {
+    color: var(--color-primary);
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.hud-quests-footer-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding-top: 0.25rem;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--color-secondary);
+    text-decoration: none;
+    border-top: 1px solid var(--border-color);
+}
+
+.hud-quests-footer-link:hover {
+    text-decoration: underline;
+}
+
 .storyboard-sidebar-promo-card {
     display: flex;
     align-items: center;

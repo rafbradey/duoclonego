@@ -29,8 +29,12 @@
     flex-direction: column;
 }
 
-/* Mobile header & drawer hidden on desktop */
+/* Mobile header, quests popover & drawer hidden on desktop */
 .app-mobile-header {
+    display: none;
+}
+
+.mobile-quests-popover {
     display: none;
 }
 
@@ -130,6 +134,195 @@
     .mobile-stat-icon-heart {
         color: var(--color-danger);
         fill: currentColor;
+    }
+
+    .mobile-stat-item.diamonds {
+        color: #1cb0f6;
+        text-decoration: none;
+    }
+
+    .mobile-stat-icon-diamond {
+        color: #1cb0f6;
+    }
+
+    .mobile-quests-toggle-btn {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        border: 1.5px solid var(--border-color);
+        background: var(--bg-surface);
+        color: #ffd700;
+        cursor: pointer;
+    }
+
+    .mobile-quests-toggle-btn.active {
+        border-color: var(--color-primary);
+        background: rgba(88, 204, 2, 0.14);
+    }
+
+    .mobile-quests-badge-dot {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--color-primary);
+        box-shadow: 0 0 0 2px var(--bg-surface);
+    }
+
+    .mobile-quests-popover {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+        position: sticky;
+        top: 56px;
+        z-index: 115;
+        margin: 0.5rem 0.75rem 0;
+        padding: 0.85rem;
+        background: var(--bg-surface);
+        border: 2px solid var(--border-color);
+        border-radius: 14px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .mobile-quests-popover-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .mobile-quests-popover-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.86rem;
+        font-weight: 800;
+        color: #ffd700;
+    }
+
+    .mobile-quests-close-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    .mobile-quests-popover-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .mobile-hud-quest-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.65rem;
+        padding: 0.5rem 0.65rem;
+        background: var(--bg-page);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+    }
+
+    .mobile-hud-quest-row.claimable {
+        border-color: rgba(88, 204, 2, 0.55);
+    }
+
+    .mobile-hud-quest-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+
+    .mobile-hud-quest-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.4rem;
+    }
+
+    .mobile-hud-quest-title {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--text-white);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .mobile-hud-quest-reward {
+        font-size: 0.72rem;
+        font-weight: 800;
+        color: #ffd700;
+        flex-shrink: 0;
+    }
+
+    .mobile-hud-quest-progress {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .mobile-hud-quest-track {
+        flex: 1;
+        height: 5px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 4px;
+        overflow: hidden;
+    }
+
+    .mobile-hud-quest-fill {
+        height: 100%;
+        background: var(--color-primary);
+        border-radius: 4px;
+    }
+
+    .mobile-hud-quest-count {
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: var(--text-muted);
+    }
+
+    .mobile-hud-claim-btn {
+        border: none;
+        border-radius: 8px;
+        padding: 0.25rem 0.55rem;
+        font-size: 0.72rem;
+        font-weight: 800;
+        background: var(--color-primary);
+        color: #ffffff;
+        cursor: pointer;
+    }
+
+    .mobile-hud-quest-done {
+        color: var(--color-primary);
+        flex-shrink: 0;
+    }
+
+    .mobile-quests-popover-footer {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        padding-top: 0.35rem;
+        border-top: 1px solid var(--border-color);
+        font-size: 0.78rem;
+        font-weight: 800;
+        color: var(--color-secondary);
+        text-decoration: none;
     }
 
     .mobile-stat-value {
@@ -245,4 +438,35 @@
     to {
         transform: translateX(0);
     }
+}
+
+/* Keep the desktop rail visible while pages scroll, including tablet widths. */
+.app-hud-column {
+    width: clamp(230px, 25vw, 340px);
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow-y: auto;
+}
+@media (min-width: 769px) {
+    .app-hud-column .right-info-main { display: flex; }
+}
+@media (max-width: 768px) {
+    .app-hud-column { display: none; }
+    .app-mobile-header { flex-shrink: 0; gap: 0.35rem; padding-inline: 0.65rem; }
+    .mobile-header-stats { gap: 0.45rem; min-width: 0; }
+    .mobile-stat-value { max-width: 5ch; overflow: hidden; text-overflow: ellipsis; }
+    .mobile-quests-popover { position: relative; top: auto; }
+}
+@media (max-width: 480px) {
+    .mobile-brand-title { display: none; }
+    .mobile-brand-link { margin-right: auto; }
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+    .app-hud-column .right-info-main { padding: 0.75rem 0.5rem; }
+    .app-hud-column .user-stats-bar { padding: 0.4rem; }
+    .app-hud-column .user-stat { padding: 0.25rem; gap: 0.2rem; }
+    .app-hud-column .user-stat-icon { width: 22px; height: 22px; }
 }
