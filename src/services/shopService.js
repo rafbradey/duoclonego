@@ -1,4 +1,5 @@
-import { AVATARS_CATALOG, EMBLEMS_CATALOG } from "../data/customizations.js";
+import { getLevelProgress } from "./levelingService.js";
+import { AVATARS_CATALOG, EMBLEMS_CATALOG, PILLY_COSTUMES_CATALOG, PROFILE_BORDERS_CATALOG } from "../data/customizations.js";
 /**
  * Shop Service for LASA-Quest
  *
@@ -294,3 +295,23 @@ export const getAvatarShopCatalog = (user) => cosmeticCatalog(AVATARS_CATALOG, u
 export const getEmblemShopCatalog = (user) => cosmeticCatalog(EMBLEMS_CATALOG, user, "emblem");
 export const purchaseAvatar = (id) => purchaseCosmeticItem("avatar", id);
 export const purchaseEmblem = (id) => purchaseCosmeticItem("emblem", id);
+
+
+function wardrobeCatalog(catalog, user, ownedKey, equippedKey) {
+    const playerLevel = getLevelProgress(user?.xp).level;
+    return catalog.map((item) => {
+        const isLevelMet = playerLevel >= item.minLevel;
+        const isMilestoneUnlocked = item.milestoneOnly && isLevelMet;
+        const isOwned = Boolean(item.isDefault || isMilestoneUnlocked || (!item.milestoneOnly && (user?.[ownedKey] || []).includes(item.id)));
+        const missingGems = Math.max(0, item.cost - (user?.diamonds || 0));
+        const isEquipped = user?.[equippedKey] === item.id || (item.id === "border_none" && !user?.[equippedKey]);
+        const lockReason = item.milestoneOnly && !isMilestoneUnlocked ? `Level ${item.minLevel} Milestone Exclusive`
+            : !isLevelMet ? `Requires Lv. ${item.minLevel}` : missingGems > 0 && !isOwned ? `Need ${missingGems} more diamonds` : null;
+        return { ...item, playerLevel, isLevelMet, isMilestoneUnlocked, isOwned, isEquipped, missingGems, lockReason,
+            canBuy: Boolean(user && !isOwned && !item.milestoneOnly && isLevelMet && missingGems === 0) };
+    });
+}
+export const getPillyCostumeShopCatalog = (user) => wardrobeCatalog(PILLY_COSTUMES_CATALOG, user, "owned_pilly_costumes", "equipped_pilly_costume");
+export const getProfileBorderShopCatalog = (user) => wardrobeCatalog(PROFILE_BORDERS_CATALOG, user, "owned_borders", "equipped_border");
+export const purchasePillyCostume = (id) => purchaseCosmeticItem("pilly_costume", id);
+export const purchaseProfileBorder = (id) => purchaseCosmeticItem("border", id);

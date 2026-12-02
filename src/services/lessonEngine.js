@@ -424,3 +424,15 @@ export function recordSessionAnswer(
         evaluation
     };
 }
+
+
+export const DAILY_PRACTICE_STIPEND_CAP = 5;
+export function calculateBalancedLessonRewards({ lesson, correctCount, totalQuestions, prevBestStars = 0, newStars = 0, alreadyCompleted = false, todayPracticeCount = 0 }) {
+    const fullXp = calculateLessonXP(lesson, correctCount, totalQuestions);
+    if (lesson?.isPractice) return todayPracticeCount < DAILY_PRACTICE_STIPEND_CAP
+        ? { xpEarned: fullXp, practiceDiamonds: 10, rewardTier: "full", capNote: null }
+        : { xpEarned: Math.min(5, fullXp), practiceDiamonds: 0, rewardTier: "practice_capped", capNote: "Daily practice stipend cap reached (5/5) · Remediation & +1 Heart stay unlimited." };
+    if (!alreadyCompleted || newStars > prevBestStars) return { xpEarned: fullXp, rewardTier: "full", capNote: null };
+    if (prevBestStars >= 4) return { xpEarned: Math.min(5, Math.max(3, Math.round(fullXp * 0.25))), rewardTier: "platinum_replay", capNote: "4★ Platinum already mastered — maintenance replay XP awarded." };
+    return { xpEarned: Math.max(5, Math.round(fullXp * 0.5)), rewardTier: "review_replay", capNote: "Replay XP reduced — earn a higher star tier for full XP & diamond bounty." };
+}

@@ -971,3 +971,17 @@
 .profile-clearance-pill { color: #9cf4e9; }
 .profile-hero-card .profile-signout-btn { min-height: 38px; padding: .45rem .6rem; font-size: .65rem; }
 @media (max-width: 640px) { .profile-hero-card .hub-hero-visual { position: static; width: 72px; opacity: 1; z-index: auto; } .profile-hero-card .user-avatar { --avatar-size: 72px !important; } .profile-hero-card .hub-hero-visual { order: -1; } .profile-hero-card .hub-hero-details { margin-top: .75rem; } }
+
+.profile-level-card { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem; padding: .75rem; border-radius: 12px; background: #ffffff06; font-size: .72rem; color: #a7eee0; }
+.profile-level-card small { color: var(--text-muted); font-size: .62rem; }
+.profile-level-track { width: 100%; height: 5px; border-radius: 99px; overflow: hidden; background: #ffffff15; }
+.profile-level-track > span { display: block; height: 100%; background: linear-gradient(90deg, #2dab69, #9cf4e9); transition: width 250ms ease; }
+.profile-wardrobe-strip { padding: 1rem; border: 1px solid #ffffff14; border-radius: 16px; background: #ffffff04; }
+.profile-wardrobe-strip h2 { font-size: .95rem; margin: 0 0 .7rem; }
+.profile-wardrobe-strip > div { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.profile-wardrobe-strip > div > span { font-size: .65rem; min-width: 34px; color: var(--text-muted); }
+.profile-wardrobe-strip button { min-height: 36px; padding: .35rem .6rem; border-radius: 99px; border: 1px solid #ffffff1a; color: var(--text-white); font-size: .65rem; cursor: pointer; }
+.profile-wardrobe-strip button[aria-pressed="true"] { color: #9cf4e9; border-color: #9cf4e966; background: #2dab6910; }
+.profile-wardrobe-strip button:disabled { cursor: default; }
+.profile-wardrobe-strip p { color: var(--text-muted); font-size: .7rem; }
+@media (prefers-reduced-motion: reduce) { .profile-level-track > span { transition: none; } }

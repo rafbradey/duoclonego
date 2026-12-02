@@ -1,9 +1,12 @@
+import { getLevelProgress } from "../../services/levelingService.js";
+import { getPillyCostumeShopCatalog, getProfileBorderShopCatalog } from "../../services/shopService.js";
+import { PILLY_COSTUMES_CATALOG, PROFILE_BORDERS_CATALOG } from "../../data/customizations.js";
 import HubHero from "../../components/HubHero/HubHero.jsx";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
 import { shouldShowGuide } from "../../services/pillyService.js";
 import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
     Shield,
@@ -35,6 +38,7 @@ import {
 import {
     getDueSrsPairs,
     getMasteredPairsCount,
+    equipPillyCostume, equipProfileBorder,
     resetDemoUserProgress
 } from "../../services/userService.js";
 import { IS_DEMO_MODE } from "../../services/supabaseClient.js";
@@ -68,6 +72,18 @@ function BadgeIcon({ iconName, size = 24 }) {
 function Profile() {
     const guideModalOpen = useGuideModalOpen();
     const { user, signOut } = useAuth();
+    const [wardrobeBusy, setWardrobeBusy] = useState(false);
+    const [wardrobeNotice, setWardrobeNotice] = useState("");
+    const leveling = getLevelProgress(user?.xp);
+    const nextMilestone = [...PILLY_COSTUMES_CATALOG, ...PROFILE_BORDERS_CATALOG].filter((item) => item.milestoneOnly && item.minLevel > leveling.level).sort((a, b) => a.minLevel - b.minLevel)[0];
+    const equipWardrobe = async (category, id) => {
+        if (wardrobeBusy) return;
+        setWardrobeBusy(true);
+        setWardrobeNotice("");
+        try { await (category === "pilly_costume" ? equipPillyCostume : equipProfileBorder)(id); setWardrobeNotice("Wardrobe updated."); }
+        catch (error) { setWardrobeNotice(error.message || "Could not equip this item."); }
+        finally { setWardrobeBusy(false); }
+    };
 
     // Unique verified LASA pairs across all curriculum units
     const totalVerifiedPairs = useMemo(() => {
@@ -190,7 +206,8 @@ function Profile() {
         <div className="profile-container">
             {shouldShowGuide({ user, guideId: "profile_analytics", modalOpen: guideModalOpen }) && <ContextualGuide key={user.id} guideId="profile_analytics" steps={CONTEXTUAL_GUIDES.profile_analytics} />}
             {/* Header Card */}
-            <HubHero zoneKey="counseling_booth" eyebrow="INTERN SAFETY PASSPORT" title={user.display_name} subtitle={`@${user.username}`} icon={Shield} accentColor="#9b79d5" className="profile-hero-card" mascotSlot={<UserAvatar avatarId={user.equipped_avatar || user.avatar} emblemId={user.equipped_emblem} displayName={user.display_name} size={112} />}>
+            <HubHero zoneKey="counseling_booth" eyebrow="INTERN SAFETY PASSPORT" title={user.display_name} subtitle={`@${user.username}`} icon={Shield} accentColor="#9b79d5" className="profile-hero-card" mascotSlot={<UserAvatar avatarId={user.equipped_avatar || user.avatar} emblemId={user.equipped_emblem} borderId={user.equipped_border} displayName={user.display_name} size={112} />}>
+                <div className="profile-level-card"><strong>Lv. {leveling.level} · {leveling.title}</strong><span>{leveling.xpIntoLevel} / {leveling.xpRequiredForNext} XP</span><div className="profile-level-track" role="progressbar" aria-label="Player level progress" aria-valuemin={0} aria-valuemax={leveling.xpRequiredForNext} aria-valuenow={leveling.xpIntoLevel}><span style={{ width: `${leveling.progressPct}%` }} /></div><small>{nextMilestone ? `Next Milestone: Lv. ${nextMilestone.minLevel} · ${nextMilestone.name}` : "All milestone rewards unlocked"}</small></div>
                 <span className="hub-kpi-chip profile-clearance-pill">{allUnits.reduce((sum, unit) => sum + getUnitMasteryStatus(unit, user).earnedStars, 0)} / 96 ★ Platinum</span>
                 <div className="profile-info-block">
                     <div className="profile-name-row">
@@ -235,7 +252,8 @@ function Profile() {
                         className="duo-button duo-button-secondary profile-signout-btn"
                         onClick={() => {
                             if (window.confirm("Reset all progress back to pristine demo state (1,200 gems, 5 hearts from user.json)?")) {
-                                resetDemoUserProgress();
+                                equipPillyCostume, equipProfileBorder,
+    resetDemoUserProgress();
                             }
                         }}
                         title="Reset progress to default demo JSON state"
@@ -268,6 +286,12 @@ function Profile() {
                     )}
                 </div>
             </HubHero>
+
+            <section className="profile-wardrobe-strip" aria-label="Wardrobe Quick-Equip"><h2>Wardrobe Quick-Equip</h2>
+                <div><span>Pilly</span><button type="button" disabled={wardrobeBusy || !user.equipped_pilly_costume} onClick={() => equipWardrobe("pilly_costume", null)}>Classic Pilly (Expressions)</button>{getPillyCostumeShopCatalog(user).filter((item) => item.isOwned).map((item) => <button type="button" key={item.id} aria-pressed={item.isEquipped} disabled={wardrobeBusy || item.isEquipped} onClick={() => equipWardrobe("pilly_costume", item.id)}>{item.name}</button>)}</div>
+                <div><span>Frame</span>{getProfileBorderShopCatalog(user).filter((item) => item.isOwned).map((item) => <button type="button" key={item.id} aria-pressed={item.isEquipped} disabled={wardrobeBusy || item.isEquipped} onClick={() => equipWardrobe("border", item.id)}>{item.name}</button>)}</div>
+                {wardrobeNotice && <p role="status">{wardrobeNotice}</p>}
+            </section>
 
             {/* Core Motivation Stats Grid */}
             <section className="profile-stats-grid" aria-label="Learner Achievements">

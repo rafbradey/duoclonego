@@ -222,8 +222,12 @@ Every required user role, subsystem, feature, and workflow from Chapters 1 and 3
 - [x] Synced `Sidebar.jsx` & `.css` to 36 interleaved stops (`4 zones × 9 stops`) with live star/checkpoint badges and NPC jump/launch handling in `Learn.jsx` (zero edits to `/learn` map coordinates/path/hotspots).
 - [x] Retired docked `RightInfoBar` across all routes in `AppLayout.jsx`, created `<HubHero />`, unified `/practice`, `/quests`, `/shop`, and `/profile` with ambient pharmacy backdrop heroes, and added `scripts/testPhase414.js`.
 
-### Phase 4.15 (Player Leveling, Economy Rebalance, Pilly Costumes & Animated Profile Borders): XP Curve, Dual Unlock Gates & Cosmetics *(Next — see `CURRENT_TASK.md`)*
+### Phase 4.15 (Player Leveling, Economy Rebalance, Pilly Costumes & Animated Profile Borders): XP Curve, Dual Unlock Gates & Cosmetics *(Completed — see `PHASE_415_COMPLETE.md`)*
 **Goal:** Introduce a deterministic quadratic **Player Leveling System** (`Lv. 1–20+`) with HUD/Profile XP progress bars and Level-Up Celebration toasts, anti-farm replay/practice economy guardrails, **4 full-outfit Pilly Costumes** (`src/assets/pilly/costumes/`), and **Animated CSS Profile Borders** backed by dual unlock gates (Level-Gated Shop purchases + free Level-Up Milestone Exclusives) while keeping Phase 5 reserved for the Administrator Role & Authoring Console.
+- [x] Built `levelingService.js`, anti-farm `calculateBalancedLessonRewards`, dual-gate Pilly Costumes & Animated Profile Borders (`customizations.js`, `pillyAssets.js`, `useEquippedPillyCostume.js`, `shopService.js`, `userService.js`, `06_phase415_leveling_cosmetics.sql`), `LevelUpToast`, HUD XP progress pill, Shop/Profile wardrobe UI, and `scripts/testPhase415.js`.
+
+### Phase 4.16 (Mobile Hotspot Backdrop Alignment): Landmark-Consistent `9:16` Mobile Backdrops & Responsive Hotspot Coordinates *(Next — see `CURRENT_TASK.md`)*
+**Goal:** Regenerate all 4 portrait (`9:16`) mobile zone backdrops (`src/assets/zones/zone-*-mobile.webp`) with every zone's 3 interactive pharmacy props framed cleanly along the side pockets (leaving an unobstructed central 9-stop corridor), wire separate `desktopCoords` and `mobileCoords` (`<= 768px`) for all 12 room inspection hotspots, fix mobile canvas aspect-ratio cropping, and polish the mobile Pilly micro-tip popover cleanly above the objective bar and `MobileNav` on `360px–430px` screens.
 
 ---
 

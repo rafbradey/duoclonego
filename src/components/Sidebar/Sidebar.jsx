@@ -1,3 +1,4 @@
+import UserAvatar from "../UserAvatar/UserAvatar.jsx";
 import { Fragment, useState, useEffect, useRef } from "react";
 import "./Sidebar.css";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -221,7 +222,7 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
                     title="View Profile & Account"
                 >
                     <div className="sidebar-account-avatar-wrap">
-                        <User size={18} />
+                        <UserAvatar avatarId={liveUser?.equipped_avatar} borderId={liveUser?.equipped_border} displayName={liveUser?.display_name} size={28} />
                     </div>
                     <div className="sidebar-account-info">
                         <span className="sidebar-account-name">{liveUser?.display_name || "Learner"}</span>

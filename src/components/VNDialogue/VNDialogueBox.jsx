@@ -1,3 +1,4 @@
+import useEquippedPillyCostume from "../../hooks/useEquippedPillyCostume.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollText, UserRound, X } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -24,6 +25,7 @@ export function buildDialogueTranscript(priorEntries = [], currentLines = [], cu
 }
 
 export default function VNDialogueBox({ lines = [], badgeText = "", actionPrompt = "", hideContinueButton = false, allowSkip = false, position = "bottom", onComplete, onSkip, style, sceneMode = false, topSlot = null, choices = [], onSelectChoice, footerSlot = null, onClose, transcript = null, showLogButton = true }) {
+    const costumeId = useEquippedPillyCostume();
     const [isLogOpen, setIsLogOpen] = useState(false);
     const logButtonRef = useRef(null);
     const [state, setState] = useState({ lineIndex: 0, revealed: 0 });
@@ -34,11 +36,12 @@ export default function VNDialogueBox({ lines = [], badgeText = "", actionPrompt
     const expression = currentLine.expression || "default";
     const speakerName = currentLine.speakerName || "Pilly";
     const speakerRole = currentLine.speakerRole || (speakerName === "Pilly" ? "Pharmacy Mentor" : "");
-    const portrait = Object.hasOwn(currentLine, "portraitSrc") ? currentLine.portraitSrc : (speakerName === "Pilly" ? getPillyAsset(expression) : null);
+    const portrait = Object.hasOwn(currentLine, "portraitSrc") ? currentLine.portraitSrc : (speakerName === "Pilly" ? getPillyAsset(expression, costumeId) : null);
     const fullText = currentLine.text || "";
     const revealed = reducedMotion ? fullText.length : state.revealed;
     const isTyping = revealed < fullText.length;
-    const transcriptEntries = buildDialogueTranscript(transcript || [], lines, state.lineIndex);
+    const transcriptEntries = buildDialogueTranscript(transcript || [], lines.map((line) => (line.speakerName || "Pilly") === "Pilly" && !Object.hasOwn(line, "portraitSrc")
+        ? { ...line, portraitSrc: getPillyAsset(line.expression, costumeId) } : line), state.lineIndex);
     const closeLog = useCallback(() => { setIsLogOpen(false); logButtonRef.current?.focus({ preventScroll: true }); }, []);
 
     useEffect(() => {

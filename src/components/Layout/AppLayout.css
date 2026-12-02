@@ -509,3 +509,11 @@
 }
 
 @media (min-width: 769px) { .app-main-viewport:not(.is-learn-map) .desktop-learn-hud-bar { position: fixed; } }
+
+.desktop-hud-level-pill { display: grid; grid-template-columns: auto auto; align-items: center; gap: .15rem .4rem; padding: .3rem .5rem; color: #a7f1df; text-decoration: none; font-size: .65rem; border-radius: 99px; }
+.hud-xp-copy { font-size: .5rem; color: var(--text-muted); }
+.hud-xp-track { grid-column: 1 / -1; height: 3px; width: 100%; min-width: 40px; border-radius: 99px; overflow: hidden; background: #ffffff15; }
+.hud-xp-track > span { display: block; height: 100%; background: linear-gradient(90deg, #2dab69, #9cf4e9); }
+.mobile-level-pill { padding: .2rem .35rem; color: #a7f1df; background: #2dab6914; border-radius: 99px; font-size: .6rem; font-weight: 900; white-space: nowrap; text-decoration: none; }
+@media (min-width: 769px) and (max-width: 1200px) { .hud-xp-copy { display: none; } }
+@media (max-width: 380px) { .app-mobile-header .mobile-brand-link { display: none; } .mobile-header-stats { gap: .3rem; } .mobile-stat-item { gap: .15rem; } }

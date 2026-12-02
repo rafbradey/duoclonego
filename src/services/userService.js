@@ -1,4 +1,5 @@
-import { getAvatarById, getEmblemById } from "../data/customizations.js";
+import { getLevelProgress } from "./levelingService.js";
+import { getAvatarById, getEmblemById, getPillyCostumeById, getProfileBorderById, PILLY_COSTUMES_CATALOG, PROFILE_BORDERS_CATALOG } from "../data/customizations.js";
 import { normalizePerformanceStats, CHALLENGE_DRIVERS } from "./analyticsService.js";
 export { classifyQuestionDriver } from "./analyticsService.js";
 import { getNpcCaseById } from "./npcService.js";
@@ -144,6 +145,11 @@ function normalizeUserData(raw) {
 
     const today = getLocalTodayDate();
     const seenGuides = normalizeSeenGuides(raw.seen_guides, raw.has_completed_onboarding);
+    const leveling = getLevelProgress(raw.xp);
+    const inventory = (catalog, value) => [...new Set([...catalog.filter((item) => item.isDefault || (item.milestoneOnly && leveling.level >= item.minLevel)).map((item) => item.id),
+        ...(Array.isArray(value) ? value.filter((id) => catalog.some((item) => item.id === id && (!item.milestoneOnly || leveling.level >= item.minLevel))) : [])])];
+    const costumes = inventory(PILLY_COSTUMES_CATALOG, raw.owned_pilly_costumes);
+    const borders = inventory(PROFILE_BORDERS_CATALOG, raw.owned_borders);
 
     return {
         id: raw.id,
@@ -154,10 +160,10 @@ function normalizeUserData(raw) {
         is_active: raw.is_active !== false,
         avatar: raw.avatar || "default_male",
         equipped_avatar: raw.equipped_avatar || raw.avatar || "default_male",
-        level: typeof raw.level === "number" ? raw.level : 1,
+        level: leveling.level,
         hearts: typeof raw.hearts === "number" ? Math.min(MAX_HEARTS, Math.max(0, raw.hearts)) : MAX_HEARTS,
         streak: typeof raw.streak === "number" ? raw.streak : 1,
-        xp: typeof raw.xp === "number" ? raw.xp : 0,
+        xp: leveling.totalXp,
         diamonds: typeof raw.diamonds === "number" ? raw.diamonds : 1200,
         streak_freeze_count: typeof raw.streak_freeze_count === "number" ? raw.streak_freeze_count : 0,
         last_active_date: raw.last_active_date || today,
@@ -182,6 +188,8 @@ function normalizeUserData(raw) {
         owned_avatars: [...new Set(["default_male", "default_female", ...(Array.isArray(raw.owned_avatars) ? raw.owned_avatars.filter((id) => getAvatarById(id)) : [])])],
         owned_emblems: [...new Set(Array.isArray(raw.owned_emblems) ? raw.owned_emblems.filter((id) => getEmblemById(id)) : [])],
         equipped_emblem: typeof raw.equipped_emblem === "string" ? raw.equipped_emblem : null,
+        owned_pilly_costumes: costumes, equipped_pilly_costume: costumes.includes(raw.equipped_pilly_costume) ? raw.equipped_pilly_costume : null,
+        owned_borders: borders, equipped_border: raw.equipped_border !== "border_none" && borders.includes(raw.equipped_border) ? raw.equipped_border : null,
         performance_stats: normalizePerformanceStats(raw.performance_stats),
         has_completed_onboarding: Boolean(raw.has_completed_onboarding || seenGuides.learn),
         seen_guides: seenGuides,
@@ -517,6 +525,8 @@ async function writeCloudProfile(user, authId) {
             equipped_avatar: user.equipped_avatar || user.avatar || "default_male",
             owned_avatars: user.owned_avatars, owned_emblems: user.owned_emblems,
             equipped_emblem: user.equipped_emblem, performance_stats: user.performance_stats,
+            owned_pilly_costumes: user.owned_pilly_costumes, equipped_pilly_costume: user.equipped_pilly_costume,
+            owned_borders: user.owned_borders, equipped_border: user.equipped_border,
             has_completed_onboarding: user.has_completed_onboarding,
             seen_narrative_beats: user.seen_narrative_beats,
             seen_guides: user.seen_guides,
@@ -871,7 +881,7 @@ export async function updateUserProgress({
     const badgeInfo = getUserBadges(updatedUser);
     updatedUser.unlocked_badges = badgeInfo.badges.filter((b) => b.isUnlocked).map((b) => b.id);
 
-    currentUser = updatedUser;
+    currentUser = normalizeUserData(updatedUser);
     savePersistedUser(currentUser);
     notifyUserUpdated(currentUser);
 
@@ -972,7 +982,7 @@ export async function recordSrsOutcome({ lasaId, isCorrect, questionId } = {}) {
     const badgeInfo = getUserBadges(updatedUser);
     updatedUser.unlocked_badges = badgeInfo.badges.filter((b) => b.isUnlocked).map((b) => b.id);
 
-    currentUser = updatedUser;
+    currentUser = normalizeUserData(updatedUser);
     savePersistedUser(currentUser);
     notifyUserUpdated(currentUser);
 
@@ -1016,7 +1026,7 @@ export async function resetUserProgress() {
     const authId = currentAuthUser.id;
     return enqueueCloudWrite(async () => {
         if (currentAuthUser?.id !== authId) throw new Error("Your account changed. Please try again.");
-        const updates = { xp: 0, hearts: MAX_HEARTS, streak: 1, diamonds: 1200,
+        const updates = { xp: 0, level: 1, hearts: MAX_HEARTS, streak: 1, diamonds: 1200,
             completed_lessons: [], unlocked_badges: [], mistakes_queue: [], practice_sessions_completed: 0,
             srs_records: {}, level_stars: {}, level_bounties_claimed: {}, ...defaultCustomizationState(),
             has_completed_onboarding: false, seen_narrative_beats: [], seen_guides: {}, updated_at: new Date().toISOString() };
@@ -1435,7 +1445,7 @@ export function exportUserDataJson() {
 
 function defaultCustomizationState() {
     return { owned_avatars: ["default_male", "default_female"], owned_emblems: [],
-        equipped_avatar: "default_male", equipped_emblem: null, performance_stats: normalizePerformanceStats(null) };
+        equipped_avatar: "default_male", equipped_emblem: null, owned_pilly_costumes: ["costume_intern"], equipped_pilly_costume: null, owned_borders: ["border_none"], equipped_border: null, performance_stats: normalizePerformanceStats(null) };
 }
 
 export function recordAnswerAnalytics({ driver, isCorrect } = {}) {
@@ -1449,22 +1459,31 @@ export function recordAnswerAnalytics({ driver, isCorrect } = {}) {
     return setUserProfileCache({ performance_stats: stats }, { syncCloud: true });
 }
 
+const cosmeticTypes = {
+    avatar: { find: getAvatarById, owned: "owned_avatars", equipped: "equipped_avatar", fallback: "default_male" },
+    emblem: { find: getEmblemById, owned: "owned_emblems", equipped: "equipped_emblem", fallback: null },
+    pilly_costume: { find: getPillyCostumeById, owned: "owned_pilly_costumes", equipped: "equipped_pilly_costume", fallback: null },
+    border: { find: getProfileBorderById, owned: "owned_borders", equipped: "equipped_border", fallback: null }
+};
 async function equipCosmetic(category, id) {
     await authReadyPromise;
     const accountId = currentUser?.id;
     return enqueueCloudWrite(() => {
         if (!currentUser || currentUser.id !== accountId) throw new Error("Your account changed. Please try again.");
-        const target = category === "avatar" ? (id || "default_male") : (id || null);
-        const item = category === "avatar" ? getAvatarById(target) : getEmblemById(target);
+        const config = cosmeticTypes[category];
+        const target = category === "border" && id === "border_none" ? null : (id || config.fallback);
+        const item = config.find(target);
         if (target && !item) throw new Error("Unknown cosmetic item.");
-        const ownedKey = category === "avatar" ? "owned_avatars" : "owned_emblems";
+        const ownedKey = config.owned;
         if (target && !item.isDefault && !currentUser[ownedKey].includes(target)) throw new Error("Purchase this cosmetic before equipping it.");
-        const equippedKey = category === "avatar" ? "equipped_avatar" : "equipped_emblem";
+        const equippedKey = config.equipped;
         return setUserProfileCache({ [equippedKey]: target }, { syncCloud: true });
     });
 }
 export const equipAvatar = (id) => equipCosmetic("avatar", id);
 export const equipEmblem = (id) => equipCosmetic("emblem", id);
+export const equipPillyCostume = (id) => equipCosmetic("pilly_costume", id);
+export const equipProfileBorder = (id) => equipCosmetic("border", id);
 
 // Uses the same queue as profile saves and quest/NPC rewards to avoid stale writes.
 export async function purchaseCosmeticItem(category, itemId) {
@@ -1472,10 +1491,13 @@ export async function purchaseCosmeticItem(category, itemId) {
     const accountId = currentUser?.id;
     return enqueueCloudWrite(async () => {
         if (!currentUser || currentUser.id !== accountId) throw new Error("Your account changed. Please try again.");
-        const item = category === "avatar" ? getAvatarById(itemId) : category === "emblem" ? getEmblemById(itemId) : null;
+        const config = Object.hasOwn(cosmeticTypes, category) ? cosmeticTypes[category] : null;
+        const item = config?.find(itemId);
         if (!item) throw new Error("Unknown cosmetic item.");
-        const ownedKey = category === "avatar" ? "owned_avatars" : "owned_emblems";
-        const equippedKey = category === "avatar" ? "equipped_avatar" : "equipped_emblem";
+        const ownedKey = config.owned;
+        const equippedKey = config.equipped;
+        if (item.milestoneOnly) throw new Error(`Unlock this exclusive reward by reaching Level ${item.minLevel}!`);
+        if (getLevelProgress(currentUser.xp).level < (item.minLevel || 1)) throw new Error(`Requires Level ${item.minLevel} to purchase.`);
         if (item.isDefault || currentUser[ownedKey].includes(itemId)) throw new Error("You already own this cosmetic.");
         if (currentUser.diamonds < item.cost) throw new Error("Not enough diamonds.");
         let updates;

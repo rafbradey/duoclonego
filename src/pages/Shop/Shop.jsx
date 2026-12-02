@@ -1,3 +1,4 @@
+import { getPillyCostumeAsset } from "../../config/pillyAssets.js";
 import HubHero from "../../components/HubHero/HubHero.jsx";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
@@ -19,8 +20,8 @@ import {
     Eye,
     Check
 } from "lucide-react";
-import { getCurrentUser, equipTheme, equipAvatar, equipEmblem } from "../../services/userService.js";
-import { getShopCatalog, purchaseShopItem, getThemeShopCatalog, purchaseTheme, getAvatarShopCatalog, getEmblemShopCatalog, purchaseAvatar, purchaseEmblem } from "../../services/shopService.js";
+import { getCurrentUser, equipTheme, equipAvatar, equipEmblem, equipPillyCostume, equipProfileBorder } from "../../services/userService.js";
+import { getShopCatalog, purchaseShopItem, getThemeShopCatalog, purchaseTheme, getAvatarShopCatalog, getEmblemShopCatalog, purchaseAvatar, purchaseEmblem, getPillyCostumeShopCatalog, getProfileBorderShopCatalog, purchasePillyCostume, purchaseProfileBorder } from "../../services/shopService.js";
 import diamondIcon from "../../assets/items/diamond.png";
 import heartIcon from "../../assets/items/heart.png";
 import "./Shop.css";
@@ -142,8 +143,8 @@ function Shop() {
         setToast(null);
         try {
             let result;
-            if (action === "buy") result = await (category === "avatar" ? purchaseAvatar(item.id) : purchaseEmblem(item.id));
-            else result = await (category === "avatar" ? equipAvatar(action === "unequip" ? "default_male" : item.id) : equipEmblem(action === "unequip" ? null : item.id));
+            if (action === "buy") result = await ({ avatar: purchaseAvatar, emblem: purchaseEmblem, pilly_costume: purchasePillyCostume, border: purchaseProfileBorder }[category])(item.id);
+            else result = await ({ avatar: equipAvatar, emblem: equipEmblem, pilly_costume: equipPillyCostume, border: equipProfileBorder }[category])(action === "unequip" ? category === "avatar" ? "default_male" : null : item.id);
             setToast({ type: "success", message: result.message || (action === "unequip" ? "Customization removed." : `Equipped ${item.name}!`) });
         } catch (error) {
             setToast({ type: "error", message: error.message || "Could not update your customization." });
@@ -479,6 +480,17 @@ function Shop() {
                         );
                     })}
                 </div>
+                {[{ category: "pilly_costume", title: "Pilly Costumes", items: getPillyCostumeShopCatalog(user) }, { category: "border", title: "Animated Profile Borders", items: getProfileBorderShopCatalog(user) }].map(({ category, title, items }) => <section key={category} className="shop-wardrobe-section" aria-label={title}>
+                    <h3>{title}</h3><div className="shop-cosmetics-grid">
+                        {category === "pilly_costume" && <article className={`shop-cosmetic-card ${!user?.equipped_pilly_costume ? "equipped" : ""}`}><img className="shop-costume-preview" src={getPillyCostumeAsset(null)} alt="Classic Pilly" /><h3>Classic Pilly (Expressions)</h3><p>Original expressive mentor portraits.</p><button type="button" className="duo-button duo-button-secondary" disabled={!user || Boolean(purchasingId || actionThemeId || cosmeticAction) || !user.equipped_pilly_costume} onClick={() => handleCosmeticAction(category, { id: "classic", name: "Classic Pilly" }, "unequip")}>{!user?.equipped_pilly_costume ? "Equipped" : "Equip"}</button></article>}
+                        {items.map((item) => <article key={item.id} className={`shop-cosmetic-card ${item.isEquipped ? "equipped" : ""}`}>
+                            {category === "pilly_costume" ? <img className="shop-costume-preview" src={getPillyCostumeAsset(item.id)} alt={item.name} /> : <UserAvatar avatarId={user?.equipped_avatar} borderId={item.id} size={56} />}
+                            <span className={`shop-cosmetic-rarity ${item.rarity}`}>{item.rarity}</span><h3>{item.name}</h3><p>{item.description}</p>
+                            <span className="shop-level-gate">{item.milestoneOnly ? `Lv. ${item.minLevel} Milestone Exclusive` : item.minLevel > 1 ? `Requires Lv. ${item.minLevel}` : "Free default"}</span>
+                            <span>{item.isOwned ? "Owned" : item.milestoneOnly ? "Earn through leveling" : `${item.cost} 💎`}</span>
+                            <button type="button" className="duo-button duo-button-secondary" disabled={!user || Boolean(purchasingId || actionThemeId || cosmeticAction) || item.isEquipped || (!item.isOwned && !item.canBuy)} title={item.lockReason || item.name} onClick={() => handleCosmeticAction(category, item, item.isOwned ? "equip" : "buy")}>{cosmeticAction === `${category}:${item.id}` ? "Saving…" : item.isEquipped ? "Equipped" : item.isOwned ? "Equip" : item.lockReason || "Buy"}</button>
+                        </article>)}
+                    </div></section>)}
             </section>
 
             {[{ category: "avatar", title: "Profile Avatars", items: getAvatarShopCatalog(user) }, { category: "emblem", title: "Profile Emblems", items: getEmblemShopCatalog(user) }].map(({ category, title, items }) => (
@@ -509,7 +521,7 @@ function Shop() {
                 <div className="shop-earn-text">
                     <h3>Need More Gems?</h3>
                     <p>
-                        Earn gems by completing lessons (+15), conquering Unit Mastery (+25), and practicing your LASA recognition (+5).
+                        Earn one-time stage star bounties, claim quests, or complete up to five daily Practice stipends (+10 diamonds each). Heart recovery stays unlimited.
                     </p>
                 </div>
                 <Link to="/learn" className="duo-button duo-button-primary shop-earn-cta">

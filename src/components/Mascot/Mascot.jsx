@@ -1,7 +1,9 @@
+import useEquippedPillyCostume from "../../hooks/useEquippedPillyCostume.js";
 import { getPillyAsset } from "../../config/pillyAssets.js";
 import "./Mascot.css";
 
 function Mascot({
+                    costumeId,
                     size = 300,
                     flipped = false,
                     mascotType = "default",
@@ -10,7 +12,8 @@ function Mascot({
                     style = {},
                 }) {
 
-    const mascotSrc = getPillyAsset(mascotType);
+    const equippedCostume = useEquippedPillyCostume();
+    const mascotSrc = getPillyAsset(mascotType, costumeId === undefined ? equippedCostume : costumeId);
 
     const animationClass =
         animationType === "none" ? "" : `mascot-${animationType}`;

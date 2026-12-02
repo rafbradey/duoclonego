@@ -62,8 +62,18 @@ const EXPRESSION_TO_POSE = {
  * @param {string} [expression="default"]
  * @returns {string}
  */
-export function getPillyAsset(expression = "default") {
+const generatedCostumeModules = import.meta.glob("../assets/pilly/costumes/*.png", { eager: true, import: "default" });
+export const PILLY_COSTUME_PORTRAITS = Object.fromEntries(["intern", "doctor", "apothecary", "platinum"].map((key) => [
+    `costume_${key}`, generatedCostumeModules[`../assets/pilly/costumes/pilly-costume-${key}.png`] || PILLY_PORTRAITS.neutral
+]));
+export function getPillyCostumeAsset(costumeId) {
+    return Object.hasOwn(PILLY_COSTUME_PORTRAITS, costumeId) ? PILLY_COSTUME_PORTRAITS[costumeId] : PILLY_PORTRAITS.neutral;
+}
+
+export function getPillyAsset(expression = "default", costumeId = null) {
     const pose = EXPRESSION_TO_POSE[expression] || "neutral";
+    if (pose === "silhouette") return PILLY_PORTRAITS.silhouette;
+    if (costumeId && Object.hasOwn(PILLY_COSTUME_PORTRAITS, costumeId)) return PILLY_COSTUME_PORTRAITS[costumeId];
     return PILLY_PORTRAITS[pose] || PILLY_PORTRAITS.neutral;
 }
 

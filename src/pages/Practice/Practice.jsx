@@ -97,7 +97,7 @@ function Practice() {
                     <div className="remediation-alert-content">
                         <h3 className="remediation-alert-title">Stamina Depleted (0/5 Hearts) — Remediation Unlocks Progression</h3>
                         <p className="remediation-alert-desc">
-                            Complete any review session below to restore <strong>+1 Heart</strong> and earn a <strong>+10 Diamond stipend</strong>. Correct past errors in Look-Alike &amp; Sound-Alike pairs to resume advancing on the Quest map!
+                            Complete any review session below to restore <strong>+1 Heart</strong> with no daily limit. Your first five daily reviews also earn a <strong>+10 Diamond stipend</strong> each. Correct past errors in Look-Alike &amp; Sound-Alike pairs to resume advancing on the Quest map!
                         </p>
                     </div>
                     <Link
@@ -185,7 +185,7 @@ function Practice() {
                                 <div className="practice-mode-icon-pill">
                                     <Sparkles size={24} />
                                 </div>
-                                <span className="practice-mode-badge">+10 XP · 5 Questions</span>
+                                <span className="practice-mode-badge">5 Questions · Balanced XP</span>
                             </div>
                             <div className="practice-mode-info">
                                 <h3 className="practice-mode-title">Quick Practice</h3>

@@ -1,17 +1,19 @@
 import { AudioLines, BadgeCheck, Crown, Cross, ShieldCheck, Stethoscope, Type } from "lucide-react";
-import { getAvatarById, getEmblemById } from "../../data/customizations.js";
+import { getAvatarById, getEmblemById, getProfileBorderById } from "../../data/customizations.js";
 import maleAvatar from "../../assets/avatars/default_avatar_male.png";
 import femaleAvatar from "../../assets/avatars/default_avatar_female.png";
 import "./UserAvatar.css";
 
 const emblemIcons = { letters: Type, audio: AudioLines, check: BadgeCheck, clinical: Cross, crown: Crown };
 
-export default function UserAvatar({ avatarId, emblemId = null, displayName = "Learner", size = 44, className = "" }) {
+export default function UserAvatar({ avatarId, emblemId = null, borderId = null, displayName = "Learner", size = 44, className = "" }) {
+    const activeBorder = getProfileBorderById(borderId);
     const avatar = getAvatarById(avatarId) || getAvatarById("default_male");
     const emblem = getEmblemById(emblemId);
     const EmblemIcon = emblemIcons[emblem?.icon] || BadgeCheck;
     return (
-        <span className={`user-avatar ${className}`} style={{ "--avatar-size": `${size}px`, "--avatar-color": avatar.color }}>
+        <span className={`user-avatar ${activeBorder && !activeBorder.isDefault ? `border-${borderId}` : ""} ${className}`} style={{ "--avatar-size": `${size}px`, "--avatar-color": avatar.color }}>
+            {activeBorder && !activeBorder.isDefault && <span className="avatar-border-ring" aria-hidden="true" />}
             {avatar.isDefault ? <img src={avatar.id === "default_female" ? femaleAvatar : maleAvatar} alt={`${displayName}'s avatar: ${avatar.name}`} /> : (
                 <svg className="user-avatar-illustration" viewBox="0 0 80 80" role="img" aria-label={`${displayName}'s avatar: ${avatar.name}`}>
                     <circle cx="40" cy="40" r="38" fill={avatar.color} />

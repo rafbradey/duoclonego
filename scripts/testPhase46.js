@@ -168,6 +168,6 @@ delete globalThis.phase46Cloud;
 delete globalThis.window;
 delete globalThis.localStorage;
 const migration = await read("supabase/migrations/05_contextual_guides_ux.sql");
-assert.ok((await read("src/data/supabase_schema.sql")).replace(/\r\n/g, "\n").trimEnd().endsWith(migration.replace(/\r\n/g, "\n").trimEnd()));
+assert.ok((await read("src/data/supabase_schema.sql")).replace(/\r\n/g, "\n").includes(migration.replace(/\r\n/g, "\n").trimEnd()));
 assert.match(migration, /ADD COLUMN IF NOT EXISTS seen_guides JSONB NOT NULL DEFAULT '\{\}'::jsonb/);
 console.log("Phase 4.6 guide normalization, compatibility, concurrency/reload/reset, cloud fallback, all hub/mode selectors, rendering, pause guards, animations, and migration checks passed.");

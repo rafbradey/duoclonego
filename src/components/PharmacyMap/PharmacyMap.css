@@ -65,24 +65,25 @@
 .pharmacy-npc-node:focus-visible { outline: 3px solid var(--zone-accent); outline-offset: 4px; border-radius: 12px; }
 @keyframes pharmacy-npc-pulse { 50% { box-shadow: 0 4px 0 color-mix(in srgb, var(--zone-accent) 55%, #000), 0 0 0 6px color-mix(in srgb, var(--zone-accent) 18%, transparent); } }
 
-.pharmacy-room-hotspot { position: absolute; z-index: 2; transform: translate(-50%, -50%); display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #ffffff45; border-radius: 50%; color: #d3f1dc; background: #163b3899; backdrop-filter: blur(8px); cursor: pointer; animation: pharmacy-prop-pulse 3s ease-in-out infinite; }
+.pharmacy-room-hotspot { position: absolute; left: var(--hotspot-x); top: var(--hotspot-y); z-index: 2; transform: translate(-50%, -50%); display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #ffffff45; border-radius: 50%; color: #d3f1dc; background: #163b3899; backdrop-filter: blur(8px); cursor: pointer; animation: pharmacy-prop-pulse 3s ease-in-out infinite; }
+.pharmacy-room-hotspot.is-selected { border-color: var(--zone-accent); background: color-mix(in srgb, var(--zone-accent) 32%, #0b242b); color: #fff; }
 .pharmacy-room-hotspot > span { position: absolute; bottom: calc(100% + 5px); padding: 3px 6px; border-radius: 6px; background: #0b242bf2; font-size: .65rem; white-space: nowrap; opacity: 0; pointer-events: none; }
 .pharmacy-room-hotspot:is(:hover,:focus-visible) > span { opacity: 1; }
 .pharmacy-room-hotspot:focus-visible { outline: 3px solid var(--zone-accent); outline-offset: 3px; }
-.pharmacy-hotspot-bubble { position: absolute; left: 1rem; bottom: 7.5rem; z-index: 54; display: flex; align-items: center; gap: .5rem; width: min(380px, calc(100% - 2rem)); padding: .65rem; border: 1px solid #ffffff20; border-radius: 16px; background: #0b242bf2; backdrop-filter: blur(16px); color: var(--text-white); box-shadow: 0 8px 30px #0004; }
+.pharmacy-hotspot-bubble { pointer-events: none; position: absolute; left: 1rem; bottom: 7.5rem; z-index: 54; display: flex; align-items: center; gap: .5rem; width: min(380px, calc(100% - 2rem)); padding: .65rem; border: 1px solid #ffffff20; border-radius: 16px; background: #0b242bf2; backdrop-filter: blur(16px); color: var(--text-white); box-shadow: 0 8px 30px #0004; }
 .pharmacy-hotspot-bubble img { width: 32px; height: 32px; object-fit: contain; border-radius: 50%; background: #ffffff08; flex-shrink: 0; }
 .pharmacy-hotspot-bubble strong { font-size: .65rem; color: #9de6c4; }
 .pharmacy-hotspot-bubble p { font-size: .75rem; line-height: 1.45; margin: .2rem 0 0; }
-.pharmacy-hotspot-bubble button { align-self: flex-start; flex-shrink: 0; display: grid; place-items: center; min-width: 28px; min-height: 28px; color: var(--text-muted); cursor: pointer; }
+.pharmacy-hotspot-bubble button { pointer-events: auto; align-self: flex-start; flex-shrink: 0; display: grid; place-items: center; min-width: 28px; min-height: 28px; color: var(--text-muted); cursor: pointer; }
 @keyframes floorPathFlow { to { stroke-dashoffset: -28; } }
 @keyframes pharmacy-node-pulse { 50% { box-shadow: 0 4px 0 #145d42, 0 0 0 8px #68f4db22; } }
 @keyframes pharmacy-prop-pulse { 50% { box-shadow: 0 0 0 5px #c3f5cd10; } }
 @media (min-width: 769px) { .pharmacy-zone { min-height: 100dvh; } }
 @media (max-width: 960px) { .pharmacy-zone-actions button span, .pharmacy-header-quest-chip > span { display: none; } }
 @media (max-width: 768px) {
-    .pharmacy-zone { height: auto; }
-    .pharmacy-map-canvas { height: max(1500px, 200dvh); margin-top: -86px; }
-    .pharmacy-backdrop-art { object-fit: cover; object-position: center top; }
+    .pharmacy-zone { height: auto; padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px)); }
+    .pharmacy-map-canvas { width: 100%; aspect-ratio: 9 / 16; height: auto; min-height: 760px; margin-top: 0; }
+    .pharmacy-backdrop-art { width: 100%; height: 100%; object-fit: cover; object-position: center center; }
     .pharmacy-path-overlay.desktop-path { display: none; }
     .pharmacy-path-overlay.mobile-path { display: block; }
     .pharmacy-map-node, .pharmacy-npc-node { left: var(--mobile-x); top: var(--mobile-y); }
@@ -91,8 +92,21 @@
     .pharmacy-npc-node { max-width: 165px; width: 100px; }
     .pharmacy-npc-medallion { width: 56px; height: 56px; }
     .pharmacy-npc-meta-pill { font-size: .53rem; }
-    .pharmacy-room-hotspot { translate: 0 -70px; }
-    .pharmacy-hotspot-bubble { position: fixed; bottom: calc(var(--mobile-nav-height, 64px) + 8rem + env(safe-area-inset-bottom, 0px)); left: .75rem; width: calc(100% - 1.5rem); }
+    .pharmacy-room-hotspot { left: var(--hotspot-mobile-x); top: var(--hotspot-mobile-y); width: 34px; height: 34px; translate: none; }
+    .pharmacy-room-hotspot > span { display: none; }
+    .pharmacy-hotspot-bubble { position: fixed; left: 0.75rem; right: 0.75rem; width: auto; max-width: 420px; margin-inline: auto; bottom: calc(var(--mobile-nav-height, 64px) + 5.75rem + env(safe-area-inset-bottom, 0px)); z-index: 62; padding: 0.65rem 0.75rem; box-sizing: border-box; }
+    .pharmacy-hotspot-bubble > div { min-width: 0; flex: 1; }
+    .pharmacy-hotspot-bubble p { overflow-wrap: anywhere; font-size: 0.76rem; line-height: 1.42; }
     .pharmacy-gate-banner { top: 7rem; }
 }
 @media (prefers-reduced-motion: reduce) { .pharmacy-path-overlay .segment-active, .pharmacy-map-node.active .pharmacy-node-circle, .pharmacy-npc-node.active .pharmacy-npc-node-portrait, .pharmacy-room-hotspot { animation: none; } .pharmacy-node-title { transition: none; } }
+
+@media (max-width: 480px) {
+    .pharmacy-node-circle, .pharmacy-npc-medallion { width: 46px; height: 46px; }
+    .pharmacy-map-node { width: 84px; gap: 1px; }
+    .pharmacy-npc-node { width: 90px; gap: 2px; }
+    .pharmacy-map-node .pharmacy-station-shadow, .pharmacy-npc-node .pharmacy-station-shadow { top: 39px; width: 62px; }
+    .pharmacy-stage-label, .pharmacy-star-badge, .pharmacy-xp-tag, .pharmacy-locked-label { font-size: .48rem; line-height: 1.15; padding: 1px 4px; }
+    .pharmacy-node-title { font-size: .5rem; line-height: 1.15; max-width: 90px; padding: 1px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pharmacy-npc-name-pill, .pharmacy-npc-meta-pill { font-size: .48rem; line-height: 1.15; padding: 1px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

@@ -1,3 +1,17 @@
 .user-avatar { display: inline-block; position: relative; width: var(--avatar-size); height: var(--avatar-size); flex-shrink: 0; vertical-align: middle; }
 .user-avatar > img, .user-avatar-illustration { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid var(--avatar-color); background: var(--bg-surface); }
 .user-avatar-emblem { position: absolute; bottom: -3px; right: -5px; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--bg-surface); border-radius: 50%; color: white; }
+
+.user-avatar .avatar-border-ring { position: absolute; inset: -5px; border-radius: 50%; pointer-events: none; border: 3px solid transparent; }
+.user-avatar.border-border_emerald_pulse .avatar-border-ring { border-color: #66df9d; box-shadow: 0 0 9px #2dab6977; animation: borderEmeraldPulse 2.4s ease-in-out infinite; }
+.user-avatar.border-border_apothecary_gold .avatar-border-ring { border-color: #f5b82e; border-top-color: #fff4bc; border-left-color: #9c6c19; animation: borderOrbitSpin 4s linear infinite; }
+.user-avatar.border-border_platinum_shimmer .avatar-border-ring { border-color: #a3f3ed; box-shadow: 0 0 12px #00d9e855; animation: borderPlatinumSweep 3s ease-in-out infinite; }
+.user-avatar.border-border_clinical_halo .avatar-border-ring { border-color: #b0faff #efc867; box-shadow: 0 0 0 3px #e8c86d22, 0 0 16px #00f0ff55; animation: borderHaloGlow 3s ease-in-out infinite; }
+.user-avatar-emblem { z-index: 1; }
+@keyframes borderEmeraldPulse { 50% { box-shadow: 0 0 0 4px #2dab6922, 0 0 16px #2dab6988; } }
+@keyframes borderOrbitSpin { to { transform: rotate(360deg); } }
+@keyframes borderPlatinumSweep { 50% { border-color: #00d9e8 #d7fff1 #72efd1 #e4faff; filter: brightness(1.3); transform: rotate(180deg); } }
+@keyframes borderHaloGlow { 50% { box-shadow: 0 0 0 4px #e8c86d44, 0 0 22px #00f0ff88; filter: brightness(1.2); } }
+@media (prefers-reduced-motion: reduce) { .user-avatar .avatar-border-ring { animation: none; } }
+
+.user-avatar.border-border_apothecary_gold .avatar-border-ring { border: 0; padding: 3px; background: conic-gradient(#9c6c19, #fff4bc, #f5b82e, #9c6c19); mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude; }

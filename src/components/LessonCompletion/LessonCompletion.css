@@ -154,3 +154,5 @@
     .completion-card.duo-card, .completion-star-slot:is(.star-earned, .star-platinum-earned), .badge-platinum::after { animation: none; }
     .badge-platinum::after { display: none; }
 }
+
+.completion-cap-note { color: var(--text-muted); font-size: .65rem; line-height: 1.5; margin: .25rem 0; text-align: center; }

@@ -9,9 +9,9 @@ const zoneDefinitions = [
         mobileCheckpointPositions: [{ x: 40, y: 34 }, { x: 74, y: 64 }, { x: 48, y: 81 }],
         routeStyle: "Perimeter Stockroom Inspection Loop",
         roomHotspots: [
-            { id: "storage_crates", x: 9, y: 80, label: "Receiving Crates", observation: "Fresh delivery crates! Check every outer carton label before unpacking look-alikes." },
-            { id: "storage_bay", x: 34, y: 20, label: "LASA Stocking Bay", observation: "Look-alike cartons never share a bin—one glance too fast can mix up hydrALAZINE and hydrOXYzine." },
-            { id: "storage_fridge", x: 88, y: 23, label: "Cold-Chain Fridge", observation: "Cold-chain storage holds high-alert injectables and insulins—verify full names before opening." }
+            { id: "storage_crates", x: 9, y: 80, desktopCoords: { x: 9, y: 80 }, mobileCoords: { x: 20, y: 81 }, label: "Receiving Crates", observation: "Fresh delivery crates! Check every outer carton label before unpacking look-alikes." },
+            { id: "storage_bay", x: 34, y: 20, desktopCoords: { x: 34, y: 20 }, mobileCoords: { x: 22, y: 46 }, label: "LASA Stocking Bay", observation: "Look-alike cartons never share a bin—one glance too fast can mix up hydrALAZINE and hydrOXYzine." },
+            { id: "storage_fridge", x: 88, y: 23, desktopCoords: { x: 88, y: 23 }, mobileCoords: { x: 83, y: 15 }, label: "Cold-Chain Fridge", observation: "Cold-chain storage holds high-alert injectables and insulins—verify full names before opening." }
         ],
         npcPin: {
             id: "npc_storage_assistant", role: "Pharmacy Assistant", name: "Alex (Pharmacy Assistant)",
@@ -29,9 +29,9 @@ const zoneDefinitions = [
         mobileCheckpointPositions: [{ x: 54, y: 32 }, { x: 50, y: 62 }, { x: 50, y: 81 }],
         routeStyle: "Winding Aisle-by-Aisle Dispensary Sweep",
         roomHotspots: [
-            { id: "shelving_bins", x: 21, y: 17, label: "Color-Coded Bins", observation: "Color-coded bins and Tall Man dividers physically break visual look-alike habits on the shelf." },
-            { id: "shelving_stool", x: 13, y: 80, label: "Dispensary Step Stool", observation: "Never grab a high-shelf vial by memory—bring it to eye level and read the emphasized letters." },
-            { id: "shelving_cart", x: 92, y: 82, label: "Ward Handoff Cart", observation: "Sam’s ward cart carries bedside preparations—every label needs crystal-clear Tall Man contrast." }
+            { id: "shelving_bins", x: 21, y: 17, desktopCoords: { x: 21, y: 17 }, mobileCoords: { x: 72, y: 15 }, label: "Color-Coded Bins", observation: "Color-coded bins and Tall Man dividers physically break visual look-alike habits on the shelf." },
+            { id: "shelving_stool", x: 13, y: 80, desktopCoords: { x: 13, y: 80 }, mobileCoords: { x: 29, y: 50 }, label: "Dispensary Step Stool", observation: "Never grab a high-shelf vial by memory—bring it to eye level and read the emphasized letters." },
+            { id: "shelving_cart", x: 92, y: 82, desktopCoords: { x: 92, y: 82 }, mobileCoords: { x: 82, y: 82 }, label: "Ward Handoff Cart", observation: "Sam’s ward cart carries bedside preparations—every label needs crystal-clear Tall Man contrast." }
         ],
         npcPin: {
             id: "npc_shelving_nurse", role: "Nurse", name: "Sam (Nurse)",
@@ -49,9 +49,9 @@ const zoneDefinitions = [
         mobileCheckpointPositions: [{ x: 30, y: 34 }, { x: 72, y: 63 }, { x: 54, y: 81 }],
         routeStyle: "U-Shaped Dispensing Workflow",
         roomHotspots: [
-            { id: "counter_window", x: 27, y: 13, label: "Drop-Off Window", observation: "Every safe dispense starts at intake—read the full prescription order, never just the first letters." },
-            { id: "counter_terminal", x: 69, y: 13, label: "Verification Terminal", observation: "Jordan’s monitor flags LASA alerts, but an independent human double-check is irreplaceable." },
-            { id: "counter_tray", x: 89, y: 87, label: "Counting Tray", observation: "Before counting tablets on the tray, match the bottle’s full name, strength, and dosage to the order." }
+            { id: "counter_window", x: 27, y: 13, desktopCoords: { x: 27, y: 13 }, mobileCoords: { x: 68, y: 14 }, label: "Drop-Off Window", observation: "Every safe dispense starts at intake—read the full prescription order, never just the first letters." },
+            { id: "counter_terminal", x: 69, y: 13, desktopCoords: { x: 69, y: 13 }, mobileCoords: { x: 27, y: 45 }, label: "Verification Terminal", observation: "Jordan’s monitor flags LASA alerts, but an independent human double-check is irreplaceable." },
+            { id: "counter_tray", x: 89, y: 87, desktopCoords: { x: 89, y: 87 }, mobileCoords: { x: 15, y: 86 }, label: "Counting Tray", observation: "Before counting tablets on the tray, match the bottle’s full name, strength, and dosage to the order." }
         ],
         npcPin: {
             id: "npc_counter_pharmacist", role: "Fellow Pharmacist", name: "Jordan (Fellow Pharmacist)",
@@ -69,9 +69,9 @@ const zoneDefinitions = [
         mobileCheckpointPositions: [{ x: 28, y: 34 }, { x: 70, y: 63 }, { x: 54, y: 81 }],
         routeStyle: "Focused Consultation Arc",
         roomHotspots: [
-            { id: "booth_desk", x: 50, y: 12, label: "Consultation Desk", observation: "Quiet privacy lets patients ask about sound-alike drug names without feeling rushed." },
-            { id: "booth_glass", x: 11, y: 24, label: "Privacy Partition", observation: "Acoustic privacy keeps spoken read-backs clear—have the patient repeat the full name aloud." },
-            { id: "booth_tablet", x: 90, y: 84, label: "Check-In Tablet", observation: "Reviewing clinic notes beside the spoken name catches sound-alike swaps like ZyPREXA and ZyrTEC." }
+            { id: "booth_desk", x: 50, y: 12, desktopCoords: { x: 50, y: 12 }, mobileCoords: { x: 65, y: 13 }, label: "Consultation Desk", observation: "Quiet privacy lets patients ask about sound-alike drug names without feeling rushed." },
+            { id: "booth_glass", x: 11, y: 24, desktopCoords: { x: 11, y: 24 }, mobileCoords: { x: 35, y: 50 }, label: "Privacy Partition", observation: "Acoustic privacy keeps spoken read-backs clear—have the patient repeat the full name aloud." },
+            { id: "booth_tablet", x: 90, y: 84, desktopCoords: { x: 90, y: 84 }, mobileCoords: { x: 17, y: 83 }, label: "Check-In Tablet", observation: "Reviewing clinic notes beside the spoken name catches sound-alike swaps like ZyPREXA and ZyrTEC." }
         ],
         npcPin: {
             id: "npc_booth_patient", role: "Patient", name: "Taylor (Patient)",

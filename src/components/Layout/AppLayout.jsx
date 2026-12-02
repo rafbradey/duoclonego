@@ -1,3 +1,5 @@
+import { getLevelProgress } from "../../services/levelingService.js";
+import LevelUpToast from "../LevelUpToast/LevelUpToast.jsx";
 import { useLocalToday } from "../../hooks/useLocalToday.js";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Outlet, Link, useLocation } from "react-router";
@@ -18,6 +20,7 @@ function AppLayout() {
     const [questNotice, setQuestNotice] = useState("");
     const [user, setUser] = useState(null);
     const today = useLocalToday();
+    const leveling = getLevelProgress(user?.xp);
     const location = useLocation();
     const isLearnMap = location.pathname === "/learn";
 
@@ -138,6 +141,7 @@ function AppLayout() {
 
     return (
         <div className={`app-layout-root ${isLearnMap ? "learn-map-shell" : ""}`}>
+            <LevelUpToast user={user} />
             {/* Desktop Sidebar Column */}
             <div className="app-sidebar-column">
                 <Sidebar />
@@ -164,6 +168,7 @@ function AppLayout() {
                 </Link>
 
                 <div data-onboarding-target="mobile-hud-stats" className="mobile-header-stats">
+                    <Link to="/profile" className="mobile-level-pill" title={`Lv. ${leveling.level} · ${leveling.title}`}>Lv. {leveling.level}</Link>
                     <div className="mobile-stat-item streak" title="Current Day Streak">
                         <Flame size={16} className="mobile-stat-icon-streak" />
                         <span className="mobile-stat-value">{user?.streak ?? 0}</span>
@@ -304,6 +309,7 @@ function AppLayout() {
                 <header className="desktop-learn-hud-bar">
                     <div className="desktop-learn-map-label"><Map size={16} /><span>PHARMACY LEARNING MAP</span></div>
                     <div className="desktop-hud-cluster" data-onboarding-target="hud-stats-bar">
+                        <Link to="/profile" className="desktop-hud-level-pill" title={`Lv. ${leveling.level} · ${leveling.title} — ${leveling.xpIntoLevel} / ${leveling.xpRequiredForNext} XP`}><strong>Lv. {leveling.level}</strong><span className="hud-xp-copy">{leveling.xpIntoLevel}/{leveling.xpRequiredForNext} XP</span><span className="hud-xp-track" role="progressbar" aria-label="Player level XP" aria-valuemin={0} aria-valuemax={leveling.xpRequiredForNext} aria-valuenow={leveling.xpIntoLevel}><span style={{ width: `${leveling.progressPct}%` }} /></span></Link>
                         <span className="desktop-hud-pill streak" title="Current Day Streak"><Flame size={15} />{user?.streak ?? 0}</span>
                         <Link to="/shop" className="desktop-hud-pill hearts" title="Hearts Remaining"><Heart size={15} />{user?.hearts ?? 5}/5</Link>
                         <Link to="/shop" className="desktop-hud-pill diamonds" title="Diamonds Available"><Gem size={15} />{user?.diamonds ?? 0}</Link>

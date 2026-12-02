@@ -93,7 +93,12 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked,
                 <PharmacyZoneBackdrop zoneKey={zone.zoneKey} isLocked={!isUnitUnlocked} />
                 {renderFloorPaths(pathPoints)}
                 {renderFloorPaths(mobilePathPoints, true)}
-                {!suppressHotspots && getZoneHotspots(zone).map((hotspot) => <button key={hotspot.id} type="button" className="pharmacy-room-hotspot" style={{ left: `${hotspot.x}%`, top: `${hotspot.y}%` }} aria-label={`Inspect ${hotspot.label}`} onClick={() => setObservation({ ...hotspot, zoneKey: zone.zoneKey })}><Sparkles size={13} /><span>{hotspot.label}</span></button>)}
+                {!suppressHotspots && getZoneHotspots(zone).map((hotspot) => {
+                    const desktopPos = hotspot.desktopCoords || { x: hotspot.x, y: hotspot.y };
+                    const mobilePos = hotspot.mobileCoords || desktopPos;
+                    const selected = observation?.id === hotspot.id;
+                    return <button key={hotspot.id} type="button" className={`pharmacy-room-hotspot${selected ? " is-selected" : ""}`} style={{ "--hotspot-x": `${desktopPos.x}%`, "--hotspot-y": `${desktopPos.y}%`, "--hotspot-mobile-x": `${mobilePos.x}%`, "--hotspot-mobile-y": `${mobilePos.y}%` }} aria-label={`Inspect ${hotspot.label}`} aria-pressed={selected} onClick={() => setObservation((prev) => prev?.id === hotspot.id ? null : { ...hotspot, zoneKey: zone.zoneKey })}><Sparkles size={13} /><span>{hotspot.label}</span></button>;
+                })}
 
                 {levels.map((level, index) => {
                     const pos = zone.nodePositions[index];

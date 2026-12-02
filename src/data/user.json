@@ -70,6 +70,14 @@
     },
     "has_completed_onboarding": false,
     "seen_narrative_beats": [],
-    "seen_guides": {}
+    "seen_guides": {},
+    "owned_pilly_costumes": [
+      "costume_intern"
+    ],
+    "equipped_pilly_costume": null,
+    "owned_borders": [
+      "border_none"
+    ],
+    "equipped_border": null
   }
 ]

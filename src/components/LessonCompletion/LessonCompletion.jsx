@@ -1,3 +1,4 @@
+import LevelUpToast from "../LevelUpToast/LevelUpToast.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
@@ -18,7 +19,8 @@ import {
     RotateCw
 } from "lucide-react";
 import Mascot from "../Mascot/Mascot.jsx";
-import { calculateLessonXP } from "../../services/lessonEngine.js";
+import { getLocalTodayDate } from "../../services/streakService.js";
+import { calculateLessonXP, calculateBalancedLessonRewards } from "../../services/lessonEngine.js";
 import {
     getCurrentUser,
     updateUserProgress,
@@ -110,6 +112,8 @@ function LessonCompletion({ session, lesson }) {
     const [soundMuted, setSoundMuted] = useState(isCelebrationMuted);
     const [user, setUser] = useState(null);
     const [newBadges, setNewBadges] = useState([]);
+    const [awardedXp, setAwardedXp] = useState(null);
+    const [rewardCapNote, setRewardCapNote] = useState(null);
     const [awardedGems, setAwardedGems] = useState(null);
     const [triggeredQuests, setTriggeredQuests] = useState([]);
     const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
@@ -194,10 +198,14 @@ function LessonCompletion({ session, lesson }) {
                         prevUser?.level_stars || {},
                         { errors, totalQuestions, correctCount }
                     );
-                    const deltaGems = isPractice ? 10 : liveBounty.bountyDelta;
+                    const balancedRewards = calculateBalancedLessonRewards({ lesson, correctCount, totalQuestions,
+                        prevBestStars: prevUser?.level_stars?.[lesson.id] || 0, newStars: liveBounty.starsEarned,
+                        alreadyCompleted: (prevUser?.completed_lessons || []).some((id) => id.replace(/^lesson_/, "level_") === lesson.id),
+                        todayPracticeCount: prevUser?.daily_activity?.[getLocalTodayDate()]?.practiceSessions || 0 });
+                    const deltaGems = isPractice ? balancedRewards.practiceDiamonds : liveBounty.bountyDelta;
 
                     const updatedUser = await updateUserProgress({
-                        xpToAdd: xpEarned,
+                        xpToAdd: balancedRewards.xpEarned,
                         diamondsToAdd: deltaGems,
                         completedLessonId: isPractice ? null : lesson.id,
                         practiceSessionCompleted: isPractice,
@@ -213,6 +221,8 @@ function LessonCompletion({ session, lesson }) {
                     if (updatedUser) {
                         setTriggeredQuests(getTriggeredQuestProgress(prevUser, updatedUser));
                         setAwardedGems(deltaGems);
+                        setAwardedXp(balancedRewards.xpEarned);
+                        setRewardCapNote(balancedRewards.capNote);
                         setUser(updatedUser);
                     }
                     if (isPractice && prevUser && typeof prevUser.hearts === "number" && prevUser.hearts < MAX_HEARTS) {
@@ -256,7 +266,7 @@ function LessonCompletion({ session, lesson }) {
 
     const durationInfo = formatSessionDuration(session?.startedAt, session?.completedAt ?? completedAtFallback, totalQuestions);
     const pillyMood = { ...getPillyCompletionMood({ isPractice, accuracy, starsEarned: bountyInfo.starsEarned, isPlatinum: bountyInfo.isPlatinum }), ...(!isPractice ? { expression: getCelebrationTier(celebrationStars).expression } : {}) };
-    const animatedXp = useCountUp(xpEarned);
+    const animatedXp = useCountUp(awardedXp ?? xpEarned);
     const animatedGems = useCountUp(gemsEarned);
     const animatedAccuracy = useCountUp(accuracy);
     const hasClaimableQuest = triggeredQuests.some((quest) => quest.newlyClaimable);
@@ -265,6 +275,7 @@ function LessonCompletion({ session, lesson }) {
 
     return (
         <div className="completion-root">
+            <LevelUpToast user={user} />
             <div className={`completion-card duo-card celebration-tier-${celebrationStars}`}>
                 <div className="completion-sound-controls" aria-label="Celebration sound controls">
                     <button type="button" onClick={toggleSound} aria-label={soundMuted ? "Unmute celebration sound" : "Mute celebration sound"} aria-pressed={soundMuted} title={soundMuted ? "Unmute celebration sound" : "Mute celebration sound"}>{soundMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
@@ -356,6 +367,7 @@ function LessonCompletion({ session, lesson }) {
                         )}
                     </div>
                     <div className="completion-col-details">
+                        {rewardCapNote && <p className="completion-cap-note" role="status">{rewardCapNote}</p>}
                         <div className="completion-stats-ribbon" aria-label="Session metrics">
                             <div className="stat-item xp-accent"><Award size={18} /><div className="stat-meta"><strong className="stat-val">+{animatedXp} XP</strong><span className="stat-lbl">Earned</span></div></div>
                             <div className="stat-item gem-accent"><img src={diamondIcon} alt="" className="stat-gem-img-tiny" /><div className="stat-meta"><strong className="stat-val">+{animatedGems}</strong><span className="stat-lbl">{isPractice ? "Practice Stipend" : "Diamonds"}</span></div></div>

@@ -1,226 +1,248 @@
-# CURRENT TASK — Phase 4.15: Player Leveling, Balanced Economy, Pilly Costumes & Animated Profile Borders
+# CURRENT TASK — Phase 4.16: Mobile Hotspot Backdrop Alignment & Responsive Micro-Tip Popover
 
-**Scope:** Implement **Phase 4.15 ONLY** from `docs/thesis-plan/ROADMAP.md` on `feat/thesis-final-product` *(keeping Phase 5 reserved for Auth Enforcement & Administrator Authoring Console)*.
-**Do NOT install** new npm packages (pure CSS keyframes + React 19 hooks only), do **NOT** modify `/learn`'s adventure map coordinates/path/hotspots (`pharmacyZones.js`, `mapObjectiveService.js`, `PharmacyMap.jsx` & `.css`), and do **NOT** weaken any existing Phase 1–4.14 progression, 24/24 Platinum gate, Checkpoint C sign-off, or onboarding invariants.
+**Scope:** Implement **Phase 4.16 ONLY** from `docs/thesis-plan/ROADMAP.md` on `feat/thesis-final-product` *(keeping Phase 5 reserved for Auth Enforcement & Administrator Authoring Console)*.
+**Do NOT install** new npm packages, do **NOT** add SQL migrations, and do **NOT** modify desktop stage coordinates, progression/mastery rules, NPC encounters, leveling, or shop logic.
 
 ---
 
-## Pilly Costume Assets Already Saved in `src/assets/pilly/costumes/`
-All 4 crisp, zero-halo transparent `512×512` PNG costume sprites (matching `src/assets/pilly/pilly-neutral.png`'s exact proportions, espresso ink lines, and pastel mint-teal/cream palette) are already saved in the workspace:
-- `src/assets/pilly/costumes/pilly-costume-intern.png` — Pharmacy Intern half-coat, ID badge & clipboard (Default owned costume)
-- `src/assets/pilly/costumes/pilly-costume-doctor.png` — White Doctor's lab coat, stethoscope & silver head-mirror (**Shop · Requires Lv. 3 · 300 💎**)
-- `src/assets/pilly/costumes/pilly-costume-apothecary.png` — Master Herbalist / Vintage Apothecary forest-green cloak, mortar clasp & herb vial (**Shop · Requires Lv. 6 · 550 💎**)
-- `src/assets/pilly/costumes/pilly-costume-platinum.png` — Prestigious Platinum Chief Pharmacist ceremonial coat, gold epaulettes, Rx star & cap (**Lv. 10 Milestone Exclusive · Free, Not Buyable**)
+## Regenerated Landmark-Consistent Mobile Backdrops Already Saved in `src/assets/zones/`
+All 4 portrait (`9:16`, `900×1600` WebP) mobile zone backdrops have been regenerated to match their desktop counterparts' exact cel-shaded ink linework, lighting, and pharmacy furniture palette, with every zone's 3 interactive landmarks framed cleanly along the left/right pockets around the unobstructed center 9-stop corridor:
+- `src/assets/zones/zone-storage-mobile.webp` (`900×1600`, 56 KB) — Upper-right **Cold-Chain Fridge**, mid-left **LASA Stocking Bay**, lower-left **Receiving Crates**.
+- `src/assets/zones/zone-shelving-mobile.webp` (`900×1600`, 78 KB) — Upper-right **Color-Coded Bins**, mid-left **Dispensary Step Stool**, lower-right **Ward Handoff Cart**.
+- `src/assets/zones/zone-prescription-counter-mobile.webp` (`900×1600`, 42 KB) — Upper-right **Drop-Off Window**, mid-left **Verification Terminal**, lower-left **Counting Tray & Mortar**.
+- `src/assets/zones/zone-counseling-booth-mobile.webp` (`900×1600`, 69 KB) — Upper-right **Consultation Desk**, mid-left **Privacy Partition**, lower-left **Check-In Tablet**.
+
+*(All 4 files overwrite the previous `-mobile.webp` files in place, keeping `src/config/zoneAssets.js` and `scripts/testPhase2.js` 100% compatible without renaming.)*
 
 ---
 
 ## File-by-File Technical Specification
 
-### 1. Deterministic Player Leveling Engine
-**File:** `src/services/levelingService.js` *(Create New — pure, testable)*
+### 1. Add Separate `desktopCoords` & `mobileCoords` for All 12 Room Hotspots
+**File:** `src/data/pharmacyZones.js` *(Edit)*
 
-Implement a smooth, non-exploitable quadratic XP curve calibrated to LASA-Quest's audited economy (`~1,320 XP` one-time across 24 stages + 14 quests + 12 NPCs, plus daily quests & spaced reviews):
-1. **`xpForLevel(level)`:**
-   - Returns cumulative XP required to **reach** `level` (`level <= 1` → `0`):
-     ```js
-     export function xpForLevel(level) {
-       const safeLevel = Math.max(1, Math.floor(Number(level) || 1));
-       if (safeLevel <= 1) return 0;
-       const step = safeLevel - 1;
-       return 100 * step + 25 * step * step;
+Keep top-level `x` and `y` on every `roomHotspots` item for backward compatibility AND add explicit `desktopCoords: { x, y }` and `mobileCoords: { x, y }` measured directly from the regenerated `900×1600` mobile landmark grid:
+
+1. **Zone 1 (`storage`):**
+   - `storage_crates` (*Receiving Crates*): `desktopCoords: { x: 9, y: 80 }`, `mobileCoords: { x: 20, y: 81 }`
+   - `storage_bay` (*LASA Stocking Bay*): `desktopCoords: { x: 34, y: 20 }`, `mobileCoords: { x: 22, y: 46 }`
+   - `storage_fridge` (*Cold-Chain Fridge*): `desktopCoords: { x: 88, y: 23 }`, `mobileCoords: { x: 83, y: 15 }`
+2. **Zone 2 (`shelving`):**
+   - `shelving_bins` (*Color-Coded Bins*): `desktopCoords: { x: 21, y: 17 }`, `mobileCoords: { x: 72, y: 15 }`
+   - `shelving_stool` (*Dispensary Step Stool*): `desktopCoords: { x: 13, y: 80 }`, `mobileCoords: { x: 29, y: 50 }`
+   - `shelving_cart` (*Ward Handoff Cart*): `desktopCoords: { x: 92, y: 82 }`, `mobileCoords: { x: 82, y: 82 }`
+3. **Zone 3 (`prescription_counter`):**
+   - `counter_window` (*Drop-Off Window*): `desktopCoords: { x: 27, y: 13 }`, `mobileCoords: { x: 68, y: 14 }`
+   - `counter_terminal` (*Verification Terminal*): `desktopCoords: { x: 69, y: 13 }`, `mobileCoords: { x: 27, y: 45 }`
+   - `counter_tray` (*Counting Tray*): `desktopCoords: { x: 89, y: 87 }`, `mobileCoords: { x: 15, y: 86 }`
+4. **Zone 4 (`counseling_booth`):**
+   - `booth_desk` (*Consultation Desk*): `desktopCoords: { x: 50, y: 12 }`, `mobileCoords: { x: 65, y: 13 }`
+   - `booth_glass` (*Privacy Partition*): `desktopCoords: { x: 11, y: 24 }`, `mobileCoords: { x: 35, y: 50 }`
+   - `booth_tablet` (*Check-In Tablet*): `desktopCoords: { x: 90, y: 84 }`, `mobileCoords: { x: 17, y: 83 }`
+
+*(Preserve every existing `id`, `label`, `observation`, desktop `nodePositions`, `mobileNodePositions`, `checkpointPositions`, and `mobileCheckpointPositions` untouched!)*
+
+---
+
+### 2. Wire Responsive Hotspot Coordinates & Mobile Canvas Aspect-Ratio Fit
+**Files:**
+- `src/components/PharmacyMap/PharmacyMap.jsx` *(Edit)*
+- `src/components/PharmacyMap/PharmacyMap.css` *(Edit)*
+
+#### `PharmacyMap.jsx`:
+- Update the `.pharmacy-room-hotspot` button inline style to emit CSS custom properties matching the exact responsive pattern already used by `.pharmacy-map-node` and `.pharmacy-npc-node`:
+  ```jsx
+  const desktopPos = hotspot.desktopCoords || { x: hotspot.x, y: hotspot.y };
+  const mobilePos = hotspot.mobileCoords || desktopPos;
+  <button
+    key={hotspot.id}
+    type="button"
+    className={`pharmacy-room-hotspot ${observation?.id === hotspot.id ? "is-selected" : ""}`}
+    style={{
+      "--hotspot-x": `${desktopPos.x}%`,
+      "--hotspot-y": `${desktopPos.y}%`,
+      "--hotspot-mobile-x": `${mobilePos.x}%`,
+      "--hotspot-mobile-y": `${mobilePos.y}%`
+    }}
+    aria-label={`Inspect ${hotspot.label}`}
+    aria-pressed={observation?.id === hotspot.id}
+    onClick={() => setObservation((prev) => (prev?.id === hotspot.id ? null : { ...hotspot, zoneKey: zone.zoneKey }))}
+  >
+    <Sparkles size={13} />
+    <span>{hotspot.label}</span>
+  </button>
+  ```
+  *(Tapping the active hotspot a second time cleanly toggles its observation bubble closed!)*
+
+#### `PharmacyMap.css`:
+1. **Desktop Hotspot Positioning (`> 768px`):**
+   - `.pharmacy-room-hotspot { position: absolute; left: var(--hotspot-x); top: var(--hotspot-y); z-index: 2; transform: translate(-50%, -50%); ... }`
+   - Add crisp active highlight state `.pharmacy-room-hotspot.is-selected { border-color: var(--zone-accent); background: color-mix(in srgb, var(--zone-accent) 32%, #0b242b); color: #fff; }` so learners clearly see which landmark is currently inspected.
+2. **Fix Mobile Canvas Aspect-Ratio Cropping & 1:1 Landmark Alignment (`@media (max-width: 768px)`):**
+   - **Why the old mobile pins drifted:** `.pharmacy-map-canvas { height: max(1500px, 200dvh); margin-top: -86px; }` stretched a `390px` phone canvas to `1500px` tall (`ratio 0.26`), forcing `object-fit: cover` on a `9:16` (`ratio 0.5625`) backdrop to crop off `x < 27%` and `x > 73%`, while `.pharmacy-room-hotspot { translate: 0 -70px; }` shifted pins arbitrarily upward!
+   - **Clean Responsive Fix on `@media (max-width: 768px)`:**
+     - Size `.pharmacy-map-canvas` to preserve the `9:16` room framing cleanly with minimal edge crop across `360px–768px`:
+       ```css
+       .pharmacy-map-canvas {
+         width: 100%;
+         aspect-ratio: 9 / 16;
+         height: auto;
+         min-height: 760px;
+         margin-top: 0;
+       }
+       .pharmacy-backdrop-art {
+         width: 100%;
+         height: 100%;
+         object-fit: cover;
+         object-position: center center;
+       }
+       ```
+       *(At `360px–430px` phones, `min-height: 760px` keeps `x = 8%..92%` visible so every landmark `x ∈ [15, 83]` stays 100% uncropped; at `430px–768px`, `aspect-ratio: 9 / 16` yields exact `0%` horizontal crop!)*
+     - **Remove the old `.pharmacy-room-hotspot { translate: 0 -70px; }` hack** and position hotspots cleanly via:
+       ```css
+       .pharmacy-room-hotspot {
+         left: var(--hotspot-mobile-x);
+         top: var(--hotspot-mobile-y);
+         width: 34px;
+         height: 34px;
+         translate: none;
+       }
+       ```
+       *(34px touch-friendly target cleanly centered on each prop without overlapping adjacent stage circles!)*
+     - Tune compact mobile stage circle / title spacing slightly on narrow screens (`@media (max-width: 480px)`) so all 9 stops fit comfortably inside the `760px–820px` `9:16` corridor with zero node/label collisions (`width: 46px; height: 46px;` on `.pharmacy-node-circle` and `.pharmacy-npc-medallion`).
+3. **Clean Mobile Pilly Micro-Tip Popover (`.pharmacy-hotspot-bubble` on `<= 768px`):**
+   - Anchor `.pharmacy-hotspot-bubble` cleanly **above** the bottom `.learn-objective-bar` and `MobileNav` so it never overflows horizontally on `360px–430px` screens, never clips behind bottom chrome, and never blocks stage nodes:
+     ```css
+     .pharmacy-hotspot-bubble {
+       position: fixed;
+       left: 0.75rem;
+       right: 0.75rem;
+       width: auto;
+       max-width: 420px;
+       margin-inline: auto;
+       bottom: calc(var(--mobile-nav-height, 64px) + 5.75rem + env(safe-area-inset-bottom, 0px));
+       z-index: 62;
+       padding: 0.65rem 0.75rem;
+       box-sizing: border-box;
+     }
+     .pharmacy-hotspot-bubble > div {
+       min-width: 0;
+       flex: 1;
+     }
+     .pharmacy-hotspot-bubble p {
+       overflow-wrap: anywhere;
+       font-size: 0.76rem;
+       line-height: 1.42;
      }
      ```
-   - Concrete milestones: `Lv. 1 = 0 XP`, `Lv. 2 = 125 XP`, `Lv. 3 = 300 XP`, `Lv. 4 = 525 XP`, `Lv. 5 = 800 XP`, `Lv. 6 = 1,125 XP`, `Lv. 7 = 1,500 XP`, `Lv. 10 = 2,925 XP`, `Lv. 15 = 6,300 XP`, `Lv. 20 = 10,925 XP` (incremental span per level is `125 + 50 * (L - 1)`, scaling cleanly past Lv. 20+ with no hard ceiling).
-2. **`getLevelProgress(totalXp)`:**
-   - Safely normalizes finite non-negative `totalXp` (`Math.max(0, Math.floor(Number(totalXp) || 0))`).
-   - Returns:
-     ```js
-     {
-       level,              // integer >= 1
-       title,              // rank title via getLevelTitle(level)
-       totalXp,
-       levelStartXp,       // xpForLevel(level)
-       nextLevelXp,        // xpForLevel(level + 1)
-       xpIntoLevel,        // totalXp - levelStartXp
-       xpRequiredForNext,  // nextLevelXp - levelStartXp
-       progressPct         // 0..100 integer
-     }
-     ```
-3. **`getLevelTitle(level)`:**
-   - `1–2`: `"Pharmacy Intern"`
-   - `3–5`: `"Junior Dispenser"`
-   - `6–9`: `"Clinical Verifier"`
-   - `10–14`: `"Platinum Chief Pharmacist"`
-   - `15+`: `"LASA Safety Master"`
-4. **`detectLevelUp(previousXp, nextXp)`:**
-   - Computes `prev = getLevelProgress(previousXp)` and `next = getLevelProgress(nextXp)`.
-   - Returns `{ leveledUp: next.level > prev.level, previousLevel: prev.level, newLevel: next.level, newTitle: next.title, unlockedMilestones }` where `unlockedMilestones` lists all `milestoneOnly` costumes & borders whose `minLevel > prev.level && minLevel <= next.level`.
-5. **`getMilestoneUnlocksForLevel(level)`:**
-   - Returns all `PILLY_COSTUMES_CATALOG` and `PROFILE_BORDERS_CATALOG` items where `item.milestoneOnly === true && level >= item.minLevel` (so any player reaching `Lv. 2`, `Lv. 5`, or `Lv. 10` automatically owns those free milestone exclusives!).
+   - Ensure the hover tooltip `<span>` on `.pharmacy-room-hotspot` stays hidden on touch-only mobile (`@media (max-width: 768px) { .pharmacy-room-hotspot > span { display: none; } }`) so tapping a prop shows ONLY the clean Pilly observation popover without a stray clipped floating label near screen edges!
 
 ---
 
-### 2. Anti-Farm Economy Guardrails
-**Files:**
-- `src/services/lessonEngine.js` *(Edit)*
-- `src/components/LessonCompletion/LessonCompletion.jsx` *(Edit)*
+## Verification Checklist (Must Pass Before Finishing Phase 4.16)
 
-1. In `src/services/lessonEngine.js`:
-   - Keep `calculateLessonXP(lesson, correctCount, totalQuestions)` exported with its exact existing formula (zero breakage to prior tests!).
-   - Export pure `calculateBalancedLessonRewards({ lesson, correctCount, totalQuestions, prevBestStars = 0, newStars = 0, alreadyCompleted = false, todayPracticeCount = 0 })`:
-     - `fullXp = calculateLessonXP(lesson, correctCount, totalQuestions)`
-     - **If `lesson?.isPractice`:**
-       - `DAILY_PRACTICE_STIPEND_CAP = 5`
-       - If `todayPracticeCount < 5`: `{ xpEarned: fullXp, practiceDiamonds: 10, rewardTier: "full", capNote: null }`
-       - Else (`todayPracticeCount >= 5`): `{ xpEarned: Math.min(5, fullXp), practiceDiamonds: 0, rewardTier: "practice_capped", capNote: "Daily practice stipend cap reached (5/5) · Remediation & +1 Heart stay unlimited." }`
-     - **If curriculum stage:**
-       - First-time clear OR star improvement (`!alreadyCompleted || newStars > prevBestStars`): `{ xpEarned: fullXp, rewardTier: "full", capNote: null }`
-       - Already at **4★ Platinum** (`prevBestStars >= 4`): `{ xpEarned: Math.min(5, Math.max(3, Math.round(fullXp * 0.25))), rewardTier: "platinum_replay", capNote: "4★ Platinum already mastered — maintenance replay XP awarded." }`
-       - Replaying a non-Platinum stage without improving stars (`alreadyCompleted && newStars <= prevBestStars`): `{ xpEarned: Math.max(5, Math.round(fullXp * 0.5)), rewardTier: "review_replay", capNote: "Replay XP reduced — earn a higher star tier for full XP & diamond bounty." }`
-2. In `LessonCompletion.jsx`:
-   - Capture `prevUser` inside `awardProgress()` (before `updateUserProgress`), compute `balancedRewards = calculateBalancedLessonRewards(...)` using `prevUser.level_stars[lesson.id]`, `prevUser.completed_lessons`, and `prevUser.daily_activity[today].practiceSessions`, and pass `balancedRewards.xpEarned` + `deltaGems` (using `balancedRewards.practiceDiamonds` when `isPractice`) to `updateUserProgress(...)`!
-   - Store `awardedXp` and `rewardCapNote` in state (matching `awardedGems`) so the stat ribbon displays the exact awarded XP/Diamonds and shows a subtle concise note when a replay/practice cap applies.
-   - **Never block `+1 Heart` restoration** during Practice regardless of `todayPracticeCount`!
-
----
-
-### 3. Pilly Costumes & Animated Profile Borders Catalog + Resolver
-**Files:**
-- `src/data/customizations.js` *(Edit)*
-- `src/config/pillyAssets.js` *(Edit)*
-- `src/hooks/useEquippedPillyCostume.js` *(Create New)*
-
-#### `src/data/customizations.js`:
-Keep `AVATARS_CATALOG`, `EMBLEMS_CATALOG`, `getAvatarById`, and `getEmblemById` 100% intact. Add:
-1. **`PILLY_COSTUMES_CATALOG`:**
-   - `{ id: "costume_intern", name: "Pharmacy Intern", description: "Crisp intern half-coat, badge & clipboard.", assetKey: "intern", cost: 0, minLevel: 1, unlockType: "default", isDefault: true, milestoneOnly: false, rarity: "common", color: "#2dab69" }`
-   - `{ id: "costume_doctor", name: "Ward Doctor", description: "White clinician coat, stethoscope & head-mirror.", assetKey: "doctor", cost: 300, minLevel: 3, unlockType: "shop", isDefault: false, milestoneOnly: false, rarity: "rare", color: "#488bd6" }`
-   - `{ id: "costume_apothecary", name: "Master Apothecary", description: "Vintage herbalist cloak, mortar charm & herb vial.", assetKey: "apothecary", cost: 550, minLevel: 6, unlockType: "shop", isDefault: false, milestoneOnly: false, rarity: "epic", color: "#2e8b57" }`
-   - `{ id: "costume_platinum", name: "Platinum Chief Pharmacist", description: "Ceremonial Platinum uniform earned at Level 10.", assetKey: "platinum", cost: 0, minLevel: 10, unlockType: "milestone", isDefault: false, milestoneOnly: true, rarity: "legendary", color: "#00cbdc" }`
-2. **`PROFILE_BORDERS_CATALOG`:**
-   - `{ id: "border_none", name: "Classic Frame", description: "Clean standard pharmacy avatar ring.", cost: 0, minLevel: 1, unlockType: "default", isDefault: true, milestoneOnly: false, rarity: "common", color: "#4b5563" }`
-   - `{ id: "border_emerald_pulse", name: "Emerald Pulse", description: "Breathing apothecary-emerald aura unlocked at Level 2.", cost: 0, minLevel: 2, unlockType: "milestone", isDefault: false, milestoneOnly: true, rarity: "common", color: "#2dab69" }`
-   - `{ id: "border_apothecary_gold", name: "Apothecary Gold Aura", description: "Rotating warm gold orbital sheen for advancing interns.", cost: 280, minLevel: 3, unlockType: "shop", isDefault: false, milestoneOnly: false, rarity: "rare", color: "#f5b82e" }`
-   - `{ id: "border_platinum_shimmer", name: "Platinum Shimmer", description: "Iridescent cyan-mint sweeping shimmer unlocked at Level 5.", cost: 0, minLevel: 5, unlockType: "milestone", isDefault: false, milestoneOnly: true, rarity: "epic", color: "#00d9e8" }`
-   - `{ id: "border_clinical_halo", name: "Clinical Mastery Halo", description: "Prismatic gold-and-platinum prestige halo unlocked at Level 10.", cost: 0, minLevel: 10, unlockType: "milestone", isDefault: false, milestoneOnly: true, rarity: "legendary", color: "#00f0ff" }`
-3. Export `getPillyCostumeById(id)` and `getProfileBorderById(id)`.
-
-#### `src/config/pillyAssets.js`:
-1. Keep `PILLY_ASSET_PATHS`, `PILLY_PORTRAITS`, and `getPillyPoseKey` 100% backward compatible.
-2. Add eager Vite glob for costumes:
-   ```js
-   const generatedCostumeModules = import.meta.glob("../assets/pilly/costumes/*.png", {
-     eager: true,
-     import: "default"
-   });
-   export const PILLY_COSTUME_PORTRAITS = {
-     costume_intern: generatedCostumeModules["../assets/pilly/costumes/pilly-costume-intern.png"] || PILLY_PORTRAITS.neutral,
-     costume_doctor: generatedCostumeModules["../assets/pilly/costumes/pilly-costume-doctor.png"] || PILLY_PORTRAITS.neutral,
-     costume_apothecary: generatedCostumeModules["../assets/pilly/costumes/pilly-costume-apothecary.png"] || PILLY_PORTRAITS.neutral,
-     costume_platinum: generatedCostumeModules["../assets/pilly/costumes/pilly-costume-platinum.png"] || PILLY_PORTRAITS.neutral
-   };
-   ```
-3. Extend `getPillyAsset(expression = "default", costumeId = null)`:
-   - Always preserve silhouette poses (`"silhouette"`, `"fill"`, `"shadow"`) → `PILLY_PORTRAITS.silhouette` (never replace the brand silhouette icon with a full-color costume!).
-   - When `costumeId && Object.hasOwn(PILLY_COSTUME_PORTRAITS, costumeId)`: return `PILLY_COSTUME_PORTRAITS[costumeId]`.
-   - Otherwise return `PILLY_PORTRAITS[pose] || PILLY_PORTRAITS.neutral` (keeping Classic Pilly expression poses 100% intact when `costumeId` is `null`!).
-4. Export `getPillyCostumeAsset(costumeId)` returning `PILLY_COSTUME_PORTRAITS[costumeId] || PILLY_PORTRAITS.neutral`.
-
-#### `src/hooks/useEquippedPillyCostume.js`:
-- Lightweight hook reading the current cached/persisted user's `equipped_pilly_costume` (defaulting to `null` during SSR so existing SSR tests remain 100% deterministic!) and updating reactively on `duoclongo:user-updated`.
-- Wire `useEquippedPillyCostume()` inside `Mascot.jsx` (optional `costumeId` prop overrides hook; skipped when `mascotType` is `"fill"` / `"shadow"` / `"silhouette"`) and `VNDialogueBox.jsx` (when `speakerName === "Pilly"` and `portraitSrc` isn't explicitly passed) so equipping a costume immediately updates Pilly across **HUD, Profile, Hub Heroes, VN Dialogue Boxes, and the Completion Screen**!
-
----
-
-### 4. Persistence, Dual-Gate Shop Service & SQL Migration
-**Files:**
-- `supabase/migrations/06_phase415_leveling_cosmetics.sql` *(Create New)*
-- `src/data/supabase_schema.sql` *(Edit — append Phase 4.15 columns & updated RPC, keeping Migration 03 block intact for `testPhase4.js`!)*
-- `src/data/user.json` *(Edit — add defaults: `owned_pilly_costumes: ["costume_intern"]`, `equipped_pilly_costume: null`, `owned_borders: ["border_none"]`, `equipped_border: null`)*
-- `src/services/userService.js` *(Edit)*
-- `src/services/shopService.js` *(Edit)*
-
-#### `supabase/migrations/06_phase415_leveling_cosmetics.sql`:
-- `ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS owned_pilly_costumes JSONB NOT NULL DEFAULT '["costume_intern"]'::jsonb, ADD COLUMN IF NOT EXISTS equipped_pilly_costume TEXT DEFAULT NULL, ADD COLUMN IF NOT EXISTS owned_borders JSONB NOT NULL DEFAULT '["border_none"]'::jsonb, ADD COLUMN IF NOT EXISTS equipped_border TEXT DEFAULT NULL;`
-- Update `CREATE OR REPLACE FUNCTION public.purchase_cosmetic_item(p_category TEXT, p_item_id TEXT, p_cost INTEGER)` (`SECURITY INVOKER`, `FOR UPDATE`, `REVOKE ALL FROM PUBLIC`, `GRANT EXECUTE TO authenticated`) to support `'avatar'`, `'emblem'`, `'pilly_costume'`, and `'border'`:
-  - Enforce canonical prices AND server-side minimum XP gates (`costume_doctor`: 300 💎 & `xp >= 300` [Lv. 3]; `costume_apothecary`: 550 💎 & `xp >= 1125` [Lv. 6]; `border_apothecary_gold`: 280 💎 & `xp >= 300` [Lv. 3]).
-  - Reject `milestoneOnly` items (`costume_platinum`, `border_emerald_pulse`, `border_platinum_shimmer`, `border_clinical_halo`) from purchase (`RAISE EXCEPTION 'Milestone exclusive item cannot be purchased'`).
-- **NOTE for `testPhase4.js` line 254:** Keep the Migration 03 block verbatim inside `src/data/supabase_schema.sql`, and append Migration 06 cleanly *below* it so `schema.includes(migration03)` remains true!
-
-#### `src/services/userService.js` & `src/services/shopService.js`:
-1. In `userService.js`:
-   - Normalize `owned_pilly_costumes`, `equipped_pilly_costume`, `owned_borders`, `equipped_border` in `normalizeUserData` (and auto-include any `milestoneOnly` costumes/borders unlocked by `getLevelProgress(user.xp).level` so milestone rewards unlock automatically the instant XP crosses Lv. 2, Lv. 5, or Lv. 10!).
-   - Persist costume/border fields in `localStorage` fallback & reset cleanly in `resetDemoUserProgress()` / `resetUserProgress()`.
-   - Extend `purchaseCosmeticItem(category, itemId)` to support `"pilly_costume"` and `"border"` with:
-     - Milestone-only rejection (`"Unlock this exclusive reward by reaching Level X!"`)
-     - Level-gate check (`playerLevel < item.minLevel` → throw `"Requires Level X to purchase."`)
-     - Atomic diamond deduction + equip + cloud RPC (`purchase_cosmetic_item`) / local fallback.
-   - Export `equipPillyCostume(costumeId)` (`null` restores Classic expression-swapping Pilly; validates ownership or unlocked milestone!) and `equipProfileBorder(borderId)` (`null` or `"border_none"` restores Classic Frame; validates ownership or unlocked milestone!).
-2. In `shopService.js`:
-   - Export `getPillyCostumeShopCatalog(user)` and `getProfileBorderShopCatalog(user)` returning each item annotated with:
-     `{ ...item, playerLevel, isLevelMet, isMilestoneUnlocked, isOwned, isEquipped, canBuy, missingGems, lockReason }`
-     - For `milestoneOnly` items not yet reached: `canBuy: false`, `lockReason: "Level ${item.minLevel} Milestone Exclusive"`.
-     - For shop items below `minLevel`: `canBuy: false`, `lockReason: "Requires Lv. ${item.minLevel}"`.
-   - Export `purchasePillyCostume(id)` and `purchaseProfileBorder(id)`.
-
----
-
-### 5. UI Integration: HUD XP Bar, Level-Up Celebration Toast, Animated Borders, Shop & Profile
-**Files:**
-- `src/components/UserAvatar/UserAvatar.jsx` & `UserAvatar.css` *(Edit)*
-- `src/components/LevelUpToast/LevelUpToast.jsx` & `LevelUpToast.css` *(Create New)*
-- `src/components/Layout/AppLayout.jsx` & `AppLayout.css` *(Edit)*
-- `src/components/Sidebar/Sidebar.jsx` *(Edit — pass `borderId={liveUser?.equipped_border}` to `<UserAvatar />` in bottom account card if desired)*
-- `src/pages/Shop/Shop.jsx` & `Shop.css` *(Edit)*
-- `src/pages/Profile/Profile.jsx` & `Profile.css` *(Edit)*
-- `src/components/Mascot/Mascot.jsx` *(Edit — wire `useEquippedPillyCostume`)*
-- `src/components/VNDialogue/VNDialogueBox.jsx` *(Edit — wire `useEquippedPillyCostume` for Pilly speaker)*
-
-1. **Animated Profile Borders (`UserAvatar.jsx` & `.css`):**
-   - Accept optional `borderId = null` prop on `<UserAvatar />`.
-   - Apply class `border-${borderId}` when active (`border_emerald_pulse`, `border_apothecary_gold`, `border_platinum_shimmer`, `border_clinical_halo`):
-     - `border_emerald_pulse`: breathing emerald halo ring (`@keyframes borderEmeraldPulse`).
-     - `border_apothecary_gold`: conic rotating warm gold metallic ring (`@keyframes borderOrbitSpin`).
-     - `border_platinum_shimmer`: iridescent ice-cyan/mint sweeping sheen (`@keyframes borderPlatinumSweep`).
-     - `border_clinical_halo`: prismatic gold + cyan dual prestige aura (`@keyframes borderHaloGlow`).
-   - Explicit `@media (prefers-reduced-motion: reduce)` freezes animations to crisp static high-contrast borders!
-2. **HUD Level Badge & XP Progress Bar (`AppLayout.jsx` & `.css`):**
-   - Inside `.desktop-hud-cluster` (before Streak/Hearts/Diamonds/Quests), add a compact clickable `<Link to="/profile" className="desktop-hud-level-pill" title="Lv. X · Rank — Y / Z XP">` showing **`Lv. {level}`** + mini emerald/cyan XP progress bar (`{xpIntoLevel}/{xpRequiredForNext} XP` on wide desktop, compact bar on tablet).
-   - Inside `.app-mobile-header` (mobile `<= 768px`), show a compact `Lv. {level}` pill right alongside the mobile stats without causing horizontal overflow at `320px`.
-3. **Level-Up Celebration Toast (`LevelUpToast.jsx` & `.css`, mounted in `AppLayout.jsx`):**
-   - Tracks `prevXpRef` across `duoclongo:user-updated` events (initialized on first loaded user so page refresh NEVER triggers a false level-up toast!).
-   - When `detectLevelUp(prevXp, nextXp).leveledUp` is true: displays a celebratory top-center glassmorphic banner (`role="status"`, auto-dismisses after `6s` or via close `<X />` button, `pointer-events: auto` without blocking page interaction) showing:
-     - `LEVEL UP! Lv. {newLevel}` + rank title (`{newTitle}`)
-     - Any newly unlocked **Milestone Exclusive** items (e.g., `"Unlocked: Emerald Pulse Border"` / `"Unlocked: Platinum Chief Pharmacist Pilly!"`) with a quick `<Link to="/shop">View Wardrobe</Link>` link!
-4. **Shop (`/shop` — `Shop.jsx` & `Shop.css`):**
-   - Inside the existing `[data-guide-target="shop-customizations"]` section (preserving `testPhase4.js` and `testPhase46.js`!), add two crisp subsections alongside Themes, Avatars, and Emblems:
-     - **Pilly Costumes:** Shows each costume's `512×512` sprite preview (`getPillyCostumeAsset(item.id)`), rarity/level badge (`Requires Lv. 3`, `Requires Lv. 6`, `Lv. 10 Milestone Exclusive`), Buy/Equip/Equipped button, PLUS a clean `"Classic Pilly (Expressions)"` option to toggle back to `equipped_pilly_costume: null` anytime!
-     - **Animated Profile Borders:** Live animated mini `<UserAvatar avatarId={...} borderId={item.id} size={56} />` preview on every card, rarity + dual-gate badge (`Lv. 2 Milestone Exclusive`, `Requires Lv. 3`, `Lv. 5 Milestone Exclusive`, `Lv. 10 Milestone Exclusive`), and Buy/Equip/Equipped actions!
-5. **Profile (`/profile` — `Profile.jsx` & `Profile.css`):**
-   - Pass `borderId={user?.equipped_border}` to `<UserAvatar />` inside the `<HubHero />` identity banner.
-   - Display a sleek **Player Level & XP Progress Card/Bar** right inside the Profile Hero (`Lv. {level} · {title}`, `{xpIntoLevel} / {xpRequiredForNext} XP`, smooth progress bar, next milestone hint like `"Next Milestone: Lv. 5 · Platinum Shimmer Border"`).
-   - Add a compact **Wardrobe Quick-Equip Strip** (owned/unlocked Pilly Costumes & Animated Borders) so players can swap outfits and frames directly from `/profile` as well as `/shop`!
-
----
-
-## Verification Checklist (Must Pass Before Finishing Phase 4.15)
-
-1. **Confirm `/learn` Map Untouched:**
-   - Verify `git diff src/data/pharmacyZones.js src/services/mapObjectiveService.js src/components/PharmacyMap/PharmacyMap.jsx src/components/PharmacyMap/PharmacyMap.css` is **empty**.
-2. **Add Dedicated Phase 4.15 Regression Suite (`scripts/testPhase415.js`):**
-   - **XP Curve & Level-Up Unit Tests:** Verify `xpForLevel(1..20)`, `getLevelProgress` boundaries (`0`, `124`, `125`, `299`, `300`, `2925`, `10925`), `detectLevelUp` crossing Lv. 2 (`border_emerald_pulse`), Lv. 5 (`border_platinum_shimmer`), and Lv. 10 (`costume_platinum` + `border_clinical_halo`).
-   - **Anti-Farm Economy Unit Tests:** Verify `calculateBalancedLessonRewards` awards 100% XP on first clear & star upgrades, caps already-Platinum stage replays (`3–5 XP`), halves unimproved replays, caps Practice stipend after 5/day while keeping `+1 Heart` unaffected.
-   - **Dual-Gate Shop & Persistence Tests (Demo + Mocked Cloud RPC):**
-     - Verify `costume_doctor` (`Lv. 3`) and `border_apothecary_gold` (`Lv. 3`) reject purchase at `Lv. 1` even with `1200 💎`, and succeed once `xp >= 300`.
-     - Verify `milestoneOnly` items (`costume_platinum`, `border_emerald_pulse`, `border_platinum_shimmer`, `border_clinical_halo`) ALWAYS reject purchase with Diamonds, unlock automatically upon hitting their target levels, and can be equipped/unequipped cleanly (including toggling back to Classic Pilly `null`).
-     - Verify SQL migration `06_phase415_leveling_cosmetics.sql` and `supabase_schema.sql` contain `owned_pilly_costumes`, `equipped_pilly_costume`, `owned_borders`, `equipped_border`, `SECURITY INVOKER`, `FOR UPDATE`, server-side XP/level checks, and milestone rejection — while keeping `testPhase4.js`'s Migration 03 check 100% green!
-   - **Asset & SSR Render Checks:**
-     - Verify all 4 costume PNGs resolve cleanly via `getPillyAsset` / `getPillyCostumeAsset` (never `icon-energy.png`) and `"silhouette"` always resolves to `pilly-silhouette.png`.
-     - SSR render `<UserAvatar borderId="border_clinical_halo" />`, `<LevelUpToast />`, `<AppLayout />` (with `Lv.` HUD pill), `<Shop />` (with `Pilly Costumes`, `Animated Profile Borders`, `Requires Lv. 3`, `Milestone Exclusive`), and `<Profile />` (with level progress bar & animated border).
-     - Static CSS checks for animated border keyframes and `prefers-reduced-motion` fallbacks.
+1. **Align Phase 4.14 Task-Boundary Diff Check Cleanly:**
+   - `scripts/testPhase414.js` currently asserts an empty `git diff` on `pharmacyZones.js`, `PharmacyMap.jsx`, and `PharmacyMap.css` (a one-time Phase 4.14 scope guardrail). Update `scripts/testPhase414.js` cleanly to remove ONLY that temporary Phase-4.14 `git diff` guard while keeping 100% of its Sidebar 36-stop tree, App-wide HUD, HubHero, and NPC navigation assertions intact!
+2. **Add Dedicated Phase 4.16 Regression Suite (`scripts/testPhase416.js`):**
+   - **Data & Bounds Audit (`pharmacyZones.js`):**
+     - Assert all 12 `roomHotspots` across all 4 zones define both `desktopCoords: { x, y }` and `mobileCoords: { x, y }`, with `desktopCoords` matching `{ x, y }`, every `mobileCoords.x` inside `12..88` and `mobileCoords.y` inside `10..90`, and every mobile hotspot maintaining safe visual separation from that zone's 9 mobile stage/NPC waypoints (`distance >= 12` percentage units!).
+     - Assert all 4 regenerated mobile backdrop files (`src/assets/zones/zone-*-mobile.webp`) exist on disk and resolve via `getZoneBackdropAssets(zoneKey).mobile`.
+   - **SSR Render & CSS Checks:**
+     - Render `<PharmacyMap />` for all 4 zones (unlocked) and assert all 3 `.pharmacy-room-hotspot` elements per zone emit `--hotspot-x`, `--hotspot-y`, `--hotspot-mobile-x`, `--hotspot-mobile-y`, and `aria-pressed`.
+     - Static CSS assertions on `PharmacyMap.css` verifying `--hotspot-mobile-x`, `--hotspot-mobile-y`, `aspect-ratio: 9 / 16`, absence of `translate: 0 -70px`, mobile `.pharmacy-hotspot-bubble` `right: 0.75rem`, `safe-area-inset-bottom`, `overflow-wrap: anywhere`, and `prefers-reduced-motion` preservation.
 3. **Static Lint, All Regression Suites & Production Build:**
-   - Run `npx eslint src scripts/testPhase1.js scripts/testPhase2.js scripts/testPhase3.js scripts/testPhase4.js scripts/testPhase45.js scripts/testPhase46.js scripts/testPhase48.js scripts/testPhase49.js scripts/testPhase410.js scripts/testPhase411.js scripts/testPhase412.js scripts/testPhase413.js scripts/testPhase414.js scripts/testPhase415.js scripts/testCelebrationEffects.js` → **0 errors, 0 warnings**.
-   - Run **all 15 regression scripts** (`testPhase1` through `testPhase415` + `testCelebrationEffects`) → all exit 0.
-   - Run `npm run build` → exit 0 (bundling all 4 `pilly-costume-*.png` assets cleanly).
+   - Run `npx eslint src scripts/testPhase1.js scripts/testPhase2.js scripts/testPhase3.js scripts/testPhase4.js scripts/testPhase45.js scripts/testPhase46.js scripts/testPhase48.js scripts/testPhase49.js scripts/testPhase410.js scripts/testPhase411.js scripts/testPhase412.js scripts/testPhase413.js scripts/testPhase414.js scripts/testPhase415.js scripts/testPhase416.js scripts/testCelebrationEffects.js` → **0 errors, 0 warnings**.
+   - Run **all 16 regression scripts** (`testPhase1` through `testPhase416` + `testCelebrationEffects`) → all exit 0.
+   - Run `npm run build` → exit 0 (bundling the 4 updated `zone-*-mobile-*.webp` assets cleanly).
 4. **Handoff Log:**
-   - Append a `## Phase 4.15 Execution Log` section at the bottom of `docs/thesis-plan/CURRENT_TASK.md` summarizing modified files, exact verification output, Migration 06 note for Cloud Mode, and a desktop/mobile browser checklist.
+   - Append a `## Phase 4.16 Execution Log` section at the bottom of `docs/thesis-plan/CURRENT_TASK.md` summarizing modified files, exact verification output, and a `360px / 375px / 390px / 430px / 768px / 1440px` manual browser visual checklist.
+
+## Phase 4.16 Execution Log
+
+Implemented on `feat/thesis-final-product` on December 3, 2026, preserving the existing uncommitted Phase 4.15 workspace and supplied regenerated mobile backdrops.
+
+### Files created/modified in this phase
+
+- `src/data/pharmacyZones.js`: added the exact 12 `desktopCoords` / `mobileCoords` pairs. Preserved every legacy hotspot `x`/`y`, ID, label and observation, every stage/checkpoint coordinate array, and all progression metadata.
+- `src/components/PharmacyMap/PharmacyMap.jsx`: responsive hotspot CSS variables with legacy-coordinate fallbacks, `aria-pressed`, selected styling and functional second-click toggle. Existing encounter, stage, path, modal-suppression and observation cleanup logic remain unchanged.
+- `src/components/PharmacyMap/PharmacyMap.css`: replaced the 1500px stretch, negative canvas margin and arbitrary hotspot translation with the specified 9:16 / 760px-minimum canvas and responsive hotspot positioning. Added 34px mobile hotspots, selected highlighting, hidden mobile hover labels, compact <=480px stage/NPC circles and labels, and bounded safe-area micro-tip placement. Added bottom scroll clearance so the last stop can clear the objective bar; observation text passes pointer events through while its close button remains interactive.
+- `scripts/testPhase414.js`: removed only the expired task-boundary Git diff guard, its unused import/constant, and the corresponding obsolete success-message claim. All Sidebar/HUD/HubHero/NPC navigation assertions remain intact.
+- `scripts/testPhase415.js`: narrowed its additional one-time protected-file diff guard to the unchanged `mapObjectiveService.js`; this was also necessary because Phase 4.16 explicitly authorizes map UI/hotspot edits. All leveling, economy, persistence, migration, asset, wardrobe and UI assertions remain intact. Phase 4.16 adds a stricter semantic baseline comparison of the zone data outside the two new hotspot coordinate fields.
+- `scripts/testPhase416.js` (new): exact coordinate/bounds audit, unchanged-route and legacy-field comparison against HEAD, explicitly approved spacing exceptions, four WebP dimension/asset-resolution checks, real Map SSR, fallback coordinates, live component toggle/selection/Escape/modal/close interactions, and responsive CSS assertions.
+- `docs/thesis-plan/CURRENT_TASK.md`: appended this handoff log.
+
+The following assets were already regenerated by the user and are consumed unchanged by this implementation: `zone-storage-mobile.webp`, `zone-shelving-mobile.webp`, `zone-prescription-counter-mobile.webp`, and `zone-counseling-booth-mobile.webp`. Their 900×1600 dimensions are verified by the new suite. `zoneAssets.js` and `testPhase2.js` required no changes.
+
+No new packages, SQL migrations, Phase 5 features, desktop stage coordinates, progression/mastery rules, encounter mechanics, leveling logic or shop logic were introduced/changed by Phase 4.16. Existing Phase 4.15 modifications remain in the workspace.
+
+### Approved specification conflict: exact coordinates vs separation threshold
+
+The exact requested coordinates conflict with the specification’s universal `distance >= 12` percentage-unit assertion. The user explicitly selected **“Preserve exact coordinates; document spacing exceptions”**. All exact coordinates were retained, with these measured nearest-waypoint exceptions:
+
+| Hotspot | Nearest mobile stop | Distance in percentage units |
+| --- | --- | ---: |
+| `shelving_bins` | Stage 2 | 7.000 |
+| `shelving_stool` | Stage 3 | 8.062 |
+| `counter_terminal` | Checkpoint A | 11.402 |
+| `booth_glass` | Stage 3 | 6.083 |
+
+The regression suite pins these four exact measured exceptions and enforces >=12 for every other hotspot. No universal >=12 separation or live zero-overlap result is claimed. Inspect these four landmarks especially carefully in the manual mobile pass.
+
+### Exact verification results
+
+```text
+npx eslint src scripts/testPhase1.js scripts/testPhase2.js scripts/testPhase3.js scripts/testPhase4.js scripts/testPhase45.js scripts/testPhase46.js scripts/testPhase48.js scripts/testPhase49.js scripts/testPhase410.js scripts/testPhase411.js scripts/testPhase412.js scripts/testPhase413.js scripts/testPhase414.js scripts/testPhase415.js scripts/testPhase416.js scripts/testCelebrationEffects.js
+Exit 0; no output (0 errors, 0 warnings).
+```
+
+All 16 scripts ran sequentially using `node scripts/<name>`: `testPhase1.js`, `testPhase2.js`, `testPhase3.js`, `testPhase4.js`, `testPhase45.js`, `testPhase46.js`, `testPhase48.js`, `testPhase49.js`, `testPhase410.js`, `testPhase411.js`, `testPhase412.js`, `testPhase413.js`, `testPhase414.js`, `testPhase415.js`, `testPhase416.js`, and `testCelebrationEffects.js`. Every script exited 0. Exact success output, excluding routine mocked-cloud debug dumps and Vite optimization notices:
+
+```text
+Phase 1 regression assertions passed (demo persistence and mocked cloud transport).
+Phase 2 component-render checks passed for all 4 zones.
+Phase 3 NPC pools, rendering, randomization, rewards, replay, and mastery regression checks passed.
+Phase 4 search, cosmetics, cloud failure/concurrency, analytics, reset, and Profile matrix checks passed.
+Phase 4.5 dialogue, selectors, spotlight fallback, narrative isolation/mastery, persistence/reload/reset, cloud compatibility, and migration checks passed.
+Phase 4.6 guide normalization, compatibility, concurrency/reload/reset, cloud fallback, all hub/mode selectors, rendering, pause guards, animations, and migration checks passed.
+Phase 4.8 duration/pace, triggered quests, Pilly moods, count-up SSR, completion rendering, zero-heart/mastery gates, award invariants, and responsive CSS checks passed.
+Phase 4.9 Checkpoint gating, multi-speaker scripts, shared VN/Pilly markup, nine-stop map states, all decision artifacts, save retry, and cleanup guards passed.
+Phase 4.10 twelve checkpoints, 24 verified cases, distinct scripts/rewards, staged unlocking, sign-off/mastery replay, portrait aliases, nine-stop map and dynamic debrief/CTA checks passed.
+Phase 4.11 Learn rail suppression, compact HUD/quest drawer, app-wide floating HUD compatibility, slim zone header, NPC medallions, and responsive CSS checks passed.
+Phase 4.12 passed: 442 spoken beats audited; 12 checkpoints / 24 cases; zero stat narration; transcript ordering/deduplication; VN/Pilly log compatibility; first-assist/replay/review/save debriefs; keyboard, cleanup, and reduced-motion guards.
+Phase 4.13 bespoke desktop/mobile routes, 12 observations, objective priorities/replays/clearance, Bezier geometry, responsive floor paths, diegetic stations, onboarding selectors, hotspot isolation, and full-bleed HUD checks passed.
+Phase 4.14 passed: 36 interleaved sidebar stops, star/checkpoint states and live-update guards; app-wide HUD/drawers; four ambient HubHero pages with guide, shop, search and 24-stage analytics anchors preserved; NPC event/hash navigation guards.
+Phase 4.15 leveling boundaries/milestones, balanced rewards/unlimited hearts, demo reload/reset, dual-gate and cloud failure/concurrency safety, Migration 06/03 alignment, four costume assets, border/HUD/shop/profile SSR, live costume updates and level-up baseline guards passed.
+Phase 4.16 exact responsive landmark coordinates, unchanged routes/legacy fields, 12 bounds audits with 4 approved spacing exceptions, four 900×1600 backdrops, SSR variables/fallbacks, live toggle/selection/Escape/modal/close behavior and mobile CSS guards passed.
+Celebration tier palettes/cues, mute, SSR/reduced motion, autoplay rejection, and audio/canvas cleanup checks passed.
+```
+
+```text
+npm run build
+> duoclonego@0.0.0 build
+> vite build
+vite v8.0.16 building client environment for production...
+✓ 2024 modules transformed.
+dist/assets/zone-prescription-counter-mobile-BbtbzYzA.webp 43.07 kB
+dist/assets/zone-storage-mobile-_P_mhLUm.webp              57.90 kB
+dist/assets/zone-counseling-booth-mobile-NUYePq5M.webp     70.87 kB
+dist/assets/zone-shelving-mobile-XC6qUxun.webp             79.93 kB
+dist/assets/index-C_LAMjqx.css                           246.26 kB │ gzip: 41.31 kB
+dist/assets/index-u9naNOwK.js                          2,460.97 kB │ gzip: 359.36 kB
+✓ built in 1.26s
+Exit 0; zero compilation/import errors; all four regenerated mobile backdrops bundled.
+```
+
+The existing Vite advisory remains: `(!) Some chunks are larger than 500 kB after minification.` No dependency or warning-threshold changes were made. `git diff --check` passed.
+
+### Mobile/desktop visual checklist (manual browser pass pending)
+
+Automated checks cover data, WebP metadata, SSR, actual component event handlers and CSS guards. No live browser geometry/visual pass is claimed.
+
+- [ ] **360px / 375px / 390px / 430px:** inspect all four portrait rooms from top to bottom. Confirm all three landmarks are framed, the pins match their props, hover tooltip text stays hidden, and no horizontal overflow occurs.
+- [ ] **All narrow mobile widths:** inspect the four approved close-spacing cases above, compact 46px stage/NPC controls, labels and quest badges. Confirm adjacent controls remain distinguishable and tappable without node/label collisions.
+- [ ] Tap each hotspot to open its observation, tap again to close, then switch directly to another hotspot. Confirm one selected highlight / `aria-pressed=true` at a time and the matching Pilly micro-tip text.
+- [ ] Check micro-tip placement above the objective bar and MobileNav, including bottom safe areas, wrapping text and the close button. Stage/NPC taps through the noninteractive bubble text must remain usable; the last Mastery stop must scroll clear of the fixed objective bar.
+- [ ] Confirm Close, Escape and nine-second auto-dismiss; switching zones or opening onboarding, Briefing, Overview, Guidebook, Quests or a VN encounter must dismiss/hide the tip without returning afterward.
+- [ ] **768px:** inspect the 9:16 room framing, mobile floor guides, all nine stops, center/bounded micro-tip and internal scrolling. Confirm the full room remains reachable above bottom chrome.
+- [ ] **1440px:** verify desktop stage/checkpoint/floor-guide positions and furniture remain unchanged, legacy hotspot placement is identical, and selected highlighting / second-click close work with mouse and keyboard.
+- [ ] Enable reduced motion and confirm existing floor/node/hotspot animation suppression remains. Recheck onboarding anchors, 24/24 Platinum and Checkpoint C restrictions, and unchanged NPC encounters/leveling/shop behavior.
