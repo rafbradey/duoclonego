@@ -30,6 +30,16 @@ function AppLayout() {
         }
     }
 
+    useEffect(() => {
+        const closeOverlays = () => { setIsDrawerOpen(false); setIsMobileQuestsOpen(false); };
+        window.addEventListener("duoclongo:onboarding-started", closeOverlays);
+        return () => window.removeEventListener("duoclongo:onboarding-started", closeOverlays);
+    }, []);
+
+    useEffect(() => {
+        window.dispatchEvent(new CustomEvent("duoclongo:layout-overlay", { detail: { open: isDrawerOpen || isMobileQuestsOpen } }));
+    }, [isDrawerOpen, isMobileQuestsOpen]);
+
     // Close drawer / mobile quests popover on Escape key
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -130,7 +140,7 @@ function AppLayout() {
                     <span className="mobile-brand-title">LASA-Quest</span>
                 </Link>
 
-                <div className="mobile-header-stats">
+                <div data-onboarding-target="mobile-hud-stats" className="mobile-header-stats">
                     <div className="mobile-stat-item streak" title="Current Day Streak">
                         <Flame size={16} className="mobile-stat-icon-streak" />
                         <span className="mobile-stat-value">{user?.streak ?? 0}</span>
@@ -268,7 +278,7 @@ function AppLayout() {
 
             {/* Main Application Content */}
             <main className="app-main-viewport">
-                <Outlet />
+                <div key={location.pathname} className="ui-route-enter"><Outlet /></div>
             </main>
 
             <div className="app-hud-column"><RightInfoBar /></div>

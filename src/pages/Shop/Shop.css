@@ -819,3 +819,14 @@
     }
 }
 
+
+.shop-cosmetics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 1rem; }
+.shop-cosmetic-card { display: flex; flex-direction: column; align-items: center; gap: 0.8rem; padding: 1.25rem 1rem; border: 2px solid var(--border-color); border-radius: 16px; background: var(--bg-surface); text-align: center; }
+.shop-cosmetic-card.equipped { border-color: var(--color-primary); }
+.shop-cosmetic-card h3 { margin: 0; font-size: 0.95rem; }
+.shop-cosmetic-card > span:not(.user-avatar) { font-size: 0.75rem; color: var(--text-muted); }
+.shop-cosmetic-card .shop-cosmetic-rarity { text-transform: uppercase; font-size: 0.65rem; font-weight: 800; padding: 0.25rem 0.5rem; border-radius: 8px; background: var(--bg-page); }
+.shop-cosmetic-rarity.rare { color: #488bd6 !important; }
+.shop-cosmetic-rarity.epic { color: #b083e8 !important; }
+.shop-cosmetic-rarity.legendary { color: #c6a11d !important; }
+.shop-cosmetic-card .duo-button { margin-top: auto; min-height: 44px; width: 100%; }

@@ -1,5 +1,4 @@
-import mascotMain from "../../assets/mascot/mascot_main.png";
-import mascotFill from "../../assets/mascot/mascot_fill.png";
+import { getPillyAsset } from "../../config/pillyAssets.js";
 import "./Mascot.css";
 
 function Mascot({
@@ -11,19 +10,7 @@ function Mascot({
                     style = {},
                 }) {
 
-    const mascotMap = {
-        default: mascotMain,
-        main: mascotMain,
-        maracas: mascotMain,
-        normal: mascotMain,
-        grad: mascotMain,
-        doctor: mascotMain,
-        fill: mascotFill,
-        shadow: mascotFill,
-        silhouette: mascotFill
-    };
-
-    const mascotSrc = mascotMap[mascotType] || mascotMap.default;
+    const mascotSrc = getPillyAsset(mascotType);
 
     const animationClass =
         animationType === "none" ? "" : `mascot-${animationType}`;
@@ -35,7 +22,7 @@ function Mascot({
         >
             <img
                 src={mascotSrc}
-                alt="LASA-Quest mascot"
+                alt="LASA-Quest mascot Pilly"
                 className={`mascot-image ${flipped ? "mascot-flipped" : ""}`}
             />
         </div>

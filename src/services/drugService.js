@@ -60,14 +60,20 @@ export async function getLasaEntriesByLevel(levelId) {
  * @param {string} query - Search term
  * @returns {Promise<Array>} Matching LASA entries
  */
+export function filterLasaEntries(entries, query = "", level = "all") {
+    const cleanQuery = typeof query === "string" ? query.trim().toLowerCase() : "";
+    const tokens = cleanQuery.split(/\s+/).filter(Boolean);
+    return (Array.isArray(entries) ? entries : []).filter((entry) => {
+        if (!entry || (level !== "all" && String(entry.level) !== String(level))) return false;
+        const text = ["drugName", "confusedDrugName", "tallManName", "confusedTallManName", "genericName", "confusedGenericName", "riskSummary", "sourceCitation", "source", "id"]
+            .map((field) => typeof entry[field] === "string" ? entry[field] : "").join(" ").toLowerCase();
+        return tokens.every((token) => text.includes(token));
+    });
+}
+
 export async function searchLasaEntries(query) {
     if (!query || typeof query !== "string") return [];
-    const cleanQuery = query.toLowerCase().trim();
-    return lasaData.entries.filter(
-        (e) =>
-            e.drugName.toLowerCase().includes(cleanQuery) ||
-            e.confusedDrugName.toLowerCase().includes(cleanQuery)
-    );
+    return filterLasaEntries(lasaData.entries, query);
 }
 
 /**

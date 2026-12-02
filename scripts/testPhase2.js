@@ -9,6 +9,8 @@ const server = await createServer({ server: { middlewareMode: true }, appType: "
 try {
     const { default: PharmacyMap } = await server.ssrLoadModule("/src/components/PharmacyMap/PharmacyMap.jsx");
     const { default: NpcEncounterModal } = await server.ssrLoadModule("/src/components/PharmacyMap/NpcEncounterModal.jsx");
+    const { default: PharmacyZoneBackdrop } = await server.ssrLoadModule("/src/components/PharmacyMap/PharmacyZoneBackdrop.jsx");
+    const { getZoneBackdropAsset, getZoneBackdropAssets } = await server.ssrLoadModule("/src/config/zoneAssets.js");
     const { PHARMACY_ZONES, getZoneByUnitId } = await server.ssrLoadModule("/src/data/pharmacyZones.js");
     const { allUnits } = await server.ssrLoadModule("/src/data/levels/index.js");
     const { getUnitMasteryStatus } = await server.ssrLoadModule("/src/services/lessonService.js");
@@ -20,8 +22,24 @@ try {
     const render = (component, props) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(component, props)));
     assert.equal(PHARMACY_ZONES.length, 4);
     assert.equal(getZoneByUnitId("missing"), null);
+    assert.deepEqual(getZoneBackdropAssets("missing"), { desktop: null, mobile: null });
+    const fallback = render(PharmacyZoneBackdrop, { zoneKey: "missing", isLocked: true });
+    assert.ok(fallback.includes('<svg class="pharmacy-backdrop is-locked"'));
+    assert.equal(fallback.includes("<picture"), false);
     for (const [index, unit] of allUnits.entries()) {
         const zone = getZoneByUnitId(unit.id);
+        const { desktop, mobile } = getZoneBackdropAssets(zone.zoneKey);
+        const baseName = `zone-${zone.zoneKey.replaceAll("_", "-")}`;
+        assert.ok(desktop.endsWith(`/${baseName}.webp`));
+        assert.ok(mobile.endsWith(`/${baseName}-mobile.webp`));
+        assert.equal(getZoneBackdropAsset(zone.zoneKey), desktop);
+        for (const isLocked of [false, true]) {
+            const backdrop = render(PharmacyZoneBackdrop, { zoneKey: zone.zoneKey, isLocked });
+            assert.ok(backdrop.includes(`<picture class="pharmacy-backdrop-picture ${isLocked ? "is-locked" : ""}" aria-hidden="true">`));
+            assert.ok(backdrop.includes(`<source media="(max-width: 768px)" srcSet="${mobile}"/>`));
+            assert.ok(backdrop.includes(`<img src="${desktop}" alt=""`));
+            assert.equal(backdrop.includes("<svg"), false);
+        }
         assert.equal(zone, PHARMACY_ZONES[index]);
         assert.equal(zone.nodePositions.length, unit.levels.length);
         for (const { x, y } of zone.nodePositions) {

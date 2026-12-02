@@ -1,10 +1,14 @@
-import { useEffect, useState } from "react";
+import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
+import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
+import { shouldShowGuide, getChallengeModeGuideId } from "../../services/pillyService.js";
+import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
+import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate, Link, useSearchParams } from "react-router";
 import { X, BookOpen, AlertCircle, Sparkles, Wrench, Check } from "lucide-react";
 import { getLessonById, isLevelUnlocked } from "../../services/lessonService.js";
 import { getMasteryLevelByUnitId } from "../../services/unitService.js";
 import { createSession, recordSessionAnswer, prepareSessionLesson, evaluateAnswer } from "../../services/lessonEngine.js";
-import { getCurrentUser, deductHeart } from "../../services/userService.js";
+import { getCurrentUser, deductHeart, classifyQuestionDriver, recordAnswerAnalytics } from "../../services/userService.js";
 import { generatePracticeSession, recordQuestionOutcome } from "../../services/practiceService.js";
 import { playCorrectSound, playIncorrectSound } from "../../services/audioService.js";
 import QuestionRenderer from "../../components/QuestionCard/QuestionRenderer.jsx";
@@ -18,6 +22,9 @@ function LessonSession() {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
 
+    const guideModalOpen = useGuideModalOpen();
+    const [user, setUser] = useState(null);
+    const receivedUserUpdate = useRef(false);
     const [lesson, setLesson] = useState(null);
     const [session, setSession] = useState(null);
     const [selectedAnswer, setSelectedAnswer] = useState(null);
@@ -25,13 +32,25 @@ function LessonSession() {
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [hearts, setHearts] = useState(5);
     const [loading, setLoading] = useState(true);
+    const answerRecordedRef = useRef(false);
 
     const isPracticeMode = lessonId === "practice" || Boolean(lesson?.isPractice);
+
+    useEffect(() => {
+        const handleUser = (event) => {
+            receivedUserUpdate.current = true;
+            setUser(event.detail?.user || null);
+            if (event.detail?.user) setHearts(event.detail.user.hearts);
+        };
+        window.addEventListener("duoclongo:user-updated", handleUser);
+        return () => window.removeEventListener("duoclongo:user-updated", handleUser);
+    }, []);
 
     useEffect(() => {
         let isMounted = true;
         async function loadData() {
             setLoading(true);
+            answerRecordedRef.current = false;
             try {
                 if (unitId) {
                     const [masteryData, userData] = await Promise.all([
@@ -48,7 +67,8 @@ function LessonSession() {
                             setLesson(prepared);
                             setSession(createSession(prepared));
                         }
-                        if (userData && userData.hearts !== undefined) {
+                        if (!receivedUserUpdate.current) setUser(userData);
+                        if (!receivedUserUpdate.current && userData && userData.hearts !== undefined) {
                             setHearts(userData.hearts);
                         }
                         setLoading(false);
@@ -65,7 +85,8 @@ function LessonSession() {
                             setLesson(prepared);
                             setSession(createSession(prepared));
                         }
-                        if (userData && userData.hearts !== undefined) {
+                        if (!receivedUserUpdate.current) setUser(userData);
+                        if (!receivedUserUpdate.current && userData && userData.hearts !== undefined) {
                             setHearts(userData.hearts);
                         }
                         setLoading(false);
@@ -85,7 +106,8 @@ function LessonSession() {
                             setLesson(prepared);
                             setSession(createSession(prepared));
                         }
-                        if (userData && userData.hearts !== undefined) {
+                        if (!receivedUserUpdate.current) setUser(userData);
+                        if (!receivedUserUpdate.current && userData && userData.hearts !== undefined) {
                             setHearts(userData.hearts);
                         }
                         setLoading(false);
@@ -99,6 +121,11 @@ function LessonSession() {
         loadData();
         return () => { isMounted = false; };
     }, [lessonId, unitId, searchParams, navigate]);
+
+    const currentQuestion = lesson?.questions[session?.currentIndex];
+    const activeModeGuideId = !loading && lesson && session && !session.isCompleted && !currentEvaluation && currentQuestion
+        ? getChallengeModeGuideId({ lesson, question: currentQuestion, user }) : null;
+    const modeGuideActive = shouldShowGuide({ user, guideId: activeModeGuideId, modalOpen: guideModalOpen });
 
     const handleExit = () => {
         if (!session?.isCompleted && session?.currentIndex > 0) {
@@ -115,7 +142,8 @@ function LessonSession() {
     };
 
     const handleCheckAnswer = () => {
-        if (!selectedAnswer || isSubmitted || !lesson || !session) return;
+        if (modeGuideActive || !selectedAnswer || isSubmitted || answerRecordedRef.current || !lesson || !session) return;
+        answerRecordedRef.current = true;
 
         const currentQuestion = lesson.questions[session.currentIndex];
         const initialEval = evaluateAnswer(currentQuestion, selectedAnswer);
@@ -151,6 +179,8 @@ function LessonSession() {
             { nextTotalQuestions: nextQuestionsLength }
         );
 
+        recordAnswerAnalytics({ driver: classifyQuestionDriver(currentQuestion), isCorrect: evaluation.isCorrect });
+
         if (evaluation.isCorrect) {
             playCorrectSound();
         } else {
@@ -179,10 +209,11 @@ function LessonSession() {
      * @param {"correct"|"incorrect"} forcedOutcome
      */
     const handleDeveloperOverride = (forcedOutcome) => {
-        if (isSubmitted || !lesson || !session) return;
+        if (modeGuideActive || isSubmitted || answerRecordedRef.current || !lesson || !session) return;
 
         const currentQuestion = lesson.questions[session.currentIndex];
         if (!currentQuestion) return;
+        answerRecordedRef.current = true;
 
         let devAnswer = selectedAnswer;
         if (!devAnswer) {
@@ -252,6 +283,8 @@ function LessonSession() {
             { forcedOutcome, nextTotalQuestions: nextQuestionsLength }
         );
 
+        recordAnswerAnalytics({ driver: classifyQuestionDriver(currentQuestion), isCorrect: evaluation.isCorrect });
+
         if (evaluation.isCorrect) {
             playCorrectSound();
         } else {
@@ -285,6 +318,7 @@ function LessonSession() {
             return;
         }
 
+        answerRecordedRef.current = false;
         // Advance to next question
         setSession((prev) => ({
             ...prev,
@@ -328,7 +362,6 @@ function LessonSession() {
         return <LessonCompletion session={session} lesson={lesson} />;
     }
 
-    const currentQuestion = lesson.questions[session.currentIndex];
     const initialCount = session.initialQuestionCount || lesson.questions.length;
     const masteredCount = Array.isArray(session.masteredQuestionIds)
         ? session.masteredQuestionIds.length
@@ -339,7 +372,8 @@ function LessonSession() {
 
     return (
         <div className="lesson-runner-root">
-            <header className="lesson-runner-header">
+            {modeGuideActive && <ContextualGuide key={`${user.id}:${activeModeGuideId}`} guideId={activeModeGuideId} steps={CONTEXTUAL_GUIDES[activeModeGuideId]} badgePrefix="Mode Guide" />}
+            <header data-guide-target="lesson-progress-header" className="lesson-runner-header">
                 <button
                     type="button"
                     onClick={handleExit}
@@ -393,7 +427,7 @@ function LessonSession() {
                         <button
                             type="button"
                             onClick={() => handleDeveloperOverride("correct")}
-                            disabled={isSubmitted}
+                            disabled={isSubmitted || modeGuideActive}
                             className="duo-button dev-override-btn dev-btn-correct"
                             title="Force current question to evaluate as Correct"
                         >
@@ -403,7 +437,7 @@ function LessonSession() {
                         <button
                             type="button"
                             onClick={() => handleDeveloperOverride("incorrect")}
-                            disabled={isSubmitted}
+                            disabled={isSubmitted || modeGuideActive}
                             className="duo-button dev-override-btn dev-btn-incorrect"
                             title="Force current question to evaluate as Incorrect"
                         >
@@ -424,11 +458,11 @@ function LessonSession() {
                 </aside>
             )}
 
-            <main className="lesson-runner-content">
+            <main data-guide-target="lesson-question-stage" className="lesson-runner-content">
                 <QuestionRenderer
                     question={currentQuestion}
                     selectedAnswer={selectedAnswer}
-                    onSelect={setSelectedAnswer}
+                    onSelect={(answer) => { if (!modeGuideActive) setSelectedAnswer(answer); }}
                     onSubmit={handleCheckAnswer}
                     isSubmitted={isSubmitted}
                     isPracticeMode={isPracticeMode}
@@ -440,8 +474,9 @@ function LessonSession() {
                     <div className="lesson-runner-footer-inner">
                         <button
                             type="button"
-                            disabled={!selectedAnswer}
+                            disabled={!selectedAnswer || modeGuideActive}
                             onClick={handleCheckAnswer}
+                            data-guide-target="lesson-check-btn"
                             className="duo-button duo-button-primary lesson-check-btn"
                         >
                             CHECK

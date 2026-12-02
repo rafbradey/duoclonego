@@ -1,3 +1,8 @@
+import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
+import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
+import { shouldShowGuide } from "../../services/pillyService.js";
+import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
+import UserAvatar from "../../components/UserAvatar/UserAvatar.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
@@ -13,18 +18,20 @@ import {
     Eye,
     Check
 } from "lucide-react";
-import { getCurrentUser, equipTheme } from "../../services/userService.js";
-import { getShopCatalog, purchaseShopItem, getThemeShopCatalog, purchaseTheme } from "../../services/shopService.js";
+import { getCurrentUser, equipTheme, equipAvatar, equipEmblem } from "../../services/userService.js";
+import { getShopCatalog, purchaseShopItem, getThemeShopCatalog, purchaseTheme, getAvatarShopCatalog, getEmblemShopCatalog, purchaseAvatar, purchaseEmblem } from "../../services/shopService.js";
 import diamondIcon from "../../assets/items/diamond.png";
 import heartIcon from "../../assets/items/heart.png";
 import "./Shop.css";
 
 function Shop() {
+    const guideModalOpen = useGuideModalOpen();
     const [user, setUser] = useState(null);
     const [purchasingId, setPurchasingId] = useState(null);
     const [actionThemeId, setActionThemeId] = useState(null);
     const [themeRarityFilter, setThemeRarityFilter] = useState("all");
     const [toast, setToast] = useState(null);
+    const [cosmeticAction, setCosmeticAction] = useState(null);
 
     useEffect(() => {
         let isMounted = true;
@@ -57,7 +64,7 @@ function Shop() {
     }, []);
 
     const handlePurchaseItem = async (item) => {
-        if (purchasingId || actionThemeId) return;
+        if (purchasingId || actionThemeId || cosmeticAction) return;
 
         setPurchasingId(item.id);
         setToast(null);
@@ -79,7 +86,7 @@ function Shop() {
     };
 
     const handleEquipTheme = async (themeId) => {
-        if (actionThemeId || purchasingId) return;
+        if (actionThemeId || purchasingId || cosmeticAction) return;
 
         setActionThemeId(themeId);
         setToast(null);
@@ -107,7 +114,7 @@ function Shop() {
     };
 
     const handlePurchaseTheme = async (theme) => {
-        if (actionThemeId || purchasingId) return;
+        if (actionThemeId || purchasingId || cosmeticAction) return;
 
         setActionThemeId(theme.id);
         setToast(null);
@@ -125,6 +132,22 @@ function Shop() {
             });
         } finally {
             setActionThemeId(null);
+        }
+    };
+
+    const handleCosmeticAction = async (category, item, action) => {
+        if (purchasingId || actionThemeId || cosmeticAction) return;
+        setCosmeticAction(`${category}:${item.id}`);
+        setToast(null);
+        try {
+            let result;
+            if (action === "buy") result = await (category === "avatar" ? purchaseAvatar(item.id) : purchaseEmblem(item.id));
+            else result = await (category === "avatar" ? equipAvatar(action === "unequip" ? "default_male" : item.id) : equipEmblem(action === "unequip" ? null : item.id));
+            setToast({ type: "success", message: result.message || (action === "unequip" ? "Customization removed." : `Equipped ${item.name}!`) });
+        } catch (error) {
+            setToast({ type: "error", message: error.message || "Could not update your customization." });
+        } finally {
+            setCosmeticAction(null);
         }
     };
 
@@ -148,6 +171,7 @@ function Shop() {
 
     return (
         <div className="shop-container">
+            {shouldShowGuide({ user, guideId: "shop", modalOpen: guideModalOpen }) && <ContextualGuide key={user.id} guideId="shop" steps={CONTEXTUAL_GUIDES.shop} />}
             {/* Header with Title and Gem Balance */}
             <header className="shop-header-row">
                 <div className="shop-header-text">
@@ -156,11 +180,11 @@ function Shop() {
                         <h1 className="heading-lg">Item Shop</h1>
                     </div>
                     <p className="body-text-muted">
-                        Spend your earned gems on learning boosts, heart refills, and collectible site themes.
+                        Spend your earned gems on learning boosts, heart refills, site themes, avatars, and profile emblems.
                     </p>
                 </div>
 
-                <div className="shop-balances-group">
+                <div data-guide-target="shop-balances" className="shop-balances-group">
                     <div className="shop-balance-badge shop-hearts-badge" title="Your Remaining Hearts">
                         <img src={heartIcon} alt="Hearts" className="shop-balance-icon" />
                         <div className="shop-balance-info">
@@ -200,13 +224,13 @@ function Shop() {
             )}
 
             {/* SECTION 1: Power-Ups & Boosts */}
-            <section className="shop-section">
+            <section data-guide-target="shop-powerups" className="shop-section">
                 <h2 className="shop-section-title">Power-Ups & Boosts</h2>
 
                 <div className="shop-items-list">
                     {catalog.map((item) => {
                         const isPurchasingThis = purchasingId === item.id;
-                        const isBusy = purchasingId !== null || actionThemeId !== null;
+                        const isBusy = purchasingId !== null || actionThemeId !== null || cosmeticAction !== null;
 
                         let metaText = "";
                         if (item.id === "heart_refill") {
@@ -284,7 +308,7 @@ function Shop() {
             </section>
 
             {/* SECTION 2: Customizations → Site Themes */}
-            <section className="shop-section shop-themes-section">
+            <section data-guide-target="shop-customizations" className="shop-section shop-themes-section">
                 <div className="shop-section-header-row">
                     <div className="shop-section-header-left">
                         <div className="shop-section-title-wrap">
@@ -322,7 +346,7 @@ function Shop() {
                 <div className="shop-themes-grid">
                     {filteredThemes.map((theme) => {
                         const isActingThis = actionThemeId === theme.id;
-                        const isBusy = actionThemeId !== null || purchasingId !== null;
+                        const isBusy = actionThemeId !== null || purchasingId !== null || cosmeticAction !== null;
 
                         return (
                             <div
@@ -465,6 +489,29 @@ function Shop() {
                     })}
                 </div>
             </section>
+
+            {[{ category: "avatar", title: "Profile Avatars", items: getAvatarShopCatalog(user) }, { category: "emblem", title: "Profile Emblems", items: getEmblemShopCatalog(user) }].map(({ category, title, items }) => (
+                <section key={category} className="shop-section" aria-label={title}>
+                    <h2 className="shop-section-title">Customizations • {title}</h2>
+                    <div className="shop-cosmetics-grid">
+                        {items.map((item) => {
+                            const busy = Boolean(purchasingId || actionThemeId || cosmeticAction || !user);
+                            const acting = cosmeticAction === `${category}:${item.id}`;
+                            const action = item.isEquipped ? "unequip" : item.isOwned ? "equip" : "buy";
+                            const canRevert = category === "emblem" || item.id !== "default_male";
+                            return <article key={item.id} className={`shop-cosmetic-card ${item.isEquipped ? "equipped" : ""}`}>
+                                <UserAvatar avatarId={category === "avatar" ? item.id : user?.equipped_avatar} emblemId={category === "emblem" ? item.id : null} displayName={item.name} size={70} />
+                                <span className={`shop-cosmetic-rarity ${item.rarity}`}>{item.rarity}</span>
+                                <h3>{item.name}</h3>
+                                <span>{item.isDefault ? "Free default" : item.isOwned ? "Owned" : `${item.cost} 💎`}</span>
+                                <button type="button" className="duo-button duo-button-secondary" disabled={busy || (action === "buy" && !item.canBuy) || (item.isEquipped && !canRevert)} onClick={() => handleCosmeticAction(category, item, action)} title={action === "buy" && !item.canBuy ? `Need ${item.missingGems} more diamonds` : item.name}>
+                                    {acting ? <><Loader2 size={15} className="spin-icon" /> Saving…</> : item.isEquipped ? canRevert ? "Unequip" : "Equipped" : item.isOwned ? "Equip" : "Buy"}
+                                </button>
+                            </article>;
+                        })}
+                    </div>
+                </section>
+            ))}
 
             {/* Educational Economy Reinforcement Banner */}
             <aside className="shop-earn-card">

@@ -1,0 +1,12 @@
+.onboarding-scrim { position: fixed; z-index: 9000; background: rgb(5 13 24 / 78%); pointer-events: auto; touch-action: none; }
+.onboarding-cutout-blocker { position: fixed; z-index: 9001; background: transparent; pointer-events: auto; }
+.onboarding-highlight { position: fixed; z-index: 9002; border: 3px solid #71e9de; border-radius: 14px; box-sizing: border-box; pointer-events: none; animation: onboarding-pulse 1.3s ease-in-out infinite; }
+.onboarding-arrow { position: fixed; z-index: 9003; color: #a5fff4; font-size: 38px; font-weight: 900; pointer-events: none; transform: translateX(-50%); animation: onboarding-bounce .8s ease-in-out infinite alternate; }
+@keyframes onboarding-pulse { 50% { box-shadow: 0 0 0 7px rgb(113 233 222 / 25%), 0 0 24px #36bcb9; } }
+@keyframes onboarding-bounce { to { transform: translate(-50%, 7px); } }
+@media (prefers-reduced-motion: reduce) { .onboarding-highlight, .onboarding-arrow { animation: none; } .onboarding-highlight { box-shadow: 0 0 0 4px rgb(113 233 222 / 30%); } }
+
+.spotlight-transitioning .onboarding-highlight, .spotlight-transitioning .onboarding-arrow { transition: top 260ms ease, left 260ms ease, width 260ms ease, height 260ms ease; }
+.contextual-guide-backdrop { inset: 0; }
+.pilly-position-center { top: 50%; bottom: auto; transform: translate(-50%, -50%); }
+@media (prefers-reduced-motion: reduce) { .spotlight-transitioning .onboarding-highlight, .spotlight-transitioning .onboarding-arrow { transition: none; } }

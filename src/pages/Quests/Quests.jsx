@@ -1,3 +1,7 @@
+import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
+import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
+import { shouldShowGuide } from "../../services/pillyService.js";
+import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import { useLocalToday } from "../../hooks/useLocalToday.js";
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router";
@@ -27,7 +31,7 @@ import Mascot from "../../components/Mascot/Mascot.jsx";
 import { getCurrentUser, claimQuestReward } from "../../services/userService.js";
 import { getAllQuests } from "../../services/questService.js";
 import { getUserBadges } from "../../services/badgeService.js";
-import energyIcon from "../../assets/mascot/mascot_energy.png";
+import energyIcon from "../../assets/ui/icon-energy.png";
 import "./Quests.css";
 
 function QuestIcon({ iconName, size = 20 }) {
@@ -109,6 +113,7 @@ function QuestRowCard({ quest, claimingId, onClaim }) {
 }
 
 function Quests() {
+    const guideModalOpen = useGuideModalOpen();
     const [user, setUser] = useState(null);
     const today = useLocalToday();
     const [claimingId, setClaimingId] = useState(null);
@@ -174,6 +179,7 @@ function Quests() {
 
     return (
         <div className="quests-container">
+            {shouldShowGuide({ user, guideId: "quests_board", modalOpen: guideModalOpen }) && <ContextualGuide key={user.id} guideId="quests_board" steps={CONTEXTUAL_GUIDES.quests_board} />}
             {/* Header Card */}
             <div className="quests-header-card">
                 <div className="quests-header-text">
@@ -191,7 +197,7 @@ function Quests() {
             </div>
 
             {/* SECTION 1: PROGRESSION QUESTS */}
-            <section className="quests-section" aria-labelledby="progression-quests-title">
+            <section data-guide-target="quests-progression" className="quests-section" aria-labelledby="progression-quests-title">
                 <div className="quests-section-header">
                     <div className="quests-section-title-wrap">
                         <Compass size={20} style={{ color: "var(--color-primary)" }} />
@@ -215,7 +221,7 @@ function Quests() {
             </section>
 
             {/* SECTION 2: DAILY QUESTS */}
-            <section className="quests-section" aria-labelledby="daily-quests-title">
+            <section data-guide-target="quests-daily" className="quests-section" aria-labelledby="daily-quests-title">
                 <div className="quests-section-header">
                     <div className="quests-section-title-wrap">
                         <Flame size={20} style={{ color: "var(--color-secondary)" }} />

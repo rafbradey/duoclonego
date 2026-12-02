@@ -1,3 +1,5 @@
+import { getZoneBackdropAssets } from "../../config/zoneAssets.js";
+
 function Shelf({ x, y, width = 170, label }) {
     return (
         <g transform={`translate(${x} ${y})`}>
@@ -14,6 +16,20 @@ function Shelf({ x, y, width = 170, label }) {
 }
 
 export default function PharmacyZoneBackdrop({ zoneKey, isLocked }) {
+    const { desktop, mobile } = getZoneBackdropAssets(zoneKey);
+    if (desktop || mobile) {
+        return (
+            <picture className={`pharmacy-backdrop-picture ${isLocked ? "is-locked" : ""}`} aria-hidden="true">
+                {mobile && <source media="(max-width: 768px)" srcSet={mobile} />}
+                <img
+                    src={desktop || mobile}
+                    alt=""
+                    className={`pharmacy-backdrop pharmacy-backdrop-art ${isLocked ? "is-locked" : ""}`}
+                />
+            </picture>
+        );
+    }
+
     return (
         <svg className={`pharmacy-backdrop ${isLocked ? "is-locked" : ""}`} viewBox="0 0 900 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
             <rect className="pharmacy-floor" x="12" y="12" width="876" height="496" rx="24" />

@@ -1,0 +1,26 @@
+.pilly-dialogue-box { position: fixed; z-index: 9010; left: 50%; transform: translateX(-50%); width: calc(100% - 1.5rem); max-width: 680px; max-height: 45dvh; overflow-y: auto; display: flex; align-items: center; gap: 1rem; padding: 1rem 1.2rem; border: 2px solid var(--color-primary); border-radius: 18px; background: var(--bg-surface); color: var(--text-white); box-shadow: 0 12px 40px #0007; pointer-events: auto; }
+.pilly-position-bottom { bottom: 20px; }
+.pilly-position-top { top: 12px; }
+.pilly-nameplate { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; position: absolute; top: 0; left: 1rem; padding: 0.25rem 0.6rem; border-radius: 0 0 10px 10px; background: var(--color-primary); color: #fff; }
+.pilly-nameplate strong { font-size: 0.9rem; }
+.pilly-nameplate span { font-size: 0.65rem; }
+.pilly-portrait { width: 100px; height: 114px; flex-shrink: 0; display: grid; place-items: center; border: 2px solid var(--border-color); border-radius: 20px; background: var(--bg-page); margin-top: 1rem; }
+.pilly-portrait img { width: 100%; max-height: 100%; object-fit: contain; }
+.pilly-portrait.expression-guide { border-color: var(--color-primary); }
+.pilly-portrait.expression-proud { border-color: #00bacb; box-shadow: 0 0 12px #00bacb33; }
+.pilly-portrait.expression-alert { border-color: #e4b72f; background: color-mix(in srgb, #ffc800 10%, var(--bg-page)); }
+.pilly-portrait.expression-excited img { animation: pillyPortraitPop 200ms ease-out, pillyPortraitBounce 1.8s ease-in-out 200ms infinite; }
+.pilly-dialogue-content { flex: 1; min-width: 0; padding-top: 1rem; }
+.pilly-context-badge { display: inline-block; color: var(--color-primary); font-size: 0.68rem; font-weight: 800; margin-bottom: 0.35rem; }
+.pilly-dialogue-text { min-height: 3.5em; font-size: 0.94rem; line-height: 1.6; cursor: pointer; overflow-wrap: anywhere; }
+.pilly-dialogue-text:focus-visible, .pilly-dialogue-actions button:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; border-radius: 5px; }
+.pilly-dialogue-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.6rem; }
+.pilly-next-button { min-height: 38px; border: 1px solid var(--color-primary); border-radius: 9px; padding: 0.4rem 0.85rem; background: var(--color-primary); color: #fff; font-size: 0.8rem; font-weight: 800; cursor: pointer; }
+.pilly-skip-button { min-height: 38px; padding: 0.4rem 0.6rem; color: var(--text-muted); font-size: 0.8rem; cursor: pointer; }
+.pilly-action-prompt { color: var(--color-primary); font-size: 0.8rem; line-height: 1.4; font-weight: 800; animation: pillyPromptPulse 1.8s ease-in-out infinite; }
+.pilly-screen-reader-text { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pilly-type-cursor { color: var(--color-primary); }
+@keyframes pillyPortraitBounce { 50% { transform: translateY(-5px); } }
+@keyframes pillyPromptPulse { 50% { opacity: 0.65; } }
+@media (max-width: 768px) { .pilly-position-bottom { bottom: calc(var(--mobile-nav-height, 64px) + 12px); } .pilly-dialogue-box { padding: 0.9rem; gap: 0.6rem; } .pilly-portrait { width: 65px; height: 85px; } .pilly-dialogue-text { font-size: 0.85rem; } }
+@media (prefers-reduced-motion: reduce) { .pilly-portrait.expression-excited img, .pilly-action-prompt { animation: none; } }

@@ -1,3 +1,7 @@
+import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
+import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
+import { shouldShowGuide } from "../../services/pillyService.js";
+import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import { useMemo } from "react";
 import { Link } from "react-router";
 import {
@@ -37,7 +41,10 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { getUserBadges } from "../../services/badgeService.js";
 import { getThemeById } from "../../data/themes.js";
 import { allUnits, allLevels } from "../../data/levels/index.js";
-import userAvatar from "../../assets/avatars/default_avatar_male.png";
+import UserAvatar from "../../components/UserAvatar/UserAvatar.jsx";
+import LearningAnalytics from "./LearningAnalytics.jsx";
+import { getEmblemById } from "../../data/customizations.js";
+import { getUnitMasteryStatus } from "../../services/lessonService.js";
 import "./Profile.css";
 
 
@@ -58,6 +65,7 @@ function BadgeIcon({ iconName, size = 24 }) {
 }
 
 function Profile() {
+    const guideModalOpen = useGuideModalOpen();
     const { user, signOut } = useAuth();
 
     // Unique verified LASA pairs across all curriculum units
@@ -132,9 +140,7 @@ function Profile() {
             const completedInUnit = unitLevels.filter((lvl) =>
                 completedLessons.includes(lvl.id)
             ).length;
-            const isMastered = Boolean(
-                unit.masteryLevel && completedLessons.includes(unit.masteryLevel.id)
-            );
+            const isMastered = getUnitMasteryStatus(unit, user).isUnitMastered;
             const pct = unitLevels.length > 0
                 ? Math.round((completedInUnit / unitLevels.length) * 100)
                 : 0;
@@ -169,6 +175,7 @@ function Profile() {
     if (!user) {
         return (
             <div className="profile-container">
+            {shouldShowGuide({ user, guideId: "profile_analytics", modalOpen: guideModalOpen }) && <ContextualGuide key={user.id} guideId="profile_analytics" steps={CONTEXTUAL_GUIDES.profile_analytics} />}
                 <div className="body-text-muted">Loading profile...</div>
             </div>
         );
@@ -183,11 +190,7 @@ function Profile() {
         <div className="profile-container">
             {/* Header Card */}
             <header className="profile-header-card duo-card">
-                <img
-                    src={userAvatar}
-                    alt={`${user.display_name}'s avatar`}
-                    className="profile-avatar-large"
-                />
+                <UserAvatar avatarId={user.equipped_avatar || user.avatar} emblemId={user.equipped_emblem} displayName={user.display_name} size={76} />
                 <div className="profile-info-block">
                     <div className="profile-name-row">
                         <h1 className="heading-lg">{user.display_name}</h1>
@@ -210,6 +213,7 @@ function Profile() {
                     </div>
                     <span className="profile-username-tag">@{user.username}</span>
                     <div className="profile-meta-row">
+                        {getEmblemById(user.equipped_emblem) && <Link to="/shop" className="profile-equipped-theme-pill">{getEmblemById(user.equipped_emblem).name}</Link>}
                         <div className="profile-joined-date">
                             <Calendar size={15} />
                             <span>Joined {memberSince}</span>
@@ -504,6 +508,8 @@ function Profile() {
                     </Link>
                 </div>
             </section>
+
+            <LearningAnalytics user={user} />
 
             {/* SECTION 3: ACHIEVEMENTS & LASA BADGES */}
             <section className="profile-section-block duo-card" aria-labelledby="badges-title">

@@ -4,7 +4,8 @@ import QuestionRenderer from "../QuestionCard/QuestionRenderer.jsx";
 import TallManText from "../TallManText/TallManText.jsx";
 import { evaluateAnswer } from "../../services/lessonEngine.js";
 import { getNpcCaseById, isNpcAvailable, selectRandomNpcQuestion } from "../../services/npcService.js";
-import { completeNpcEncounter } from "../../services/userService.js";
+import { getNpcPortraitAsset } from "../../config/npcAssets.js";
+import { completeNpcEncounter, classifyQuestionDriver, recordAnswerAnalytics } from "../../services/userService.js";
 import { playCorrectSound, playIncorrectSound, stopSpeech } from "../../services/audioService.js";
 import "./NpcEncounterModal.css";
 
@@ -62,6 +63,7 @@ export default function NpcEncounterModal({ npcPin, zoneName, unit, isUnitUnlock
         submittedRef.current = true;
         stopSpeech();
         const result = evaluateAnswer(activeQuestion, selectedAnswer);
+        recordAnswerAnalytics({ driver: classifyQuestionDriver(activeQuestion), isCorrect: result.isCorrect });
         setEvaluation(result);
         setStage("feedback");
         if (result.isCorrect) {
@@ -86,7 +88,13 @@ export default function NpcEncounterModal({ npcPin, zoneName, unit, isUnitUnlock
             <div className="npc-encounter-content">
                 <button type="button" className="npc-encounter-close" onClick={onClose} aria-label="Close NPC encounter"><X size={22} /></button>
                 <header className="npc-encounter-header">
-                    <div className="npc-encounter-avatar"><UserRound size={32} /></div>
+                    <div className="npc-encounter-avatar">
+                        {getNpcPortraitAsset(npcPin.id) ? (
+                            <img src={getNpcPortraitAsset(npcPin.id)} alt={npcPin.name} className="npc-encounter-portrait-img" />
+                        ) : (
+                            <UserRound size={32} />
+                        )}
+                    </div>
                     <div><p className="npc-encounter-role">{npcPin.role} · {zoneName}</p><h2 id="npc-encounter-title">{npcPin.name}</h2><span className="npc-encounter-mode">{npcPin.challengeMode}</span></div>
                 </header>
                 <ol className="npc-encounter-steps" aria-label="Encounter steps">

@@ -12,7 +12,8 @@ import {
     Layers,
     Dumbbell,
     Star,
-    RotateCcw
+    RotateCcw,
+    Clock
 } from "lucide-react";
 import Mascot from "../Mascot/Mascot.jsx";
 import { calculateLessonXP } from "../../services/lessonEngine.js";
@@ -28,6 +29,8 @@ import { getNextLevel, getUnitMasteryStatus } from "../../services/lessonService
 import { allLevels, allUnits } from "../../data/levels/index.js";
 import diamondIcon from "../../assets/items/diamond.png";
 import heartIcon from "../../assets/items/heart.png";
+import useCountUp from "../../hooks/useCountUp.js";
+import { formatSessionDuration, getTriggeredQuestProgress, getPillyCompletionMood } from "../../services/completionSummaryService.js";
 import "./LessonCompletion.css";
 
 // In-memory lookup map for all curriculum questions to reliably resolve subjects
@@ -44,7 +47,7 @@ allLevels.forEach((lvl) => {
  */
 function resolveQuestionMeta(ans) {
     const refQ = ans?.questionId ? questionsById.get(ans.questionId) : null;
-    const qType = ans?.questionType || refQ?.type || "multiple_choice";
+    const qType = ans?.questionType || ans?.type || refQ?.type || "multiple_choice";
     const subtype = ans?.subtype || refQ?.subtype || (refQ?.isTallManChoice ? "tall_man_mcq" : "");
 
     let subject = ans?.subject || refQ?.relatedDrug || refQ?.tallManName || refQ?.standardName || "";
@@ -74,6 +77,8 @@ function resolveQuestionMeta(ans) {
         } else {
             category = "Tall Man Lettering";
         }
+    } else if (qType === "dispensing_defense") {
+        category = "Dispensing Defense";
     } else if (qType === "matching") {
         category = "Tap-to-Match";
         if (!subject) subject = "LASA Medication Pairs";
@@ -94,6 +99,10 @@ function LessonCompletion({ session, lesson }) {
     const [user, setUser] = useState(null);
     const [newBadges, setNewBadges] = useState([]);
     const [awardedGems, setAwardedGems] = useState(null);
+    const [triggeredQuests, setTriggeredQuests] = useState([]);
+    const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
+    // Lazy state captures the mount time once without reading a mutable ref during render.
+    const [completedAtFallback] = useState(Date.now);
 
     const isPractice = Boolean(lesson?.isPractice);
     const isMastery = Boolean(lesson?.type === "unit_mastery" || lesson?.isMasteryLevel);
@@ -171,11 +180,13 @@ function LessonCompletion({ session, lesson }) {
                         levelBountiesUpdate: isPractice ? null : { [lesson.id]: liveBounty.newClaimedTotal },
                         levelAttempt: {
                             level_id: lesson.id,
+                            title: lesson.title, totalQuestions, isPractice,
                             score: correctCount,
                             accuracy
                         }
                     });
                     if (updatedUser) {
+                        setTriggeredQuests(getTriggeredQuestProgress(prevUser, updatedUser));
                         setAwardedGems(deltaGems);
                         setUser(updatedUser);
                     }
@@ -213,378 +224,286 @@ function LessonCompletion({ session, lesson }) {
         !currentUnitMastery.isUnitMastered
     );
 
-    if (!session || !lesson) return null;
+    const durationInfo = formatSessionDuration(session?.startedAt, session?.completedAt ?? completedAtFallback, totalQuestions);
+    const pillyMood = getPillyCompletionMood({ isPractice, accuracy, starsEarned: bountyInfo.starsEarned, isPlatinum: bountyInfo.isPlatinum });
+    const animatedXp = useCountUp(xpEarned);
+    const animatedGems = useCountUp(gemsEarned);
+    const animatedAccuracy = useCountUp(accuracy);
+    const hasClaimableQuest = triggeredQuests.some((quest) => quest.newlyClaimable);
 
-    const mascotType = accuracy >= 80 ? "maracas" : "default";
-    const mascotAnimation = accuracy >= 80 ? "dance" : "bounce";
+    if (!session || !lesson) return null;
 
     return (
         <div className="completion-root">
             <div className="completion-card duo-card">
-                {/* 1. Ambient Celebratory Mascot Hero (Option A+ Minimalist Hybrid) */}
-                <div className="completion-hero">
-                    <div className="completion-mascot-glow">
-                        <Mascot mascotType={mascotType} size={220} animationType={mascotAnimation} />
-                    </div>
+                <div className="completion-body">
+                    <div className="completion-col-celebration">
+                        {/* Performance-matched Pilly and curriculum rating */}
+                        <div className="completion-hero">
+                            <div className="completion-mascot-glow">
+                                <Mascot mascotType={pillyMood.expression} animationType={pillyMood.animation} className="completion-pilly-mascot" />
+                            </div>
 
-                    <div className="completion-header-text">
-                        <div className="completion-badge-tag">
-                            <Sparkles size={14} />
-                            <span>
-                                {isPractice
-                                    ? "PRACTICE COMPLETED"
-                                    : isMastery
-                                    ? "🏆 UNIT MASTERED"
-                                    : "LEVEL COMPLETED"}
-                            </span>
+                            <div className="completion-header-text">
+                                <div className="completion-badge-tag">
+                                    <Sparkles size={14} />
+                                    <span>
+                                        {isPractice
+                                            ? "PRACTICE COMPLETED"
+                                            : isMastery
+                                            ? "🏆 UNIT MASTERED"
+                                            : "LEVEL COMPLETED"}
+                                    </span>
+                                </div>
+                                <h1 className="completion-title">
+                                    {isMastery
+                                        ? (accuracy === 100 ? "Mastery Challenge Conquered!" : "Unit Mastered!")
+                                        : (accuracy === 100 ? "100% Perfect Retention!" : "Great Session!")}
+                                </h1>
+                                <p className="completion-subtitle">
+                                    {isPractice
+                                        ? `You completed retrieval review for ${lesson.title}`
+                                        : `You completed retrieval training for `}
+                                    {!isPractice && <strong>{lesson.title}</strong>}
+                                </p>
+                            </div>
                         </div>
-                        <h1 className="completion-title">
-                            {isMastery
-                                ? (accuracy === 100 ? "Mastery Challenge Conquered!" : "Unit Mastered!")
-                                : (accuracy === 100 ? "100% Perfect Retention!" : "Great Session!")}
-                        </h1>
-                        <p className="completion-subtitle">
-                            {isPractice
-                                ? `You completed retrieval review for ${lesson.title}`
-                                : `You completed retrieval training for `}
-                            {!isPractice && <strong>{lesson.title}</strong>}
-                        </p>
+                        <p className="completion-pilly-quip">{pillyMood.line}</p>
+
+                        {/* Four-star rating and the bounty actually awarded for this run */}
+                        {!isPractice && (
+                            <div className="completion-stars-container">
+                                <div
+                                    className={`completion-stars-row ${bountyInfo.isPlatinum ? "stars-row-platinum" : ""}`}
+                                    aria-label={`${bountyInfo.isPlatinum ? "Platinum 4-Star (0 Errors · 100% Flawless)" : `${bountyInfo.starsEarned} of 4 Stars Earned`}`}
+                                >
+                                    {[1, 2, 3, 4].map((starNum) => {
+                                        const isPlatinumSlot = starNum === 4;
+                                        const isEarned = bountyInfo.isPlatinum
+                                            ? true
+                                            : (!isPlatinumSlot && bountyInfo.starsEarned >= starNum);
+                                        return (
+                                            <div
+                                                key={starNum}
+                                                className={`completion-star-slot ${
+                                                    bountyInfo.isPlatinum
+                                                        ? "star-platinum-earned"
+                                                        : isEarned
+                                                        ? "star-earned"
+                                                        : isPlatinumSlot
+                                                        ? "star-empty star-platinum-slot"
+                                                        : "star-empty"
+                                                } star-slot-${starNum}`}
+                                                title={isPlatinumSlot ? "4th Star: Platinum Tier (0 Errors)" : undefined}
+                                            >
+                                                <Star
+                                                    size={isPlatinumSlot ? 38 : 42}
+                                                    className={`completion-star-icon ${
+                                                        bountyInfo.isPlatinum
+                                                            ? "star-platinum-filled"
+                                                            : isEarned
+                                                            ? "star-filled"
+                                                            : ""
+                                                    }`}
+                                                    fill={bountyInfo.isPlatinum ? "#c7f9e9" : isEarned ? "#ffc800" : "none"}
+                                                />
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                <div className={`completion-star-tier-badge ${bountyInfo.isPlatinum ? "badge-platinum" : ""}`}>
+                                    <span>{bountyInfo.isPlatinum ? "PLATINUM TIER" : bountyInfo.starsEarned === 3 ? "MASTERY" : bountyInfo.starsEarned > 0 ? "IN PROGRESS" : "KEEP PRACTICING"}</span>
+                                    <span aria-hidden="true">•</span><span>{bountyInfo.starsEarned} / 4 Stars</span>
+                                    {currentUnitMastery && <><span aria-hidden="true">•</span><span>Unit Mastery {currentUnitMastery.earnedStars}/{currentUnitMastery.maxStars}</span></>}
+                                </div>
+                            </div>
+                        )}
                     </div>
-                </div>
-
-                {/* 2. Star Mastery Rating & Bounty Delta Display (Zainuddin et al., 2020; Landers et al., 2021) */}
-                {!isPractice && (
-                    <div className="completion-stars-container">
-                        <div
-                            className={`completion-stars-row ${bountyInfo.isPlatinum ? "stars-row-platinum" : ""}`}
-                            aria-label={`${bountyInfo.isPlatinum ? "Platinum 4-Star (0 Errors · 100% Flawless)" : `${bountyInfo.starsEarned} of 4 Stars Earned`}`}
-                        >
-                            {[1, 2, 3, 4].map((starNum) => {
-                                const isPlatinumSlot = starNum === 4;
-                                const isEarned = bountyInfo.isPlatinum
-                                    ? true
-                                    : (!isPlatinumSlot && bountyInfo.starsEarned >= starNum);
-                                return (
-                                    <div
-                                        key={starNum}
-                                        className={`completion-star-slot ${
-                                            bountyInfo.isPlatinum
-                                                ? "star-platinum-earned"
-                                                : isEarned
-                                                ? "star-earned"
-                                                : isPlatinumSlot
-                                                ? "star-empty star-platinum-slot"
-                                                : "star-empty"
-                                        } star-slot-${starNum}`}
-                                        title={isPlatinumSlot ? "4th Star: Platinum Tier (0 Errors)" : undefined}
-                                    >
-                                        <Star
-                                            size={isPlatinumSlot ? 38 : 42}
-                                            className={`completion-star-icon ${
-                                                bountyInfo.isPlatinum
-                                                    ? "star-platinum-filled"
-                                                    : isEarned
-                                                    ? "star-filled"
-                                                    : ""
-                                            }`}
-                                            fill={bountyInfo.isPlatinum ? "#00f0ff" : isEarned ? "#ffc800" : "none"}
-                                        />
-                                    </div>
-                                );
-                            })}
+                    <div className="completion-col-details">
+                        <div className="completion-stats-ribbon" aria-label="Session metrics">
+                            <div className="stat-item xp-accent"><Award size={18} /><div className="stat-meta"><strong className="stat-val">+{animatedXp} XP</strong><span className="stat-lbl">Earned</span></div></div>
+                            <div className="stat-item gem-accent"><img src={diamondIcon} alt="" className="stat-gem-img-tiny" /><div className="stat-meta"><strong className="stat-val">+{animatedGems}</strong><span className="stat-lbl">{isPractice ? "Practice Stipend" : "Diamonds"}</span></div></div>
+                            <div className="stat-item target-accent"><Target size={18} /><div className="stat-meta"><strong className="stat-val">{animatedAccuracy}%</strong><span className="stat-lbl">Accuracy</span></div></div>
+                            <div className="stat-item time-accent"><Clock size={18} /><div className="stat-meta"><strong className="stat-val">{durationInfo.elapsedLabel}</strong><span className="stat-lbl">Duration · {durationInfo.paceLabel}</span></div></div>
                         </div>
-
-                        {bountyInfo.isPlatinum ? (
-                            <div className="completion-star-tier-badge badge-platinum">
-                                <Sparkles size={14} />
-                                <span>💎 PLATINUM TIER · 0 ERRORS (FLAWLESS PRECISION)</span>
-                            </div>
-                        ) : bountyInfo.starsEarned === 3 ? (
-                            <div className="completion-star-tier-badge">
-                                <Sparkles size={14} />
-                                <span>3 STARS · MASTERY (1 ERROR)</span>
-                            </div>
-                        ) : bountyInfo.starsEarned === 2 ? (
-                            <div className="completion-star-tier-badge">
-                                <Sparkles size={14} />
-                                <span>2 STARS · PROFICIENT (2 ERRORS)</span>
-                            </div>
-                        ) : bountyInfo.starsEarned === 1 ? (
-                            <div className="completion-star-tier-badge">
-                                <Sparkles size={14} />
-                                <span>1 STAR · COMPETENT (3 ERRORS)</span>
-                            </div>
-                        ) : (
-                            <div className="completion-star-tier-badge badge-unranked">
-                                <Sparkles size={14} />
-                                <span>0 STARS · NEEDS PRACTICE (4+ ERRORS)</span>
+                        {triggeredQuests.length > 0 && <section className="completion-quests-card" aria-label="Quest progress">
+                            <h2>Quests Advanced</h2>
+                            {triggeredQuests.map((quest) => <div key={quest.id} className="completion-quest-chip">
+                                <div><strong>{quest.title}</strong><span>+{quest.delta} · {quest.current}/{quest.target}</span></div>
+                                <div className="completion-quest-track" role="progressbar" aria-label={quest.title} aria-valuenow={quest.current} aria-valuemin={0} aria-valuemax={quest.target}><span style={{ width: `${quest.percentage}%` }} /></div>
+                                {quest.newlyClaimable && <Link to="/quests">Claim +{quest.diamondsReward} 💎</Link>}
+                            </div>)}
+                        </section>}
+                        {/* Heart restored notice if practice session restored heart */}
+                        {heartRestored && (
+                            <div className="completion-heart-restore-pill">
+                                <img src={heartIcon} alt="Heart" className="restore-heart-icon" />
+                                <span>+1 Heart Restored via Practice Hub!</span>
                             </div>
                         )}
 
-                        <div className="completion-bounty-callout">
-                            {bountyInfo.bountyDelta > 0 ? (
-                                <span className={`bounty-delta-text ${bountyInfo.isPlatinum ? "bounty-platinum-text" : ""}`}>
-                                    +{bountyInfo.bountyDelta} 💎 {bountyInfo.isPlatinum
-                                        ? (bountyInfo.alreadyClaimed >= 50
-                                            ? "Platinum Precision Bonus (+15 💎 Overlearning Reward)"
-                                            : "First-Time Platinum Bounty (65 💎 Flawless Precision)")
-                                        : bountyInfo.alreadyClaimed > 0
-                                        ? `Unclaimed Bounty Delta (${bountyInfo.targetBounty} - ${bountyInfo.alreadyClaimed} claimed)`
-                                        : "Level Bounty Claimed!"}
-                                </span>
-                            ) : bountyInfo.alreadyClaimed >= 65 ? (
-                                <span className="bounty-capped-text">
-                                    💎 65/65 Platinum Mastery Achieved · Zero Dispensing Errors
-                                </span>
-                            ) : bountyInfo.alreadyClaimed >= 50 ? (
-                                <span className="bounty-neutral-text">
-                                    💎 Replay with 0 errors to unlock Platinum Star &amp; +15 bonus diamonds!
-                                </span>
-                            ) : bountyInfo.alreadyClaimed > 0 ? (
-                                <span className="bounty-neutral-text">
-                                    💎 Replay with fewer errors to earn up to +{65 - bountyInfo.alreadyClaimed} more diamonds!
-                                </span>
-                            ) : (
-                                <span className="bounty-neutral-text">
-                                    💎 Replay with ≤3 errors to unlock your first star and earn up to +65 diamonds!
-                                </span>
-                            )}
-                        </div>
-                    </div>
-                )}
+                        {/* Unlocked Badges celebration */}
+                        {newBadges.length > 0 && (
+                            <div className="completion-unlocked-banner">
+                                <Trophy size={20} className="trophy-gold" />
+                                <div className="unlocked-text">
+                                    <strong>{newBadges[0].title}</strong>
+                                    <span>{newBadges[0].description}</span>
+                                </div>
+                            </div>
+                        )}
 
-                {/* 3. Unified Rich Stat Ribbon (Option A+ Seamless Bar with Dividers) */}
-                <div className="completion-stats-ribbon">
-                    <div className="stat-item xp-accent">
-                        <div className="stat-bubble">
-                            <Award size={18} />
-                        </div>
-                        <div className="stat-meta">
-                            <span className="stat-val">+{xpEarned} XP</span>
-                            <span className="stat-lbl">Earned</span>
-                        </div>
-                    </div>
+                        {/* Remediation-Gated Progression Callout (Guskey, 2020; Shortt et al., 2023) */}
+                        {user?.hearts === 0 && !isPractice && (
+                            <div className="completion-remediation-gate-banner">
+                                <div className="remediation-gate-icon">
+                                    <RotateCcw size={22} />
+                                </div>
+                                <div className="remediation-gate-text">
+                                    <strong>Stamina Depleted (0/5 Hearts)</strong>
+                                    <p>
+                                        Progress to new curriculum levels is paused. Remediate your missed medications in the Practice Hub to restore your hearts!
+                                    </p>
+                                </div>
+                            </div>
+                        )}
 
-                    <div className="stat-divider" />
+                                    {showUnitMasteryGateCallout && (
+                                        <p className="completion-unit-gate-note" role="status">
+                                            Unit Mastery Progress: <strong>{currentUnitMastery.earnedStars} / {currentUnitMastery.maxStars} Stars</strong> — Achieve 4-Star Platinum (0 errors) on all {currentUnitMastery.totalLevels} stages to unlock Unit {(currentUnit.unitNumber || 1) + 1}.
+                                        </p>
+                                    )}
 
-                    <div className="stat-item gem-accent">
-                        <div className="stat-bubble">
-                            <img src={diamondIcon} alt="Gems" className="stat-gem-img-tiny" />
-                        </div>
-                        <div className="stat-meta">
-                            <span className="stat-val">+{gemsEarned}</span>
-                            <span className="stat-lbl">{isPractice ? "Practice Stipend" : "Diamonds"}</span>
-                        </div>
-                    </div>
-
-                    <div className="stat-divider" />
-
-                    <div className="stat-item target-accent">
-                        <div className="stat-bubble">
-                            <Target size={18} />
-                        </div>
-                        <div className="stat-meta">
-                            <span className="stat-val">{accuracy}%</span>
-                            <span className="stat-lbl">Accuracy</span>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Heart restored notice if practice session restored heart */}
-                {heartRestored && (
-                    <div className="completion-heart-restore-pill">
-                        <img src={heartIcon} alt="Heart" className="restore-heart-icon" />
-                        <span>+1 Heart Restored via Practice Hub!</span>
-                    </div>
-                )}
-
-                {/* Unlocked Badges celebration */}
-                {newBadges.length > 0 && (
-                    <div className="completion-unlocked-banner">
-                        <Trophy size={20} className="trophy-gold" />
-                        <div className="unlocked-text">
-                            <strong>{newBadges[0].title}</strong>
-                            <span>{newBadges[0].description}</span>
-                        </div>
-                    </div>
-                )}
-
-                {/* Remediation-Gated Progression Callout (Guskey, 2020; Shortt et al., 2023) */}
-                {user?.hearts === 0 && !isPractice && (
-                    <div className="completion-remediation-gate-banner">
-                        <div className="remediation-gate-icon">
-                            <RotateCcw size={22} />
-                        </div>
-                        <div className="remediation-gate-text">
-                            <strong>Stamina Depleted (0/5 Hearts)</strong>
-                            <p>
-                                Progress to new curriculum levels is paused. Remediate your missed medications in the Practice Hub to restore your hearts!
-                            </p>
-                        </div>
-                    </div>
-                )}
-
-                {/* 4. Primary & Secondary Actions */}
-                <div className="completion-actions">
-                    {user?.hearts === 0 && !isPractice ? (
-                        <>
-                            <Link to="/practice?mode=mistakes" className="duo-button duo-button-primary completion-btn-large">
-                                <RotateCcw size={18} />
-                                <span>RESTORE HEARTS IN PRACTICE HUB</span>
-                            </Link>
-                            <Link to="/learn" className="completion-text-link">
-                                Return to Dashboard
-                            </Link>
-                        </>
-                    ) : isPractice ? (
-                        <>
-                            <Link to="/practice" className="duo-button duo-button-primary completion-btn-large">
-                                <Dumbbell size={18} />
-                                <span>RETURN TO PRACTICE HUB</span>
-                            </Link>
-                            <Link to="/learn" className="completion-text-link">
-                                Return to Dashboard
-                            </Link>
-                        </>
-                    ) : nextLevelInfo && nextLevelInfo.isUnlocked ? (
-                        <>
-                            <Link to={nextLevelInfo.route} className="duo-button duo-button-primary completion-btn-large">
-                                <span>CONTINUE TO NEXT LEVEL</span>
-                                <ArrowRight size={18} />
-                            </Link>
-                            <Link to="/learn" className="completion-text-link">
-                                Return to Dashboard
-                            </Link>
-                        </>
-                    ) : (
-                        <>
-                            <Link to="/learn" className="duo-button duo-button-primary completion-btn-large">
-                                <span>CONTINUE TO DASHBOARD</span>
-                                <ArrowRight size={18} />
-                            </Link>
-
-                        </>
-                    )}
-                </div>
-
-                            {showUnitMasteryGateCallout && (
-                                <p className="completion-unit-gate-note" role="status">
-                                    Unit Mastery Progress: <strong>{currentUnitMastery.earnedStars} / {currentUnitMastery.maxStars} Stars</strong> — Achieve 4-Star Platinum (0 errors) on all {currentUnitMastery.totalLevels} stages to unlock Unit {(currentUnit.unitNumber || 1) + 1}.
-                                </p>
-                            )}
-
-                {/* 4. Interactive Review Drawer with Toggle Details Button */}
-                <div className="completion-review-pane">
-                    <div className="review-section-header">
-                        <div className="review-header-title-block">
-                            <span className="review-title">Session Breakdown</span>
-                            <span className="review-count-tag">{correctCount} / {totalQuestions} Correct</span>
-                        </div>
-                        <button
-                            type="button"
-                            className="review-expand-all-btn"
-                            onClick={toggleAll}
-                            title="Toggle all question details"
-                        >
-                            <Layers size={13} />
-                            <span>Toggle Details</span>
-                        </button>
-                    </div>
-
-                    <div className="review-accordion-list" role="list">
-                        {session.answers.map((ans, idx) => {
-                            const { subject, category, qType, explanation } = resolveQuestionMeta(ans);
-                            const isCorrect = Boolean(ans.isCorrect);
-                            const isExpanded = Boolean(expandedItems[idx]);
-
-                            let selectedDisplay = ans.selectedAnswer;
-                            let correctDisplay = ans.correctAnswer;
-
-                            if (qType === "matching") {
-                                selectedDisplay = isCorrect ? "All pairs matched correctly" : "Incomplete or mismatched pairs";
-                                correctDisplay = ans.correctAnswer || "Documented ISMP LASA pairs";
-                            }
-
-                            return (
-                                <div
-                                    key={idx}
-                                    className={`accordion-item-wrap ${isCorrect ? "item-correct" : "item-incorrect"}`}
-                                    role="listitem"
+                        <section className={`completion-review-pane ${isBreakdownOpen ? "breakdown-open" : ""}`}>
+                            <button type="button" className="completion-breakdown-toggle" aria-expanded={isBreakdownOpen} aria-controls="completion-review-list" onClick={() => setIsBreakdownOpen((open) => !open)}>
+                                Session Breakdown ({correctCount}/{totalQuestions} Correct) <ChevronRight size={16} />
+                            </button>
+                            <div className="completion-review-drawer" inert={!isBreakdownOpen}><div className="completion-review-drawer-content">
+                            <div className="review-section-header">
+                                <div className="review-header-title-block">
+                                    <span className="review-title">Session Breakdown</span>
+                                    <span className="review-count-tag">{correctCount} / {totalQuestions} Correct</span>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="review-expand-all-btn"
+                                    onClick={toggleAll}
+                                    title="Toggle all question details"
                                 >
-                                    <button
-                                        type="button"
-                                        className="accordion-trigger-row"
-                                        onClick={() => toggleItem(idx)}
-                                        aria-expanded={isExpanded}
-                                        aria-controls={`breakdown-content-${idx}`}
-                                    >
-                                        <div className="accordion-left-meta">
-                                            <ChevronRight
-                                                size={16}
-                                                className={`accordion-chevron-icon ${isExpanded ? "open" : ""}`}
-                                            />
-                                            <span className="accordion-subject-text">{subject}</span>
-                                            <span className="accordion-category-badge">{category}</span>
-                                        </div>
-                                        <div className="accordion-right-meta">
-                                            <span className={`status-pill ${isCorrect ? "status-correct" : "status-incorrect"}`}>
-                                                {isCorrect ? (
-                                                    <>
-                                                        <Check size={12} strokeWidth={3} />
-                                                        <span>CORRECT</span>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <X size={12} strokeWidth={3} />
-                                                        <span>INCORRECT</span>
-                                                    </>
-                                                )}
-                                            </span>
-                                        </div>
-                                    </button>
+                                    <Layers size={13} />
+                                    <span>Toggle Details</span>
+                                </button>
+                            </div>
 
-                                    {isExpanded && (
+                            <div id="completion-review-list" className="review-accordion-list" role="list">
+                                {(session.answers || []).map((ans, idx) => {
+                                    const { subject, category, qType, explanation } = resolveQuestionMeta(ans);
+                                    const isCorrect = Boolean(ans.isCorrect);
+                                    const isExpanded = Boolean(expandedItems[idx]);
+
+                                    let selectedDisplay = ans.selectedAnswer;
+                                    let correctDisplay = ans.correctAnswer;
+
+                                    if (qType === "matching") {
+                                        selectedDisplay = isCorrect ? "All pairs matched correctly" : "Incomplete or mismatched pairs";
+                                        correctDisplay = ans.correctAnswer || "Documented ISMP LASA pairs";
+                                    }
+
+                                    return (
                                         <div
-                                            id={`breakdown-content-${idx}`}
-                                            className="accordion-detail-drawer"
+                                            key={idx}
+                                            className={`accordion-item-wrap ${isCorrect ? "item-correct" : "item-incorrect"}`}
+                                            role="listitem"
                                         >
-                                            <div className="detail-answer-box">
-                                                <div className={`detail-line ${isCorrect ? "line-correct" : "line-incorrect"}`}>
-                                                    <span className="detail-lbl">Your answer:</span>
-                                                    <div className="detail-val-group">
-                                                        <span className={`detail-val ${!isCorrect ? "val-struck" : ""}`}>{selectedDisplay}</span>
+                                            <button
+                                                type="button"
+                                                className="accordion-trigger-row"
+                                                onClick={() => toggleItem(idx)}
+                                                aria-expanded={isExpanded}
+                                                aria-controls={`breakdown-content-${idx}`}
+                                            >
+                                                <div className="accordion-left-meta">
+                                                    <ChevronRight
+                                                        size={16}
+                                                        className={`accordion-chevron-icon ${isExpanded ? "open" : ""}`}
+                                                    />
+                                                    <span className="accordion-subject-text">{subject}</span>
+                                                    <span className="accordion-category-badge">{category}</span>
+                                                </div>
+                                                <div className="accordion-right-meta">
+                                                    <span className={`status-pill ${isCorrect ? "status-correct" : "status-incorrect"}`}>
                                                         {isCorrect ? (
-                                                            <Check size={14} className="icon-check-green" />
+                                                            <>
+                                                                <Check size={12} strokeWidth={3} />
+                                                                <span>CORRECT</span>
+                                                            </>
                                                         ) : (
-                                                            <X size={14} className="icon-cross-red" />
+                                                            <>
+                                                                <X size={12} strokeWidth={3} />
+                                                                <span>INCORRECT</span>
+                                                            </>
+                                                        )}
+                                                    </span>
+                                                </div>
+                                            </button>
+
+                                            {isExpanded && (
+                                                <div
+                                                    id={`breakdown-content-${idx}`}
+                                                    className="accordion-detail-drawer"
+                                                >
+                                                    <div className="detail-answer-box">
+                                                        <div className={`detail-line ${isCorrect ? "line-correct" : "line-incorrect"}`}>
+                                                            <span className="detail-lbl">Your answer:</span>
+                                                            <div className="detail-val-group">
+                                                                <span className={`detail-val ${!isCorrect ? "val-struck" : ""}`}>{selectedDisplay}</span>
+                                                                {isCorrect ? (
+                                                                    <Check size={14} className="icon-check-green" />
+                                                                ) : (
+                                                                    <X size={14} className="icon-cross-red" />
+                                                                )}
+                                                            </div>
+                                                        </div>
+
+                                                        {!isCorrect && (
+                                                            <div className="detail-line line-solution">
+                                                                <span className="detail-lbl">Correct answer:</span>
+                                                                <div className="detail-val-group">
+                                                                    <span className="detail-val val-highlight">{correctDisplay}</span>
+                                                                    <Check size={14} className="icon-check-green" />
+                                                                </div>
+                                                            </div>
+                                                        )}
+
+                                                        {explanation && (
+                                                            <div className="detail-explanation-card">
+                                                                <span className="explanation-badge">Clinical Rationale:</span>
+                                                                <p className="explanation-body">{explanation}</p>
+                                                            </div>
                                                         )}
                                                     </div>
                                                 </div>
-
-                                                {!isCorrect && (
-                                                    <div className="detail-line line-solution">
-                                                        <span className="detail-lbl">Correct answer:</span>
-                                                        <div className="detail-val-group">
-                                                            <span className="detail-val val-highlight">{correctDisplay}</span>
-                                                            <Check size={14} className="icon-check-green" />
-                                                        </div>
-                                                    </div>
-                                                )}
-
-                                                {explanation && (
-                                                    <div className="detail-explanation-card">
-                                                        <span className="explanation-badge">Clinical Rationale:</span>
-                                                        <p className="explanation-body">{explanation}</p>
-                                                    </div>
-                                                )}
-                                            </div>
+                                            )}
                                         </div>
-                                    )}
-                                </div>
-                            );
-                        })}
+                                    );
+                                })}
+                            </div>
+                            </div></div>
+                        </section>
                     </div>
                 </div>
+                <footer className="completion-footer-actions">
+                    <div className="completion-footer-secondary">
+                        <Link to="/learn" className="completion-text-link">Return to Dashboard</Link>
+                        {hasClaimableQuest && <Link to="/quests" className="completion-text-link completion-claim-link">Claim Quests</Link>}
+                    </div>
+                    <Link to={user?.hearts === 0 && !isPractice ? "/practice?mode=mistakes" : isPractice ? "/practice" : nextLevelInfo?.isUnlocked ? nextLevelInfo.route : "/learn"} className="duo-button duo-button-primary completion-btn-large">
+                        {user?.hearts === 0 && !isPractice ? <><RotateCcw size={18} /><span>RESTORE HEARTS IN PRACTICE HUB</span></>
+                            : isPractice ? <><Dumbbell size={18} /><span>RETURN TO PRACTICE HUB</span></>
+                            : <><span>{nextLevelInfo?.isUnlocked ? "CONTINUE TO NEXT LEVEL" : "CONTINUE TO DASHBOARD"}</span><ArrowRight size={18} /></>}
+                    </Link>
+                </footer>
             </div>
         </div>
     );

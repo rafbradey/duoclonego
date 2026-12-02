@@ -1,3 +1,6 @@
+import { getAvatarById, getEmblemById } from "../data/customizations.js";
+import { normalizePerformanceStats, CHALLENGE_DRIVERS } from "./analyticsService.js";
+export { classifyQuestionDriver } from "./analyticsService.js";
 import { getNpcCaseById } from "./npcService.js";
 import { getUserBadges } from "./badgeService.js";
 import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
@@ -140,6 +143,7 @@ function normalizeUserData(raw) {
     if (!raw) return null;
 
     const today = getLocalTodayDate();
+    const seenGuides = normalizeSeenGuides(raw.seen_guides, raw.has_completed_onboarding);
 
     return {
         id: raw.id,
@@ -149,7 +153,7 @@ function normalizeUserData(raw) {
         role: raw.role === "admin" ? "admin" : "student",
         is_active: raw.is_active !== false,
         avatar: raw.avatar || "default_male",
-        equipped_avatar: typeof raw.equipped_avatar === "string" ? raw.equipped_avatar : (typeof raw.avatar === "string" ? raw.avatar : "default_male"),
+        equipped_avatar: raw.equipped_avatar || raw.avatar || "default_male",
         level: typeof raw.level === "number" ? raw.level : 1,
         hearts: typeof raw.hearts === "number" ? Math.min(MAX_HEARTS, Math.max(0, raw.hearts)) : MAX_HEARTS,
         streak: typeof raw.streak === "number" ? raw.streak : 1,
@@ -175,6 +179,13 @@ function normalizeUserData(raw) {
         level_bounties_claimed: raw.level_bounties_claimed && typeof raw.level_bounties_claimed === "object" ? raw.level_bounties_claimed : {},
         owned_themes: Array.isArray(raw.owned_themes) ? raw.owned_themes : [],
         equipped_theme: typeof raw.equipped_theme === "string" ? raw.equipped_theme : null,
+        owned_avatars: [...new Set(["default_male", "default_female", ...(Array.isArray(raw.owned_avatars) ? raw.owned_avatars.filter((id) => getAvatarById(id)) : [])])],
+        owned_emblems: [...new Set(Array.isArray(raw.owned_emblems) ? raw.owned_emblems.filter((id) => getEmblemById(id)) : [])],
+        equipped_emblem: typeof raw.equipped_emblem === "string" ? raw.equipped_emblem : null,
+        performance_stats: normalizePerformanceStats(raw.performance_stats),
+        has_completed_onboarding: Boolean(raw.has_completed_onboarding || seenGuides.learn),
+        seen_guides: seenGuides,
+        seen_narrative_beats: cleanNarrativeBeats(raw.seen_narrative_beats),
         is_cloud: Boolean(raw.is_cloud),
         created_at: raw.created_at || new Date().toISOString()
     };
@@ -225,13 +236,15 @@ const DEFAULT_GUEST_PROFILE = {
     level_bounties_claimed: SEED_USER.level_bounties_claimed || {},
     owned_themes: Array.isArray(SEED_USER.owned_themes) ? SEED_USER.owned_themes : [],
     equipped_theme: SEED_USER.equipped_theme || null,
+    ...defaultCustomizationState(),
+    has_completed_onboarding: false, seen_narrative_beats: [], seen_guides: {},
     is_cloud: false,
     created_at: SEED_USER.created_at || new Date().toISOString()
 };
 
 function loadPersistedGuestUser() {
     if (typeof window === "undefined" || !window.localStorage) {
-        return normalizeUserData(DEFAULT_GUEST_PROFILE);
+        return mergeNarrativeCache(normalizeUserData(DEFAULT_GUEST_PROFILE));
     }
     try {
         const saved = window.localStorage.getItem(STORAGE_KEY);
@@ -242,12 +255,12 @@ function loadPersistedGuestUser() {
             } else {
                 parsed.hearts = Math.min(MAX_HEARTS, Math.max(0, parsed.hearts));
             }
-            return normalizeUserData({ ...DEFAULT_GUEST_PROFILE, ...parsed, is_cloud: false });
+            return mergeNarrativeCache(normalizeUserData({ ...DEFAULT_GUEST_PROFILE, ...parsed, is_cloud: false }));
         }
     } catch (e) {
         console.warn("Failed to load user from localStorage, falling back to default:", e);
     }
-    return normalizeUserData(DEFAULT_GUEST_PROFILE);
+    return mergeNarrativeCache(normalizeUserData(DEFAULT_GUEST_PROFILE));
 }
 
 function savePersistedUser(user) {
@@ -314,6 +327,8 @@ async function fetchCloudProfile(authUser) {
         level_bounties_claimed: {},
         owned_themes: [],
         equipped_theme: null,
+        ...defaultCustomizationState(),
+        has_completed_onboarding: false, seen_narrative_beats: [], seen_guides: {},
         is_cloud: true
     };
 
@@ -403,6 +418,8 @@ async function fetchCloudProfile(authUser) {
             }
         }
 
+        profile = mergeNarrativeCache(profile);
+
         // The database ledger remains authoritative across browsers and devices.
         const { data: ledger, error: ledgerError } = await supabase.from("reward_transactions")
             .select("reward_key, source_type, diamonds_awarded, xp_awarded, created_at")
@@ -427,7 +444,7 @@ async function fetchCloudProfile(authUser) {
         return profile;
     } catch (err) {
         console.warn("Notice in fetchCloudProfile (fallback to base auth profile):", err);
-        const fallback = normalizeUserData(baseAuthProfile);
+        const fallback = mergeNarrativeCache(normalizeUserData(baseAuthProfile));
         if (typeof localStorage !== "undefined" && authUser?.id) {
             try {
                 const cachedOwned = localStorage.getItem(`duoclongo_owned_themes_${authUser.id}`);
@@ -498,13 +515,15 @@ async function writeCloudProfile(user, authId) {
             owned_themes: user.owned_themes || [],
             equipped_theme: user.equipped_theme || null,
             equipped_avatar: user.equipped_avatar || user.avatar || "default_male",
+            owned_avatars: user.owned_avatars, owned_emblems: user.owned_emblems,
+            equipped_emblem: user.equipped_emblem, performance_stats: user.performance_stats,
+            has_completed_onboarding: user.has_completed_onboarding,
+            seen_narrative_beats: user.seen_narrative_beats,
+            seen_guides: user.seen_guides,
             updated_at: new Date().toISOString()
         };
 
-        const { error } = await supabase
-            .from("profiles")
-            .update(payload)
-            .eq("id", authId);
+        const { error } = await updateCompatibleProfile(payload, authId);
 
         if (error) {
             console.warn("[DEBUG syncToCloud] full payload FAILED:", error.message, "| diamonds sent:", payload.diamonds);
@@ -818,8 +837,19 @@ export async function updateUserProgress({
     const rewardTransactions = rewardTransactionsUpdate
         || (Array.isArray(currentUser.reward_transactions) ? [...currentUser.reward_transactions] : []);
 
+    const performanceStats = normalizePerformanceStats(currentUser.performance_stats);
+    if (levelAttempt) {
+        performanceStats.recentAttempts = [...performanceStats.recentAttempts, {
+            levelId: levelAttempt.level_id || completedLessonId || "unknown",
+            title: levelAttempt.title || levelAttempt.level_id || "Learning session",
+            accuracy: levelAttempt.accuracy ?? 0, score: levelAttempt.score ?? 0,
+            totalQuestions: levelAttempt.totalQuestions ?? 0, isPractice: Boolean(levelAttempt.isPractice),
+            completedAt: new Date().toISOString()
+        }].slice(-20);
+    }
     const updatedUser = {
         ...currentUser,
+        performance_stats: normalizePerformanceStats(performanceStats),
         xp: Math.max(0, (currentUser.xp || 0) + xpToAdd),
         hearts: Math.min(MAX_HEARTS, Math.max(0, (currentUser.hearts ?? MAX_HEARTS) + heartsChange)),
         diamonds: Math.max(0, (currentUser.diamonds ?? 1200) + netDiamondsChange),
@@ -858,7 +888,7 @@ export async function updateUserProgress({
                 user_id: currentAuthUser.id,
                 level_id: levelAttempt.level_id || completedLessonId || "unknown",
                 score: levelAttempt.score || 0,
-                accuracy: levelAttempt.accuracy || 100.0,
+                accuracy: levelAttempt.accuracy ?? 100.0,
                 xp_earned: xpToAdd
             }])
             .then(({ error }) => {
@@ -983,52 +1013,24 @@ export function getMasteredPairsCount(user) {
  */
 export async function resetUserProgress() {
     if (!currentUser || !currentAuthUser || !supabase) return null;
-
-    try {
-        const { data, error } = await supabase
-            .from("profiles")
-            .update({
-                xp: 0,
-                hearts: MAX_HEARTS,
-                streak: 1,
-                diamonds: 1200,
-                completed_lessons: [],
-                unlocked_badges: [],
-                mistakes_queue: [],
-                practice_sessions_completed: 0,
-                srs_records: {},
-                level_stars: {},
-                level_bounties_claimed: {},
-                updated_at: new Date().toISOString()
-            })
-            .eq("id", currentAuthUser.id)
-            .select()
-            .maybeSingle();
-
-        if (data && !error) {
-            currentUser = normalizeUserData(data);
-        } else {
-            currentUser = {
-                ...currentUser,
-                xp: 0,
-                hearts: MAX_HEARTS,
-                streak: 1,
-                diamonds: 1200,
-                completed_lessons: [],
-                unlocked_badges: [],
-                mistakes_queue: [],
-                practice_sessions_completed: 0,
-                srs_records: {},
-                level_stars: {},
-                level_bounties_claimed: {}
-            };
+    const authId = currentAuthUser.id;
+    return enqueueCloudWrite(async () => {
+        if (currentAuthUser?.id !== authId) throw new Error("Your account changed. Please try again.");
+        const updates = { xp: 0, hearts: MAX_HEARTS, streak: 1, diamonds: 1200,
+            completed_lessons: [], unlocked_badges: [], mistakes_queue: [], practice_sessions_completed: 0,
+            srs_records: {}, level_stars: {}, level_bounties_claimed: {}, ...defaultCustomizationState(),
+            has_completed_onboarding: false, seen_narrative_beats: [], seen_guides: {}, updated_at: new Date().toISOString() };
+        const { error } = await updateCompatibleProfile(updates, authId);
+        if (error) throw new Error(error.message || "Could not reset cloud progress.");
+        if (currentAuthUser?.id !== authId) throw new Error("Your account changed. Please reload.");
+        clearNarrativeCache(authId);
+        const user = setUserProfileCache(updates);
+        if (typeof localStorage !== "undefined") {
+            localStorage.removeItem(`duoclongo_level_stars_${authId}`);
+            localStorage.removeItem(`duoclongo_level_bounties_${authId}`);
         }
-        notifyUserUpdated(currentUser);
-        return currentUser ? { ...currentUser } : null;
-    } catch (err) {
-        console.warn("Failed to reset cloud profile:", err);
-        return currentUser;
-    }
+        return user;
+    });
 }
 
 /**
@@ -1399,6 +1401,8 @@ export async function equipTheme(themeId) {
  * @returns {Object} Fresh baseline demo user profile
  */
 export function resetDemoUserProgress() {
+    clearNarrativeCache(currentUser?.id);
+    clearNarrativeCache(DEFAULT_GUEST_PROFILE.id);
     if (typeof window !== "undefined" && window.localStorage) {
         try {
             window.localStorage.removeItem(STORAGE_KEY);
@@ -1427,4 +1431,161 @@ export function resetDemoUserProgress() {
  */
 export function exportUserDataJson() {
     return JSON.stringify(currentUser || DEFAULT_GUEST_PROFILE, null, 2);
+}
+
+function defaultCustomizationState() {
+    return { owned_avatars: ["default_male", "default_female"], owned_emblems: [],
+        equipped_avatar: "default_male", equipped_emblem: null, performance_stats: normalizePerformanceStats(null) };
+}
+
+export function recordAnswerAnalytics({ driver, isCorrect } = {}) {
+    if (!currentUser) return null;
+    const key = CHALLENGE_DRIVERS.some((entry) => entry.id === driver) ? driver : "look_alike";
+    const stats = normalizePerformanceStats(currentUser.performance_stats);
+    stats.totalAnswered++;
+    stats.totalCorrect += isCorrect ? 1 : 0;
+    stats.byDriver[key].answered++;
+    stats.byDriver[key][isCorrect ? "correct" : "errors"]++;
+    return setUserProfileCache({ performance_stats: stats }, { syncCloud: true });
+}
+
+async function equipCosmetic(category, id) {
+    await authReadyPromise;
+    const accountId = currentUser?.id;
+    return enqueueCloudWrite(() => {
+        if (!currentUser || currentUser.id !== accountId) throw new Error("Your account changed. Please try again.");
+        const target = category === "avatar" ? (id || "default_male") : (id || null);
+        const item = category === "avatar" ? getAvatarById(target) : getEmblemById(target);
+        if (target && !item) throw new Error("Unknown cosmetic item.");
+        const ownedKey = category === "avatar" ? "owned_avatars" : "owned_emblems";
+        if (target && !item.isDefault && !currentUser[ownedKey].includes(target)) throw new Error("Purchase this cosmetic before equipping it.");
+        const equippedKey = category === "avatar" ? "equipped_avatar" : "equipped_emblem";
+        return setUserProfileCache({ [equippedKey]: target }, { syncCloud: true });
+    });
+}
+export const equipAvatar = (id) => equipCosmetic("avatar", id);
+export const equipEmblem = (id) => equipCosmetic("emblem", id);
+
+// Uses the same queue as profile saves and quest/NPC rewards to avoid stale writes.
+export async function purchaseCosmeticItem(category, itemId) {
+    await authReadyPromise;
+    const accountId = currentUser?.id;
+    return enqueueCloudWrite(async () => {
+        if (!currentUser || currentUser.id !== accountId) throw new Error("Your account changed. Please try again.");
+        const item = category === "avatar" ? getAvatarById(itemId) : category === "emblem" ? getEmblemById(itemId) : null;
+        if (!item) throw new Error("Unknown cosmetic item.");
+        const ownedKey = category === "avatar" ? "owned_avatars" : "owned_emblems";
+        const equippedKey = category === "avatar" ? "equipped_avatar" : "equipped_emblem";
+        if (item.isDefault || currentUser[ownedKey].includes(itemId)) throw new Error("You already own this cosmetic.");
+        if (currentUser.diamonds < item.cost) throw new Error("Not enough diamonds.");
+        let updates;
+        if (currentUser.is_cloud) {
+            if (!supabase || currentAuthUser?.id !== accountId) throw new Error("Cloud account unavailable. Please sign in again.");
+            const before = currentUser;
+            const { data, error } = await supabase.rpc("purchase_cosmetic_item", { p_category: category, p_item_id: itemId, p_cost: item.cost });
+            if (error) throw new Error(error.message || "Cloud purchase failed. Please try again.");
+            if (currentAuthUser?.id !== accountId) throw new Error("Your account changed. Please reload.");
+            if (!data || !Number.isFinite(data.diamonds) || !Array.isArray(data[ownedKey]) || !data[ownedKey].includes(itemId)) throw new Error("Invalid cloud purchase response. Please reload.");
+            // Preserve local learning rewards earned while the RPC was pending.
+            updates = { ...data, diamonds: data.diamonds + currentUser.diamonds - before.diamonds };
+        } else {
+            updates = { diamonds: currentUser.diamonds - item.cost,
+                [ownedKey]: [...currentUser[ownedKey], itemId], [equippedKey]: itemId };
+        }
+        const user = setUserProfileCache(updates);
+        return { success: true, item, user, message: `Unlocked & equipped ${item.name}!` };
+    });
+}
+
+
+function cleanNarrativeBeats(value) {
+    return [...new Set((Array.isArray(value) ? value : []).filter((id) => typeof id === "string" && id.trim()).map((id) => id.trim()))];
+}
+
+function mergeNarrativeCache(profile) {
+    if (!profile?.id || typeof localStorage === "undefined") return profile;
+    let cachedOnboarding = false;
+    let cachedBeats = [];
+    let cachedGuides = {};
+    try { cachedOnboarding = localStorage.getItem(`duoclongo_onboarding_completed_${profile.id}`) === "true"; } catch { /* Storage may be unavailable. */ }
+    try { cachedBeats = cleanNarrativeBeats(JSON.parse(localStorage.getItem(`duoclongo_seen_beats_${profile.id}`) || "[]")); } catch { /* Ignore corrupt cache. */ }
+    try { cachedGuides = normalizeSeenGuides(JSON.parse(localStorage.getItem(`duoclongo_seen_guides_${profile.id}`) || "{}")); } catch { /* Ignore corrupt cache. */ }
+    const seenGuides = normalizeSeenGuides({ ...profile.seen_guides, ...cachedGuides }, profile.has_completed_onboarding || cachedOnboarding);
+    return { ...profile, seen_guides: seenGuides, has_completed_onboarding: Boolean(profile.has_completed_onboarding || cachedOnboarding || seenGuides.learn),
+        seen_narrative_beats: cleanNarrativeBeats([...(profile.seen_narrative_beats || []), ...cachedBeats]) };
+}
+
+function cacheNarrativeState(user) {
+    if (!user?.id || typeof localStorage === "undefined") return;
+    try { localStorage.setItem(`duoclongo_onboarding_completed_${user.id}`, JSON.stringify(user.has_completed_onboarding)); } catch { /* Keep in-memory state available. */ }
+    try { localStorage.setItem(`duoclongo_seen_guides_${user.id}`, JSON.stringify(user.seen_guides)); } catch { /* Keep in-memory state available. */ }
+    try { localStorage.setItem(`duoclongo_seen_beats_${user.id}`, JSON.stringify(user.seen_narrative_beats)); } catch { /* Keep in-memory state available. */ }
+}
+
+function clearNarrativeCache(userId) {
+    if (!userId || typeof localStorage === "undefined") return;
+    try { localStorage.removeItem(`duoclongo_onboarding_completed_${userId}`); } catch { /* Storage may be unavailable. */ }
+    try { localStorage.removeItem(`duoclongo_seen_guides_${userId}`); } catch { /* Storage may be unavailable. */ }
+    try { localStorage.removeItem(`duoclongo_seen_beats_${userId}`); } catch { /* Storage may be unavailable. */ }
+}
+
+function isNarrativeColumnMissing(error) {
+    return Boolean(error && /has_completed_onboarding|seen_narrative_beats/i.test(error.message || "")
+        && (error.code === "42703" || error.code === "PGRST204" || /column|schema cache/i.test(error.message || "")));
+}
+
+async function updateNarrativeState(beatId) {
+    await authReadyPromise;
+    const accountId = currentUser?.id;
+    return enqueueCloudWrite(() => {
+        if (!currentUser || currentUser.id !== accountId) throw new Error("Your account changed. Please try again.");
+        const updates = beatId ? { seen_narrative_beats: cleanNarrativeBeats([...currentUser.seen_narrative_beats, beatId]) }
+            : { has_completed_onboarding: true };
+        const user = setUserProfileCache(updates, { syncCloud: true });
+        cacheNarrativeState(user);
+        return user;
+    });
+}
+export const markOnboardingComplete = () => markGuideSeen("learn");
+export async function markNarrativeBeatSeen(beatId) {
+    if (typeof beatId !== "string" || !beatId.trim()) throw new Error("Missing narrative beat ID.");
+    return updateNarrativeState(beatId.trim());
+}
+
+
+export function normalizeSeenGuides(rawSeenGuides, hasCompletedOnboarding = false) {
+    const entries = rawSeenGuides && typeof rawSeenGuides === "object" && !Array.isArray(rawSeenGuides)
+        ? Object.entries(rawSeenGuides).filter(([key, value]) => key.trim() && value).map(([key]) => [key.trim(), true]) : [];
+    const guides = Object.fromEntries(entries);
+    if (hasCompletedOnboarding) guides.learn = true;
+    return guides;
+}
+
+export async function markGuideSeen(guideId) {
+    if (typeof guideId !== "string" || !guideId.trim()) throw new Error("Missing guide ID.");
+    const id = guideId.trim();
+    await authReadyPromise;
+    const accountId = currentUser?.id;
+    return enqueueCloudWrite(() => {
+        if (!currentUser || currentUser.id !== accountId) throw new Error("Your account changed. Please try again.");
+        const user = setUserProfileCache({ seen_guides: { ...currentUser.seen_guides, [id]: true },
+            ...(id === "learn" ? { has_completed_onboarding: true } : {}) }, { syncCloud: true });
+        cacheNarrativeState(user);
+        return user;
+    });
+}
+
+// Preserve the rest of the profile while migrations 04 and/or 05 are pending.
+async function updateCompatibleProfile(payload, authId) {
+    const compatible = { ...payload };
+    for (let attempt = 0; attempt < 3; attempt++) {
+        const result = await supabase.from("profiles").update(compatible).eq("id", authId);
+        if (!result.error) return result;
+        if (/seen_guides/i.test(result.error.message || "") && "seen_guides" in compatible) delete compatible.seen_guides;
+        else if (isNarrativeColumnMissing(result.error) && "has_completed_onboarding" in compatible) {
+            delete compatible.has_completed_onboarding;
+            delete compatible.seen_narrative_beats;
+        } else return result;
+    }
+    return { error: { message: "Profile migration compatibility retry failed." } };
 }

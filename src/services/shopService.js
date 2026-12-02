@@ -1,3 +1,4 @@
+import { AVATARS_CATALOG, EMBLEMS_CATALOG } from "../data/customizations.js";
 /**
  * Shop Service for LASA-Quest
  *
@@ -6,7 +7,7 @@
  */
 
 import { supabase } from "./supabaseClient.js";
-import { getCurrentUser, setUserProfileCache, applyThemeToDocument } from "./userService.js";
+import { getCurrentUser, setUserProfileCache, applyThemeToDocument, purchaseCosmeticItem } from "./userService.js";
 import { THEMES_CATALOG, CLASSIC_THEME, getThemeById } from "../data/themes.js";
 import heartIcon from "../assets/items/heart.png";
 import streakIcon from "../assets/items/fire_streak.png";
@@ -256,24 +257,11 @@ export async function purchaseTheme(themeId) {
     };
 
     if (supabase && user.id) {
-        try {
-            const { error: updateError } = await supabase
-                .from("profiles")
-                .update({
-                    diamonds: updatedDiamonds,
-                    updated_at: updates.updated_at
-                })
-                .eq("id", user.id);
-
-            if (updateError) {
-                console.warn("Supabase theme purchase diamond update notice:", updateError);
-            }
-        } catch (dbErr) {
-            console.warn("Cloud persistence warning for theme purchase:", dbErr);
-        }
+        const { error } = await supabase.from("profiles").update(updates).eq("id", user.id);
+        if (error) throw new Error(error.message || "Theme purchase could not be saved. Please try again.");
     }
 
-    // Optimistically update memory and apply theme to DOM immediately
+    // Reconcile memory and apply the theme after cloud persistence succeeds.
     const updatedUser = setUserProfileCache(updates, { syncCloud: false });
     applyThemeToDocument(themeId);
 
@@ -293,3 +281,16 @@ export async function purchaseTheme(themeId) {
     };
 }
 
+
+function cosmeticCatalog(catalog, user, category) {
+    const owned = user?.[category === "avatar" ? "owned_avatars" : "owned_emblems"] || [];
+    const equipped = user?.[category === "avatar" ? "equipped_avatar" : "equipped_emblem"] || (category === "avatar" ? "default_male" : null);
+    return catalog.map((item) => ({ ...item, isDefault: Boolean(item.isDefault),
+        isOwned: Boolean(item.isDefault || owned.includes(item.id)), isEquipped: equipped === item.id,
+        canBuy: Boolean(user && !item.isDefault && !owned.includes(item.id) && user.diamonds >= item.cost),
+        missingGems: Math.max(0, item.cost - (user?.diamonds || 0)) }));
+}
+export const getAvatarShopCatalog = (user) => cosmeticCatalog(AVATARS_CATALOG, user, "avatar");
+export const getEmblemShopCatalog = (user) => cosmeticCatalog(EMBLEMS_CATALOG, user, "emblem");
+export const purchaseAvatar = (id) => purchaseCosmeticItem("avatar", id);
+export const purchaseEmblem = (id) => purchaseCosmeticItem("emblem", id);

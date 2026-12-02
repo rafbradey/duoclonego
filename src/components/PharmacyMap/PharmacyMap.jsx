@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { BookOpen, CheckCircle2, Compass, Info, Lock, Star, Trophy, UserRound } from "lucide-react";
 import { isNpcAvailable } from "../../services/npcService.js";
 import { isLevelUnlocked } from "../../services/lessonService.js";
+import { getNpcPortraitAsset } from "../../config/npcAssets.js";
 import PharmacyZoneBackdrop from "./PharmacyZoneBackdrop.jsx";
 import "./PharmacyMap.css";
 
@@ -18,7 +19,7 @@ function StarBadge({ stars }) {
     );
 }
 
-export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked, unitMastery, prevUnitMastery, activeProgressionQuests = [], onAttemptLevel, onOpenOverview, onOpenGuidebook, onSelectNpc }) {
+export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked, unitMastery, prevUnitMastery, activeProgressionQuests = [], onAttemptLevel, onOpenOverview, onOpenGuidebook, onOpenBriefing, onSelectNpc }) {
     const levels = unit.levels || [];
     const completed = levels.map((level) => isCompleted(user, level.id));
     const npcCompleted = (user?.completed_npcs || []).includes(zone.npcPin.id);
@@ -38,6 +39,7 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked,
                     </div>
                 </div>
                 <div className="pharmacy-zone-actions">
+                    {isUnitUnlocked && <button type="button" className="pharmacy-briefing-button" onClick={onOpenBriefing}><UserRound size={16} /> BRIEFING</button>}
                     <button type="button" onClick={onOpenOverview}><Info size={16} /> OVERVIEW</button>
                     <button type="button" onClick={onOpenGuidebook}><BookOpen size={16} /> GUIDEBOOK</button>
                 </div>
@@ -86,7 +88,7 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked,
                         <div key={level.id} id={level.id} tabIndex={-1} className={`pharmacy-map-node ${state} ${mastery ? "capstone" : ""}`} style={{ "--node-x": `${pos.x}%`, "--node-y": `${pos.y}%`, "--node-order": index }} onFocus={() => window.dispatchEvent(new CustomEvent("duoclongo:active-level", { detail: { levelId: level.id } }))}>
                             <div className="pharmacy-node-control">
                                 {unlocked ? (
-                                    <Link to={route} className="pharmacy-node-circle" onClick={(event) => onAttemptLevel(event, level)} aria-label={`${done ? "Review" : "Start"} ${mastery ? "Unit Mastery" : `Stage ${index + 1}`}: ${level.title}`}>
+                                    <Link data-onboarding-target={level.id === "level_001" ? "first-stage-node" : undefined} to={route} className="pharmacy-node-circle" onClick={(event) => onAttemptLevel(event, level)} aria-label={`${done ? "Review" : "Start"} ${mastery ? "Unit Mastery" : `Stage ${index + 1}`}: ${level.title}`}>
                                         <Icon size={26} />
                                     </Link>
                                 ) : (
@@ -102,7 +104,13 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked,
                 })}
 
                 <button type="button" className={`pharmacy-npc-pin ${npcAvailable ? "available" : "encounter-locked"}`} style={{ "--node-x": `${zone.npcPin.x}%`, "--node-y": `${zone.npcPin.y}%` }} onClick={() => onSelectNpc(zone.npcPin)} aria-label={`${npcAvailable ? "Assist" : "View unlock requirements for"} ${zone.npcPin.role}: ${zone.npcPin.challengeMode}`}>
-                    <span className="pharmacy-npc-icon"><UserRound size={22} /></span>
+                    <span className="pharmacy-npc-icon">
+                        {getNpcPortraitAsset(zone.npcPin.id) ? (
+                            <img src={getNpcPortraitAsset(zone.npcPin.id)} alt="" className="pharmacy-npc-pin-portrait" />
+                        ) : (
+                            <UserRound size={22} />
+                        )}
+                    </span>
                     <span><strong>{zone.npcPin.role}</strong><small>{npcCompleted ? "Completed" : npcAvailable ? "NPC · Assist" : "NPC · Clear Stage 1"}</small></span>
                     {npcCompleted ? <CheckCircle2 size={15} /> : !npcAvailable ? <Lock size={12} /> : null}
                 </button>

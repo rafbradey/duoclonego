@@ -6,7 +6,8 @@ import { Trophy, CheckCircle2, Gem, ArrowRight } from "lucide-react";
 import { getCurrentUser, claimQuestReward, MAX_HEARTS } from "../../services/userService.js";
 import { getHudActiveQuests } from "../../services/questService.js";
 
-import userAvatar from "../../assets/avatars/default_avatar_male.png";
+import UserAvatar from "../UserAvatar/UserAvatar.jsx";
+import { getEmblemById } from "../../data/customizations.js";
 import streakIcon from "../../assets/items/fire_streak.png";
 import heartIcon from "../../assets/items/heart.png";
 import diamondIcon from "../../assets/items/diamond.png";
@@ -77,7 +78,7 @@ function RightInfoBar() {
 
     return (
         <aside className="right-info-main" aria-label="Persistent Learner HUD">
-            <div className="user-stats-bar">
+            <div data-onboarding-target="hud-stats-bar" className="user-stats-bar">
                 <div className="user-stat" title="Current Day Streak">
                     <img src={streakIcon} alt="Streak" className="user-stat-icon" />
                     <span className="user-stat-value">{user.streak}</span>
@@ -95,10 +96,11 @@ function RightInfoBar() {
             </div>
 
             <Link to="/profile" className="user-profile-card" title="View Profile">
-                <img src={userAvatar} alt={`${user.display_name}'s avatar`} className="user-profile-avatar" />
+                <UserAvatar avatarId={user.equipped_avatar || user.avatar} emblemId={user.equipped_emblem} displayName={user.display_name} size={44} />
                 <div className="user-profile-details">
                     <span className="user-profile-name">{user.display_name}</span>
                     <span className="user-profile-username">@{user.username}</span>
+                    {getEmblemById(user.equipped_emblem) && <span className="hud-equipped-emblem">{getEmblemById(user.equipped_emblem).name}</span>}
                 </div>
             </Link>
 

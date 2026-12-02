@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import { ArrowLeft, ArrowRight, CheckCircle2, Lock, Map } from "lucide-react";
 import { getUnits } from "../../services/unitService.js";
 import { isLevelUnlocked, getUnitMasteryStatus } from "../../services/lessonService.js";
-import { getCurrentUser } from "../../services/userService.js";
+import { getCurrentUser, markNarrativeBeatSeen } from "../../services/userService.js";
 import { getProgressionQuests } from "../../services/questService.js";
 import { PHARMACY_ZONES, getZoneByUnitId } from "../../data/pharmacyZones.js";
 import { useLocalToday } from "../../hooks/useLocalToday.js";
@@ -12,6 +12,10 @@ import NpcEncounterModal from "../../components/PharmacyMap/NpcEncounterModal.js
 import GuidebookModal from "../../components/GuidebookModal/GuidebookModal.jsx";
 import UnitDescriptionModal from "../../components/UnitDescriptionModal/UnitDescriptionModal.jsx";
 import OutOfHeartsModal from "../../components/OutOfHeartsModal/OutOfHeartsModal.jsx";
+import OnboardingTour from "../../components/OnboardingTour/OnboardingTour.jsx";
+import PillyDialogueBox from "../../components/PillyDialogue/PillyDialogueBox.jsx";
+import { shouldStartOnboarding, getPendingNarrativeBeat } from "../../services/pillyService.js";
+import { ZONE_NARRATIVE_BEATS } from "../../data/pillyScripts.js";
 import "./Learn.css";
 
 function completed(user, id) {
@@ -22,6 +26,9 @@ function Learn() {
     const location = useLocation();
     const navigate = useNavigate();
     useLocalToday();
+    const [layoutOverlayOpen, setLayoutOverlayOpen] = useState(false);
+    const [replay, setReplay] = useState(null);
+    const [dismissed, setDismissed] = useState({ userId: null, ids: [] });
     const [units, setUnits] = useState([]);
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -32,11 +39,21 @@ function Learn() {
     const [remediationModal, setRemediationModal] = useState({ isOpen: false, title: "" });
 
     useEffect(() => {
+        const handleOverlay = (event) => setLayoutOverlayOpen(Boolean(event.detail?.open));
+        window.addEventListener("duoclongo:layout-overlay", handleOverlay);
+        return () => window.removeEventListener("duoclongo:layout-overlay", handleOverlay);
+    }, []);
+
+    useEffect(() => {
         let mounted = true;
         let receivedUpdate = false;
         const handleUserUpdated = (event) => {
             receivedUpdate = true;
             setUser(event.detail?.user || null);
+            if (!event.detail?.user?.has_completed_onboarding) {
+                setDismissed({ userId: null, ids: [] });
+                setReplay(null);
+            }
         };
         window.addEventListener("duoclongo:user-updated", handleUserUpdated);
         async function load() {
@@ -103,6 +120,7 @@ function Learn() {
     }, [loading, unit, hashZoneIdx, targetId, currentLevelId]);
 
     const selectZone = (index) => {
+        setReplay(null);
         setSelectedZoneIdx(index);
         setSelectedNpc(null);
         navigate({ pathname: "/learn", search: location.search, hash: "" });
@@ -123,15 +141,30 @@ function Learn() {
     const npcZone = npcUnit ? getZoneByUnitId(npcUnit.id) : null;
     const npcUnitUnlocked = npcUnitIdx === 0 || (npcUnitIdx > 0 && getUnitMasteryStatus(units[npcUnitIdx - 1], user).isUnitMastered);
 
+    const modalOpen = Boolean(layoutOverlayOpen || selectedNpc || selectedUnitForModal || guidebookState.isOpen || remediationModal.isOpen);
+    const onboardingActive = shouldStartOnboarding({ pathname: location.pathname, user, loading: loading || !unit, modalOpen });
+    const narrativeUser = user ? { ...user, seen_narrative_beats: [...(user.seen_narrative_beats || []), ...(dismissed.userId === user.id ? dismissed.ids : [])] } : null;
+    const pendingBeat = getPendingNarrativeBeat({ pathname: location.pathname, user: narrativeUser, units, zone, isUnitUnlocked, loading, modalOpen, onboardingActive });
+    const canReplay = location.pathname === "/learn" && user?.has_completed_onboarding && !modalOpen && !onboardingActive && isUnitUnlocked;
+    const replayBeat = canReplay && replay?.userId === user.id && replay.zoneKey === zone?.zoneKey ? replay : null;
+    const narrativeBeat = replayBeat?.beat || pendingBeat;
+    const dismissNarrative = () => {
+        if (!narrativeBeat) return;
+        const beatId = narrativeBeat.beatId;
+        setDismissed((previous) => ({ userId: user.id, ids: [...(previous.userId === user.id ? previous.ids : []), beatId] }));
+        setReplay(null);
+        markNarrativeBeatSeen(beatId).catch((error) => console.error("Could not save briefing:", error));
+    };
+
     return (
         <div className="learn-layout">
             <div className="learn-map-heading"><Map size={20} /><span>YOUR PHARMACY LEARNING MAP</span></div>
-            <nav className="learn-zone-selector" aria-label="Pharmacy zones">
+            <nav data-onboarding-target="zone-selector" className="learn-zone-selector" aria-label="Pharmacy zones">
                 {PHARMACY_ZONES.map((entry, index) => {
                     const mastery = getUnitMasteryStatus(units[index], user);
                     const unlocked = index === 0 || getUnitMasteryStatus(units[index - 1], user).isUnitMastered;
                     return (
-                        <button key={entry.unitId} type="button" onClick={() => selectZone(index)} aria-current={index === activeZoneIdx ? "location" : undefined} className={`learn-zone-tab ${index === activeZoneIdx ? "selected" : ""}`} style={{ "--zone-accent": entry.accentColor }}>
+                        <button data-onboarding-target={`zone-tab-${entry.unitNumber}`} key={entry.unitId} type="button" onClick={() => selectZone(index)} aria-current={index === activeZoneIdx ? "location" : undefined} className={`learn-zone-tab ${index === activeZoneIdx ? "selected" : ""}`} style={{ "--zone-accent": entry.accentColor }}>
                             <span className="learn-zone-tab-name"><span>{entry.unitNumber}. {entry.zoneName}</span>{mastery.isUnitMastered ? <CheckCircle2 size={15} className="learn-zone-platinum" /> : !unlocked ? <Lock size={14} aria-label="Locked zone preview" /> : null}</span>
                             <span className="learn-zone-tab-stars">{mastery.earnedStars}/{mastery.maxStars || 24} ★</span>
                         </button>
@@ -139,17 +172,20 @@ function Learn() {
                 })}
             </nav>
             {loading ? <p className="learn-loading">Loading pharmacy map…</p> : unit && zone ? <>
-                <PharmacyMap unit={unit} unitIdx={activeZoneIdx} zone={zone} user={user} isUnitUnlocked={isUnitUnlocked} unitMastery={unitMastery} prevUnitMastery={prevUnitMastery}
+                <div key={zone.zoneKey} className="ui-zone-enter"><PharmacyMap unit={unit} unitIdx={activeZoneIdx} zone={zone} user={user} isUnitUnlocked={isUnitUnlocked} unitMastery={unitMastery} prevUnitMastery={prevUnitMastery}
                     activeProgressionQuests={progressionQuests.filter((quest) => zone.progressionQuestIds.includes(quest.id) && !quest.isClaimed)}
                     onAttemptLevel={handleAttemptLevel} onOpenOverview={() => setSelectedUnitForModal(unit)}
                     onOpenGuidebook={() => setGuidebookState({ isOpen: true, levelId: zone.unitNumber, levelTitle: unit.description || unit.title })}
-                    onSelectNpc={(pin) => setSelectedNpc({ ...pin, unitId: unit.id })} />
+                    onOpenBriefing={() => { if (canReplay) setReplay({ userId: user.id, zoneKey: zone.zoneKey, beat: ZONE_NARRATIVE_BEATS[zone.zoneKey], key: Date.now() }); }}
+                    onSelectNpc={(pin) => setSelectedNpc({ ...pin, unitId: unit.id })} /></div>
                 <nav className="learn-zone-footer" aria-label="Switch pharmacy zone">
                     <button type="button" disabled={activeZoneIdx === 0} onClick={() => selectZone(activeZoneIdx - 1)}><ArrowLeft size={16} /> Previous Zone</button>
                     <span>{activeZoneIdx + 1} / {PHARMACY_ZONES.length}</span>
                     <button type="button" disabled={activeZoneIdx === PHARMACY_ZONES.length - 1} onClick={() => selectZone(activeZoneIdx + 1)}>Next Zone <ArrowRight size={16} /></button>
                 </nav>
             </> : <p className="learn-loading">The pharmacy map could not be loaded. Please refresh to try again.</p>}
+            {onboardingActive && <OnboardingTour key={user.id} />}
+            {narrativeBeat && <PillyDialogueBox key={`${user.id}:${narrativeBeat.beatId}:${replayBeat?.key || "automatic"}`} lines={narrativeBeat.lines} badgeText={narrativeBeat.title} allowSkip onComplete={dismissNarrative} onSkip={dismissNarrative} />}
             <GuidebookModal isOpen={guidebookState.isOpen} onClose={() => setGuidebookState((previous) => ({ ...previous, isOpen: false }))} levelId={guidebookState.levelId} levelTitle={guidebookState.levelTitle} />
             <UnitDescriptionModal isOpen={Boolean(selectedUnitForModal)} onClose={() => setSelectedUnitForModal(null)} unit={selectedUnitForModal} />
             <OutOfHeartsModal isOpen={remediationModal.isOpen} levelTitle={remediationModal.title} onClose={() => setRemediationModal({ isOpen: false, title: "" })} />

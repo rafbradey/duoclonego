@@ -1,0 +1,18 @@
+@keyframes uiViewEnter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pillyBoxEnterBottom { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes pillyBoxEnterTop { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes pillyPortraitPop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+@keyframes dialogPopIn { from { opacity: 0; transform: scale(.96) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+.ui-route-enter, .ui-zone-enter { animation: uiViewEnter 220ms cubic-bezier(.22, 1, .36, 1); }
+.pilly-position-bottom { animation: pillyBoxEnterBottom 240ms cubic-bezier(.22, 1, .36, 1); }
+.pilly-position-top { animation: pillyBoxEnterTop 240ms cubic-bezier(.22, 1, .36, 1); }
+.pilly-portrait img { animation: pillyPortraitPop 200ms ease-out; }
+.npc-encounter-dialog[open] { animation: dialogPopIn 200ms cubic-bezier(.22, 1, .36, 1); }
+:is(.duo-button:not(:disabled), .learn-zone-tab, .pharmacy-node-circle[href], .pharmacy-npc-pin, .quest-card, .shop-item-card, .shop-theme-card, .practice-mode-card) { transition: transform 140ms ease, translate 140ms ease, scale 140ms ease, opacity 140ms ease; }
+@media (hover: hover) {
+    :is(.duo-button:not(:disabled), .learn-zone-tab, .pharmacy-node-circle[href], .pharmacy-npc-pin, .quest-card, .shop-item-card, .shop-theme-card, .practice-mode-card):hover { translate: 0 -2px; }
+}
+:is(.duo-button:not(:disabled), .learn-zone-tab, .pharmacy-node-circle[href], .pharmacy-npc-pin, .quest-card, .shop-item-card, .shop-theme-card, .practice-mode-card):active { translate: 0 1px; scale: .985; }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

@@ -160,7 +160,7 @@ try {
         user: { completed_lessons: [allUnits[0].levels[0].id] }, onClose: () => {} }));
     assert.ok(intro.includes("Start Case Challenge"));
     assert.ok(intro.includes("Case presentation"));
-    assert.equal((intro.match(/<li/g) || []).length, 5);
+    assert.equal((intro.match(/<li[\s>]/g) || []).length, 5);
 } finally {
     await vite.close();
 }

@@ -1,0 +1,147 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { getSpotlightGeometry, resolveOnboardingTarget } from "../../services/pillyService.js";
+import { markGuideSeen } from "../../services/userService.js";
+import PillyDialogueBox from "../PillyDialogue/PillyDialogueBox.jsx";
+import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
+import "./ContextualGuide.css";
+
+export default function ContextualGuide({ guideId, steps = [], onComplete, onStepChange, badgePrefix = "Step", persistOnFinish = true }) {
+    const [index, setIndex] = useState(0);
+    const [spotlight, setSpotlight] = useState(null);
+    const finishing = useRef(false);
+    const [completed, setCompleted] = useState(false);
+    const [floating, setFloating] = useState(false);
+    const [transitioning, setTransitioning] = useState(false);
+    const modalOpen = useGuideModalOpen();
+    const step = steps[index];
+    const finish = useCallback(() => {
+        if (finishing.current) return;
+        finishing.current = true;
+        Promise.resolve(persistOnFinish ? markGuideSeen(guideId) : null).then(() => {
+            setCompleted(true);
+            onComplete?.();
+        }).catch((error) => { finishing.current = false; console.error("Could not save guide:", error); });
+    }, [guideId, onComplete, persistOnFinish]);
+
+    useEffect(() => { if (step && !modalOpen && !completed) onStepChange?.(index, step); }, [index, step, onStepChange, modalOpen, completed]);
+
+    useEffect(() => {
+        if (!step || modalOpen || completed) return;
+        let frame;
+        let advanceFrame;
+        let target;
+        let lastSnapshot = "";
+        let pendingClick = false;
+        let fallbackActive = false;
+        let missingSince = null;
+        const transitionFrame = requestAnimationFrame(() => setTransitioning(true));
+        const transitionTimer = setTimeout(() => setTransitioning(false), 280);
+        const floatingTimer = setTimeout(() => {
+            if (!target && step.allowFloatingFallback) { fallbackActive = true; setFloating(step.id); }
+        }, 250);
+        const invalidate = () => { lastSnapshot = ""; setTransitioning(false); };
+        const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(invalidate) : null;
+        const mutationObserver = new MutationObserver(() => { if (target && !target.isConnected) target = null; });
+        mutationObserver.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "hidden"] });
+        window.addEventListener("resize", invalidate);
+        window.addEventListener("scroll", invalidate, true);
+        const advance = () => {
+            if (pendingClick || finishing.current) return;
+            pendingClick = true;
+            if (index === steps.length - 1) finish();
+            else advanceFrame = requestAnimationFrame(() => setIndex((previous) => previous + 1));
+        };
+        const track = () => {
+            const next = resolveOnboardingTarget(step);
+            if (!next) {
+                missingSince ??= performance.now();
+                if (step.allowFloatingFallback && !fallbackActive && performance.now() - missingSince >= 250) {
+                    fallbackActive = true;
+                    setFloating(step.id);
+                }
+            } else missingSince = null;
+            if (next !== target) {
+                resizeObserver?.disconnect();
+                target = next;
+                if (target) { fallbackActive = false; setFloating(false); }
+                if (target) resizeObserver?.observe(target);
+                target?.scrollIntoView({ block: target.getBoundingClientRect().height > window.innerHeight * .45 ? "start" : "center", inline: "nearest", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+            }
+            const rect = target?.getBoundingClientRect();
+            const visualRect = rect && rect.height > window.innerHeight * .45
+                ? { left: rect.left, right: rect.right, top: Math.max(70, rect.top), bottom: Math.max(70, rect.top) + window.innerHeight * .3, height: window.innerHeight * .3 } : rect;
+            const geometry = visualRect ? getSpotlightGeometry(visualRect, window.innerWidth, window.innerHeight) : null;
+            const snapshot = JSON.stringify(geometry);
+            if (snapshot !== lastSnapshot) {
+                lastSnapshot = snapshot;
+                setSpotlight(geometry ? { ...geometry, stepId: step.id } : null);
+            }
+            frame = requestAnimationFrame(track);
+        };
+        const allowed = (node) => node instanceof Element && (node.closest("[data-pilly-dialogue]") || (step.requireTargetClick && target?.contains(node)));
+        const blockOutside = (event) => {
+            if (!target && !fallbackActive) return; // Release controls while a missing target is resolving.
+            if (!allowed(event.target)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            } else if (event.type === "click" && step.requireTargetClick && target?.contains(event.target)) advance();
+        };
+        const focusables = () => [...document.querySelectorAll("[data-pilly-dialogue] button, [data-pilly-dialogue] [tabindex='0']"), ...(step.requireTargetClick && target ? [target] : [])];
+        const keyboard = (event) => {
+            if (!target && !fallbackActive) return;
+            if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); }
+            if (event.key === "Tab") {
+                const nodes = focusables();
+                const current = nodes.indexOf(document.activeElement);
+                event.preventDefault();
+                const next = current < 0 ? (event.shiftKey ? nodes.length - 1 : 0) : (current + (event.shiftKey ? -1 : 1) + nodes.length) % nodes.length;
+                nodes[next]?.focus({ preventScroll: true });
+            }
+        };
+        const focus = (event) => {
+            if ((target || fallbackActive) && !allowed(event.target)) focusables()[0]?.focus({ preventScroll: true });
+        };
+        const events = ["pointerdown", "mousedown", "touchstart", "click", "auxclick", "contextmenu"];
+        events.forEach((name) => document.addEventListener(name, blockOutside, { capture: true, passive: false }));
+        document.addEventListener("keydown", keyboard, true);
+        document.addEventListener("focusin", focus, true);
+        // RAF tracks scrolling, resizing, transforms, and responsive target replacement every frame.
+        frame = requestAnimationFrame(track);
+        return () => {
+            cancelAnimationFrame(frame);
+            cancelAnimationFrame(transitionFrame);
+            clearTimeout(transitionTimer);
+            clearTimeout(floatingTimer);
+            cancelAnimationFrame(advanceFrame);
+            resizeObserver?.disconnect();
+            mutationObserver.disconnect();
+            window.removeEventListener("resize", invalidate);
+            window.removeEventListener("scroll", invalidate, true);
+            events.forEach((name) => document.removeEventListener(name, blockOutside, true));
+            document.removeEventListener("keydown", keyboard, true);
+            document.removeEventListener("focusin", focus, true);
+        };
+    }, [step, index, steps.length, finish, modalOpen, completed]);
+
+    if (!step || completed || modalOpen) return null;
+    const isFloating = (!spotlight || spotlight.stepId !== step.id) && (floating === step.id || (typeof document === "undefined" && step.allowFloatingFallback));
+    if (isFloating) {
+        const fallback = <div data-contextual-guide={guideId} className="contextual-guide-floating"><div className="onboarding-scrim contextual-guide-backdrop" /><PillyDialogueBox key={step.id} lines={step.lines} badgeText={badgePrefix} position="center" onComplete={() => index === steps.length - 1 ? finish() : setIndex((previous) => previous + 1)} /></div>;
+        return typeof document === "undefined" ? fallback : createPortal(fallback, document.body);
+    }
+    if (!spotlight) return null;
+    const { left, right, top, bottom, width, height, dialoguePosition } = spotlight;
+    const available = dialoguePosition === "top" ? top - 20 : window.innerHeight - bottom - 90;
+    const content = <div data-contextual-guide={guideId} className={transitioning ? "spotlight-transitioning" : ""}>
+        <div className="onboarding-scrim" style={{ top: 0, left: 0, right: 0, height: top }} />
+        <div className="onboarding-scrim" style={{ top: bottom, bottom: 0, left: 0, right: 0 }} />
+        <div className="onboarding-scrim" style={{ top, left: 0, width: left, height }} />
+        <div className="onboarding-scrim" style={{ top, left: right, right: 0, height }} />
+        {!step.requireTargetClick && <div className="onboarding-cutout-blocker" style={{ top, left, width, height }} />}
+        <div className="onboarding-highlight" style={{ top, left, width, height }} />
+        <div className={`onboarding-arrow ${top > 64 ? "points-down" : "points-up"}`} style={{ left: left + width / 2, top: top > 64 ? top - 48 : bottom + 4 }} aria-hidden="true">{top > 64 ? "↓" : "↑"}</div>
+        {spotlight.stepId === step.id && <PillyDialogueBox key={step.id} lines={step.lines} badgeText={`${badgePrefix} ${index + 1} of ${steps.length}`} actionPrompt={step.actionPrompt} hideContinueButton={step.requireTargetClick} position={dialoguePosition} style={{ maxHeight: `${Math.max(48, available)}px` }} onComplete={() => index === steps.length - 1 ? finish() : setIndex((previous) => previous + 1)} />}
+    </div>;
+    return createPortal(content, document.body);
+}

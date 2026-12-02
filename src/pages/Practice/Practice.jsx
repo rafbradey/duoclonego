@@ -1,3 +1,7 @@
+import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
+import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
+import { shouldShowGuide } from "../../services/pillyService.js";
+import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import { useState, useEffect } from "react";
 import { Link } from "react-router";
 import {
@@ -9,19 +13,24 @@ import {
     BookOpen,
     ArrowRight,
     Calendar,
+    Search,
+    X,
     Volume2
 } from "lucide-react";
 import Mascot from "../../components/Mascot/Mascot.jsx";
 import LasaPairCard from "../../components/LasaPairCard/LasaPairCard.jsx";
 import { getCurrentUser, getDueSrsPairs, getMasteredPairsCount } from "../../services/userService.js";
-import { getAllLasaEntries } from "../../services/drugService.js";
-import energyIcon from "../../assets/mascot/mascot_energy.png";
+import { getAllLasaEntries, getLevels, filterLasaEntries } from "../../services/drugService.js";
+import energyIcon from "../../assets/ui/icon-energy.png";
 import "./Practice.css";
 
 function Practice() {
+    const guideModalOpen = useGuideModalOpen();
     const [user, setUser] = useState(null);
     const [lasaPairs, setLasaPairs] = useState([]);
     const [selectedLevel, setSelectedLevel] = useState("all");
+    const [searchQuery, setSearchQuery] = useState("");
+    const [levels, setLevels] = useState([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -29,13 +38,15 @@ function Practice() {
         async function loadHubData() {
             setLoading(true);
             try {
-                const [userData, entries] = await Promise.all([
+                const [userData, entries, levelData] = await Promise.all([
                     getCurrentUser(),
-                    getAllLasaEntries()
+                    getAllLasaEntries(),
+                    getLevels()
                 ]);
                 if (isMounted) {
                     setUser(userData);
                     setLasaPairs(entries || []);
+                    setLevels(levelData || []);
                     setLoading(false);
                 }
             } catch (err) {
@@ -43,8 +54,10 @@ function Practice() {
                 if (isMounted) setLoading(false);
             }
         }
+        const handleUpdate = (event) => { if (isMounted) setUser(event.detail?.user || null); };
+        window.addEventListener("duoclongo:user-updated", handleUpdate);
         loadHubData();
-        return () => { isMounted = false; };
+        return () => { isMounted = false; window.removeEventListener("duoclongo:user-updated", handleUpdate); };
     }, []);
 
     const duePairs = getDueSrsPairs(user);
@@ -54,9 +67,7 @@ function Practice() {
     const mistakesCount = user?.mistakes_queue?.length || 0;
     const practiceCompletedCount = user?.practice_sessions_completed || 0;
 
-    const filteredPairs = selectedLevel === "all"
-        ? lasaPairs
-        : lasaPairs.filter((p) => String(p.level) === String(selectedLevel));
+    const filteredPairs = filterLasaEntries(lasaPairs, searchQuery, selectedLevel);
 
     if (loading) {
         return (
@@ -70,6 +81,7 @@ function Practice() {
 
     return (
         <div className="practice-hub-container">
+            {shouldShowGuide({ user, guideId: "practice_hub", modalOpen: guideModalOpen, loading }) && <ContextualGuide key={user.id} guideId="practice_hub" steps={CONTEXTUAL_GUIDES.practice_hub} />}
             {/* Header Section */}
             <header className="practice-header">
                 <div className="practice-title-group">
@@ -153,7 +165,7 @@ function Practice() {
             </section>
 
             {/* Practice Modes Section */}
-            <section className="practice-modes-section">
+            <section data-guide-target="practice-modes" className="practice-modes-section">
                 <h2 className="practice-section-heading">
                     <img src={energyIcon} alt="Review Energy" className="practice-energy-heading-icon" />
                     <span>Choose Review Mode</span>
@@ -283,7 +295,7 @@ function Practice() {
                     </h2>
 
                     <div className="practice-ref-filter-tabs" role="tablist" aria-label="Level filters">
-                        {["all", "1", "2", "3"].map((lvl) => (
+                        {["all", ...levels.map((level) => String(level.id))].map((lvl) => (
                             <button
                                 key={lvl}
                                 type="button"
@@ -298,6 +310,13 @@ function Practice() {
                     </div>
                 </div>
 
+                <div data-guide-target="practice-reference-search" className="practice-reference-search" role="search" aria-label="Search medication pairs">
+                    <Search size={18} aria-hidden="true" />
+                    <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} aria-label="Search LASA pairs by medication or keyword" placeholder="Medication, therapeutic keyword, or citation…" />
+                    {searchQuery && <button type="button" onClick={() => setSearchQuery("")} aria-label="Clear search"><X size={18} /></button>}
+                </div>
+                <p className="practice-search-count" role="status">Showing {filteredPairs.length} of {lasaPairs.length} pairs{selectedLevel !== "all" ? ` · Level ${selectedLevel}` : ""}</p>
+                {filteredPairs.length === 0 && <div className="practice-search-empty"><p>No LASA pairs match '{searchQuery}'.</p><button type="button" className="duo-button duo-button-secondary" onClick={() => { setSearchQuery(""); setSelectedLevel("all"); }}>Clear Search</button></div>}
                 <div className="practice-pairs-grid">
                     {filteredPairs.map((pair) => {
                         const normalizedId = String(pair.id).replace("-", "_");

@@ -29,6 +29,47 @@
     "owned_themes": [],
     "equipped_theme": null,
     "is_cloud": false,
-    "created_at": "2026-09-01T00:00:00Z"
+    "created_at": "2026-09-01T00:00:00Z",
+    "owned_avatars": [
+      "default_male",
+      "default_female"
+    ],
+    "owned_emblems": [],
+    "equipped_emblem": null,
+    "performance_stats": {
+      "totalAnswered": 0,
+      "totalCorrect": 0,
+      "byDriver": {
+        "look_alike": {
+          "answered": 0,
+          "correct": 0,
+          "errors": 0
+        },
+        "sound_alike": {
+          "answered": 0,
+          "correct": 0,
+          "errors": 0
+        },
+        "tall_man": {
+          "answered": 0,
+          "correct": 0,
+          "errors": 0
+        },
+        "dispensing_defense": {
+          "answered": 0,
+          "correct": 0,
+          "errors": 0
+        },
+        "matching": {
+          "answered": 0,
+          "correct": 0,
+          "errors": 0
+        }
+      },
+      "recentAttempts": []
+    },
+    "has_completed_onboarding": false,
+    "seen_narrative_beats": [],
+    "seen_guides": {}
   }
 ]

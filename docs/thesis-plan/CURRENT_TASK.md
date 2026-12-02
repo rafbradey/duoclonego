@@ -1,236 +1,259 @@
-# CURRENT TASK — Phase 3: Contextual NPC Interaction System, Dispensing Defense Drill & Storyboard Removal
+# CURRENT TASK — Phase 4.8: Level / Challenge Completion Screen Responsive Overhaul
 
-**Scope:** Implement **Phase 3 ONLY** from `docs/thesis-plan/ROADMAP.md`.  
-**Do NOT implement** Phase 4 (Practice Hub search / Shop avatars / Profile longitudinal analytics) or Phase 5 (Auth enforcement / Admin console) in this task.
-
----
-
-## Thesis Requirements Covered (Proposal pp. 15, 67–69, 73, 79, 81)
-1. **Dispensing Defense Challenge Mode:** Simulated clinical prescription order verification against erroneous look-alike medication substitutions (required by Table 3.2 p. 79, Software Specs p. 81, and Fellow Pharmacist NPC p. 68).
-2. **Contextual Non-Player Character (NPC) Interactions on the 2D Map:**
-   - **4 NPC Categories** placed in their designated pharmacy zones (`src/data/pharmacyZones.js`):
-     1. **Zone 1 (Storage) — Pharmacy Assistant (`npc_storage_assistant`):** Modified **Look-Alike Spotter** (`multiple_choice`).
-     2. **Zone 2 (Shelving) — Nurse (`npc_shelving_nurse`):** Adapted **Tall Man Rescue** (`tall_man` guided fill-in with contextual medication order dosage/quantity details, per Thesis p. 68).
-     3. **Zone 3 (Prescription Counter) — Fellow Pharmacist (`npc_counter_pharmacist`):** Adapted **Dispensing Defense** (`dispensing_defense`).
-     4. **Zone 4 (Counseling Booth) — Patient (`npc_booth_patient`):** Shortened **Sound-Alike Detector** (`sound_alike` using existing pre-generated MP3 audio in `public/audio/lasa/`).
-   - **5-Part Encounter Flow (pp. 67–68):**
-     1. **NPC Introduction:** Character avatar/role, zone context, brief dialogue introducing the situation.
-     2. **Case Presentation:** Concise clinical medication-safety scenario.
-     3. **Randomized Challenge:** Exactly **1 randomly selected question** from that NPC's curated case-specific question bank, with shuffled answer choices where applicable (reusing `QuestionRenderer` — no separate game engine).
-     4. **Immediate Feedback:** Indicates correctness, identifies the verified answer with Tall Man highlighting, and displays a brief clinical explanation connecting the distinction to the scenario. On an incorrect answer, the learner can retry with a **different randomly selected case** from the pool (p. 69).
-     5. **Reward & Progress Update:** On first-time completion, awards diamonds (+ XP), records `npcId` in `completed_npcs`, increments `daily_activity[today].npcsAssisted`, updates Global Quest `global_npc_3` ("Clinical Collaborator"), and enforces **one-time reward protection** via the existing `reward_transactions` ledger (`source_type: "npc_encounter"`). Replaying an already-completed NPC is allowed for practice with `0` duplicate diamonds.
-   - **Mastery Gate Preservation (p. 69):** NPC completion and rewards must **never** substitute for the 24/24 (4-Star Platinum) unit mastery requirement.
-3. **Retire Demo-Only STORYBOARD Section:** Remove `/storyboard` routes, navigation links, HUD promo card, and unused Storyboard files now that real map-integrated NPC encounters replace demo storyboards.
+**Scope:** Implement **Phase 4.8 ONLY** from `docs/thesis-plan/ROADMAP.md` on `feat/thesis-final-product`.
+**Do NOT implement** Phase 5 (Auth enforcement / Admin console), do **NOT** add new npm packages (zero Framer Motion / animation libraries — pure CSS + React 19 hooks only), and do **NOT** create new SQL migrations.
 
 ---
 
-## Context & Constraints
-- **Database Compatibility:** `public.profiles.completed_npcs` and `public.reward_transactions` (`source_type = 'npc_encounter'`) were **already created** in `supabase/migrations/01_phase1_mastery_quests.sql`. Do **NOT** break existing Phase 1 SQL or `claim_quest_reward` RPC. Keep the `completed_storyboards` column in `supabase_schema.sql` untouched for non-destructive backward compatibility.
-- **Reuse Existing Question Engine:** Evaluate NPC answers via `evaluateAnswer(question, selectedAnswer)` from `src/services/lessonEngine.js` and render them via `QuestionRenderer.jsx`.
-- **Zero Heart Deduction on NPCs:** NPC encounters are contextual map challenges (not standard curriculum drills); answering an NPC incorrectly gives corrective feedback and allows trying another randomized case without deducting curriculum hearts.
+## Root Causes Diagnosed in Current `LessonCompletion`
+1. **Hardcoded Oversized Mascot:** `LessonCompletion.jsx` passes `size={220}` to `<Mascot />` (plus a `240px` radial glow), consuming ~35% of a `667px` mobile viewport before stars, stats, or CTA buttons render.
+2. **Unbounded Single-Column Stack:** `.completion-card` stacks Hero + 4 Stars + Bounty + Stats + Banners + CTA + full Session Breakdown vertically in a narrow `560px` column — looking cramped/awkwardly tall on widescreen desktops (`> 768px`) and pushing the primary **Continue** CTA below the fold on mobile (`<= 768px`).
+3. **Missing 4th-Star Stagger & Narrow-Screen Fit:** `LessonCompletion.css` only animates `.star-slot-1..3` (missing `.star-slot-4` delay for the 4-Star Platinum slot), and fixed `58px` star slots with `0.85rem` gaps crowd `320px` screens.
+4. **Missing Duration/Pace & Triggered Quest Progress:** `session.startedAt` and `session.completedAt` already exist in `lessonEngine.js`, and `getAllQuests(user)` exists in `questService.js`, yet `LessonCompletion` displays neither elapsed speed nor quests advanced/unlocked by the run. Also `resolveQuestionMeta()` lacks a label branch for `dispensing_defense`.
+5. **Pilly Pose Mapping:** `LessonCompletion.jsx` only switches between `"maracas"` and `"default"` instead of using Pilly's performance-matched expressions (`happy`, `neutral`, `thinking`, `warning`) in `src/config/pillyAssets.js`.
 
 ---
 
 ## File-by-File Technical Specification
 
-### 1. Dispensing Defense Challenge Mode
-**Files:**
-- `src/components/QuestionCard/DispensingDefenseQuestion.jsx` *(Create New)*
-- `src/components/QuestionCard/DispensingDefenseQuestion.css` *(Create New)*
-- `src/components/QuestionCard/QuestionRenderer.jsx` *(Edit)*
-- `src/services/lessonEngine.js` *(Edit)*
+### 1. Lightweight Reduced-Motion-Safe Count-Up Hook
+**File:** `src/hooks/useCountUp.js` *(Create New)*
 
-#### `DispensingDefenseQuestion.jsx` & `DispensingDefenseQuestion.css`
-Create a clinical prescription order verification question component accepting `{ question, selectedAnswer, onSelect, isSubmitted }`:
-- Renders a structured **Simulated Prescription Order Card** displaying `question.rxOrder`:
-  - `patientLabel` (e.g. `"Adult Outpatient · Ward 3B"`)
-  - `prescriber` (e.g. `"Dr. M. Reyes, MD"`)
-  - `indication` (e.g. `"Hypertension / Blood Pressure Control"`)
-  - `orderedText` (e.g. `"Dispense medication for severe hypertension — verify look-alike shelf pick"`)
-  - `dosage` & `quantity` (contextual clinical details)
-  - Optional `alertNote` (e.g. `"High-Alert LASA Verification Checkpoint"`)
-- Renders `question.prompt` and selectable choice buttons (`question.choices`, styled consistently with `MultipleChoiceQuestion` with Tall Man highlighting via `TallManText` where appropriate, keyboard accessible, clear selected/correct/incorrect visual states when `isSubmitted`).
-
-#### `src/components/QuestionCard/QuestionRenderer.jsx`
-- Import `DispensingDefenseQuestion` and add `case "dispensing_defense":` to the `switch (question.type)` dispatcher.
-
-#### `src/services/lessonEngine.js`
-- Verify `evaluateAnswer(question, selectedAnswer)` handles `question.type === "dispensing_defense"` cleanly (case-insensitive trimmed string match against `question.correctAnswer`, or case-sensitive if `question.isTallManChoice` is true — existing default MCQ branch already supports this; ensure `subject` in `recordSessionAnswer` also falls back cleanly if used in sessions).
+Create a zero-dependency React hook `useCountUp(targetValue, { duration = 420, enabled = true } = {})`:
+- Safely coerces `targetValue` to a finite non-negative integer (`const safeTarget = Math.max(0, Math.round(Number(targetValue) || 0))`).
+- Immediately returns `safeTarget` (no animation / no RAF) when:
+  - Running in SSR / non-browser (`typeof window === "undefined"` or `typeof requestAnimationFrame === "undefined"`), OR
+  - `!enabled` or `safeTarget === 0`, OR
+  - `window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true`.
+- Otherwise animates smoothly from `0` to `safeTarget` with cubic ease-out (`1 - (1 - t) ** 3`) over `duration` ms via `requestAnimationFrame`, cancelling cleanly on unmount or target change.
 
 ---
 
-### 2. Curated NPC Case-Question Banks & Randomization Service
-**Files:**
-- `src/data/npcCases.js` *(Create New)*
-- `src/services/npcService.js` *(Create New)*
+### 2. Pure Testable Completion Summary Helper
+**File:** `src/services/completionSummaryService.js` *(Create New)*
 
-#### `src/data/npcCases.js`
-Define `NPC_CASES` keyed by the 4 canonical `npcPin.id` values from `src/data/pharmacyZones.js`. Every medication pair, Tall Man spelling, and audio ID **must** match verified entries in `src/data/lasaData.json` and `public/audio/lasa/`:
+Export three pure, side-effect-free functions (easy to unit-test in Node):
 
-1. **`npc_storage_assistant`** (Zone 1: Storage — **Pharmacy Assistant** — `Look-Alike Spotter`, Reward: `35 💎`, `20 XP`):
-   - `introDialogue`: Brief stockroom greeting asking for help separating visually similar vials.
-   - `questions`: At least **4** curated `type: "multiple_choice"` questions grounded in Unit 1/ISMP look-alike pairs (e.g. `hydrALAZINE` vs `hydrOXYzine`, `predniSONE` vs `prednisoLONE`, `buPROPion` vs `busPIRone`, `clonazePAM` vs `clomiPRAMINE`), each with `id`, `lasaId`, `scenario`, `prompt`, `choices` (4 options), `correctAnswer`, `relatedDrug`, `explanation`.
-2. **`npc_shelving_nurse`** (Zone 2: Shelving — **Nurse** — `Tall Man Rescue`, Reward: `40 💎`, `25 XP`):
-   - `introDialogue`: Brief nurse handoff requesting confirmation of official FDA/ISMP Tall Man lettering on a medication order.
-   - `questions`: At least **4** curated `type: "tall_man"` guided fill-in questions (`scaffold: true`, `prefix`, `expectedSegment`, `suffix`, `standardName`, `tallManName`, plus `orderContext: { dosage, quantity, indication }` displayed as contextual info per Thesis p. 68) using verified ISMP pairs (e.g. `DOBUTamine`, `DOPamine`, `CARBOplatin`, `vinBLAStine`).
-3. **`npc_counter_pharmacist`** (Zone 3: Prescription Counter — **Fellow Pharmacist** — `Dispensing Defense`, Reward: `45 💎`, `30 XP`):
-   - `introDialogue`: Fellow pharmacist asking for a double-check at the verification terminal before dispensing.
-   - `questions`: At least **4** curated `type: "dispensing_defense"` questions with full `rxOrder` (`patientLabel`, `prescriber`, `indication`, `orderedText`, `dosage`, `quantity`, `alertNote`), `scenario`, `prompt`, `choices` (4 options), `correctAnswer`, `relatedDrug`, `explanation` (e.g. `ceFAZolin` vs `cefTRIAXone`, `glipiZIDE` vs `glyBURIDE`, `chlorproMAZINE` vs `chlorproPAMIDE`, `metFORMIN` vs `metroNIDAZOLE`).
-4. **`npc_booth_patient`** (Zone 4: Counseling Booth — **Patient** — `Sound-Alike Detector`, Reward: `50 💎`, `35 XP`):
-   - `introDialogue`: Patient at the counseling booth asking to confirm the medication name they heard over the phone/clinic.
-   - `questions`: At least **4** curated `type: "sound_alike"` (`subtype: "acoustic_mcq"`) questions referencing valid `audioDrugId` / `medicationId` entries that exist in `src/data/audioMapping.json` / `public/audio/lasa/` (e.g. `ZyPREXA` vs `ZyrTEC`, `TopAMAX` vs `Toprol-XL`, `LamICTAL` vs `Lamisil`, `PriLOSEC` vs `Prozac`), with `scenario`, `prompt`, `choices` (4 options), `correctAnswer`, `relatedDrug`, `explanation`.
+1. `formatSessionDuration(startedAt, completedAt, totalQuestions = 1)`:
+   - Computes elapsed seconds from `startedAt` and `completedAt` (if `completedAt` is missing, falls back to `null` — never invents fake negative/huge durations; clamps valid positive durations to `>= 1s`).
+   - Returns `{ elapsedSeconds, elapsedLabel, paceLabel }`:
+     - When timestamps are valid: e.g. `elapsedSeconds = 72` → `elapsedLabel: "1m 12s"` (or `"42s"` when `< 60s`), `paceLabel: "12s / Q"` (`Math.max(1, Math.round(elapsedSeconds / Math.max(1, totalQuestions)))`).
+     - When timestamps are missing/invalid: `{ elapsedSeconds: null, elapsedLabel: "—", paceLabel: "Session complete" }`.
 
-#### `src/services/npcService.js`
-Export clean, testable functions:
-- `getNpcCaseById(npcId)` — returns the NPC definition + metadata from `NPC_CASES[npcId]` (or `null`).
-- `isNpcAvailable(npcPin, unit, user, isUnitUnlocked)` — returns `{ available: boolean, reason: string | null }` (requires `isUnitUnlocked` AND the preceding introductory stage(s) per `npcPin.unlockAfterLevelIndex` cleared).
-- `selectRandomNpcQuestion(npcId, { excludeQuestionId = null, rng = Math.random } = {})`:
-  - Selects 1 random question from `NPC_CASES[npcId].questions` (excluding `excludeQuestionId` when `questions.length > 1`).
-  - Returns a shallow clone with `choices` Fisher-Yates shuffled (when `Array.isArray(question.choices)`), preserving `correctAnswer` mapping intact.
+2. `getTriggeredQuestProgress(prevUser, updatedUser, today)`:
+   - Uses `getAllQuests(prevUser, today).all` vs `getAllQuests(updatedUser, today).all` from `src/services/questService.js`.
+   - Returns quests (sorted with `newlyClaimable` first, then highest progress delta, capped at `3` items) where `after.current > before.current` OR (`!before.canClaim && after.canClaim`):
+     ```js
+     {
+       id: after.id,
+       title: after.title,
+       category: after.category,
+       current: after.current,
+       target: after.target,
+       delta: Math.max(0, after.current - before.current),
+       percentage: after.percentage,
+       newlyClaimable: !before.canClaim && after.canClaim,
+       diamondsReward: after.diamondsReward
+     }
+     ```
+   - Safely returns `[]` if either `prevUser` or `updatedUser` is null/undefined.
 
----
-
-### 3. Atomic NPC Completion & Quest Integration
-**File:** `src/services/userService.js` *(Edit)*
-
-Add and export:
-```js
-export async function completeNpcEncounter({
-  npcId,
-  diamondsReward = 35,
-  xpReward = 20,
-  npcName = "NPC"
-} = {})
-```
-Behavior:
-1. Check whether `npcId` is already in `currentUser.completed_npcs` OR `rewardKey = "npc:${npcId}"` is already in `claimed_quests` / `reward_transactions`.
-2. If **already completed**: do **NOT** award duplicate diamonds/XP; return `{ success: true, alreadyCompleted: true, diamondsAwarded: 0, xpAwarded: 0, user: { ...currentUser }, message: "Encounter completed (practice replay — one-time reward already claimed)." }`.
-3. If **first-time completion**:
-   - Claim the one-time reward using the existing atomic reward flow (`claimQuestReward` / `claim_quest_reward` RPC with `rewardKey: "npc:${npcId}"`, `sourceType: "npc_encounter"`, `diamondsReward`, `xpReward`, `questTitle: npcName`).
-   - Add `npcId` (deduplicated) to `completed_npcs` and increment `daily_activity[getLocalTodayDate()].npcsAssisted += 1`.
-   - Persist to `localStorage` and sync to Supabase (`syncToCloud`) if cloud-synced, dispatch `duoclongo:user-updated`, and return `{ success: true, alreadyCompleted: false, diamondsAwarded: diamondsReward, xpAwarded: xpReward, user: updatedUser, message }`.
-4. Ensure `global_npc_3` ("Clinical Collaborator" in `questService.js`) automatically advances as `completed_npcs.length` increases.
+3. `getPillyCompletionMood({ isPractice = false, accuracy = 0, starsEarned = 0, isPlatinum = false })`:
+   - Maps performance to canonical Pilly expressions in `src/config/pillyAssets.js` (`happy`, `neutral`, `thinking`, `warning`) + an encouraging 1-line mentor quip + mascot animation type (`"dance"`, `"bounce"`, `"float"`):
+     - `isPractice`:
+       - `accuracy >= 80` → `{ expression: "happy", animation: "dance", line: "Sharp recall! Practice keeps those high-risk pairs locked in." }`
+       - `accuracy < 80` → `{ expression: "thinking", animation: "float", line: "Good warm-up—review the missed pairs below to build speed." }`
+     - Curriculum level:
+       - `isPlatinum || starsEarned >= 4` → `{ expression: "happy", animation: "dance", line: "Zero dispensing errors! Flawless 4-Star Platinum clearance." }`
+       - `starsEarned === 3 || accuracy >= 80` → `{ expression: "happy", animation: "bounce", line: "Strong shift! One clean run with 0 errors unlocks 4-Star Platinum." }`
+       - `starsEarned >= 1` → `{ expression: "neutral", animation: "bounce", line: "Solid progress—tighten those missed pairs to boost your star rank." }`
+       - `starsEarned === 0` → `{ expression: "warning", animation: "float", line: "Watch out for those look-alike traps! Review each rationale and retry." }`
 
 ---
 
-### 4. 5-Part Contextual NPC Encounter Modal & Map Wiring
-**Files:**
-- `src/components/PharmacyMap/NpcEncounterModal.jsx` *(Create New)*
-- `src/components/PharmacyMap/NpcEncounterModal.css` *(Create New)*
-- `src/components/PharmacyMap/PharmacyMap.jsx` *(Edit — update NPC pin label/state from `"NPC · Preview"` to `"NPC · Assist"` / `"Completed"`)*
-- `src/pages/Learn/Learn.jsx` *(Edit — swap `NpcPreviewModal` for `NpcEncounterModal`)*
-- `src/components/PharmacyMap/NpcPreviewModal.jsx` *(Delete once replaced)*
+### 3. Overhaul `LessonCompletion` Component
+**File:** `src/components/LessonCompletion/LessonCompletion.jsx` *(Edit)*
 
-#### `NpcEncounterModal.jsx`
-Use an accessible native `<dialog>` (preserving focus restoration, Escape/backdrop dismissal, and body scroll lock):
-- **Locked State (if `!npcAvailable`):** Displays the character intro, zone/challenge mode, and a clear unlock hint (`"Clear Stage 1 in {zoneName} to assist {npcPin.name}."`) with a Close button — no challenge started, no reward awarded.
-- **Unlocked 5-Part Flow:**
-  1. **Step 1 — Introduction & Case Presentation:** Character portrait/role badge, zone pill, `introDialogue`, clinical `question.scenario` (plus `orderContext` dosage/quantity pill for Nurse cases), and `"Start Case Challenge"` button (or present Step 1 + Step 2 cleanly with a clear transition into Step 3).
-  2. **Step 2 — Randomized Challenge:** Renders the single randomly selected question using `<QuestionRenderer question={activeQuestion} selectedAnswer={selectedAnswer} onSelect={setSelectedAnswer} onSubmit={handleSubmit} isSubmitted={isSubmitted} />` and a `"Submit Answer"` button.
-  3. **Step 3 — Immediate Explanatory Feedback:** Evaluates via `evaluateAnswer(activeQuestion, selectedAnswer)`, plays `playCorrectSound()` / `playIncorrectSound()`, displays correctness banner, verified answer (with Tall Man highlighting), and clinical `explanation`.
-     - If **incorrect:** Shows `"Try Another Case"` button which calls `selectRandomNpcQuestion(npcPin.id, { excludeQuestionId: activeQuestion.id })` and resets selection/submission so the learner gets a fresh randomized case.
-     - If **correct:** Automatically calls `completeNpcEncounter(...)` (guarded by a ref/flag so it cannot double-fire) and displays the **Step 5 Reward & Progress Summary** (`+X 💎`, `+Y XP`, `"NPC Assisted!"` / `"Practice Replay"` badge, and `"Return to Pharmacy Map"` button).
+#### Preserve All Existing Award, Telemetry & Progression Invariants
+- Keep `hasAwarded` ref guard, `updateUserProgress(...)` payload (including `levelStarsUpdate`, `levelBountiesUpdate`, `levelAttempt`), `awardedGems` state preservation, Practice `+1 Heart` restoration, `getNewlyUnlockedBadges(prevUser, updatedUser)`, zero-heart remediation banner/CTA (`user?.hearts === 0 && !isPractice`), and `showUnitMasteryGateCallout` (visible whenever next level is locked by `X / 24` unit mastery, even when `hearts === 0`).
+- Update `resolveQuestionMeta(ans)` to also recognize `qType === "dispensing_defense"` → `category = "Dispensing Defense"`.
+
+#### New State & Derived Summary Data
+- Track `triggeredQuests` state populated right after `updateUserProgress` succeeds using `getTriggeredQuestProgress(prevUser, updatedUser)`.
+- Compute `durationInfo = formatSessionDuration(session?.startedAt, session?.completedAt, totalQuestions)` (fallback `completedAt` via a stable `useRef(Date.now())` captured once on mount if `session.completedAt` is null so real sessions always show accurate elapsed time while SSR/unit tests with explicit timestamps remain deterministic).
+- Compute `pillyMood = getPillyCompletionMood({ isPractice, accuracy, starsEarned: bountyInfo.starsEarned, isPlatinum: bountyInfo.isPlatinum })` and render Pilly via `<Mascot mascotType={pillyMood.expression} animationType={pillyMood.animation} className="completion-pilly-mascot" />` (remove the hardcoded `size={220}` prop; size responsively via CSS so aspect ratio `1:1` is always preserved and Pilly never clips or overlaps text).
+- Animate stat ribbon numbers using `useCountUp`: `animatedXp`, `animatedGems`, `animatedAccuracy`.
+- Add `isBreakdownOpen` toggle state for mobile/compact mode:
+  - Keep the Session Breakdown **collapsible on mobile (`<= 768px`)** via a dedicated `"Review Answers (X / Y)"` toggle button (closed by default on mobile so the primary completion view + CTA fits cleanly inside `100dvh` without scrolling; always expanded/accessible in the right column on desktop `> 768px` with its own bounded internal scroll container!).
+
+#### Responsive Semantic Layout Structure
+Restructure `.completion-card` into a clean responsive shell that adapts cleanly between desktop two-column and mobile `100dvh` viewport-fit:
+- `.completion-root` → outer viewport shell.
+- `.completion-card.duo-card` → main container (`max-width: 960px` on desktop; `100dvh` flex column on mobile).
+  - `.completion-body` → grid (`grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr)` on `> 768px`; scrollable flex body on `<= 768px`):
+    - **Left Column (`.completion-col-celebration`):**
+      1. `.completion-hero`: Pilly portrait (`.completion-mascot-glow`) + status pill (`PRACTICE COMPLETED` / `UNIT MASTERED` / `LEVEL COMPLETED`), responsive `clamp()` title, concise subtitle, and a compact Pilly mentor quip pill (`.completion-pilly-quip`).
+      2. **4-Star Platinum Rating Block** (`.completion-stars-container`, when `!isPractice`):
+         - 4 interactive/animated star slots (`star-slot-1..4`) with explicit `X / 4 Stars` + Platinum tier badge (`PLATINUM TIER · 0 ERRORS` vs `3 STARS · MASTERY`, etc.) and concise bounty delta callout.
+         - Include current unit mastery progress pill (`Unit X Mastery: Y / 24 ★`) inline when `currentUnitMastery` exists so learners immediately see how this run moves their 24-star Platinum gate.
+      3. **Desktop Primary & Secondary CTAs** (or unified `.completion-footer-actions` positioned at the bottom of the card / left column on desktop and pinned/sticky at the bottom of the `100dvh` viewport on mobile).
+    - **Right Column (`.completion-col-details`):**
+      1. **4-Metric Stat Ribbon** (`.completion-stats-ribbon`): `+XP` (count-up), `+Diamonds` (count-up), `Accuracy %` (count-up), and `Duration / Speed` (`Clock` icon from `lucide-react`, showing `elapsedLabel` + `paceLabel`).
+      2. **Triggered Quest Progress Strip** (`.completion-quests-card`, rendered when `triggeredQuests.length > 0`): compact progress rows showing quest title, `+delta` / `current/target` mini bar, and a `"Claim +X 💎"` `<Link to="/quests">` badge when `newlyClaimable` is true.
+      3. **Status Banners** (only when active): Heart Restored pill, Newly Unlocked Badge banner, Zero-Heart Remediation Gate banner, and `showUnitMasteryGateCallout` status note.
+      4. **Session Breakdown Panel** (`.completion-review-pane`):
+         - Header with `Session Breakdown`, `correctCount / totalQuestions Correct`, `Toggle Details` button, and a mobile-only expand/collapse trigger (`aria-expanded`) so mobile users can inspect every medication rationale on demand without bloating the initial `100dvh` view.
+  - **Pinned Action Footer (`.completion-footer-actions`):**
+    - Houses the primary CTA (`RESTORE HEARTS IN PRACTICE HUB` / `RETURN TO PRACTICE HUB` / `CONTINUE TO NEXT LEVEL` / `CONTINUE TO DASHBOARD`) and secondary `"Return to Dashboard"` link (plus `"Claim Quests"` quick link if any quest became claimable).
+    - On desktop (`> 768px`): clean horizontal action bar anchored cleanly at the bottom of `.completion-card` (never floating awkwardly far down).
+    - On mobile (`<= 768px`): pinned at the bottom of the `100dvh` flex shell (`flex-shrink: 0; padding-bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px))`) with a subtle top border so the primary Continue CTA is **always visible and tappable with zero scrolling**.
 
 ---
 
-### 5. Retire Demo-Only STORYBOARD Section
-**Files to Edit:**
-- `src/App.jsx` — Remove `Storyboard` and `StoryboardPlayer` imports and `/storyboard` + `/storyboard/:storyId` routes.
-- `src/components/Sidebar/Sidebar.jsx` — Remove `Clapperboard` import and the `STORYBOARD` `<SidebarNav>` item.
-- `src/components/MobileNav/MobileNav.jsx` — Remove `Clapperboard` import and the `/storyboard` `<NavLink>`.
-- `src/components/RightInfoBar/RightInfoBar.jsx` & `src/components/RightInfoBar/RightInfoBar.css` — Remove `Clapperboard` import, the `.storyboard-sidebar-promo-card` link, and its unused CSS rules.
+### 4. Responsive Styles & Lightweight Animations
+**File:** `src/components/LessonCompletion/LessonCompletion.css` *(Edit)*
 
-**Files to Delete:**
-- `src/pages/Storyboard/Storyboard.jsx`
-- `src/pages/Storyboard/Storyboard.css`
-- `src/pages/Storyboard/StoryboardPlayer.jsx`
-- `src/pages/Storyboard/StoryboardPlayer.css`
-- `src/services/storyboardService.js`
-- `src/data/storyboards.json`
+1. **Desktop Layout (`> 768px`):**
+   - `.completion-root`: `min-height: 100dvh; display: grid; place-items: center; padding: clamp(1rem, 2.5vw, 2rem);`
+   - `.completion-card`: `width: 100%; max-width: 960px; max-height: calc(100dvh - 2.5rem); display: flex; flex-direction: column; overflow: hidden;`
+   - `.completion-body`: `display: grid; grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr); gap: 1.5rem; padding: 1.75rem 2rem 1.25rem; overflow-y: auto; align-items: start;`
+   - `.completion-pilly-mascot`: `width: clamp(104px, 12vw, 148px) !important; aspect-ratio: 1; flex-shrink: 0;` with `.mascot-image { width: 100%; height: 100%; object-fit: contain; }` — clean aspect ratio, subtle radial glow sized to `100%` of wrapper (no oversized `240px` overflow).
+   - `.completion-stats-ribbon`: `display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));` (or `repeat(2, minmax(0, 1fr))` below `1024px` if narrow) with crisp borders and zero clipping.
+   - `.completion-review-pane .review-accordion-list`: bounded `max-height: clamp(180px, 30dvh, 300px); overflow-y: auto;` on desktop so long 12-question sessions scroll cleanly inside the breakdown panel without pushing the card past viewport height.
+   - `.completion-footer-actions`: clean full-width footer bar at bottom of `.completion-card` (`border-top: 1px solid var(--border-color); padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-direction: row-reverse;` so primary CTA sits right or centered cleanly).
 
-*(Note: Keep `completed_storyboards` in `supabase_schema.sql` and `normalizeUserData` for non-destructive backward compatibility with existing profiles.)*
+2. **Mobile Viewport-Fit Layout (`@media (max-width: 768px)`):**
+   - `.completion-root`: `height: 100dvh; max-height: 100dvh; padding: 0; overflow: hidden; display: flex; flex-direction: column;`
+   - `.completion-card`: `flex: 1; min-height: 0; max-width: 100%; max-height: 100%; border-radius: 0; border: none; display: flex; flex-direction: column; overflow: hidden;`
+   - `.completion-body`: `flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 0.75rem; padding: calc(0.85rem + env(safe-area-inset-top, 0px)) 1rem 0.85rem;`
+   - **Compact Horizontal Mobile Hero:** `.completion-hero` switches to a tight horizontal row (`flex-direction: row; align-items: center; text-align: left; gap: 0.85rem;`) with `.completion-pilly-mascot { width: clamp(68px, 19vw, 88px) !important; }` so Pilly sits cleanly beside the title & badge without overlapping text or stealing vertical height.
+   - **Compact Typography (`clamp()`):**
+     - `.completion-title { font-size: clamp(1.15rem, 4.8vw, 1.5rem); line-height: 1.15; }`
+     - `.completion-subtitle { font-size: clamp(0.8rem, 3.2vw, 0.9rem); }`
+     - `.completion-pilly-quip { font-size: 0.78rem; padding: 0.45rem 0.7rem; }`
+   - **Compact 4-Star Platinum Strip:**
+     - `.completion-stars-row { gap: clamp(0.35rem, 2vw, 0.65rem); }`
+     - `.completion-star-slot { width: clamp(42px, 12vw, 50px); height: clamp(42px, 12vw, 50px); }` so all 4 stars fit cleanly even at `320px` width with zero horizontal overflow.
+   - **Compact 2×2 Stat Grid:** `.completion-stats-ribbon` becomes a tight `grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; padding: 0.65rem;` so XP, Diamonds, Accuracy, and Time remain crisp and readable at `320px–480px`.
+   - **Collapsible Breakdown on Mobile:** When collapsed on `<= 768px`, `.completion-review-pane` renders only its single-row toggle header (`~44px` tall), allowing Hero + 4 Stars + 2×2 Stats + Quest chip + Pinned Continue CTA to fit comfortably within a single `667px` (`375×667`) or `812px` mobile viewport with zero scrolling required to press **Continue**. Tapping the toggle smoothly reveals the scrollable answer breakdown inside `.completion-body`.
+   - **Pinned Bottom CTA Bar:** `.completion-footer-actions { flex-shrink: 0; display: flex; flex-direction: column; gap: 0.45rem; padding: 0.75rem 1rem calc(0.85rem + env(safe-area-inset-bottom, 0px)); background: var(--bg-surface); border-top: 2px solid var(--border-color); }` with `.completion-btn-large { width: 100%; min-height: 48px; }`.
+
+3. **Zero-Dependency Animations & Reduced-Motion Compliance:**
+   - Entrance fade/scale on `.completion-card` (`transform`, `opacity` only, `240ms cubic-bezier(0.22, 1, 0.36, 1)`).
+   - Staggered 4-star pop-in across ALL 4 slots:
+     - `.star-slot-1` (`0.08s`), `.star-slot-2` (`0.2s`), `.star-slot-3` (`0.32s`), **`.star-slot-4` (`0.44s`)** with a subtle cyan Platinum shimmer ring when `.star-platinum-earned` is active.
+   - Smooth hover/active micro-interactions on `.completion-btn-large`, `.review-expand-all-btn`, and `.completion-quest-chip`.
+   - Explicit `@media (prefers-reduced-motion: reduce)` rule disabling star pop-ins, Platinum shimmer, and entrance animations cleanly (instant final state).
 
 ---
 
-## Verification Checklist (Must Pass Before Finishing Phase 3)
+### 5. NPC Encounter Completion Summary Mobile Parity (Minor Polish)
+**File:** `src/components/PharmacyMap/NpcEncounterModal.css` *(Edit — CSS only, keep `NpcEncounterModal.jsx` semantics & `testPhase3.js` assertions untouched)*
 
-1. **Static & Build Checks:**
-   - `npx eslint src scripts/testPhase1.js scripts/testPhase2.js` (and any new `scripts/testPhase3.js`) passes with **0 errors and 0 warnings**.
-   - `npm run build` succeeds cleanly with zero broken imports from removed Storyboard files.
-   - Zero remaining active UI links or routes to `/storyboard`.
-2. **Automated Regression Tests:**
-   - `node scripts/testPhase1.js` passes.
-   - `node scripts/testPhase2.js` updated (if needed for `NpcPreviewModal` → `NpcEncounterModal` / `"NPC · Assist"` label) and passes.
-   - Add `scripts/testPhase3.js` verifying:
-     - All 4 NPCs have curated multi-question pools referencing valid LASA pairs / audio IDs.
-     - `selectRandomNpcQuestion` excludes the previous question on retry and shuffles choices while keeping `correctAnswer` valid.
-     - `DispensingDefenseQuestion` evaluates correctly via `evaluateAnswer`.
-     - `completeNpcEncounter` awards diamonds/XP once, increments `completed_npcs` & `daily_activity.npcsAssisted`, updates `global_npc_3`, blocks duplicate rewards on replay, and does **NOT** bypass the 24/24 unit mastery gate.
+- Ensure `@media (max-width: 768px)` on `.npc-encounter-dialog` and `.npc-encounter-content` adds `padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px))` and ensures `.npc-reward-summary .duo-button` stays comfortably full-width (`width: 100%`) and unobstructed on narrow viewports.
+
+---
+
+## Verification Checklist (Must Pass Before Finishing Phase 4.8)
+
+1. **Automated Unit & SSR Regression Suite:**
+   - Create `scripts/testPhase48.js` verifying:
+     - `formatSessionDuration` handles seconds, minutes+seconds, pace per question, and missing/invalid timestamps cleanly.
+     - `getTriggeredQuestProgress` detects incremented quests and newly claimable quests across Progression, Daily, and Global tiers, sorts newly claimable first, caps at 3, and handles null inputs safely.
+     - `getPillyCompletionMood` maps Practice, Platinum (`4★`), 3★, 1–2★, and 0★ runs to valid `src/config/pillyAssets.js` expressions (`happy`, `neutral`, `thinking`, `warning`) — never `icon-energy.png`.
+     - SSR render (`renderToStaticMarkup`) of `<LessonCompletion />` inside `<MemoryRouter>` for:
+       1. **4-Star Platinum run:** renders 4 star slots (`star-slot-1`..`star-slot-4`), `PLATINUM TIER`, Pilly portrait from `pilly-happy.png`, XP/Diamonds/Accuracy/Duration metrics, and `CONTINUE` CTA inside `.completion-footer-actions`.
+       2. **0-Heart + Locked Next Unit run:** preserves both the `Stamina Depleted (0/5 Hearts)` remediation banner + `RESTORE HEARTS IN PRACTICE HUB` CTA AND the `Unit Mastery Progress: X / 24 Stars` status note.
+       3. **Practice run:** hides the 4-star curriculum block, renders `PRACTICE COMPLETED`, `Practice Stipend`, and `RETURN TO PRACTICE HUB`.
+       4. **Dispensing Defense breakdown item:** labels `type: "dispensing_defense"` as `"Dispensing Defense"`.
+     - Static CSS assertions on `LessonCompletion.css` verifying `star-slot-4` animation delay, `100dvh` mobile shell, `env(safe-area-inset-bottom`, `clamp(`, and `@media (prefers-reduced-motion: reduce)`.
+2. **Static Lint, Regression Suites & Build:**
+   - Run `npx eslint src scripts/testPhase1.js scripts/testPhase2.js scripts/testPhase3.js scripts/testPhase4.js scripts/testPhase45.js scripts/testPhase46.js scripts/testPhase48.js` → **0 errors, 0 warnings**.
+   - Run all 7 regression suites (`node scripts/testPhase1.js` through `node scripts/testPhase48.js`) → all must pass.
+   - Run `npm run build` → must exit 0.
 3. **Handoff Log:**
-   - Append a `## Phase 3 Execution Log` section at the bottom of `docs/thesis-plan/CURRENT_TASK.md` detailing every file created/modified/deleted, exact verification results, and a concise manual browser test checklist.
+   - Append a `## Phase 4.8 Execution Log` section at the bottom of `docs/thesis-plan/CURRENT_TASK.md` summarizing files changed, verification output, and a desktop (`1440×900`, `1024×768`) + mobile (`320×568`, `375×667`, `390×844`, `768×1024`) manual browser checklist.
 
+## Phase 4.8 Execution Log
 
----
+Implemented on `feat/thesis-final-product` over the existing Phase 1–4.7 workspace. No Phase 5 code, new npm packages, SQL migrations, or asset/config edits were introduced. Existing workspace changes were preserved; no commit was made.
 
-## Phase 3 Execution Log
+### Files created/modified
 
-**Branch:** `feat/thesis-final-product`
-**Date:** 2026-12-02
-**Status:** Phase 3 implemented. All required lint, regression, component-render, and production-build checks passed. Interactive browser behavior and live database migration execution remain manual verification steps.
+- Created `src/hooks/useCountUp.js`: finite nonnegative integer normalization, cubic ease-out RAF animation, target-change/unmount cancellation, immediate SSR/disabled/zero/reduced-motion values, and live motion-preference subscription.
+- Created `src/services/completionSummaryService.js`: validated elapsed duration/pace, capped and sorted before/after quest progress, and canonical performance-matched Pilly mood/quip selection.
+- Modified `src/components/LessonCompletion/LessonCompletion.jsx`: responsive two-column shell, compact Pilly hero, four-star rating/count and unit-progress pill, actual awarded-gem display, four animated metrics, triggered-quest rows/claim links, preserved status banners, mobile-collapsible answer review, and a separate footer outside the scroll body. Dispensing Defense labels accept both recorded `questionType` and direct `type` metadata.
+- Modified `src/components/LessonCompletion/LessonCompletion.css`: desktop bounded layout/review scrolling, 100dvh mobile flex shell with safe-area footer, compact four-star strip and 2×2 metrics, expression portrait sizing, fourth-star delay/shimmer, tactile interactions, and explicit reduced-motion rules.
+- Modified `src/components/PharmacyMap/NpcEncounterModal.css`: mobile-only dialog/content bottom safe-area padding and full-width reward-summary buttons; NPC JSX semantics unchanged.
+- Created `scripts/testPhase48.js`: duration/pace edge cases, quest progression across all tiers/order/cap/null inputs, mood mappings, count-up SSR plus deterministic RAF easing/cancellation/reduced-motion checks, SSR completion cases, preserved award payload/guards, and responsive CSS assertions.
+- Modified `docs/thesis-plan/CURRENT_TASK.md`: this execution log.
 
-### Files Created
-- `src/components/QuestionCard/DispensingDefenseQuestion.jsx` — Structured simulated prescription card, four keyboard-accessible medication choices, Tall Man highlighting, and selected/correct/incorrect submitted states, evaluated through the shared lesson engine.
-- `src/components/QuestionCard/DispensingDefenseQuestion.css` — Prescription detail grid, answer-state styling, focus indicators, and narrow-screen layout.
-- `src/data/npcCases.js` — Four authored training cases for each of the four canonical NPCs (16 total): storage label verification, guided nurse Tall Man handoffs, prescription verification, and patient acoustic discrimination. Every pair/answer/distractor uses existing `lasaData.json` names; the four acoustic cases use canonical audio IDs backed by existing MP3 files. Nurse and prescription contexts include formulation/dosage and quantity information without introducing patient-specific prescribing decisions.
-- `src/services/npcService.js` — Canonical NPC lookup, shared introductory-stage/zone availability checks, injectable random selection, Fisher–Yates choice shuffling, and exclusion of the preceding case on retry.
-- `src/components/PharmacyMap/NpcEncounterModal.jsx` — Native dialog with introduction, case presentation, a single randomized challenge, explanatory feedback with Tall Man answer display, and first-assist/practice-replay reward summary. Includes locked hints, fresh-case retries, save-failure retry, audio feedback/cleanup, guarded submissions, focus restoration, Escape/backdrop dismissal, and body scroll locking. NPC errors do not deduct hearts or change curriculum/SRS stars.
-- `src/components/PharmacyMap/NpcEncounterModal.css` — Encounter layout, five-part progress strip, clinical context cards, feedback/reward states, and mobile sizing.
-- `supabase/migrations/02_phase3_npc_completion.sql` — Extends the existing `claim_quest_reward` RPC with the same argument signature. NPC rewards, the unique transaction, `completed_npcs`, and daily assistance/XP counters commit in one database transaction under the existing profile lock/RLS. Duplicate ledger or completed-NPC records reject repeat rewards. Phase 1 migration remains unchanged.
-- `scripts/testPhase3.js` — Domain, component-render, demo persistence, and mocked-cloud regression assertions for the new Phase 3 behavior.
+### Preserved invariants and implementation notes
 
-### Files Modified
-- `src/components/QuestionCard/QuestionRenderer.jsx` — Registered `dispensing_defense` and documented the supported type.
-- `src/services/lessonEngine.js` — Confirmed Dispensing Defense uses existing trimmed/case-insensitive choice evaluation, with exact capitalization when requested; added a clean session-subject fallback to the verified medication name.
-- `src/services/userService.js` — Added `completeNpcEncounter` with all three replay guards, concurrent-call protection, remote duplicate reconciliation, and explicit zero-reward replay results. Local completion/assistance and reward state are persisted and broadcast together in one update. Cloud completion uses the atomic RPC; gameplay updates while that request is pending remain preserved. No curriculum-completion or star updates are used for NPCs.
-- `src/data/supabase_schema.sql` — Appended the Phase 3 RPC definition so fresh schema installs match migration 02. The `completed_storyboards` column declaration is untouched.
-- `src/components/PharmacyMap/PharmacyMap.jsx` — Reuses `isNpcAvailable`, shows `NPC · Assist` / `Completed`, and opens encounter/unlock dialogs from the existing pins.
-- `src/components/PharmacyMap/PharmacyMap.css` — Updated locked-pin selector and removed the obsolete preview-dialog styles.
-- `src/pages/Learn/Learn.jsx` — Replaced the preview modal with the encounter modal; preserves the selected NPC's canonical unit/zone context while user state changes. Existing map navigation, modals, and global HUD placement remain in place.
-- `src/App.jsx` — Removed both Storyboard imports and routes.
-- `src/components/Sidebar/Sidebar.jsx` — Removed Storyboard navigation/icon.
-- `src/components/MobileNav/MobileNav.jsx` — Removed Storyboard navigation/icon.
-- `src/components/RightInfoBar/RightInfoBar.jsx` — Removed the Storyboard promo/link/icon.
-- `src/components/RightInfoBar/RightInfoBar.css` — Removed the retired promo styling.
-- `scripts/testPhase2.js` — Updated the modal transition assertions to verify locked encounters expose no challenge-start control.
-- `docs/thesis-plan/CURRENT_TASK.md` — Appended this execution log. Pre-existing roadmap and Phase 1/2 handoff documentation edits were preserved.
+`hasAwarded` still guards the single `updateUserProgress` call. The existing XP/diamond/lesson/practice payload, `levelStarsUpdate`, `levelBountiesUpdate`, and `levelAttempt` fields remain intact, as do `awardedGems`, Practice +1 Heart restoration, and newly unlocked badge evaluation. Triggered quests are computed only after a successful progress update. The zero-heart remediation CTA and independent X/24 mastery callout remain visible together; SSR verifies this case explicitly.
 
-### Files Deleted
-- `src/components/PharmacyMap/NpcPreviewModal.jsx`
-- `src/pages/Storyboard/Storyboard.jsx`
-- `src/pages/Storyboard/Storyboard.css`
-- `src/pages/Storyboard/StoryboardPlayer.jsx`
-- `src/pages/Storyboard/StoryboardPlayer.css`
-- `src/services/storyboardService.js`
-- `src/data/storyboards.json`
+Missing completion timestamps use a stable lazy-state mount timestamp instead of reading `useRef(Date.now())` during render: the latter triggers this repository's React hooks purity/refs lint errors. The fallback has the same once-per-mount behavior and explicit session timestamps remain deterministic.
 
-### Exact Verification Results
-- `npx eslint src scripts/testPhase1.js scripts/testPhase2.js scripts/testPhase3.js`: **PASS**, exit `0`, **0 errors / 0 warnings**.
-- `node scripts/testPhase1.js`: **PASS**, exit `0`; original mastery, quest, reward, demo-persistence, and mocked-cloud assertions passed unchanged.
-- `node scripts/testPhase2.js`: **PASS**, exit `0`; component-render checks passed for all four zones, including the replacement locked encounter dialog.
-- `node scripts/testPhase3.js`: **PASS**, exit `0`. Covers all four pools/16 cases; valid LASA names and existing acoustic MP3s; all-case random selection; retry exclusion and nonmutating choice shuffling; guided Tall Man reconstruction; Dispensing Defense normal/strict evaluation and submitted rendering; exact first-assist rewards; simultaneous calls; reload protection; all three replay guards; global NPC quest thresholds; unchanged hearts, curriculum completions, and mastery gate; pending gameplay updates during cloud claims; cloud failures, retries, remote duplicates, and cloud reloads.
-- `npm run build`: **PASS**, exit `0`, **1978 modules transformed**, **0 errors / 0 broken imports**. Vite still prints the existing advisory about minified chunks larger than 500 kB; the build is not warning-free.
-- Active Storyboard route/navigation/import scan: **PASS**. Only backward-compatible `completed_storyboards` state/schema fields remain in `src`.
-- SQL transaction structure and master-schema alignment were inspected; cloud tests use a deterministic mock transport. Migration 02 was **not executed against a live database**. Interactive browser/audio/focus checks were **not performed** in this phase; the previous browser-access-host limitation remains unresolved.
+### Exact verification results
 
-### Cloud Setup & Content Provenance
-- Before Cloud Mode testing, apply `supabase/migrations/02_phase3_npc_completion.sql` after migration 01. This installs the NPC completion/counter branch while preserving the quest RPC signature. Demo Mode requires no SQL step.
-- Scenarios are original educational simulations, not published WHO/ISMP patient case reports. Canonical medication spellings/pairs come from the existing repository dataset and were cross-checked against the [FDA Name Differentiation Project](https://www.fda.gov/drugs/medication-errors-related-cder-regulated-drug-products/fda-name-differentiation-project) and [ISMP Tall Man list](https://www.ismp.org/system/files/resources/2023-01/ISMP_Tallman_Letters_012523_MS5087%20%282%29.pdf). The safety-verification framework is linked to [WHO's LASA patient safety solution](https://www.who.int/publications/m/item/patient-safety-solution-look-alike-sound-alike-medication-names). No changes were made to the existing LASA dataset or audio mapping.
+`npx eslint src scripts/testPhase1.js scripts/testPhase2.js scripts/testPhase3.js scripts/testPhase4.js scripts/testPhase45.js scripts/testPhase46.js scripts/testPhase48.js` exited **0**, with **0 errors and 0 warnings** (no diagnostic output).
 
-### Manual Browser Test Checklist
-1. **Locked NPCs:** Inspect all four zones before introductory stages are cleared. Open each NPC pin; confirm its role/mode, zone, Stage 1 hint, and preceding-zone mastery requirement appear, with no challenge or reward available.
-2. **Five-part flow:** With the zone and first stage unlocked, open each NPC, read the introduction/case, and start one challenge. Confirm storage choices, nurse dosage/quantity context and guided input, the pharmacist's full prescription card, and patient MP3 playback/replay/speed controls.
-3. **Feedback and retries:** Submit wrong answers in every mode; verify the corrected Tall Man answer and scenario explanation, unchanged hearts, and a different case after `Try Another Case`. Test keyboard submission and verify repeated clicks cannot submit/claim twice.
-4. **First-assist rewards:** Complete each NPC correctly. Verify Storage `35 diamonds / 20 XP`, Shelving `40 / 25`, Counter `45 / 30`, and Booth `50 / 35`; completed pin/checkmark, HUD balance/quest updates, today's assistance count, and `Clinical Collaborator` at three distinct NPCs. Refresh and replay; expect zero additional diamonds/XP/count increments.
-5. **Failure and gate checks:** In Cloud Mode with migration 02 installed, interrupt a claim request and verify its save-error/retry path; test two tabs completing the same NPC. Confirm no NPC completion changes curriculum stars or unlocks a zone below 24/24 Platinum.
-6. **Accessibility/mobile:** At desktop and 320/375/768px widths, check dialog scrolling, readable prescription fields and choices, focus containment/return to the pin, and dismissal by Close, Escape, and backdrop. Confirm audio stops on close and the global HUD/map navigation still work.
-7. **Storyboard retirement:** Confirm desktop/mobile navigation and HUD contain no Storyboard entry. Old `/storyboard` URLs should reach the normal not-found route. Spot-check curriculum lessons, Practice, Shop, and Profile for regressions.
+All seven scripts exited **0**, with these success messages:
+
+```text
+Phase 1 regression assertions passed (demo persistence and mocked cloud transport).
+Phase 2 component-render checks passed for all 4 zones.
+Phase 3 NPC pools, rendering, randomization, rewards, replay, and mastery regression checks passed.
+Phase 4 search, cosmetics, cloud failure/concurrency, analytics, reset, and Profile matrix checks passed.
+Phase 4.5 dialogue, selectors, spotlight fallback, narrative isolation/mastery, persistence/reload/reset, cloud compatibility, and migration checks passed.
+Phase 4.6 guide normalization, compatibility, concurrency/reload/reset, cloud fallback, all hub/mode selectors, rendering, pause guards, animations, and migration checks passed.
+Phase 4.8 duration/pace, triggered quests, Pilly moods, count-up SSR, completion rendering, zero-heart/mastery gates, award invariants, and responsive CSS checks passed.
+```
+
+`npm run build` exited **0**:
+
+```text
+vite v8.0.16 building client environment for production...
+transforming...✓ 2011 modules transformed.
+dist/assets/index-COm0JZh8.css  220.18 kB │ gzip: 35.91 kB
+dist/assets/index-DdmbLR86.js  2,415.99 kB │ gzip: 344.01 kB
+✓ built in 1.29s
+```
+
+Zero build errors; Vite retains the existing advisory that some minified chunks exceed 500 kB. All existing desktop/mobile zone assets remain bundled.
+
+### Desktop/mobile browser checklist (pending live verification)
+
+- [ ] **1440×900 and 1024×768 desktop:** verify the two columns, 1:1 Pilly portrait/glow, four-star strip, four metrics, bounded answer list, and footer remain inside the card. Expand all answers in a long 12-question session; confirm independent review scrolling and accessible rationale text.
+- [ ] **320×568, 375×667, 390×844, and 768×1024 mobile:** confirm no horizontal overflow, all four stars fit, the hero remains compact/horizontal, and Continue is always visible outside the scrolling body. Review Answers starts collapsed; open/close it and expand individual/all rationales without losing access to the footer.
+- [ ] Check a **Platinum run**, 3-star run, 1–2-star run, and 0-star run: verify correct Pilly moods, all four stagger delays (including the fourth at 0.44s), accurate bounty delta, and the current unit X/24 pill.
+- [ ] Check a **zero-heart run with a locked next unit**: verify Stamina Depleted, RESTORE HEARTS IN PRACTICE HUB, and the independent Unit Mastery Progress X/24 note; confirm the CTA opens remediation instead of the next stage.
+- [ ] Complete **Practice below max hearts**: confirm +1 Heart restoration, +10 Diamond Practice Stipend, no curriculum stars, and RETURN TO PRACTICE HUB. Replay a previously capped curriculum stage and confirm no duplicate bounty while XP/attempt telemetry retains existing behavior.
+- [ ] Advance multiple quests and a newly claimable one: verify at most three rows, claimable-first ordering, correct progress/deltas, and Claim Quests navigation without automatically claiming rewards.
+- [ ] Verify recorded duration/pace, missing-timestamp fallback, animated XP/diamonds/accuracy, and immediate final values when reduced motion is enabled; navigate away during count-up and confirm no residual animation updates.
+- [ ] Inspect Dispensing Defense and Matching answer review: verify category labels, correct/incorrect answers, and complete clinical rationales. Confirm keyboard focus and touch targets remain usable at every width.
+- [ ] On a mobile device with bottom safe-area insets, inspect both lesson footer and NPC encounter reward summary: confirm full-width actions stay unobstructed.
+
+Automated verification covers helper behavior, SSR markup, deterministic RAF callbacks, existing regression assertions, and CSS rules. Live browser geometry, interaction, and visual fit checks above have not been performed.
+
+### UI/UX Revision — Centered Completion Stage
+
+Updated the completion screen to the requested single-column focal hierarchy. Desktop uses a centered 580px card with viewport breathing room. The hero has a soft radial glow; four borderless mint-platinum stars lead into one compact tier/star/unit-mastery pill. Four metrics share a single horizontal strip with subtle hairline dividers. Quest progress and question review rows use spacing and typography without nested card borders.
+
+Session Breakdown is now collapsed by default at every breakpoint. Its toggle exposes a smoothly expanding drawer bounded to 220px with internal scrolling; collapsed contents use `inert` to prevent hidden keyboard interaction. The footer aligns Return to Dashboard on the left and the primary action on the right at matching 48px heights, retaining remediation and Practice routing. Mobile keeps the footer outside the scrolling body, a compact centered hero, and four metrics in one row; short-height rules reduce decorative space.
+
+Files modified: `src/components/LessonCompletion/LessonCompletion.jsx`, `src/components/LessonCompletion/LessonCompletion.css`, `scripts/testPhase48.js`, and this log. Award, telemetry, bounty, heart-restoration, and mastery-gate logic remain unchanged. Regression assertions now check the single-column width, collapsed/inert drawer, single summary pill, and 220px review bound.
+
+Verification:
+
+- `npm run build`: exit 0, 2,011 modules transformed, built in 1.07s. Main CSS 220.18 kB / 35.97 kB gzip; main JS 2,414.77 kB / 343.82 kB gzip. Zero build errors; existing >500 kB chunk advisory remains.
+- `node scripts/testPhase48.js`: exit 0; duration/pace, quests, moods, count-up, completion SSR, remediation/mastery, awards, and responsive CSS checks passed.
+- `npx eslint src/components/LessonCompletion/LessonCompletion.jsx scripts/testPhase48.js`: exit 0, zero errors/warnings.
+
+Updated visual checklist (supersedes the two-column and desktop-expanded review checks above; pending live browser verification):
+
+- [ ] Desktop 1440×900 / 1024×768: verify centered single-column card, soft Pilly glow, borderless stars, one mastery pill, hairline metric strip, and aligned ghost/primary footer actions.
+- [ ] Mobile widths 360 / 375 / 390 / 430px: confirm the collapsed hero, stars, metrics, and ordinary quest summary fit the viewport; Continue stays thumb-reachable without scrolling. Check safe-area insets and short-height devices; exceptional status messages can scroll in the body while actions remain visible.
+- [ ] Verify Session Breakdown starts closed at every width; open it with touch/keyboard, scroll long reviews within 220px, expand rationales, and confirm closed rows leave the tab order.
+- [ ] Verify Practice and zero-heart completion routes, the independent X/24 mastery callout, claim links, reduced motion, and long medication titles.
+

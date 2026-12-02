@@ -157,19 +157,40 @@ Every required user role, subsystem, feature, and workflow from Chapters 1 and 3
 - [x] Created `PharmacyZoneBackdrop.jsx`, `PharmacyMap.jsx`, `PharmacyMap.css`, and `NpcPreviewModal.jsx` showing unit lock state (`X / 24 ★ Platinum Required`), interactive level nodes (locked/active/completed + 4-star Platinum display), quest indicators, and clickable NPC pins.
 - [x] Refactored `Learn.jsx`, `Learn.css`, and `Sidebar.jsx` with 4-zone navigation, cross-zone hash/event sync, and `scripts/testPhase2.js` render assertions.
 
-### Phase 3: Contextual NPC Interaction System, Dispensing Defense Drill & Storyboard Removal *(Next — see `CURRENT_TASK.md`)*
+### Phase 3: Contextual NPC Interaction System, Dispensing Defense Drill & Storyboard Removal *(Completed — see `PHASE_3_COMPLETE.md`)*
 **Goal:** Deliver the 4 NPC encounter categories on the map, add the missing Dispensing Defense challenge mode, and retire the demo-only `/storyboard` section now superseded by map-integrated NPCs.
-- Build `DispensingDefenseQuestion.jsx` (simulated clinical prescription order verification UI) and register `dispensing_defense` in `QuestionRenderer.jsx` and `lessonEngine.js`.
-- Build `src/data/npcCases.js` and `src/services/npcService.js` covering all 4 NPC categories (**Patient** → Sound-Alike, **Fellow Pharmacist** → Dispensing Defense, **Pharmacy Assistant** → Look-Alike, **Nurse** → Tall Man Rescue) with curated multi-question pools per NPC, random question selection, choice shuffling, and one-time reward tracking.
-- Build `NpcEncounterModal.jsx` implementing the 5-part flow (Introduction → Case Presentation → Randomized Challenge → Immediate Explanatory Feedback → Diamond Reward & Quest Update) triggered directly from map NPC pins (replacing `NpcPreviewModal.jsx`).
-- Integrate NPC completion counts with Progression & Global Quests (`global_npc_3`, daily `npcsAssisted`).
-- **Remove Demo-Only Storyboard Section:** Remove `/storyboard` and `/storyboard/:storyId` routes from `App.jsx`, remove the `STORYBOARD` link from `Sidebar.jsx` and `MobileNav.jsx`, remove the "Clinical Storyboards" promo card from `RightInfoBar.jsx`, and clean up unused `src/pages/Storyboard/`, `src/services/storyboardService.js`, and `src/data/storyboards.json`.
+- [x] Built `DispensingDefenseQuestion.jsx` & `.css` and registered `dispensing_defense` in `QuestionRenderer.jsx` and `lessonEngine.js`.
+- [x] Built `src/data/npcCases.js` (16 curated cases across all 4 NPCs) and `src/services/npcService.js` with randomized selection, choice shuffling, and retry exclusion.
+- [x] Built `NpcEncounterModal.jsx` & `.css` (5-part encounter flow), atomic `completeNpcEncounter` + `supabase/migrations/02_phase3_npc_completion.sql`, and `scripts/testPhase3.js`.
+- [x] Retired demo-only Storyboard routes, navigation entries, HUD promo card, and unused Storyboard source/data files.
 
-### Phase 4: Practice Hub Search, Shop Customizations & Profile Longitudinal Analytics
+### Phase 4: Practice Hub Search, Shop Customizations & Profile Longitudinal Analytics *(Completed — see `PHASE_4_COMPLETE.md`)*
 **Goal:** Close all remaining Student-side gaps in Practice, Shop, and Profile.
-- Add live search input and fix Level `1–5` filter tabs in `Practice.jsx` Confusable Medication Pairs Reference (wired to `drugService.js`).
-- Add cosmetic **Avatars** and **Profile Emblems/Badges** to `Shop.jsx` / `shopService.js` and dynamically render the user's equipped avatar in `RightInfoBar.jsx` and `Profile.jsx`.
-- Upgrade `Profile.jsx` with longitudinal accuracy %, error vulnerability breakdown by challenge driver (Look-Alike, Sound-Alike, Tall Man, Dispensing Defense), and a per-stage 24-level star matrix.
+- [x] Added live search input, result counter, and dynamic Level `1–5` filter tabs in `Practice.jsx` + `drugService.js`.
+- [x] Added cosmetic **Avatars** (7 total) and **Profile Emblems** (5 total) to `Shop.jsx`, `shopService.js`, `customizations.js`, and unified `<UserAvatar />` across `RightInfoBar.jsx` and `Profile.jsx`, backed by atomic `purchase_cosmetic_item` RPC (`03_phase4_customizations_analytics.sql`).
+- [x] Upgraded `Profile.jsx` with `LearningAnalytics.jsx` (longitudinal accuracy %, 10-session bar chart, 5-driver error vulnerability patterns + Practice CTA, and 24-stage Pharmacy Zone star matrix) and `scripts/testPhase4.js`.
+
+### Phase 4.5 (Adviser Revision): Pilly Visual Novel Dialogue, Forceful Onboarding Spotlight & Lightweight Narrative Arc *(Completed — see `PHASE_45_COMPLETE.md` & `ASSET_MANIFEST.md`)*
+**Goal:** Integrate thesis adviser's required revision before Phase 5 — elevating guided onboarding and thematic continuity without slowing down core recognition drills.
+- [x] Built reusable `<PillyDialogueBox />` with portrait/expression mapping (`src/config/pillyAssets.js`), `"Pilly"` nameplate, typewriter reveal, keyboard & `prefers-reduced-motion` support.
+- [x] Built forceful 5-step `<OnboardingTour />` using a stacking-context-safe 4-panel cutout scrim, throbbing highlight ring, animated arrow, and `04_adviser_onboarding_narrative.sql` (`has_completed_onboarding`, `seen_narrative_beats`).
+- [x] Integrated lightweight 4-zone Pharmacy Intern narrative beats + on-demand `"BRIEFING"` replay in `Learn.jsx` / `PharmacyMap.jsx`, plus generated and wired final Pilly PNGs, 4 illustrated Pharmacy Zone WebP backdrops, and Alex NPC portrait (`ASSET_MANIFEST.md`).
+
+### Phase 4.6 (UX Polish & Contextual Guidance Milestone): Smooth Animations, Multi-Page Pilly Guides & First-Time Challenge Briefings *(Completed — see `PHASE_46_COMPLETE.md`)*
+**Goal:** Elevate perceived usability (PSSUQ Interface Quality) with cohesive lightweight CSS transitions/micro-interactions and extend Pilly's forceful spotlight guide system across secondary hubs (Shop, Practice Hub, Quests, Profile) and first-time level/challenge-mode encounters.
+- [x] Refactored `has_completed_onboarding` into backward-compatible `seen_guides` JSONB map (`supabase/migrations/05_contextual_guides_ux.sql`, `markGuideSeen`, `localStorage` fallback).
+- [x] Generalized `OnboardingTour` into reusable `<ContextualGuide />` + `useGuideModalOpen` modal collision guard.
+- [x] Wired first-visit forceful Pilly guides for **Shop**, **Practice Hub**, **Quests**, and **Profile**, plus all 6 first-encounter challenge-mode briefings inside `LessonSession.jsx` (`scripts/testPhase46.js`).
+- [x] Added zero-dependency GPU-composited CSS animations (`src/styles/animations.css`) with full `prefers-reduced-motion` compliance.
+
+### Phase 4.7 (Mobile Responsive Map Polish): Portrait (`9:16`) Zone Backdrops & Responsive Art-Direction Switching *(Completed — see `PHASE_47_COMPLETE.md`)*
+**Goal:** Eliminate landscape-backdrop cropping/misalignment on mobile (`<= 768px`) by pairing all 4 pharmacy zones with dedicated `9:16` (`900×1600`) portrait backdrops (`src/assets/zones/zone-*-mobile.webp`) via `<picture>` art-direction switching and full-height mobile map framing.
+- [x] Extended `src/config/zoneAssets.js` with `ZONE_MOBILE_BACKDROPS` and `getZoneBackdropAssets(zoneKey)` alongside legacy compatibility.
+- [x] Upgraded `PharmacyZoneBackdrop.jsx` to native `<picture>` with `<source media="(max-width: 768px)" srcSet={mobile} />` and preserved inline SVG fallback.
+- [x] Refined `PharmacyMap.css` mobile layout (full-height portrait framing, `175px` top furniture clearance, safe-area bottom spacing, 96px NPC placement, high-contrast label pills, bounded connectors) and expanded `scripts/testPhase2.js`.
+
+### Phase 4.8 (Completion Screen Responsive Overhaul): Viewport-Fit Desktop & Mobile Architecture, Pilly Polish & Triggered Quest Summary *(Next — see `CURRENT_TASK.md`)*
+**Goal:** Overhaul `LessonCompletion` (and polish `NpcEncounterModal` summary parity) so post-session summaries fit cleanly on both desktop widescreens (`> 768px`, balanced two-column layout) and mobile viewports (`<= 768px`, `100dvh` viewport-fit shell with pinned safe-area CTA bar), showcasing the 4-Star Platinum rating, Pilly's performance-matched expression, animated count-up metrics (XP, Diamonds, Accuracy, Duration/Pace), and triggered quest progress with zero new dependencies.
 
 ### Phase 5: Auth Enforcement & Administrator Authoring Console
 **Goal:** Deliver the complete Administrator actor (Figure 3.4 & Table 3.2) and real role-based access control.

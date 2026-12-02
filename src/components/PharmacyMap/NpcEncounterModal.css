@@ -3,7 +3,8 @@
 .npc-encounter-content { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 1.1rem; padding: 1.75rem; min-width: 0; }
 .npc-encounter-close { position: absolute; right: 0.5rem; top: 0.5rem; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; color: var(--text-muted); cursor: pointer; }
 .npc-encounter-header { display: flex; align-items: center; gap: 0.8rem; padding-right: 1.8rem; }
-.npc-encounter-avatar { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 20px; flex-shrink: 0; background: var(--bg-page); color: var(--color-primary); }
+.npc-encounter-avatar { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 20px; flex-shrink: 0; background: var(--bg-page); color: var(--color-primary); overflow: hidden; }
+.npc-encounter-portrait-img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
 .npc-encounter-header h2 { margin: 0.3rem 0; font-size: clamp(1rem, 3vw, 1.4rem); }
 .npc-encounter-role { font-size: 0.7rem; font-weight: 800; color: var(--text-muted); margin: 0; }
 .npc-encounter-mode { font-size: 0.75rem; color: var(--color-primary); font-weight: 800; }
@@ -28,3 +29,11 @@
 .npc-encounter-content .duo-button { min-height: 46px; white-space: normal; }
 .npc-encounter-content button:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
 @media (max-width: 480px) { .npc-encounter-content { padding: 1rem; gap: 0.9rem; } .npc-encounter-steps li { font-size: 0.56rem; } .npc-encounter-avatar { width: 48px; height: 48px; } .npc-encounter-content .mc-choices-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Entrance is composited; the global motion guard shortens it for reduced motion. */
+.npc-encounter-dialog[open] { animation: dialogPopIn 200ms cubic-bezier(.22, 1, .36, 1); }
+
+@media (max-width: 768px) {
+    .npc-encounter-dialog, .npc-encounter-content { padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+    .npc-reward-summary .duo-button { width: 100%; }
+}
