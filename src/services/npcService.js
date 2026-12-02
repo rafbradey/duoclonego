@@ -1,3 +1,4 @@
+import { getZoneByUnitId } from "../data/pharmacyZones.js";
 import { NPC_CASES, LEGACY_NPC_ALIASES } from "../data/npcCases.js";
 
 export function getNpcCaseById(npcId) {
@@ -48,4 +49,17 @@ export function buildNpcVnScene({ definition, question, npcPortraitSrc = null, a
                 : definition.reactions.pillyIncorrect, evaluation.isCorrect ? "happy" : "warning")
         ]
     };
+}
+
+/** Presentation-only handoff; the existing availability rules remain authoritative. */
+export function getPendingPostLevelNpcPin(unit, completedLevelId, user) {
+    if (!unit || !completedLevelId) return null;
+    const canonicalId = String(completedLevelId).replace(/^lesson_/, "level_");
+    const levels = unit.normalLevels || (unit.levels || []).filter((level) => !level.isMasteryLevel && level.type !== "unit_mastery");
+    const index = levels.findIndex((level) => level.id === canonicalId);
+    if (index < 0) return null;
+    const pin = getZoneByUnitId(unit.id)?.npcPins?.find((candidate) => candidate.pathInsertAfterIndex === index);
+    if (!pin || user?.completed_npcs?.includes(pin.id)) return null;
+    const effectiveUser = { ...user, completed_lessons: [...(user?.completed_lessons || []), canonicalId] };
+    return isNpcAvailable(pin, unit, effectiveUser, true).available ? pin : null;
 }

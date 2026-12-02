@@ -1,3 +1,4 @@
+import NpcPortraitArt from "./NpcPortraitArt.jsx";
 import useEquippedPillyCostume from "../../hooks/useEquippedPillyCostume.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollText, UserRound, X } from "lucide-react";
@@ -24,7 +25,7 @@ export function buildDialogueTranscript(priorEntries = [], currentLines = [], cu
     });
 }
 
-export default function VNDialogueBox({ lines = [], badgeText = "", actionPrompt = "", hideContinueButton = false, allowSkip = false, position = "bottom", onComplete, onSkip, style, sceneMode = false, topSlot = null, choices = [], onSelectChoice, footerSlot = null, onClose, transcript = null, showLogButton = true }) {
+export default function VNDialogueBox({ lines = [], badgeText = "", actionPrompt = "", hideContinueButton = false, allowSkip = false, position = "bottom", onComplete, onSkip, style, sceneMode = false, topSlot = null, choices = [], onSelectChoice, footerSlot = null, onClose, transcript = null, showLogButton = true, stageCast = null, sceneClassName = "" }) {
     const costumeId = useEquippedPillyCostume();
     const [isLogOpen, setIsLogOpen] = useState(false);
     const logButtonRef = useRef(null);
@@ -37,6 +38,8 @@ export default function VNDialogueBox({ lines = [], badgeText = "", actionPrompt
     const speakerName = currentLine.speakerName || "Pilly";
     const speakerRole = currentLine.speakerRole || (speakerName === "Pilly" ? "Pharmacy Mentor" : "");
     const portrait = Object.hasOwn(currentLine, "portraitSrc") ? currentLine.portraitSrc : (speakerName === "Pilly" ? getPillyAsset(expression, costumeId) : null);
+    const pillyExpression = [...lines.slice(0, state.lineIndex + 1)].reverse().find((line) => (line.speakerName || "Pilly") === "Pilly")?.expression || "guide";
+    const speakerSide = stageCast && speakerName !== (stageCast.left?.speakerName || stageCast.left?.name || "Pilly") ? "right" : "left";
     const fullText = currentLine.text || "";
     const revealed = reducedMotion ? fullText.length : state.revealed;
     const isTyping = revealed < fullText.length;
@@ -100,11 +103,12 @@ export default function VNDialogueBox({ lines = [], badgeText = "", actionPrompt
     useEffect(() => {
         if (sceneMode) (cardRef.current?.closest("[data-vn-scene]")?.querySelector("input") || cardRef.current?.querySelector('[tabindex="0"]'))?.focus({ preventScroll: true });
     }, [sceneMode]);
+    const resolvedTopSlot = typeof topSlot === "function" ? topSlot({ lineIndex: state.lineIndex, totalLines: lines.length }) : topSlot;
     const card = (
-        <section ref={cardRef} data-pilly-dialogue className={`pilly-dialogue-box pilly-position-${position}`} style={{ "--vn-speaker-accent": currentLine.accentColor || "var(--color-primary)", ...style }} role={sceneMode ? "group" : "dialog"} aria-label={`${speakerName}, ${speakerRole}${badgeText ? ` · ${badgeText}` : ""}`}>
+        <section ref={cardRef} data-speaker-side={stageCast ? speakerSide : undefined} data-dual-cast={stageCast ? "true" : undefined} data-pilly-dialogue className={`pilly-dialogue-box pilly-position-${position}`} style={{ "--vn-speaker-accent": currentLine.accentColor || "var(--color-primary)", ...style }} role={sceneMode ? "group" : "dialog"} aria-label={`${speakerName}, ${speakerRole}${badgeText ? ` · ${badgeText}` : ""}`}>
             <div className="vn-header-controls">{showLogButton && transcriptEntries.length > 0 && <button ref={logButtonRef} type="button" className="vn-log-button" onClick={() => setIsLogOpen(true)} aria-label="Open dialogue log" aria-expanded={isLogOpen}><ScrollText size={13} /><span>Log</span></button>}</div>
             <div className="pilly-nameplate"><strong>{speakerName}</strong><span>{speakerRole}</span></div>
-            <div className={`pilly-portrait expression-${expression}`}>{portrait ? <img key={`${speakerName}:${expression}`} src={portrait} alt={currentLine.portraitAlt || `${speakerName} · ${expression} expression`} /> : <UserRound key={`${speakerName}:${expression}`} className="vn-fallback-portrait" size={48} aria-label={`${speakerName} portrait`} />}</div>
+            {!stageCast && <div className={`pilly-portrait expression-${expression}`}>{portrait ? <img key={`${speakerName}:${expression}`} src={portrait} alt={currentLine.portraitAlt || `${speakerName} · ${expression} expression`} /> : <UserRound key={`${speakerName}:${expression}`} className="vn-fallback-portrait" size={48} aria-label={`${speakerName} portrait`} />}</div>}
             <div className="pilly-dialogue-content">
                 {badgeText && <span className="pilly-context-badge">{badgeText}</span>}
                 <div className="pilly-dialogue-text" role="button" tabIndex={0} aria-label={isTyping ? `Reveal ${speakerName}’s full line` : hideContinueButton ? `${speakerName}’s instructions` : `Advance ${speakerName}’s dialogue`} onClick={advance} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); advance(); } }}>
@@ -118,14 +122,18 @@ export default function VNDialogueBox({ lines = [], badgeText = "", actionPrompt
             </div>
         </section>
     );
-    const content = sceneMode ? <div className="vn-scene-overlay" data-vn-scene role="dialog" aria-modal="true" aria-label={badgeText || "Clinical NPC encounter"}>
+    const content = sceneMode ? <div className={`vn-scene-overlay ${sceneClassName}`} data-vn-scene role="dialog" aria-modal="true" aria-label={badgeText || "Clinical NPC encounter"}>
         <div className="vn-scene-stage">
             <button className="vn-scene-close" type="button" onClick={onClose} aria-label="Close NPC encounter"><X size={22} /></button>
             {(topSlot || choices.length > 0) && <div className="vn-clinical-slot">
-                {topSlot}
+                {resolvedTopSlot}
                 {choices.length > 0 && <div className="vn-choices" role="radiogroup" aria-label="Clinical decision choices">
                     {choices.map((choice, index) => <button type="button" role="radio" aria-checked={Boolean(choice.selected)} disabled={choice.disabled} key={choice.value} onClick={() => onSelectChoice?.(choice.value)} className={`vn-choice ${choice.selected ? "selected" : ""} ${choice.status || ""}`}><span className="vn-choice-keycap">{String.fromCharCode(65 + index)}</span><span>{choice.renderLabel || choice.label}</span></button>)}
                 </div>}
+            </div>}
+            {stageCast && <div className="vn-dual-stage" aria-label="Scene speakers">
+                <div className={`vn-cast-slot slot-left ${speakerSide === "left" ? "is-speaking" : "is-listening"}`} style={{ "--vn-cast-accent": stageCast.left?.accentColor || "#2ecc71" }}><img src={getPillyAsset(pillyExpression, costumeId)} alt="Pilly, pharmacy mentor" /></div>
+                <div className={`vn-cast-slot slot-right ${speakerSide === "right" ? "is-speaking" : "is-listening"}`} style={{ "--vn-cast-accent": stageCast.right?.accentColor || "#84d6e8" }}><NpcPortraitArt npcId={stageCast.right?.npcId} alt={stageCast.right?.portraitAlt || stageCast.right?.speakerName || stageCast.right?.name || "Zone NPC"} /></div>
             </div>}
             {card}
             {footerSlot && <div className="vn-scene-footer">{footerSlot}</div>}

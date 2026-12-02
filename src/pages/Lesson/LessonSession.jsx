@@ -1,8 +1,12 @@
+import VNDialogueBox from "../../components/VNDialogue/VNDialogueBox.jsx";
+import { buildStageIntroScene } from "../../data/stageIntros.js";
+import { allUnits } from "../../data/levels/index.js";
+import { getZoneByUnitId } from "../../data/pharmacyZones.js";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
 import { shouldShowGuide, getChallengeModeGuideId } from "../../services/pillyService.js";
 import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useParams, useNavigate, Link, useSearchParams } from "react-router";
 import { X, BookOpen, AlertCircle, Sparkles, Wrench, Check } from "lucide-react";
 import { getLessonById, isLevelUnlocked } from "../../services/lessonService.js";
@@ -22,6 +26,7 @@ function LessonSession() {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
 
+    const [introDismissedKey, setIntroDismissedKey] = useState(null);
     const guideModalOpen = useGuideModalOpen();
     const [user, setUser] = useState(null);
     const receivedUserUpdate = useRef(false);
@@ -122,10 +127,15 @@ function LessonSession() {
         return () => { isMounted = false; };
     }, [lessonId, unitId, searchParams, navigate]);
 
+    const lessonUnit = allUnits.find((unit) => unit.id === (lesson?.unitId || unitId) || unit.levels.some((level) => level.id === lesson?.id));
+    const lessonZone = getZoneByUnitId(lessonUnit?.id);
+    const introScene = useMemo(() => buildStageIntroScene({ lesson, unit: lessonUnit, zone: lessonZone }), [lesson, lessonUnit, lessonZone]);
+    const currentLessonKey = lesson?.id || unitId || lessonId || "";
+    const stageIntroActive = Boolean(!loading && lesson && !isPracticeMode && !session?.isCompleted && introScene && introDismissedKey !== currentLessonKey);
     const currentQuestion = lesson?.questions[session?.currentIndex];
     const activeModeGuideId = !loading && lesson && session && !session.isCompleted && !currentEvaluation && currentQuestion
         ? getChallengeModeGuideId({ lesson, question: currentQuestion, user }) : null;
-    const modeGuideActive = shouldShowGuide({ user, guideId: activeModeGuideId, modalOpen: guideModalOpen });
+    const modeGuideActive = shouldShowGuide({ user, guideId: activeModeGuideId, modalOpen: guideModalOpen || stageIntroActive });
 
     const handleExit = () => {
         if (!session?.isCompleted && session?.currentIndex > 0) {
@@ -142,6 +152,7 @@ function LessonSession() {
     };
 
     const handleCheckAnswer = () => {
+        if (stageIntroActive) return;
         if (modeGuideActive || !selectedAnswer || isSubmitted || answerRecordedRef.current || !lesson || !session) return;
         answerRecordedRef.current = true;
 
@@ -209,6 +220,7 @@ function LessonSession() {
      * @param {"correct"|"incorrect"} forcedOutcome
      */
     const handleDeveloperOverride = (forcedOutcome) => {
+        if (stageIntroActive) return;
         if (modeGuideActive || isSubmitted || answerRecordedRef.current || !lesson || !session) return;
 
         const currentQuestion = lesson.questions[session.currentIndex];
@@ -372,6 +384,7 @@ function LessonSession() {
 
     return (
         <div className="lesson-runner-root">
+            {stageIntroActive && <VNDialogueBox key={`stage-intro:${currentLessonKey}`} sceneMode stageCast={introScene.stageCast} lines={introScene.lines} badgeText={introScene.badgeText} allowSkip showLogButton onComplete={() => setIntroDismissedKey(currentLessonKey)} onSkip={() => setIntroDismissedKey(currentLessonKey)} onClose={() => setIntroDismissedKey(currentLessonKey)} />}
             {modeGuideActive && <ContextualGuide key={`${user.id}:${activeModeGuideId}`} guideId={activeModeGuideId} steps={CONTEXTUAL_GUIDES[activeModeGuideId]} badgePrefix="Mode Guide" />}
             <header data-guide-target="lesson-progress-header" className="lesson-runner-header">
                 <button
@@ -427,7 +440,7 @@ function LessonSession() {
                         <button
                             type="button"
                             onClick={() => handleDeveloperOverride("correct")}
-                            disabled={isSubmitted || modeGuideActive}
+                            disabled={isSubmitted || modeGuideActive || stageIntroActive}
                             className="duo-button dev-override-btn dev-btn-correct"
                             title="Force current question to evaluate as Correct"
                         >
@@ -437,7 +450,7 @@ function LessonSession() {
                         <button
                             type="button"
                             onClick={() => handleDeveloperOverride("incorrect")}
-                            disabled={isSubmitted || modeGuideActive}
+                            disabled={isSubmitted || modeGuideActive || stageIntroActive}
                             className="duo-button dev-override-btn dev-btn-incorrect"
                             title="Force current question to evaluate as Incorrect"
                         >
@@ -458,11 +471,11 @@ function LessonSession() {
                 </aside>
             )}
 
-            <main data-guide-target="lesson-question-stage" className="lesson-runner-content">
+            <main inert={stageIntroActive || modeGuideActive} data-guide-target="lesson-question-stage" className="lesson-runner-content">
                 <QuestionRenderer
                     question={currentQuestion}
                     selectedAnswer={selectedAnswer}
-                    onSelect={(answer) => { if (!modeGuideActive) setSelectedAnswer(answer); }}
+                    onSelect={(answer) => { if (stageIntroActive) return; if (!modeGuideActive) setSelectedAnswer(answer); }}
                     onSubmit={handleCheckAnswer}
                     isSubmitted={isSubmitted}
                     isPracticeMode={isPracticeMode}
@@ -474,7 +487,7 @@ function LessonSession() {
                     <div className="lesson-runner-footer-inner">
                         <button
                             type="button"
-                            disabled={!selectedAnswer || modeGuideActive}
+                            disabled={!selectedAnswer || modeGuideActive || stageIntroActive}
                             onClick={handleCheckAnswer}
                             data-guide-target="lesson-check-btn"
                             className="duo-button duo-button-primary lesson-check-btn"

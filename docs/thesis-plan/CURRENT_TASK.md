@@ -1,248 +1,311 @@
-# CURRENT TASK — Phase 4.16: Mobile Hotspot Backdrop Alignment & Responsive Micro-Tip Popover
+# CURRENT TASK — Phase 4.17: Dual-Speaker VN Stage, Inline Tall Man Builder, NPC Progression Gate & Stage Intros
 
-**Scope:** Implement **Phase 4.16 ONLY** from `docs/thesis-plan/ROADMAP.md` on `feat/thesis-final-product` *(keeping Phase 5 reserved for Auth Enforcement & Administrator Authoring Console)*.
-**Do NOT install** new npm packages, do **NOT** add SQL migrations, and do **NOT** modify desktop stage coordinates, progression/mastery rules, NPC encounters, leveling, or shop logic.
+**Scope:** Implement **Phase 4.17 ONLY** from `docs/thesis-plan/ROADMAP.md` on `feat/thesis-final-product` *(keeping Phase 5 reserved for Auth Enforcement & Administrator Authoring Console)*.
+**Do NOT install** new npm packages, do **NOT** add SQL migrations, and do **NOT** modify Supabase persistence, 24/24 Platinum gating, Checkpoint C Pre-Mastery Sign-Off math, or `/learn` adventure map coordinates.
 
 ---
 
-## Regenerated Landmark-Consistent Mobile Backdrops Already Saved in `src/assets/zones/`
-All 4 portrait (`9:16`, `900×1600` WebP) mobile zone backdrops have been regenerated to match their desktop counterparts' exact cel-shaded ink linework, lighting, and pharmacy furniture palette, with every zone's 3 interactive landmarks framed cleanly along the left/right pockets around the unobstructed center 9-stop corridor:
-- `src/assets/zones/zone-storage-mobile.webp` (`900×1600`, 56 KB) — Upper-right **Cold-Chain Fridge**, mid-left **LASA Stocking Bay**, lower-left **Receiving Crates**.
-- `src/assets/zones/zone-shelving-mobile.webp` (`900×1600`, 78 KB) — Upper-right **Color-Coded Bins**, mid-left **Dispensary Step Stool**, lower-right **Ward Handoff Cart**.
-- `src/assets/zones/zone-prescription-counter-mobile.webp` (`900×1600`, 42 KB) — Upper-right **Drop-Off Window**, mid-left **Verification Terminal**, lower-left **Counting Tray & Mortar**.
-- `src/assets/zones/zone-counseling-booth-mobile.webp` (`900×1600`, 69 KB) — Upper-right **Consultation Desk**, mid-left **Privacy Partition**, lower-left **Check-In Tablet**.
-
-*(All 4 files overwrite the previous `-mobile.webp` files in place, keeping `src/config/zoneAssets.js` and `scripts/testPhase2.js` 100% compatible without renaming.)*
+## Asset Status Note (NPC Portraits)
+- `src/assets/npcs/npc-pharmacy-assistant.png` (**Alex**, Zone 1 Storage) is present and auto-resolved by `src/config/npcAssets.js`.
+- `npc-nurse.png` (**Sam**, Zone 2), `npc-fellow-pharmacist.png` (**Jordan**, Zone 3), and `npc-patient.png` (**Taylor**, Zone 4) hit the image-generator rolling quota (`HTTP 429`, resets in ~4h).
+- **Immediate Solution in Phase 4.17:** Build a dedicated **`<NpcPortraitArt />`** component (`src/components/VNDialogue/NpcPortraitArt.jsx`) that renders the PNG whenever `getNpcPortraitAsset(npcId)` returns a URL AND renders bespoke, colorful **cel-shaded hand-drawn SVG bust portraits** (matching Alex's curved bust vignette, espresso outlines, and zone palettes—Sam in sky-blue scrubs + stethoscope, Jordan in white lab coat + glasses + gold Rx pin, Taylor in lavender knit cardigan + folded clinic note) when the PNG is absent. Dropping the generated PNGs into `src/assets/npcs/` later swaps them automatically with zero code changes!
 
 ---
 
 ## File-by-File Technical Specification
 
-### 1. Add Separate `desktopCoords` & `mobileCoords` for All 12 Room Hotspots
-**File:** `src/data/pharmacyZones.js` *(Edit)*
-
-Keep top-level `x` and `y` on every `roomHotspots` item for backward compatibility AND add explicit `desktopCoords: { x, y }` and `mobileCoords: { x, y }` measured directly from the regenerated `900×1600` mobile landmark grid:
-
-1. **Zone 1 (`storage`):**
-   - `storage_crates` (*Receiving Crates*): `desktopCoords: { x: 9, y: 80 }`, `mobileCoords: { x: 20, y: 81 }`
-   - `storage_bay` (*LASA Stocking Bay*): `desktopCoords: { x: 34, y: 20 }`, `mobileCoords: { x: 22, y: 46 }`
-   - `storage_fridge` (*Cold-Chain Fridge*): `desktopCoords: { x: 88, y: 23 }`, `mobileCoords: { x: 83, y: 15 }`
-2. **Zone 2 (`shelving`):**
-   - `shelving_bins` (*Color-Coded Bins*): `desktopCoords: { x: 21, y: 17 }`, `mobileCoords: { x: 72, y: 15 }`
-   - `shelving_stool` (*Dispensary Step Stool*): `desktopCoords: { x: 13, y: 80 }`, `mobileCoords: { x: 29, y: 50 }`
-   - `shelving_cart` (*Ward Handoff Cart*): `desktopCoords: { x: 92, y: 82 }`, `mobileCoords: { x: 82, y: 82 }`
-3. **Zone 3 (`prescription_counter`):**
-   - `counter_window` (*Drop-Off Window*): `desktopCoords: { x: 27, y: 13 }`, `mobileCoords: { x: 68, y: 14 }`
-   - `counter_terminal` (*Verification Terminal*): `desktopCoords: { x: 69, y: 13 }`, `mobileCoords: { x: 27, y: 45 }`
-   - `counter_tray` (*Counting Tray*): `desktopCoords: { x: 89, y: 87 }`, `mobileCoords: { x: 15, y: 86 }`
-4. **Zone 4 (`counseling_booth`):**
-   - `booth_desk` (*Consultation Desk*): `desktopCoords: { x: 50, y: 12 }`, `mobileCoords: { x: 65, y: 13 }`
-   - `booth_glass` (*Privacy Partition*): `desktopCoords: { x: 11, y: 24 }`, `mobileCoords: { x: 35, y: 50 }`
-   - `booth_tablet` (*Check-In Tablet*): `desktopCoords: { x: 90, y: 84 }`, `mobileCoords: { x: 17, y: 83 }`
-
-*(Preserve every existing `id`, `label`, `observation`, desktop `nodePositions`, `mobileNodePositions`, `checkpointPositions`, and `mobileCheckpointPositions` untouched!)*
-
----
-
-### 2. Wire Responsive Hotspot Coordinates & Mobile Canvas Aspect-Ratio Fit
+### 1. Fix Inline Tall Man Word Construction & Modernize NPC Decision GUI
 **Files:**
-- `src/components/PharmacyMap/PharmacyMap.jsx` *(Edit)*
-- `src/components/PharmacyMap/PharmacyMap.css` *(Edit)*
+- `src/components/QuestionCard/TallManQuestion.jsx` *(Edit)*
+- `src/components/QuestionCard/TallManQuestion.css` *(Edit)*
+- `src/components/PharmacyMap/NpcEncounterModal.jsx` & `NpcEncounterModal.css` *(Edit)*
+- `src/components/VNDialogue/VNDialogueBox.css` *(Edit)*
 
-#### `PharmacyMap.jsx`:
-- Update the `.pharmacy-room-hotspot` button inline style to emit CSS custom properties matching the exact responsive pattern already used by `.pharmacy-map-node` and `.pharmacy-npc-node`:
-  ```jsx
-  const desktopPos = hotspot.desktopCoords || { x: hotspot.x, y: hotspot.y };
-  const mobilePos = hotspot.mobileCoords || desktopPos;
-  <button
-    key={hotspot.id}
-    type="button"
-    className={`pharmacy-room-hotspot ${observation?.id === hotspot.id ? "is-selected" : ""}`}
-    style={{
-      "--hotspot-x": `${desktopPos.x}%`,
-      "--hotspot-y": `${desktopPos.y}%`,
-      "--hotspot-mobile-x": `${mobilePos.x}%`,
-      "--hotspot-mobile-y": `${mobilePos.y}%`
-    }}
-    aria-label={`Inspect ${hotspot.label}`}
-    aria-pressed={observation?.id === hotspot.id}
-    onClick={() => setObservation((prev) => (prev?.id === hotspot.id ? null : { ...hotspot, zoneKey: zone.zoneKey }))}
-  >
-    <Sparkles size={13} />
-    <span>{hotspot.label}</span>
-  </button>
-  ```
-  *(Tapping the active hotspot a second time cleanly toggles its observation bubble closed!)*
-
-#### `PharmacyMap.css`:
-1. **Desktop Hotspot Positioning (`> 768px`):**
-   - `.pharmacy-room-hotspot { position: absolute; left: var(--hotspot-x); top: var(--hotspot-y); z-index: 2; transform: translate(-50%, -50%); ... }`
-   - Add crisp active highlight state `.pharmacy-room-hotspot.is-selected { border-color: var(--zone-accent); background: color-mix(in srgb, var(--zone-accent) 32%, #0b242b); color: #fff; }` so learners clearly see which landmark is currently inspected.
-2. **Fix Mobile Canvas Aspect-Ratio Cropping & 1:1 Landmark Alignment (`@media (max-width: 768px)`):**
-   - **Why the old mobile pins drifted:** `.pharmacy-map-canvas { height: max(1500px, 200dvh); margin-top: -86px; }` stretched a `390px` phone canvas to `1500px` tall (`ratio 0.26`), forcing `object-fit: cover` on a `9:16` (`ratio 0.5625`) backdrop to crop off `x < 27%` and `x > 73%`, while `.pharmacy-room-hotspot { translate: 0 -70px; }` shifted pins arbitrarily upward!
-   - **Clean Responsive Fix on `@media (max-width: 768px)`:**
-     - Size `.pharmacy-map-canvas` to preserve the `9:16` room framing cleanly with minimal edge crop across `360px–768px`:
-       ```css
-       .pharmacy-map-canvas {
-         width: 100%;
-         aspect-ratio: 9 / 16;
-         height: auto;
-         min-height: 760px;
-         margin-top: 0;
-       }
-       .pharmacy-backdrop-art {
-         width: 100%;
-         height: 100%;
-         object-fit: cover;
-         object-position: center center;
-       }
-       ```
-       *(At `360px–430px` phones, `min-height: 760px` keeps `x = 8%..92%` visible so every landmark `x ∈ [15, 83]` stays 100% uncropped; at `430px–768px`, `aspect-ratio: 9 / 16` yields exact `0%` horizontal crop!)*
-     - **Remove the old `.pharmacy-room-hotspot { translate: 0 -70px; }` hack** and position hotspots cleanly via:
-       ```css
-       .pharmacy-room-hotspot {
-         left: var(--hotspot-mobile-x);
-         top: var(--hotspot-mobile-y);
-         width: 34px;
-         height: 34px;
-         translate: none;
-       }
-       ```
-       *(34px touch-friendly target cleanly centered on each prop without overlapping adjacent stage circles!)*
-     - Tune compact mobile stage circle / title spacing slightly on narrow screens (`@media (max-width: 480px)`) so all 9 stops fit comfortably inside the `760px–820px` `9:16` corridor with zero node/label collisions (`width: 46px; height: 46px;` on `.pharmacy-node-circle` and `.pharmacy-npc-medallion`).
-3. **Clean Mobile Pilly Micro-Tip Popover (`.pharmacy-hotspot-bubble` on `<= 768px`):**
-   - Anchor `.pharmacy-hotspot-bubble` cleanly **above** the bottom `.learn-objective-bar` and `MobileNav` so it never overflows horizontally on `360px–430px` screens, never clips behind bottom chrome, and never blocks stage nodes:
+#### `TallManQuestion.jsx` & `TallManQuestion.css`:
+1. **Fix Broken 3-Line Vertical Stacking (Root Cause: missing `.tm-guided-frame` / `.tm-affix` flex rules):**
+   - Pass CSS custom property `--tm-seg-len: Math.max(4, expectedSegment.length || 5)` on `.tm-segment-input`.
+   - Remove the `<Edit3 />` overlay icon inside `.tm-guided-input-wrapper` (it overlapped short 3–4 letter inputs like `DOP` / `NEPH`).
+   - Style `.tm-guided-frame` as a **single seamless inline word**:
      ```css
-     .pharmacy-hotspot-bubble {
-       position: fixed;
-       left: 0.75rem;
-       right: 0.75rem;
-       width: auto;
-       max-width: 420px;
-       margin-inline: auto;
-       bottom: calc(var(--mobile-nav-height, 64px) + 5.75rem + env(safe-area-inset-bottom, 0px));
-       z-index: 62;
-       padding: 0.65rem 0.75rem;
-       box-sizing: border-box;
+     .tm-guided-frame {
+       display: inline-flex;
+       flex-wrap: nowrap;
+       align-items: center;
+       justify-content: center;
+       gap: 0.14rem;
+       max-width: 100%;
+       padding: 0.55rem 0.9rem;
+       border-radius: 14px;
+       background: color-mix(in srgb, var(--bg-page) 88%, transparent);
+       border: 1.5px solid color-mix(in srgb, var(--color-primary) 34%, var(--border-color));
+       box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25);
      }
-     .pharmacy-hotspot-bubble > div {
+     .tm-affix {
+       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+       font-size: clamp(1.1rem, 3.8vw, 1.45rem);
+       font-weight: 700;
+       color: var(--text-muted);
+       letter-spacing: 0.03em;
+       white-space: nowrap;
+     }
+     .tm-guided-input-wrapper {
+       display: inline-flex;
+       align-items: center;
+     }
+     .tm-segment-input {
+       width: clamp(4.2ch, calc(var(--tm-seg-len, 5) * 1.28ch + 1.1rem), 13ch);
        min-width: 0;
-       flex: 1;
-     }
-     .pharmacy-hotspot-bubble p {
-       overflow-wrap: anywhere;
-       font-size: 0.76rem;
-       line-height: 1.42;
+       min-height: 40px;
+       padding: 0.25rem 0.5rem;
+       text-align: center;
+       background: color-mix(in srgb, var(--color-primary) 14%, var(--bg-surface));
+       border: 2px solid var(--color-primary);
+       border-radius: 10px;
+       color: var(--text-white);
+       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+       font-size: clamp(1.1rem, 3.8vw, 1.4rem);
+       font-weight: 900;
+       letter-spacing: 0.08em;
+       text-transform: uppercase;
+       box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 20%, transparent);
      }
      ```
-   - Ensure the hover tooltip `<span>` on `.pharmacy-room-hotspot` stays hidden on touch-only mobile (`@media (max-width: 768px) { .pharmacy-room-hotspot > span { display: none; } }`) so tapping a prop shows ONLY the clean Pilly observation popover without a stray clipped floating label near screen edges!
+   - Clicking anywhere on `.tm-guided-frame` focuses `inputRef.current` smoothly for instant typing.
+   - Keep the live synchronized preview (`.tm-preview-deck`) directly below showing `<TallManText name={liveReconstructed} />` updating on every keystroke (`epiNEPHrine`, `CARBOplatin`, `DOPamine`).
+2. **Cohesive Emerald/Teal Glassmorphic Refresh:**
+   - Replace the dated `#1c1c1e` / `#2c2c2e` hardcoded colors in `TallManQuestion.css` with theme-aligned emerald/teal glass surfaces (`color-mix(in srgb, var(--bg-surface) 92%, transparent)`, `backdrop-filter: blur(12px)`, crisp emerald borders).
+   - Accept an optional `compact = false` prop on `TallManQuestion` (passed as `compact` inside `NpcEncounterModal` via `QuestionRenderer` or direct prop) that hides the redundant `.tm-header` pill when rendered inside an NPC clinical card so the inline word builder + live preview + handoff context fit cleanly without clutter!
+3. **Modernize `.vn-clinical-slot` & NPC Decision Cards (`VNDialogueBox.css`, `NpcEncounterModal.css`):**
+   - Give `.vn-clinical-slot`, `.npc-order-context > div`, `.npc-rx-order`, `.npc-spoken-order`, and `.vn-choice` cohesive emerald/teal glass surfaces (`background: color-mix(in srgb, var(--bg-surface) 92%, transparent); border: 1px solid color-mix(in srgb, var(--zone-accent, var(--color-primary)) 26%, var(--border-color)); backdrop-filter: blur(14px);`) so every NPC decision card matches our `/learn` and `<HubHero />` visual system.
 
 ---
 
-## Verification Checklist (Must Pass Before Finishing Phase 4.16)
+### 2. Fix "Continue to Next Level" Bypassing NPC Checkpoints
+**Files:**
+- `src/services/npcService.js` *(Edit)*
+- `src/components/LessonCompletion/LessonCompletion.jsx` *(Edit)*
 
-1. **Align Phase 4.14 Task-Boundary Diff Check Cleanly:**
-   - `scripts/testPhase414.js` currently asserts an empty `git diff` on `pharmacyZones.js`, `PharmacyMap.jsx`, and `PharmacyMap.css` (a one-time Phase 4.14 scope guardrail). Update `scripts/testPhase414.js` cleanly to remove ONLY that temporary Phase-4.14 `git diff` guard while keeping 100% of its Sidebar 36-stop tree, App-wide HUD, HubHero, and NPC navigation assertions intact!
-2. **Add Dedicated Phase 4.16 Regression Suite (`scripts/testPhase416.js`):**
-   - **Data & Bounds Audit (`pharmacyZones.js`):**
-     - Assert all 12 `roomHotspots` across all 4 zones define both `desktopCoords: { x, y }` and `mobileCoords: { x, y }`, with `desktopCoords` matching `{ x, y }`, every `mobileCoords.x` inside `12..88` and `mobileCoords.y` inside `10..90`, and every mobile hotspot maintaining safe visual separation from that zone's 9 mobile stage/NPC waypoints (`distance >= 12` percentage units!).
-     - Assert all 4 regenerated mobile backdrop files (`src/assets/zones/zone-*-mobile.webp`) exist on disk and resolve via `getZoneBackdropAssets(zoneKey).mobile`.
-   - **SSR Render & CSS Checks:**
-     - Render `<PharmacyMap />` for all 4 zones (unlocked) and assert all 3 `.pharmacy-room-hotspot` elements per zone emit `--hotspot-x`, `--hotspot-y`, `--hotspot-mobile-x`, `--hotspot-mobile-y`, and `aria-pressed`.
-     - Static CSS assertions on `PharmacyMap.css` verifying `--hotspot-mobile-x`, `--hotspot-mobile-y`, `aspect-ratio: 9 / 16`, absence of `translate: 0 -70px`, mobile `.pharmacy-hotspot-bubble` `right: 0.75rem`, `safe-area-inset-bottom`, `overflow-wrap: anywhere`, and `prefers-reduced-motion` preservation.
-3. **Static Lint, All Regression Suites & Production Build:**
-   - Run `npx eslint src scripts/testPhase1.js scripts/testPhase2.js scripts/testPhase3.js scripts/testPhase4.js scripts/testPhase45.js scripts/testPhase46.js scripts/testPhase48.js scripts/testPhase49.js scripts/testPhase410.js scripts/testPhase411.js scripts/testPhase412.js scripts/testPhase413.js scripts/testPhase414.js scripts/testPhase415.js scripts/testPhase416.js scripts/testCelebrationEffects.js` → **0 errors, 0 warnings**.
-   - Run **all 16 regression scripts** (`testPhase1` through `testPhase416` + `testCelebrationEffects`) → all exit 0.
-   - Run `npm run build` → exit 0 (bundling the 4 updated `zone-*-mobile-*.webp` assets cleanly).
-4. **Handoff Log:**
-   - Append a `## Phase 4.16 Execution Log` section at the bottom of `docs/thesis-plan/CURRENT_TASK.md` summarizing modified files, exact verification output, and a `360px / 375px / 390px / 430px / 768px / 1440px` manual browser visual checklist.
+#### `src/services/npcService.js`:
+Export pure helper `getPendingPostLevelNpcPin(unit, completedLevelId, user)`:
+- Normalizes `completedLevelId` (`lesson_` → `level_`).
+- Finds its index `normalIdx` in `unit?.normalLevels` (returns `null` if not a normal level, e.g., Practice or Unit Mastery).
+- Looks up `zone = getZoneByUnitId(unit.id)` and finds the pin in `getZoneNpcPins(zone)` with `pin.pathInsertAfterIndex === normalIdx` (**Stage 2 → A**, **Stage 4 → B**, **Stage 5 → C Sign-Off**).
+- If no pin exists at that boundary, OR `(user?.completed_npcs || []).includes(pin.id)`, returns `null`.
+- Builds an effective user snapshot with `completedLevelId` included in `completed_lessons` and checks `isNpcAvailable(pin, unit, effectiveUser, true).available`.
+- Returns `pin` when unlocked and not yet assisted, else `null`.
 
-## Phase 4.16 Execution Log
+#### `src/components/LessonCompletion/LessonCompletion.jsx`:
+1. Compute `pendingNpcPin = !isPractice && currentUnit ? getPendingPostLevelNpcPin(currentUnit, lesson.id, user) : null`.
+2. **Primary Footer CTA Priority (`footer.completion-footer-actions`):**
+   - **Priority 1 (`user?.hearts === 0 && !isPractice`):** `"RESTORE HEARTS IN PRACTICE HUB"` → `/practice?mode=mistakes` *(unchanged — zero-heart gate preserved!)*.
+   - **Priority 2 (`isPractice`):** `"RETURN TO PRACTICE HUB"` → `/practice` *(unchanged!)*.
+   - **Priority 3 (`pendingNpcPin`):**
+     - Route: **`/learn#npc_${pendingNpcPin.id}`** *(already wired in `Learn.jsx` Phase 4.14 to switch straight to the owning zone and auto-launch `<NpcEncounterModal />` for that checkpoint!)*.
+     - Label: **`MEET ${pendingNpcPin.name.split(" (")[0].toUpperCase()} (${pendingNpcPin.gatesMastery ? "SIGN-OFF" : pendingNpcPin.checkpointLabel.toUpperCase()})`** + `<ArrowRight size={18} />`.
+   - **Priority 4 (`nextLevelInfo?.isUnlocked`):** `"CONTINUE TO NEXT LEVEL"` → `nextLevelInfo.route`.
+   - **Priority 5 (fallback):** `"CONTINUE TO DASHBOARD"` → `/learn`.
+3. **Checkpoint Callout Clarity:**
+   - When `pendingNpcPin` is present and `!pendingNpcPin.gatesMastery` (Stage 2 → A or Stage 4 → B), show a sleek compact `.completion-npc-checkpoint-note` (`role="status"`): `"NPC Checkpoint Unlocked: ${pendingNpcPin.name} — ${pendingNpcPin.sceneTitle}!"`.
+   - When `pendingNpcPin?.gatesMastery` is true (Stage 5 → Checkpoint C), preserve the existing `"Pre-Mastery Sign-Off Ready:"` + `preMasteryPin.name` callout so `testPhase410.js` stays 100% green while the primary button now routes directly to `/learn#npc_${pendingNpcPin.id}`!
 
-Implemented on `feat/thesis-final-product` on December 3, 2026, preserving the existing uncommitted Phase 4.15 workspace and supplied regenerated mobile backdrops.
+---
 
-### Files created/modified in this phase
+### 3. Dual-Character VN Stage (Left & Right Portraits + Active Speaker Focus)
+**Files:**
+- `src/components/VNDialogue/NpcPortraitArt.jsx` *(Create New)*
+- `src/components/VNDialogue/VNDialogueBox.jsx` *(Edit)*
+- `src/components/VNDialogue/VNDialogueBox.css` *(Edit)*
+- `src/components/PharmacyMap/NpcEncounterModal.jsx` *(Edit)*
 
-- `src/data/pharmacyZones.js`: added the exact 12 `desktopCoords` / `mobileCoords` pairs. Preserved every legacy hotspot `x`/`y`, ID, label and observation, every stage/checkpoint coordinate array, and all progression metadata.
-- `src/components/PharmacyMap/PharmacyMap.jsx`: responsive hotspot CSS variables with legacy-coordinate fallbacks, `aria-pressed`, selected styling and functional second-click toggle. Existing encounter, stage, path, modal-suppression and observation cleanup logic remain unchanged.
-- `src/components/PharmacyMap/PharmacyMap.css`: replaced the 1500px stretch, negative canvas margin and arbitrary hotspot translation with the specified 9:16 / 760px-minimum canvas and responsive hotspot positioning. Added 34px mobile hotspots, selected highlighting, hidden mobile hover labels, compact <=480px stage/NPC circles and labels, and bounded safe-area micro-tip placement. Added bottom scroll clearance so the last stop can clear the objective bar; observation text passes pointer events through while its close button remains interactive.
-- `scripts/testPhase414.js`: removed only the expired task-boundary Git diff guard, its unused import/constant, and the corresponding obsolete success-message claim. All Sidebar/HUD/HubHero/NPC navigation assertions remain intact.
-- `scripts/testPhase415.js`: narrowed its additional one-time protected-file diff guard to the unchanged `mapObjectiveService.js`; this was also necessary because Phase 4.16 explicitly authorizes map UI/hotspot edits. All leveling, economy, persistence, migration, asset, wardrobe and UI assertions remain intact. Phase 4.16 adds a stricter semantic baseline comparison of the zone data outside the two new hotspot coordinate fields.
-- `scripts/testPhase416.js` (new): exact coordinate/bounds audit, unchanged-route and legacy-field comparison against HEAD, explicitly approved spacing exceptions, four WebP dimension/asset-resolution checks, real Map SSR, fallback coordinates, live component toggle/selection/Escape/modal/close interactions, and responsive CSS assertions.
-- `docs/thesis-plan/CURRENT_TASK.md`: appended this handoff log.
+#### `NpcPortraitArt.jsx`:
+- Props: `({ npcId, alt = "", className = "" })`
+- Resolves `const src = getNpcPortraitAsset(npcId)`.
+- If `src` exists (`npc-pharmacy-assistant.png`, or any future generated PNG placed in `src/assets/npcs/`): renders `<img src={src} alt={alt} className={className} />`.
+- Otherwise, renders a bespoke, warm cel-shaded **hand-drawn SVG bust portrait** (`viewBox="0 0 200 200"`, `className={`vn-fallback-portrait ${className}`}`, `role="img" aria-label={alt}`) matching Alex's curved-arc bust framing and espresso outline style for:
+  - `npc_shelving_nurse` (**Sam — Nurse**): dark hair in neat bun, warm smile, pastel sky-blue scrubs (`#5aa0d6`), teal/silver stethoscope, ID badge.
+  - `npc_counter_pharmacist` (**Jordan — Fellow Pharmacist**): neat glasses, dark wavy hair, white pharmacist coat over slate-navy collar, gold Rx lapel pin.
+  - `npc_booth_patient` (**Taylor — Patient**): soft shoulder-length chestnut hair, gentle smile, lavender-periwinkle knit cardigan (`#8d80c8`) over cream top, folded pharmacy note.
+  - Generic fallback for unknown IDs: `<UserRound className="vn-fallback-portrait" size={48} />`.
 
-The following assets were already regenerated by the user and are consumed unchanged by this implementation: `zone-storage-mobile.webp`, `zone-shelving-mobile.webp`, `zone-prescription-counter-mobile.webp`, and `zone-counseling-booth-mobile.webp`. Their 900×1600 dimensions are verified by the new suite. `zoneAssets.js` and `testPhase2.js` required no changes.
+#### `VNDialogueBox.jsx` & `VNDialogueBox.css`:
+1. Add optional **`stageCast`** prop:
+   ```js
+   stageCast = {
+     left: { speakerName: "Pilly", speakerRole: "Pharmacy Mentor", accentColor: "var(--color-primary)" },
+     right: { speakerName: "Sam", speakerRole: "Nurse", npcId: "npc_shelving_nurse", accentColor: "#488bd6" }
+   }
+   ```
+2. **Dual-Speaker Stage Rendering (when `stageCast` is provided):**
+   - Render `.vn-dual-stage` directly above/anchored cleanly onto `.pilly-dialogue-box`:
+     - **Left Character Slot (`.vn-cast-slot.slot-left`):** Renders **Pilly** using `getPillyAsset(pillyExpression, equippedCostume)` (remembering the last Pilly expression when Pilly is listening, defaulting to `"neutral"` / `"guide"`!) so the player's equipped Pilly costume from Phase 4.15 is ALWAYS live on the left!
+     - **Right Character Slot (`.vn-cast-slot.slot-right`):** Renders the **Zone NPC** using `<NpcPortraitArt npcId={stageCast.right.npcId} alt={stageCast.right.portraitAlt || stageCast.right.speakerName} />`.
+   - **Active Speaker Focus:**
+     - `isLeftActive = speakerName === stageCast.left.speakerName` (true when Pilly speaks; false when NPC speaks).
+     - Active slot gets class `is-speaking` (`opacity: 1; transform: scale(1.04) translateY(-4px); filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--slot-accent) 38%, transparent));`).
+     - Listening slot gets class `is-listening` (`opacity: 0.55; transform: scale(0.96); filter: saturate(0.75);`).
+     - Align `.pilly-nameplate` smoothly to the active side (`data-speaker-side={isLeftActive ? "left" : "right"}` — left when Pilly speaks, right-aligned or clearly badged when the NPC speaks, keeping `.vn-log-button` unobstructed!).
+     - Inside `.pilly-dialogue-box` when `stageCast` is active, omit the duplicate inner `.pilly-portrait` thumbnail (since both full bust portraits are prominently displayed on `.vn-dual-stage` above!) while keeping `.pilly-nameplate`, `.pilly-dialogue-text`, `.vn-log-button`, and `.pilly-dialogue-actions` crisp and spacious.
+   - **Mobile (`<= 768px`) Responsiveness:**
+     - Both bust slots sit cleanly side-by-side (`justify-content: space-between; padding-inline: 0.5rem;`), sized `width: clamp(78px, 24vw, 108px); height: clamp(78px, 24vw, 108px);` so neither character clips or pushes the dialogue card off-screen on `360px–430px` phones.
+   - **100% Backward Compatibility:** When `stageCast` is omitted (tutorials, `<PillyDialogueBox />`, `OnboardingTour`, `ContextualGuide`, locked fallback), `<VNDialogueBox />` renders its exact existing single-portrait layout with zero regressions!
+3. **Wire `stageCast` in `NpcEncounterModal.jsx`:**
+   - Pass `stageCast={{ left: { speakerName: "Pilly", speakerRole: "Pharmacy Mentor", accentColor: "var(--color-primary)" }, right: { speakerName: npcPin.name.split(" (")[0], speakerRole: npcPin.role, npcId: npcPin.id, portraitAlt: npcPin.name, accentColor: zoneAccent } }}` to `<VNDialogueBox />`!
 
-No new packages, SQL migrations, Phase 5 features, desktop stage coordinates, progression/mastery rules, encounter mechanics, leveling logic or shop logic were introduced/changed by Phase 4.16. Existing Phase 4.15 modifications remain in the workspace.
+---
 
-### Approved specification conflict: exact coordinates vs separation threshold
+### 4. Brief NPC + Pilly VN Intro Before Every Curriculum Level
+**Files:**
+- `src/data/stageIntros.js` *(Create New — pure data & scene builder)*
+- `src/pages/Lesson/LessonSession.jsx` *(Edit)*
 
-The exact requested coordinates conflict with the specification’s universal `distance >= 12` percentage-unit assertion. The user explicitly selected **“Preserve exact coordinates; document spacing exceptions”**. All exact coordinates were retained, with these measured nearest-waypoint exceptions:
+#### `src/data/stageIntros.js`:
+Export `buildStageIntroScene({ lesson, unit, zone })`:
+- Returns `null` if `!lesson || lesson.isPractice || !zone`.
+- Resolves the zone's lead NPC (`npc = zone.npcPin`: Alex, Sam, Jordan, Taylor) and builds a **2–3 beat dual-speaker VN intro** (EVERY line strictly `<= 120` chars!) tailored to the unit's pharmacy station and the specific stage (`Stage 1`–`Stage 5` or `Unit Mastery`):
+  - **Stage 1–5 (2 punchy beats):**
+    1. **Zone NPC (Right):** Warm, station-grounded intro referencing the stage's title/focus (e.g., Alex for Storage, Sam for Shelving, Jordan for Prescription Counter, Taylor for Counseling Booth).
+    2. **Pilly (Left, `"guide"` or `"happy"`):** Encouraging 1-line LASA safety cue matching that stage's challenge focus.
+  - **Unit Mastery / Stage 6 (3 punchy beats):**
+    1. **Zone NPC (Right):** Congratulates the intern on reaching the station capstone.
+    2. **Pilly (Left, `"happy"`):** Reminds them that `0 errors` earns `4-Star Platinum` station clearance.
+    3. **Zone NPC (Right):** Quick send-off (`"Take a breath, check every syllable, and show us your mastery!"`).
+- Returns `{ stageCast, badgeText: \`${zone.zoneName} · ${isMastery ? "Unit Mastery" : \`Stage ${stageNum}\`}\`, lines }`.
 
-| Hotspot | Nearest mobile stop | Distance in percentage units |
-| --- | --- | ---: |
-| `shelving_bins` | Stage 2 | 7.000 |
-| `shelving_stool` | Stage 3 | 8.062 |
-| `counter_terminal` | Checkpoint A | 11.402 |
-| `booth_glass` | Stage 3 | 6.083 |
+#### `src/pages/Lesson/LessonSession.jsx`:
+1. Add `const [introDismissedKey, setIntroDismissedKey] = useState(null);` where `currentLessonKey = lesson?.id || unitId || lessonId || ""`, and `stageIntroActive = Boolean(!loading && lesson && !isPracticeMode && !session?.isCompleted && introScene && introDismissedKey !== currentLessonKey)`.
+2. Compute `introScene = useMemo(() => buildStageIntroScene({ lesson, unit: lessonUnit, zone: lessonZone }), [lesson, lessonUnit, lessonZone])`.
+3. **Zero Collision with Challenge Mode Guides:**
+   - Update `modeGuideActive` to pass `modalOpen: guideModalOpen || stageIntroActive` into `shouldShowGuide(...)` so the first-time challenge-mode `<ContextualGuide />` NEVER overlaps the stage VN intro—it triggers cleanly right after the player finishes or skips the 2-beat intro!
+   - Guard `handleCheckAnswer` / answer selection when `stageIntroActive` is true (matching `modeGuideActive`).
+4. When `stageIntroActive` is true, render `<VNDialogueBox key={`stage-intro:${currentLessonKey}`} sceneMode stageCast={introScene.stageCast} lines={introScene.lines} badgeText={introScene.badgeText} allowSkip showLogButton onComplete={() => setIntroDismissedKey(currentLessonKey)} onSkip={() => setIntroDismissedKey(currentLessonKey)} onClose={() => setIntroDismissedKey(currentLessonKey)} />`!
 
-The regression suite pins these four exact measured exceptions and enforces >=12 for every other hotspot. No universal >=12 separation or live zero-overlap result is claimed. Inspect these four landmarks especially carefully in the manual mobile pass.
+---
 
-### Exact verification results
+## Verification Checklist (Must Pass Before Finishing Phase 4.17)
+
+1. **Add Dedicated Phase 4.17 Regression Suite (`scripts/testPhase417.js`):**
+   - **Inline Tall Man Builder Checks:**
+     - SSR render `<TallManQuestion />` (guided & compact NPC modes) verifying `.tm-guided-frame`, `.tm-affix`, `--tm-seg-len`, live synchronized `<TallManText />` preview, and CSS checks confirming `.tm-guided-frame { display: inline-flex; flex-wrap: nowrap; }` (no 3-line vertical stacking!) and zero legacy `#1c1c1e` hardcoded backgrounds.
+   - **Post-Level NPC Progression Gate Checks:**
+     - Unit-test `getPendingPostLevelNpcPin` across all 4 zones: Stage 1 → `null`, Stage 2 → Checkpoint A, Stage 3 → `null`, Stage 4 → Checkpoint B, Stage 5 → Checkpoint C, Unit Mastery → `null`, and already-completed NPC → `null`.
+     - SSR render `<LessonCompletion />` after Stage 2 (uncompleted A), Stage 4 (uncompleted B), Stage 5 (uncompleted C), Stage 2 (already completed A → normal `"CONTINUE TO NEXT LEVEL"`), and Stage 2 at `0` hearts (still `"RESTORE HEARTS IN PRACTICE HUB"`!). Verify links point to `/learn#npc_<id>` and button text reads `MEET <NPC>`.
+   - **Dual-Character VN Stage & Bespoke NPC Portraits Checks:**
+     - SSR render `<NpcPortraitArt />` for all 4 NPCs: Alex renders `<img ... npc-pharmacy-assistant>`, while Sam, Jordan, and Taylor render rich `<svg class="vn-fallback-portrait" ...>` busts (never bare icon-only placeholders, never `icon-energy.png`).
+     - SSR render `<VNDialogueBox sceneMode stageCast={...} />` verifying `.vn-dual-stage`, `.slot-left` (Pilly with equipped costume support), `.slot-right` (Zone NPC), and `.is-speaking` / `.is-listening` focus toggling when Pilly vs NPC speaks!
+   - **Stage VN Intro Checks (`stageIntros.js` & `LessonSession.jsx`):**
+     - Verify `buildStageIntroScene` generates valid 2–3 beat dual-speaker intros across all **24 curriculum stages** (all 4 zones × 6 stages), every spoken beat `<= 120` chars, and returns `null` for Practice sessions.
+     - Verify `LessonSession.jsx` guards `modeGuideActive` behind `stageIntroActive` so stage intros and contextual guides never collide.
+   - **Static CSS Checks:** Verify `.vn-dual-stage`, `.is-speaking`, `.is-listening`, `opacity: 0.55`, `prefers-reduced-motion`, and mobile dual-stage responsiveness.
+2. **Static Lint, All Regression Suites & Production Build:**
+   - Run `npx eslint src scripts/testPhase1.js scripts/testPhase2.js scripts/testPhase3.js scripts/testPhase4.js scripts/testPhase45.js scripts/testPhase46.js scripts/testPhase48.js scripts/testPhase49.js scripts/testPhase410.js scripts/testPhase411.js scripts/testPhase412.js scripts/testPhase413.js scripts/testPhase414.js scripts/testPhase415.js scripts/testPhase416.js scripts/testPhase417.js scripts/testCelebrationEffects.js` → **0 errors, 0 warnings**.
+   - Run **all 17 regression scripts** (`testPhase1` through `testPhase417` + `testCelebrationEffects`) → all exit 0.
+   - Run `npm run build` → exit 0.
+3. **Handoff Log:**
+   - Append a `## Phase 4.17 Execution Log` section at the bottom of `docs/thesis-plan/CURRENT_TASK.md` summarizing modified files, exact verification output, and a desktop/mobile browser checklist.
+
+
+## Phase 4.17 Execution Log
+
+Implemented on `feat/thesis-final-product` (2026-12-03).
+
+Files created:
+- `src/components/VNDialogue/NpcPortraitArt.jsx`: PNG-first portraits; original cel-shaded Sam/Jordan/Taylor SVG busts, checkpoint alias support and unknown-NPC icon fallback.
+- `src/data/stageIntros.js`: pure dual-cast scene builder for all 24 stages; two normal-stage beats and three mastery beats, each <=120 characters; no Practice intro.
+- `scripts/testPhase417.js`: all-zone post-stage/legacy-ID/prerequisite/replay checks; completion SSR including A/B/C links and zero-heart precedence; inline/compact Tall Man preview; PNG/SVG portraits; dual-speaker focus; all 24 short intros, Practice exclusion and collision guards.
+
+Files modified:
+- `src/components/QuestionCard/TallManQuestion.jsx` and `.css`: seamless nowrap affix/input word, segment-length sizing, click-frame focus, existing live TallManText preview, compact header suppression, emerald surfaces and reduced-motion support. Guided Edit3 overlay removed; mastery input/scoring preserved.
+- `src/components/QuestionCard/QuestionRenderer.jsx`: forwards optional compact mode to TallManQuestion.
+- `src/services/npcService.js`: pure `getPendingPostLevelNpcPin`, using existing availability checks and a non-mutating effective completion projection.
+- `src/components/LessonCompletion/LessonCompletion.jsx` and `.css`: pending A/B/C handoff CTA and compact A/B callout; zero-heart remediation, Practice routing, existing C sign-off callout and reward/telemetry guards retained.
+- `src/components/VNDialogue/VNDialogueBox.jsx` and `.css`: optional dual stage, equipped Pilly and expression retention, active/listening portrait focus, responsive cast sizes, speaker-side nameplate; legacy single-portrait mode/log behavior retained. Clinical surfaces refreshed.
+- `src/components/PharmacyMap/NpcEncounterModal.jsx` and `.css`: passes dual stageCast and compact Tall Man mode; matching handoff/order glass surfaces. Encounter/scoring/reward persistence unchanged.
+- `src/pages/Lesson/LessonSession.jsx`: curriculum stage intro with Next/Skip/Escape and dialogue log; answer, developer override and check controls blocked during intro; question stage inert; contextual mode guide waits for intro dismissal and dialog cleanup.
+- `scripts/testPhase416.js`: fixed commit-sensitive baseline comparison by removing new coordinate fields from BOTH comparison projections. Exact coordinate checks and every original route/landmark/interaction assertion retained. This allows the already-committed Phase 4.16 workspace to pass without touching map data.
+- `docs/thesis-plan/CURRENT_TASK.md`: appended this handoff log; existing task content retained.
+
+Scope verification: no edits to `pharmacyZones.js`, `mapObjectiveService.js`, `PharmacyMap.jsx`, `PharmacyMap.css`, `userService.js`, `lessonService.js`, `lessonEngine.js`, schema, package files or migrations. No new packages or Phase 5 work. Existing ROADMAP edits and PHASE_416_COMPLETE.md were left intact.
+
+Verification commands and exact success output (debug transport chatter omitted):
 
 ```text
-npx eslint src scripts/testPhase1.js scripts/testPhase2.js scripts/testPhase3.js scripts/testPhase4.js scripts/testPhase45.js scripts/testPhase46.js scripts/testPhase48.js scripts/testPhase49.js scripts/testPhase410.js scripts/testPhase411.js scripts/testPhase412.js scripts/testPhase413.js scripts/testPhase414.js scripts/testPhase415.js scripts/testPhase416.js scripts/testCelebrationEffects.js
-Exit 0; no output (0 errors, 0 warnings).
-```
+npx eslint src scripts/testPhase1.js scripts/testPhase2.js scripts/testPhase3.js scripts/testPhase4.js scripts/testPhase45.js scripts/testPhase46.js scripts/testPhase48.js scripts/testPhase49.js scripts/testPhase410.js scripts/testPhase411.js scripts/testPhase412.js scripts/testPhase413.js scripts/testPhase414.js scripts/testPhase415.js scripts/testPhase416.js scripts/testPhase417.js scripts/testCelebrationEffects.js --max-warnings 0
+(no output; exit 0: 0 errors, 0 warnings)
 
-All 16 scripts ran sequentially using `node scripts/<name>`: `testPhase1.js`, `testPhase2.js`, `testPhase3.js`, `testPhase4.js`, `testPhase45.js`, `testPhase46.js`, `testPhase48.js`, `testPhase49.js`, `testPhase410.js`, `testPhase411.js`, `testPhase412.js`, `testPhase413.js`, `testPhase414.js`, `testPhase415.js`, `testPhase416.js`, and `testCelebrationEffects.js`. Every script exited 0. Exact success output, excluding routine mocked-cloud debug dumps and Vite optimization notices:
-
-```text
+node scripts/testPhase1.js
 Phase 1 regression assertions passed (demo persistence and mocked cloud transport).
+node scripts/testPhase2.js
 Phase 2 component-render checks passed for all 4 zones.
+node scripts/testPhase3.js
 Phase 3 NPC pools, rendering, randomization, rewards, replay, and mastery regression checks passed.
+node scripts/testPhase4.js
 Phase 4 search, cosmetics, cloud failure/concurrency, analytics, reset, and Profile matrix checks passed.
+node scripts/testPhase45.js
 Phase 4.5 dialogue, selectors, spotlight fallback, narrative isolation/mastery, persistence/reload/reset, cloud compatibility, and migration checks passed.
+node scripts/testPhase46.js
 Phase 4.6 guide normalization, compatibility, concurrency/reload/reset, cloud fallback, all hub/mode selectors, rendering, pause guards, animations, and migration checks passed.
+node scripts/testPhase48.js
 Phase 4.8 duration/pace, triggered quests, Pilly moods, count-up SSR, completion rendering, zero-heart/mastery gates, award invariants, and responsive CSS checks passed.
+node scripts/testPhase49.js
 Phase 4.9 Checkpoint gating, multi-speaker scripts, shared VN/Pilly markup, nine-stop map states, all decision artifacts, save retry, and cleanup guards passed.
+node scripts/testPhase410.js
 Phase 4.10 twelve checkpoints, 24 verified cases, distinct scripts/rewards, staged unlocking, sign-off/mastery replay, portrait aliases, nine-stop map and dynamic debrief/CTA checks passed.
+node scripts/testPhase411.js
 Phase 4.11 Learn rail suppression, compact HUD/quest drawer, app-wide floating HUD compatibility, slim zone header, NPC medallions, and responsive CSS checks passed.
+node scripts/testPhase412.js
 Phase 4.12 passed: 442 spoken beats audited; 12 checkpoints / 24 cases; zero stat narration; transcript ordering/deduplication; VN/Pilly log compatibility; first-assist/replay/review/save debriefs; keyboard, cleanup, and reduced-motion guards.
+node scripts/testPhase413.js
 Phase 4.13 bespoke desktop/mobile routes, 12 observations, objective priorities/replays/clearance, Bezier geometry, responsive floor paths, diegetic stations, onboarding selectors, hotspot isolation, and full-bleed HUD checks passed.
+node scripts/testPhase414.js
 Phase 4.14 passed: 36 interleaved sidebar stops, star/checkpoint states and live-update guards; app-wide HUD/drawers; four ambient HubHero pages with guide, shop, search and 24-stage analytics anchors preserved; NPC event/hash navigation guards.
+node scripts/testPhase415.js
 Phase 4.15 leveling boundaries/milestones, balanced rewards/unlimited hearts, demo reload/reset, dual-gate and cloud failure/concurrency safety, Migration 06/03 alignment, four costume assets, border/HUD/shop/profile SSR, live costume updates and level-up baseline guards passed.
+node scripts/testPhase416.js
 Phase 4.16 exact responsive landmark coordinates, unchanged routes/legacy fields, 12 bounds audits with 4 approved spacing exceptions, four 900×1600 backdrops, SSR variables/fallbacks, live toggle/selection/Escape/modal/close behavior and mobile CSS guards passed.
+node scripts/testPhase417.js
+Phase 4.17 inline/compact Tall Man, all-zone checkpoint handoffs and remediation precedence, PNG/SVG dual-speaker stage, 24 short stage intros and guide collision guards passed.
+node scripts/testCelebrationEffects.js
 Celebration tier palettes/cues, mute, SSR/reduced motion, autoplay rejection, and audio/canvas cleanup checks passed.
-```
+(All 17 scripts exited 0.)
 
-```text
 npm run build
 > duoclonego@0.0.0 build
 > vite build
 vite v8.0.16 building client environment for production...
-✓ 2024 modules transformed.
-dist/assets/zone-prescription-counter-mobile-BbtbzYzA.webp 43.07 kB
-dist/assets/zone-storage-mobile-_P_mhLUm.webp              57.90 kB
-dist/assets/zone-counseling-booth-mobile-NUYePq5M.webp     70.87 kB
-dist/assets/zone-shelving-mobile-XC6qUxun.webp             79.93 kB
-dist/assets/index-C_LAMjqx.css                           246.26 kB │ gzip: 41.31 kB
-dist/assets/index-u9naNOwK.js                          2,460.97 kB │ gzip: 359.36 kB
-✓ built in 1.26s
-Exit 0; zero compilation/import errors; all four regenerated mobile backdrops bundled.
+transforming...✓ 2026 modules transformed.
+✓ built in 1.34s
+(exit 0; no compilation/import errors)
 ```
 
-The existing Vite advisory remains: `(!) Some chunks are larger than 500 kB after minification.` No dependency or warning-threshold changes were made. `git diff --check` passed.
+Vite retains the existing advisory: `Some chunks are larger than 500 kB after minification.` No dependency or bundling changes were introduced to suppress it.
 
-### Mobile/desktop visual checklist (manual browser pass pending)
+Desktop/mobile visual checklist — manual checks still pending (automated SSR/service checks above completed):
+- [ ] Desktop: complete Stage 2/4/5 in each zone; A/B/Sign-Off CTA jumps to the correct NPC. Completed checkpoints restore normal next-stage CTA; 0 hearts always points to remediation.
+- [ ] Desktop: advance a stage intro and all three encounter acts; verify equipped Pilly on the left, Alex PNG/Sam/Jordan/Taylor SVG on the right, and correct active/listening focus. Verify Log pauses typing and Escape closes only Log before closing the scene.
+- [ ] Desktop: normal stages show two short beats, mastery three; Next/Skip/Escape dismiss; first-time mode guide starts afterward, with no answer/override submission during either overlay. Practice opens without a stage intro.
+- [ ] Desktop and 360/390/430px mobile: tap the Tall Man word frame, type distinguishing letters, verify one inline word, synchronized TallManText preview, compact NPC header suppression, keyboard submission, and unchanged independent mastery input.
+- [ ] Mobile: both portraits remain visible above the dialogue, clinical slot scrolls without horizontal overflow, action buttons stay reachable with the keyboard and safe-area insets, nameplate never collides with Log.
+- [ ] Reduced motion: portrait state changes remain readable without motion; existing onboarding/contextual guides retain their single-portrait layout. Confirm MP3 pronunciation and correct/incorrect feedback still play normally.
 
-Automated checks cover data, WebP metadata, SSR, actual component event handlers and CSS guards. No live browser geometry/visual pass is claimed.
 
-- [ ] **360px / 375px / 390px / 430px:** inspect all four portrait rooms from top to bottom. Confirm all three landmarks are framed, the pins match their props, hover tooltip text stays hidden, and no horizontal overflow occurs.
-- [ ] **All narrow mobile widths:** inspect the four approved close-spacing cases above, compact 46px stage/NPC controls, labels and quest badges. Confirm adjacent controls remain distinguishable and tappable without node/label collisions.
-- [ ] Tap each hotspot to open its observation, tap again to close, then switch directly to another hotspot. Confirm one selected highlight / `aria-pressed=true` at a time and the matching Pilly micro-tip text.
-- [ ] Check micro-tip placement above the objective bar and MobileNav, including bottom safe areas, wrapping text and the close button. Stage/NPC taps through the noninteractive bubble text must remain usable; the last Mastery stop must scroll clear of the fixed objective bar.
-- [ ] Confirm Close, Escape and nine-second auto-dismiss; switching zones or opening onboarding, Briefing, Overview, Guidebook, Quests or a VN encounter must dismiss/hide the tip without returning afterward.
-- [ ] **768px:** inspect the 9:16 room framing, mobile floor guides, all nine stops, center/bounded micro-tip and internal scrolling. Confirm the full room remains reachable above bottom chrome.
-- [ ] **1440px:** verify desktop stage/checkpoint/floor-guide positions and furniture remain unchanged, legacy hotspot placement is identical, and selected highlighting / second-click close work with mouse and keyboard.
-- [ ] Enable reduced motion and confirm existing floor/node/hotspot animation suppression remains. Recheck onboarding anchors, 24/24 Platinum and Checkpoint C restrictions, and unchanged NPC encounters/leveling/shop behavior.
+## NPC Encounter Desktop Viewport Fit Fix
+
+- Updated `src/components/VNDialogue/VNDialogueBox.jsx` with an optional scene class hook and `src/components/PharmacyMap/NpcEncounterModal.jsx` with NPC-only scene/stage classes. Shared onboarding, contextual guides and curriculum intro layouts keep their existing rules.
+- Updated `src/components/PharmacyMap/NpcEncounterModal.css`: desktop-only 100dvh shell (12px/20px padding, 10px gaps, hidden outer overflow), full-height flex stage, non-scrolling clinical card (12px/16px padding), compact 10px/14px choices, proportionally shrinking portraits capped at 135px, and compact dialogue (96px minimum, 12px/18px padding). Sam's prompt/input/live preview use tighter spacing. Metadata is now flat inline label/value text with bullet separators; all prescription/order values remain readable without ellipsis. Long clinical text wraps naturally rather than being removed to force one line. Mobile retains clinical scrolling and safe-area behavior.
+- Added `scripts/testNpcViewportFit.js`: renders all 24 cases across all four zones/checkpoints, verifies every metadata value survives, checks choices/Tall Man preview/dual cast/CTA and desktop/mobile CSS boundaries. Includes optional read-only browser fixtures (`NPC_VIEWPORT_PREVIEW=1 node scripts/testNpcViewportFit.js`, localhost:5187 `/__npc-fit?case=0` through `23`). Fixture server stopped after the attempted visual check. Gameplay, scoring, rewards, progression, audio and persistence were not changed.
+- Verification: `npx eslint src` plus every Phase 1–4.17 regression script, `testCelebrationEffects.js` and `testNpcViewportFit.js`, with `--max-warnings 0`: exit 0, no diagnostics (0 errors, 0 warnings). All 17 existing regression scripts exited 0; `node scripts/testNpcViewportFit.js` exited 0 with: `NPC viewport-fit presentation checks passed: all 24 decision cases retain full clinical metadata, controls, Tall Man preview, dual cast and CTA; desktop-only sizing and mobile fallback verified.`
+- `npm run build`: exit 0; `transforming...✓ 2026 modules transformed.` / `✓ built in 1.06s`. Existing >500 kB chunk-size advisory remains. `git diff --check`: exit 0.
+- Visual verification limitation: browser inventory reported `The browser access host is unavailable`. Native Firefox fallback was then stopped by Computer Use: `browser URL policy enforcement is not yet supported for the current Windows browser`. No browser interaction continued after that stop. SSR/CSS checks do not prove pixel-level viewport fit; the following visual checks remain pending.
+- [ ] At 1366×768 and 1920×1080, inspect all four zones' A/B/C decisions, especially both Jordan cases per checkpoint and Sam's populated Tall Man input/preview. Confirm top card, portraits, VN dialogue, Close and bottom CTA fit without clipping or internal scrolling.
+- [ ] At <=768px (360/390/430px), confirm complete metadata, portrait visibility, reachable CTA, safe-area spacing and usable clinical scrolling with the on-screen keyboard.
+- [ ] Check intro/debrief, dialogue Log, Escape, MP3 playback and correct/incorrect feedback; confirm shared Pilly onboarding/contextual guides and stage intros retain their prior layout.
+
+
+## NPC Briefing Scene Card & VN Framing Polish
+
+- `NpcEncounterModal.jsx`: Briefing now fills the upper slot with a glass scene/objective card: zone/checkpoint tag, scene title, existing case scenario, challenge badge, reward pills (or Claimed replay state), and live `Beat N of 3` dots. Case text, rewards, scoring and persistence remain unchanged.
+- `VNDialogueBox.jsx`: optional render-function `topSlot` receives the actual dialogue line index and count, so beat progress follows Next/Skip/typewriter behavior without duplicate dialogue state or parent-state synchronization effects. Existing element-based slots and single-portrait Pilly callers remain compatible.
+- `NpcEncounterModal.css`: shared centered 680px upper slot with 200ms fade/slide; same top anchor for Briefing/Decision. Desktop framing is bounded to the available viewport and 820px on taller displays. Briefing portraits reach 175px and sit directly above the VN box; Decision retains the compact 135px cap and settles into place. Mobile uses a compact card and modestly larger briefing portraits. Reduced-motion disables the new entrance, beat pulse and portrait-settle effects.
+- `scripts/testNpcViewportFit.js`: extended coverage to all 24 briefing scenarios at each of three dialogue beats, exactly one current beat dot, read-dot counts, claimed replay rewards, and absence of decision choices during Briefing. Original 24-case decision metadata/input/CTA checks remain.
+- Verification: full ESLint command over `src`, all Phase 1–4.17 scripts, celebration effects and viewport-fit tests with `--max-warnings 0`: exit 0, no output (0 errors, 0 warnings). All 17 existing regression scripts exited 0. Added checks passed with exact output: `NPC briefing checks passed: all 24 scenarios, three live dialogue beats, reward/replay stakes, shared card anchor, responsive framing and reduced-motion guards.` The existing 24-case viewport-fit presentation checks also passed. After the final CSS framing adjustment, re-ran `node scripts/testNpcViewportFit.js` and `npm run build`: both exit 0; `transforming...✓ 2026 modules transformed.` / `✓ built in 744ms`. Existing >500 kB chunk advisory remains.
+- Manual visual checklist (pending; browser access remains unavailable as recorded above): at 1366×768, 1920×1080 and <=768px, open all four zone Briefings, advance all three beats, verify rewards/replay and card-to-decision transition, then check Sam's full Tall Man preview and Jordan's prescription remain visible. Check Skip, Log/Escape and reduced motion. Automated checks validate rendering/state/CSS rules, not measured browser geometry.

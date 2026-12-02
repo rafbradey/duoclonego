@@ -21,10 +21,11 @@ const expected = {
 const approvedSpacingExceptions = { shelving_bins: 7, shelving_stool: Math.sqrt(65), counter_terminal: Math.sqrt(130), booth_glass: Math.sqrt(37) };
 const baselineSource = execFileSync("git", ["-c", "safe.directory=D:/3/duoclonego", "show", "HEAD:src/data/pharmacyZones.js"], { encoding: "utf8" });
 const baseline = await import(`data:text/javascript;base64,${Buffer.from(baselineSource).toString("base64")}`);
-const withoutNewCoords = PHARMACY_ZONES.map((zone) => ({ ...zone, roomHotspots: zone.roomHotspots.map((hotspot) => {
+// HEAD may already contain Phase 4.16; compare the legacy projection on both sides.
+const withoutNewCoords = (zones) => zones.map((zone) => ({ ...zone, roomHotspots: zone.roomHotspots.map((hotspot) => {
     const legacy = { ...hotspot }; delete legacy.desktopCoords; delete legacy.mobileCoords; return legacy;
 }) }));
-assert.deepEqual(withoutNewCoords, baseline.PHARMACY_ZONES, "All stage/checkpoint routes, hotspot legacy fields, text and progression metadata stay unchanged");
+assert.deepEqual(withoutNewCoords(PHARMACY_ZONES), withoutNewCoords(baseline.PHARMACY_ZONES), "All stage/checkpoint routes, hotspot legacy fields, text and progression metadata stay unchanged");
 let count = 0;
 for (const zone of PHARMACY_ZONES) {
     const waypoints = [...zone.mobileNodePositions, ...zone.npcPins.map((pin) => pin.mobilePos)];

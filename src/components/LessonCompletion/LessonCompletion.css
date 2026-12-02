@@ -156,3 +156,5 @@
 }
 
 .completion-cap-note { color: var(--text-muted); font-size: .65rem; line-height: 1.5; margin: .25rem 0; text-align: center; }
+
+.completion-npc-checkpoint-note { color: #a3f5d4; background: rgba(46,204,113,.08); border-radius: 12px; padding: .65rem .9rem; font-size: .82rem; }

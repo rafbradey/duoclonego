@@ -36,7 +36,8 @@ function QuestionRenderer({
     onSelect,
     onSubmit,
     isSubmitted = false,
-    isPracticeMode = false
+    isPracticeMode = false,
+    compact = false
 }) {
     if (!question) return null;
 
@@ -66,6 +67,7 @@ function QuestionRenderer({
         case "tall_man":
             content = (
                 <TallManQuestion
+                    compact={compact}
                     key={question.id}
                     question={question}
                     selectedAnswer={selectedAnswer}

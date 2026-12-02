@@ -1,3 +1,4 @@
+import { getPendingPostLevelNpcPin } from "../../services/npcService.js";
 import LevelUpToast from "../LevelUpToast/LevelUpToast.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -249,6 +250,7 @@ function LessonCompletion({ session, lesson }) {
     const currentUnit = (!isPractice && lesson?.unitId)
         ? (allUnits.find((u) => u.id === lesson.unitId) || allUnits.find((u) => String(u.unitNumber) === String(lesson.unitNumber)))
         : null;
+    const pendingNpcPin = !isPractice && currentUnit ? getPendingPostLevelNpcPin(currentUnit, lesson.id, user) : null;
     const currentUnitMastery = currentUnit ? getUnitMasteryStatus(currentUnit, user) : null;
     const preMasteryPin = currentUnit ? getPreMasteryNpcPin(currentUnit.id) : null;
     const nextIsSameUnitMastery = Boolean(currentUnit && nextLevelInfo?.level?.id === currentUnit.masteryLevel?.id);
@@ -416,6 +418,7 @@ function LessonCompletion({ session, lesson }) {
                             </div>
                         )}
 
+                        {pendingNpcPin && !pendingNpcPin.gatesMastery && <p className="completion-npc-checkpoint-note" role="status">NPC Checkpoint Unlocked: {pendingNpcPin.name} — {pendingNpcPin.sceneTitle}!</p>}
                                     {showPreMasteryCallout && <p className="completion-unit-gate-note" role="status">Pre-Mastery Sign-Off Ready: Meet {preMasteryPin?.name} on the Pharmacy Map to unlock Unit Mastery!</p>}
                                     {showUnitMasteryGateCallout && (
                                         <p className="completion-unit-gate-note" role="status">
@@ -531,9 +534,10 @@ function LessonCompletion({ session, lesson }) {
                         <Link to="/learn" className="completion-text-link">Return to Dashboard</Link>
                         {hasClaimableQuest && <Link to="/quests" className="completion-text-link completion-claim-link">Claim Quests</Link>}
                     </div>
-                    <Link to={user?.hearts === 0 && !isPractice ? "/practice?mode=mistakes" : isPractice ? "/practice" : nextLevelInfo?.isUnlocked ? nextLevelInfo.route : "/learn"} className="duo-button duo-button-primary completion-btn-large">
+                    <Link to={user?.hearts === 0 && !isPractice ? "/practice?mode=mistakes" : isPractice ? "/practice" : pendingNpcPin ? `/learn#npc_${pendingNpcPin.id}` : nextLevelInfo?.isUnlocked ? nextLevelInfo.route : "/learn"} className="duo-button duo-button-primary completion-btn-large">
                         {user?.hearts === 0 && !isPractice ? <><RotateCcw size={18} /><span>RESTORE HEARTS IN PRACTICE HUB</span></>
                             : isPractice ? <><Dumbbell size={18} /><span>RETURN TO PRACTICE HUB</span></>
+                            : pendingNpcPin ? <><span>MEET {(pendingNpcPin.name.split(" (")[0]).toUpperCase()} ({pendingNpcPin.gatesMastery ? "SIGN-OFF" : pendingNpcPin.checkpointLabel.toUpperCase()})</span><ArrowRight size={18} /></>
                             : <><span>{nextLevelInfo?.isUnlocked ? "CONTINUE TO NEXT LEVEL" : "CONTINUE TO DASHBOARD"}</span><ArrowRight size={18} /></>}
                     </Link>
                 </footer>

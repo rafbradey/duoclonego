@@ -26,7 +26,8 @@ function TallManQuestion({
     selectedAnswer = "",
     onSelect,
     onSubmit,
-    isSubmitted = false
+    isSubmitted = false,
+    compact = false
 }) {
     const inputRef = useRef(null);
 
@@ -68,9 +69,9 @@ function TallManQuestion({
         : `${prefix}${expectedSegment ? "____" : ""}${suffix}`;
 
     return (
-        <div className={`tm-question-container ${isMastery ? "tm-mastery-mode" : "tm-guided-mode"}`}>
+        <div className={`tm-question-container ${isMastery ? "tm-mastery-mode" : "tm-guided-mode"} ${compact ? "tm-compact" : ""}`}>
             {/* Context Badge */}
-            <div className="tm-header">
+            {!compact && <div className="tm-header">
                 <span className={`tm-badge ${isMastery ? "tm-badge-mastery" : "tm-badge-guided"}`}>
                     {isMastery ? (
                         <>
@@ -84,7 +85,7 @@ function TallManQuestion({
                         </>
                     )}
                 </span>
-            </div>
+            </div>}
 
             {/* Single Concise Directive */}
             <h2 className="tm-prompt">
@@ -131,7 +132,7 @@ function TallManQuestion({
             ) : (
                 /* Guided Practice: Affix frames + Live preview */
                 <div className="tm-input-section tm-guided-input-section duo-card">
-                    <div className="tm-guided-frame">
+                    <div className="tm-guided-frame" onClick={() => inputRef.current?.focus()}>
                         {prefix && <span className="tm-affix tm-prefix">{prefix}</span>}
                         <div className="tm-guided-input-wrapper">
                             <input
@@ -144,11 +145,11 @@ function TallManQuestion({
                                 placeholder="____"
                                 aria-label="Tall Man capitalized letters"
                                 className="tm-segment-input"
+                                style={{ "--tm-seg-len": Math.max(4, expectedSegment.length || 5) }}
                                 autoComplete="off"
                                 autoCorrect="off"
                                 spellCheck="false"
                             />
-                            <Edit3 size={15} className="tm-input-icon" />
                         </div>
                         {suffix && <span className="tm-affix tm-suffix">{suffix}</span>}
                     </div>
