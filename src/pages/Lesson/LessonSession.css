@@ -118,9 +118,10 @@
 }
 
 .lesson-runner-heart-icon {
-    width: 28px;
-    height: 28px;
-    object-fit: contain;
+    flex-shrink: 0;
+    display: inline-flex;
+    width: 20px;
+    height: 20px;
 }
 
 .lesson-runner-content {
@@ -153,16 +154,24 @@
     min-width: 160px;
     padding: 1rem 2rem;
     font-size: 1rem;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.12s ease;
+}
+.lesson-check-btn:not(:disabled) { box-shadow: 0 4px var(--color-primary-shadow), 0 0 18px color-mix(in srgb, var(--color-primary) 24%, transparent); }
+
+.duo-button-primary.lesson-check-btn:disabled,
+.lesson-check-btn:disabled {
+    background-color: color-mix(in srgb, var(--bg-surface-hover) 86%, var(--text-white) 14%);
+    color: color-mix(in srgb, var(--text-white) 78%, var(--bg-surface));
+    border: 2px solid color-mix(in srgb, var(--text-white) 26%, var(--border-color));
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--border-color) 92%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-white) 14%, transparent);
+    backdrop-filter: blur(8px);
+    cursor: not-allowed;
+    opacity: 1;
+    transform: none;
 }
 
-.lesson-check-btn:disabled {
-    background-color: var(--bg-surface);
-    color: var(--ui-muted);
-    border: 2px solid var(--border-color);
-    box-shadow: none;
-    cursor: not-allowed;
-    opacity: 0.5;
-    transform: none;
+.duo-button-primary.lesson-check-btn:disabled:hover {
+    background-color: color-mix(in srgb, var(--bg-surface-hover) 86%, var(--text-white) 14%);
 }
 
 @media (max-width: 680px) {
@@ -302,19 +311,6 @@
 .dev-btn-incorrect:hover:not(:disabled) {
     background-color: var(--color-danger);
     color: var(--ui-ink);
-    transform: translateY(-2px);
-}
-
-.dev-btn-preview {
-    background-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
-    color: var(--ui-accent-ink);
-    text-decoration: none;
-}
-
-.dev-btn-preview:hover {
-    background-color: var(--color-primary);
-    color: var(--ui-on-primary);
     transform: translateY(-2px);
 }
 

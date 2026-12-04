@@ -3,8 +3,6 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, Check, X, ChevronRight, Smartphone, Tablet, Monitor } from "lucide-react";
 import Mascot from "../../components/Mascot/Mascot.jsx";
-import diamondIcon from "../../assets/items/diamond.png";
-import heartIcon from "../../assets/items/heart.png";
 import "./CompletionPreview.css";
 
 // Realistic completion scenarios
@@ -516,7 +514,7 @@ function ConceptOptionAPlus({
 
                     <div className="aplus-stat-item gem-accent">
                         <div className="aplus-stat-bubble">
-                            <img src={diamondIcon} alt="Gems" className="stat-gem-img-tiny" />
+                            <AppIcon name="diamond" size={16} className="stat-gem-img-tiny" aria-label="Gems" />
                         </div>
                         <div className="aplus-stat-meta">
                             <span className="aplus-stat-val">+{scenario.gemsEarned}</span>
@@ -540,7 +538,7 @@ function ConceptOptionAPlus({
                 {/* Heart restored notice if practice */}
                 {scenario.heartRestored && (
                     <div className="concept-heart-restore-pill">
-                        <img src={heartIcon} alt="Heart" className="restore-heart-icon" />
+                        <AppIcon name="heart" size={18} tone="danger" className="restore-heart-icon" aria-label="Heart" />
                         <span>+1 Heart Restored via Practice!</span>
                     </div>
                 )}
@@ -654,7 +652,7 @@ function ConceptOptionA({
 
                     <div className="stat-pill-item">
                         <div className="stat-pill-icon gem-color">
-                            <img src={diamondIcon} alt="Gems" className="stat-gem-img" />
+                            <AppIcon name="diamond" size={20} className="stat-gem-img" aria-label="Gems" />
                         </div>
                         <div className="stat-pill-content">
                             <span className="stat-pill-val">+{scenario.gemsEarned}</span>
@@ -678,7 +676,7 @@ function ConceptOptionA({
                 {/* Heart restored notice if practice */}
                 {scenario.heartRestored && (
                     <div className="concept-heart-restore-pill">
-                        <img src={heartIcon} alt="Heart" className="restore-heart-icon" />
+                        <AppIcon name="heart" size={18} tone="danger" className="restore-heart-icon" aria-label="Heart" />
                         <span>+1 Heart Restored via Practice!</span>
                     </div>
                 )}
@@ -782,7 +780,7 @@ function ConceptOptionB({
 
                     {scenario.heartRestored && (
                         <div className="concept-heart-restore-pill">
-                            <img src={heartIcon} alt="Heart" className="restore-heart-icon" />
+                            <AppIcon name="heart" size={18} tone="danger" className="restore-heart-icon" aria-label="Heart" />
                             <span>+1 Heart Restored</span>
                         </div>
                     )}
@@ -861,7 +859,7 @@ function ConceptOptionC({
                             <AppIcon name="xp" size={15} /> +{scenario.xpEarned} XP
                         </span>
                         <span className="concept-c-chip gem-chip">
-                            <img src={diamondIcon} alt="Gems" className="stat-gem-img-tiny" /> +{scenario.gemsEarned}
+                            <AppIcon name="diamond" size={16} className="stat-gem-img-tiny" aria-label="Gems" /> +{scenario.gemsEarned}
                         </span>
                         <span className="concept-c-chip acc-chip">
                             <AppIcon name="check-seal" size={15} /> {accuracy}% Accuracy
@@ -870,7 +868,7 @@ function ConceptOptionC({
 
                     {scenario.heartRestored && (
                         <div className="concept-heart-restore-pill">
-                            <img src={heartIcon} alt="Heart" className="restore-heart-icon" />
+                            <AppIcon name="heart" size={18} tone="danger" className="restore-heart-icon" aria-label="Heart" />
                             <span>+1 Heart Restored via Practice!</span>
                         </div>
                     )}
@@ -970,7 +968,7 @@ function ConceptOptionD({
 
                     <div className="reward-chip gem-accent">
                         <div className="reward-icon-bubble">
-                            <img src={diamondIcon} alt="Gems" className="stat-gem-img" />
+                            <AppIcon name="diamond" size={20} className="stat-gem-img" aria-label="Gems" />
                         </div>
                         <div className="reward-meta">
                             <span className="reward-val">+{scenario.gemsEarned} Gems</span>
@@ -992,7 +990,7 @@ function ConceptOptionD({
                 {/* Heart restored badge if applicable */}
                 {scenario.heartRestored && (
                     <div className="concept-heart-restore-pill">
-                        <img src={heartIcon} alt="Heart" className="restore-heart-icon" />
+                        <AppIcon name="heart" size={18} tone="danger" className="restore-heart-icon" aria-label="Heart" />
                         <span>+1 Heart Restored via Practice Hub!</span>
                     </div>
                 )}

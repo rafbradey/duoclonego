@@ -1,12 +1,9 @@
-import AppIcon from "../icons/AppIcon.jsx";
 import { playNavTapSound } from "../../utils/uiSfx.js";
-import { RotateCcw } from "lucide-react";
 import DispensingDefenseQuestion from "./DispensingDefenseQuestion.jsx";
 import MultipleChoiceQuestion from "./MultipleChoiceQuestion.jsx";
 import MatchingQuestion from "./MatchingQuestion.jsx";
 import TallManQuestion from "./TallManQuestion.jsx";
 import SoundAlikeQuestion from "./SoundAlikeQuestion.jsx";
-import { getQuestionOrigin, formatQuestionOrigin } from "../../data/levels/index.js";
 import "./QuestionRenderer.css";
 
 /**
@@ -21,7 +18,6 @@ import "./QuestionRenderer.css";
  * - "matching": Interactive tap-to-match pair tiles
  * - "sound_alike": Acoustic discrimination and oral read-back practice
  *
- * Origin Banner identifies Section, Unit, and Level in review modes.
  * Official citations are displayed post-submission in the Feedback Drawer.
  *
  * @param {Object} props
@@ -38,14 +34,9 @@ function QuestionRenderer({
     onSelect,
     onSubmit,
     isSubmitted = false,
-    isPracticeMode = false,
     compact = false
 }) {
     if (!question) return null;
-
-    const isReviewQuestion = isPracticeMode || Boolean(question.isPractice);
-    const questionOrigin = isReviewQuestion ? getQuestionOrigin(question) : null;
-    const originText = questionOrigin ? formatQuestionOrigin(questionOrigin) : "";
 
     const selectChoice = (answer) => {
         if (isSubmitted || answer === selectedAnswer) return;
@@ -131,29 +122,10 @@ function QuestionRenderer({
             }
     }
 
-    const showHeaderRow = Boolean(originText || question.isRetry);
-
     const typeClass = question?.type ? `question-type-${question.type}` : "";
 
     return (
         <div className={`question-renderer-container ${typeClass}`.trim()}>
-            {showHeaderRow && (
-                <div className="question-badge-row">
-                    {question.isRetry && (
-                        <div className="question-retry-badge" aria-label="Reviewing previous mistake">
-                            <RotateCcw size={13} className="question-retry-icon" />
-                            <span>PREVIOUS MISTAKE • REVIEW</span>
-                        </div>
-                    )}
-                    {originText && (
-                        <div className="question-origin-badge" aria-label={`Question origin: ${originText}`}>
-                            <AppIcon name="quests" size={13} className="question-origin-icon" />
-                            <span className="question-origin-text">{originText}</span>
-                        </div>
-                    )}
-                </div>
-            )}
-
             {content}
         </div>
     );

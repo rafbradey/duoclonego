@@ -19,41 +19,6 @@
     }
 }
 
-/* Header & Context Badge */
-.tm-header {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-}
-
-.tm-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.35rem 0.8rem;
-    border-radius: 9999px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-}
-
-.tm-badge-guided {
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-primary) 28%, transparent);
-    color: var(--ui-accent-ink);
-}
-
-.tm-badge-mastery {
-    background: rgba(255, 179, 0, 0.12);
-    border: 1px solid rgba(255, 179, 0, 0.35);
-    color: var(--ui-gold);
-}
-
-.tm-badge-icon {
-    flex-shrink: 0;
-}
-
 /* Prompt */
 .tm-prompt {
     color: var(--text-white);
@@ -64,17 +29,23 @@
 }
 
 /* Target Medication Card */
+.tm-focal-card { width: 100%; min-width: 0; background: var(--bg-surface); border: 1.5px solid color-mix(in srgb, var(--color-primary) 24%, var(--border-color)); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow-md); }
+.tm-focal-mastery { border-color: color-mix(in srgb, var(--ui-gold) 36%, var(--border-color)); }
 .tm-target-card {
-    display: flex;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
     padding: 0.85rem 1.25rem;
-    background: var(--bg-surface);
-    border: 2px solid var(--border-color, rgba(20, 66, 56, 0.7));
-    border-radius: 16px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
+    border-radius: 0;
+    box-shadow: none;
 }
+.tm-target-meta { display: flex; flex-direction: column; align-items: center; gap: .35rem; min-width: 0; text-align: center; }
+.tm-target-label { font-size: .68rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: var(--ui-muted); }
 
 .tm-target-name {
     font-size: clamp(1.25rem, 4.5vw, 1.65rem);
@@ -92,15 +63,10 @@
     align-items: center;
     gap: 0.85rem;
     padding: 1.15rem 1.25rem;
-    background: var(--bg-surface);
-    border: 2px solid var(--border-color, rgba(20, 66, 56, 0.7));
-    border-radius: 16px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
-}
-
-.tm-mastery-input-section {
-    border-color: rgba(255, 179, 0, 0.3);
-    background: rgba(255, 179, 0, 0.03);
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
 }
 
 .tm-input-wrapper {
@@ -113,9 +79,10 @@
 .tm-full-input {
     width: 100%;
     min-height: 52px;
-    padding: 0.75rem 2.5rem 0.75rem 1.1rem;
+    padding: 0.85rem 1.1rem;
+    text-align: center;
     background: var(--bg-page);
-    border: 2px solid var(--color-primary);
+    border: 1.5px solid color-mix(in srgb, var(--color-primary) 42%, var(--border-color));
     border-radius: 12px;
     color: var(--text-white);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
@@ -123,24 +90,18 @@
     font-weight: 700;
     letter-spacing: 0.05em;
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent);
+    box-shadow: none;
     transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .tm-full-input:focus {
     border-color: var(--ui-focus);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 28%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 24%, transparent);
 }
 
 .tm-full-input:disabled {
     opacity: 0.7;
     cursor: not-allowed;
-}
-
-.tm-input-icon {
-    position: absolute;
-    display: inline-flex;
-    align-items: center;
 }
 
 .tm-segment-input {
@@ -219,6 +180,12 @@
 }
 
 /* Mobile Responsiveness */
+.tm-live-bar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; width: 100%; min-width: 0; }
+.tm-live-cue { flex: 1; min-width: 0; text-align: center; }
+.tm-live-preview { font-family: monospace; color: var(--text-light); overflow-wrap: anywhere; white-space: pre-wrap; }
+.tm-live-upper { color: var(--ui-accent-ink); font-weight: 900; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--color-primary) 70%, transparent); text-underline-offset: 3px; }
+.tm-caps-badge { flex-shrink: 0; font-size: .66rem; font-weight: 800; letter-spacing: .08em; padding: .22rem .55rem; border-radius: 9999px; white-space: nowrap; color: var(--ui-muted); border: 1px solid var(--border-color); background: color-mix(in srgb, var(--bg-page) 60%, transparent); }
+.tm-caps-badge.is-active { color: var(--ui-accent-ink); border-color: color-mix(in srgb, var(--color-primary) 55%, transparent); background: color-mix(in srgb, var(--color-primary) 14%, transparent); }
 @media (max-width: 480px) {
     .tm-question-container {
         gap: 1rem;
@@ -226,12 +193,10 @@
 
     .tm-target-card {
         padding: 0.85rem 1rem;
-        border-radius: 14px;
     }
 
     .tm-input-section {
         padding: 1rem 0.85rem;
-        border-radius: 14px;
         gap: 0.75rem;
     }
 
@@ -244,7 +209,9 @@
 
     .tm-full-input {
         min-height: 48px;
-        padding: 0.65rem 2.2rem 0.65rem 0.85rem;
+        padding: 0.85rem .65rem;
+        font-size: clamp(.85rem, 3.5vw, 1.1rem);
+        letter-spacing: .02em;
     }
 
     .tm-preview-deck {
@@ -259,16 +226,17 @@
 /* One inline medication word, including long distinguishing segments. */
 .tm-guided-frame { display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: .14rem; max-width: 100%; cursor: text; }
 .tm-guided-input-wrapper { display: inline-flex; flex: 0 1 auto; min-width: 0; }
-.tm-affix { flex: 0 0 auto; font-family: monospace; font-size: clamp(1.1rem, 4vw, 1.4rem); }
+.tm-affix { flex: 0 0 auto; font-family: monospace; font-size: clamp(1.1rem, 4vw, 1.4rem); white-space: pre; }
 .tm-guided-frame .tm-segment-input { width: clamp(4.2ch, calc(var(--tm-seg-len, 5) * 1.28ch + 1.1rem), 13ch); min-width: 0; min-height: 40px; padding: .4rem .3rem; box-sizing: border-box; font-family: monospace; font-size: clamp(1.1rem, 4vw, 1.4rem); text-transform: uppercase; background: color-mix(in srgb, var(--color-primary) 12%, transparent); border: 1px solid color-mix(in srgb, var(--color-primary) 45%, transparent); }
-.tm-target-card, .tm-input-section { background: linear-gradient(135deg, var(--bg-surface), var(--bg-surface)); border-color: color-mix(in srgb, var(--color-primary) 20%, transparent); backdrop-filter: blur(14px); }
 .tm-compact { gap: .65rem; }
 .tm-compact .tm-target-card, .tm-compact .tm-input-section { padding: .75rem; }
 .tm-compact .tm-prompt { font-size: 1rem; }
+.tm-compact .tm-target-label { display: none; }
 
 @media (prefers-reduced-motion: reduce) { .tm-question-container { animation: none; } }
 
 /* Only shelf-tag clinical documents use paper ink; curriculum remains dark. */
+.clinical-prop-shelf_bin_label .tm-compact .tm-focal-card { background: transparent; border: none; box-shadow: none; }
 .clinical-prop-shelf_bin_label .tm-compact .tm-affix { color: #4a433d; }
 .clinical-prop-shelf_bin_label .tm-compact .tm-target-card, .clinical-prop-shelf_bin_label .tm-compact .tm-input-section, .clinical-prop-shelf_bin_label .tm-compact .tm-preview-deck { background: rgba(36,31,28,.05); border: 1px solid rgba(36,31,28,.12); backdrop-filter: none; box-shadow: none; }
 .clinical-prop-shelf_bin_label .tm-compact .tm-segment-input { background: #ffffff; color: #1a1715; border-color: #1e5a9c; box-shadow: none; }

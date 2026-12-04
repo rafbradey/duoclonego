@@ -4,9 +4,6 @@ import { useSearchParams } from "react-router";
 import { Monitor, Tablet, Smartphone, Layout, HelpCircle, Check, ArrowRight, Eye } from "lucide-react";
 import Mascot from "../../components/Mascot/Mascot.jsx";
 import { THEMES_CATALOG, THEME_RARITIES } from "../../data/themes.js";
-import diamondIcon from "../../assets/items/diamond.png";
-import heartIcon from "../../assets/items/heart.png";
-import streakIcon from "../../assets/items/fire_streak.png";
 import "./ThemePreview.css";
 
 export default function ThemePreview() {
@@ -167,7 +164,7 @@ export default function ThemePreview() {
                                         <div className="theme-chip-meta">
                                             <span className="theme-chip-name">{theme.name}</span>
                                             <span className="theme-chip-cost">
-                                                <img src={diamondIcon} alt="" className="diamond-icon-tiny" />
+                                                <AppIcon name="diamond" size={14} className="diamond-icon-tiny" />
                                                 {theme.cost}
                                             </span>
                                         </div>
@@ -190,7 +187,7 @@ export default function ThemePreview() {
                                 {activeTheme.rarity.label.toUpperCase()}
                             </span>
                             <span className="theme-price-tag">
-                                <img src={diamondIcon} alt="Diamonds" className="diamond-icon-small" />
+                                <AppIcon name="diamond" size={16} className="diamond-icon-small" aria-label="Diamonds" />
                                 <strong>{activeTheme.cost}</strong> Diamonds
                             </span>
                         </div>
@@ -340,7 +337,7 @@ function PreviewAppShell({ theme, isMobile }) {
                             <span>7</span>
                         </div>
                         <div className="mock-stat-pill gems">
-                            <img src={diamondIcon} alt="" className="diamond-icon-tiny" />
+                            <AppIcon name="diamond" size={14} className="diamond-icon-tiny" />
                             <span>1,450</span>
                         </div>
                         <div className="mock-stat-pill hearts">
@@ -601,7 +598,7 @@ function PreviewItemShop({
                     <p className="shop-preview-sub">Spend earned gems on powerful boosts and collectible site themes.</p>
                 </div>
                 <div className="shop-preview-gem-balance">
-                    <img src={diamondIcon} alt="Gems" className="diamond-icon-med" />
+                    <AppIcon name="diamond" size={20} className="diamond-icon-med" aria-label="Gems" />
                     <div className="gem-balance-meta">
                         <span className="gem-num">1,450</span>
                         <span className="gem-label">Diamonds Available</span>
@@ -647,7 +644,7 @@ function PreviewItemShop({
                                     <div className="theme-card-title-row">
                                         <h4 className="theme-card-title">{theme.name}</h4>
                                         <span className="theme-card-price">
-                                            <img src={diamondIcon} alt="" className="diamond-icon-tiny" />
+                                            <AppIcon name="diamond" size={14} className="diamond-icon-tiny" />
                                             {theme.cost}
                                         </span>
                                     </div>
@@ -708,7 +705,7 @@ function PreviewItemShop({
                 <div className="shop-powerups-list">
                     <div className="shop-powerup-card duo-card">
                         <div className="powerup-left">
-                            <img src={heartIcon} alt="Heart Refill" className="powerup-icon" />
+                            <AppIcon name="heart" size={32} tone="danger" className="powerup-icon" aria-label="Heart Refill" />
                             <div className="powerup-info">
                                 <h4 className="powerup-title">Heart Refill</h4>
                                 <p className="powerup-desc">Instantly restore all 5 hearts to continue learning without waiting.</p>
@@ -717,7 +714,7 @@ function PreviewItemShop({
                         <button type="button" className="duo-button duo-button-primary powerup-buy-btn">
                             <span>BUY</span>
                             <span className="powerup-cost">
-                                <img src={diamondIcon} alt="" className="diamond-icon-tiny" />
+                                <AppIcon name="diamond" size={14} className="diamond-icon-tiny" />
                                 350
                             </span>
                         </button>
@@ -725,7 +722,7 @@ function PreviewItemShop({
 
                     <div className="shop-powerup-card duo-card">
                         <div className="powerup-left">
-                            <img src={streakIcon} alt="Streak Freeze" className="powerup-icon" />
+                            <AppIcon name="streak" size={32} tone="gold" className="powerup-icon" aria-label="Streak Freeze" />
                             <div className="powerup-info">
                                 <h4 className="powerup-title">Streak Freeze</h4>
                                 <p className="powerup-desc">Protects your active study streak if you miss a full calendar day.</p>
@@ -734,7 +731,7 @@ function PreviewItemShop({
                         <button type="button" className="duo-button duo-button-primary powerup-buy-btn">
                             <span>BUY</span>
                             <span className="powerup-cost">
-                                <img src={diamondIcon} alt="" className="diamond-icon-tiny" />
+                                <AppIcon name="diamond" size={14} className="diamond-icon-tiny" />
                                 400
                             </span>
                         </button>
@@ -779,7 +776,7 @@ function PreviewBadgesAndRewards() {
                     <div className="rewards-stat-divider" />
                     <div className="rewards-stat-item gems">
                         <div className="rewards-icon-bubble">
-                            <img src={diamondIcon} alt="" className="diamond-icon-tiny" />
+                            <AppIcon name="diamond" size={14} className="diamond-icon-tiny" />
                         </div>
                         <div className="rewards-meta">
                             <span className="rewards-val">+20</span>

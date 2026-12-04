@@ -264,8 +264,13 @@ Every required user role, subsystem, feature, and workflow from Chapters 1 and 3
 - [x] Humanized unit titles/subtitles, Profile/Safety Insights cards, Zone Overview modal, Practice/Quests/Shop/Guidebook/OutOfHearts/LessonCompletion microcopy, and all 50 `riskSummary` entries in `src/data/lasaData.json` (`PHASE_424_COMPLETE.md`).
 - [x] **Phase 4.24b (LASA Clinical Pearl Full Sync):** Propagated all 50 rewritten, Tall-Man-consistent `"Did you know?"` / `"Why does this matter?"` patient-safety takeaways into `src/data/lasaPairs.json` (100 fields) and all 4 curriculum unit JSONs (`src/data/levels/section-1/unit-{1,2,3}.json`, `src/data/levels/section-2/unit-1.json` — 2,420 embedded `feature`, `riskSummary`, and `feedbackFact` fields) with 0 stale fragments remaining.
 
-### Phase 4.25 (Minimalist Tall Man Typing Card Polish & Dev Controls Cleanup) *(Next — see `CURRENT_TASK.md`)*
+### Phase 4.25a (Minimalist Tall Man Typing Card Polish & Dev Controls Cleanup) *(Completed — see `PHASE_425_COMPLETE.md`)*
 **Goal:** Unify the Tall Man typing prompt and input into one crisp, minimalist focal card with a clean `GENERIC / BRAND NAME` micro-label, live uppercase Tall Man highlight + `SHIFT / CAPS` indicator (removing the cramped inline placeholder icon), sharpen the footer `CHECK` button's frosted-disabled vs. active-theme-ready contrast, and remove the `COMPLETION CONCEPTS` link from `DEVELOPER CONTROLS`.
+- [x] Unified `.tm-focal-card`, removed overlapping placeholder icon, added live uppercase highlight + `SHIFT / CAPS` pill, guarded whitespace-only `CHECK`, and removed `COMPLETION CONCEPTS` from `DEVELOPER CONTROLS` (`PHASE_425_COMPLETE.md`).
+- [x] **Phase 4.24c (Generic vs. Brand Tall Man Construction Fix & Footer `CHECK` Contrast):** Fixed all 10 brand pairs (62 baked-in unit questions + dynamic generator), hyphen-safe `decomposeTallMan` (`DEPO-Medrol`, `SOLU-Medrol`, `Toprol-XL`, `Humulin R`), defensive runtime prompt alignment, and crisp WCAG AA disabled footer `CHECK` contrast (`PHASE_424_COMPLETE.md`).
+
+### Phase 4.25b (Remove Redundant Question Card Mode Pills & Purge All Remaining Legacy Stock Icons App-Wide) *(Next — see `CURRENT_TASK.md`)*
+**Goal:** Strip redundant mode/category/retry pills rendered above question prompts (`TallManQuestion`, `SoundAlikeQuestion`, `QuestionRenderer`) so prompts lead cleanly below the slim top bar, and replace every remaining legacy `assets/items/*.png` bitmap (`LessonSession`, `Shop`, `shopService`, `CompletionPreview`, `ThemePreview`), semantic stock Lucide icon (`Quests`, `DispensingDefenseQuestion`, `MatchingQuestion`), and visible raw decorative emoji (`NodePreviewPopover`, `themes.js`) with our bespoke full-color `<AppIcon />` registry while honoring all protected map-node & regression contracts.
 
 ---
 

@@ -1,5 +1,5 @@
 import ClinicalPropCard from "../ClinicalPropCard/ClinicalPropCard.jsx";
-import { Check, X } from "lucide-react";
+import AppIcon from "../icons/AppIcon.jsx";
 import TallManText from "../TallManText/TallManText.jsx";
 import { evaluateAnswer } from "../../services/lessonEngine.js";
 import "./MultipleChoiceQuestion.css";
@@ -27,7 +27,7 @@ export default function DispensingDefenseQuestion({ question, selectedAnswer, on
                         <button key={choice} type="button" role="radio" aria-checked={selected} disabled={isSubmitted} onClick={() => onSelect(choice)} className={`mc-choice-btn defense-choice ${selected ? "selected" : ""} ${correct ? "correct" : ""} ${incorrect ? "incorrect" : ""}`}>
                             <span className="mc-choice-index">{index + 1}</span>
                             <span className="mc-choice-text"><TallManText name={choice} /></span>
-                            {correct ? <Check size={18} aria-label="Verified answer" /> : incorrect ? <X size={18} aria-label="Incorrect selection" /> : null}
+                            {correct ? <AppIcon name="check-seal" size={18} aria-label="Verified answer" /> : incorrect ? <AppIcon name="alert-seal" size={18} aria-label="Incorrect selection" /> : null}
                         </button>
                     );
                 })}

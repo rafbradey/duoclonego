@@ -10,8 +10,6 @@ import { AVATARS_CATALOG, EMBLEMS_CATALOG, PILLY_COSTUMES_CATALOG, PROFILE_BORDE
 import { supabase } from "./supabaseClient.js";
 import { getCurrentUser, setUserProfileCache, applyThemeToDocument, purchaseCosmeticItem } from "./userService.js";
 import { THEMES_CATALOG, CLASSIC_THEME, getThemeById } from "../data/themes.js";
-import heartIcon from "../assets/items/heart.png";
-import streakIcon from "../assets/items/fire_streak.png";
 
 export const SHOP_CATALOG = [
     {
@@ -19,7 +17,8 @@ export const SHOP_CATALOG = [
         name: "Heart Refill",
         description: "Get all 5 hearts back.",
         cost: 350,
-        icon: heartIcon,
+        iconName: "heart",
+        iconTone: "danger",
         category: "Power-Ups",
         badge: "FULL HEARTS",
         checkEligibility: (user) => {
@@ -40,7 +39,8 @@ export const SHOP_CATALOG = [
         name: "Streak Freeze",
         description: "Keep your streak if you miss one day.",
         cost: 400,
-        icon: streakIcon,
+        iconName: "streak",
+        iconTone: "gold",
         category: "Power-Ups",
         badge: "STREAK SHIELD",
         checkEligibility: (user) => {

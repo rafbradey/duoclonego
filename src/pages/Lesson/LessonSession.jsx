@@ -20,7 +20,6 @@ import { playCorrectSound, playIncorrectSound } from "../../services/audioServic
 import QuestionRenderer from "../../components/QuestionCard/QuestionRenderer.jsx";
 import FeedbackDrawer from "../../components/FeedbackDrawer/FeedbackDrawer.jsx";
 import LessonCompletion from "../../components/LessonCompletion/LessonCompletion.jsx";
-import heartIcon from "../../assets/items/heart.png";
 import "./LessonSession.css";
 
 function LessonSession() {
@@ -161,6 +160,7 @@ function LessonSession() {
     const handleCheckAnswer = () => {
         if (stageIntroActive) return;
         if (modeGuideActive || !selectedAnswer || isSubmitted || answerRecordedRef.current || !lesson || !session) return;
+        if (typeof selectedAnswer === "string" && !selectedAnswer.trim()) return;
         answerRecordedRef.current = true;
 
         const currentQuestion = lesson.questions[session.currentIndex];
@@ -397,6 +397,7 @@ function LessonSession() {
     const progressPercent = initialCount > 0
         ? Math.min(100, Math.round((masteredCount / initialCount) * 100))
         : 0;
+    const hasCheckableAnswer = typeof selectedAnswer === "string" ? selectedAnswer.trim().length > 0 : Boolean(selectedAnswer);
 
     return (
         <div className="lesson-runner-root">
@@ -439,7 +440,7 @@ function LessonSession() {
                         className="lesson-runner-hearts"
                         title={isPracticeMode ? "Practice Mode: Hearts are protected (no hearts lost)" : "Hearts Remaining"}
                     >
-                        <img src={heartIcon} alt="Hearts" className="lesson-runner-heart-icon" />
+                        <AppIcon name="heart" size={20} tone="danger" className="lesson-runner-heart-icon" aria-label="Hearts" />
                         <span className="lesson-runner-heart-count">{hearts}</span>
                     </div>
                 </div>
@@ -473,16 +474,6 @@ function LessonSession() {
                             <X size={14} />
                             <span>ANSWER INCORRECTLY</span>
                         </button>
-                        <Link
-                            to="/completion-preview"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="duo-button dev-override-btn dev-btn-preview"
-                            title="Open Level Completion UI Preview concepts in a new tab"
-                        >
-                            <AppIcon name="xp" size={14} />
-                            <span>COMPLETION CONCEPTS</span>
-                        </Link>
                     </div>
                 </aside>
             )}
@@ -503,7 +494,7 @@ function LessonSession() {
                     <div className="lesson-runner-footer-inner">
                         <button
                             type="button"
-                            disabled={!selectedAnswer || modeGuideActive || stageIntroActive}
+                            disabled={!hasCheckableAnswer || modeGuideActive || stageIntroActive}
                             onClick={handleCheckAnswer}
                             data-guide-target="lesson-check-btn"
                             className="duo-button duo-button-primary lesson-check-btn"

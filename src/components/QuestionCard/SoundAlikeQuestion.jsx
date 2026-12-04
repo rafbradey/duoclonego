@@ -92,21 +92,6 @@ function SoundAlikeQuestion({
 
     return (
         <div className="sound-question-container">
-            {/* Context Badge */}
-            <div className={`sound-mode-badge ${isReadBack ? "badge-read-back" : "badge-acoustic"}`}>
-                {isReadBack ? (
-                    <>
-                        <AppIcon name="audio-wave" size={16} className="badge-icon-pulse" />
-                        <span>SIMULATED ORAL ORDER • VERIFY READ-BACK</span>
-                    </>
-                ) : (
-                    <>
-                        <AppIcon name="audio-wave" size={16} className="badge-icon-pulse" />
-                        <span>SOUND-ALIKE ACOUSTIC DISCRIMINATION</span>
-                    </>
-                )}
-            </div>
-
             {/* Question Prompt */}
             <h2 className="sound-question-prompt heading-md">
                 {question.prompt}

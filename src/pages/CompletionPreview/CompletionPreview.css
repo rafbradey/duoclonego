@@ -184,9 +184,10 @@
 }
 
 .restore-heart-icon {
-    width: 20px;
-    height: 20px;
-    object-fit: contain;
+    width: 18px;
+    height: 18px;
+    display: inline-flex;
+    flex-shrink: 0;
 }
 
 .concept-unlocked-banner {
@@ -247,15 +248,17 @@
 }
 
 .stat-gem-img {
-    width: 28px;
-    height: 28px;
-    object-fit: contain;
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    flex-shrink: 0;
 }
 
 .stat-gem-img-tiny {
-    width: 24px;
-    height: 24px;
-    object-fit: contain;
+    width: 16px;
+    height: 16px;
+    display: inline-flex;
+    flex-shrink: 0;
 }
 
 /* Accordion Common Styles */

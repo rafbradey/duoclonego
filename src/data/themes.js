@@ -11,28 +11,28 @@ export const THEME_RARITIES = {
         label: "Common",
         badgeClass: "rarity-common",
         color: "#58cc02",
-        priceRange: "100–250 💎"
+        priceRange: "100–250 Diamonds"
     },
     RARE: {
         id: "rare",
         label: "Rare",
         badgeClass: "rarity-rare",
         color: "#2b9bed",
-        priceRange: "300–500 💎"
+        priceRange: "300–500 Diamonds"
     },
     EPIC: {
         id: "epic",
         label: "Epic",
         badgeClass: "rarity-epic",
         color: "#a855f7",
-        priceRange: "600–900 💎"
+        priceRange: "600–900 Diamonds"
     },
     LEGENDARY: {
         id: "legendary",
         label: "Legendary",
         badgeClass: "rarity-legendary",
         color: "#ffc700",
-        priceRange: "1,000–1,500 💎"
+        priceRange: "1,000–1,500 Diamonds"
     }
 };
 

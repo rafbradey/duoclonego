@@ -15,8 +15,6 @@ import { Link } from "react-router";
 import { X, Loader2, ArrowRight, Eye, Check } from "lucide-react";
 import { getCurrentUser, equipTheme, equipAvatar, equipEmblem, equipPillyCostume, equipProfileBorder } from "../../services/userService.js";
 import { getShopCatalog, purchaseShopItem, getThemeShopCatalog, purchaseTheme, getAvatarShopCatalog, getEmblemShopCatalog, purchaseAvatar, purchaseEmblem, getPillyCostumeShopCatalog, getProfileBorderShopCatalog, purchasePillyCostume, purchaseProfileBorder } from "../../services/shopService.js";
-import diamondIcon from "../../assets/items/diamond.png";
-import heartIcon from "../../assets/items/heart.png";
 import "./Shop.css";
 
 function Shop() {
@@ -184,7 +182,7 @@ function Shop() {
             <HubHero zoneKey="storage" eyebrow="APOTHECARY SUPPLY" title="Pharmacy Item Shop" subtitle="Spend Diamonds on Heart Refills, Streak Freezes, Pilly outfits, themes, and frames." iconName="shop" pillyExpression="neutral" accentColor="#2dab69">
                 <div data-guide-target="shop-balances" className="shop-balances-group">
                     <div className="shop-balance-badge shop-hearts-badge" title="Your Remaining Hearts">
-                        <img src={heartIcon} alt="Hearts" className="shop-balance-icon" />
+                        <AppIcon name="heart" size={18} tone="danger" className="shop-balance-icon" aria-label="Hearts" />
                         <div className="shop-balance-info">
                             <span className="shop-balance-num shop-hearts-num">{user?.hearts ?? 5} / 5</span>
                             <span className="shop-balance-label">Hearts Left</span>
@@ -192,7 +190,7 @@ function Shop() {
                     </div>
 
                     <div className={`shop-balance-badge ${justPurchasedKey ? "is-just-purchased" : ""}`} title="Your Current Gem Balance">
-                        <img src={diamondIcon} alt="Gems" className="shop-balance-icon" />
+                        <AppIcon name="diamond" size={18} className="shop-balance-icon" aria-label="Diamonds" />
                         <div className="shop-balance-info">
                             <span className="shop-balance-num">{gemBalance.toLocaleString()}</span>
                             <span className="shop-balance-label">Gems Available</span>
@@ -253,7 +251,7 @@ function Shop() {
                             } else {
                                 buttonContent = (
                                     <span className="shop-gem-cost">
-                                        <img src={diamondIcon} alt="" className="shop-gem-cost-icon" />
+                                        <AppIcon name="diamond" size={15} className="shop-gem-cost-icon" />
                                         <span>{item.cost}</span>
                                     </span>
                                 );
@@ -263,7 +261,7 @@ function Shop() {
                                 <>
                                     <span>BUY</span>
                                     <span className="shop-gem-cost">
-                                        <img src={diamondIcon} alt="" className="shop-gem-cost-icon" />
+                                        <AppIcon name="diamond" size={15} className="shop-gem-cost-icon" />
                                         <span>{item.cost}</span>
                                     </span>
                                 </>
@@ -274,7 +272,7 @@ function Shop() {
                             <div key={item.id} className={`shop-item-card ${feedbackClass(item.id)}`}>
                                 <div className="shop-item-card-left">
                                     <div className="shop-item-icon-wrapper">
-                                        <img src={item.icon} alt={item.name} className="shop-item-icon" />
+                                        <AppIcon name={item.iconName || "xp"} size={36} tone={item.iconTone || "inherit"} className="shop-item-icon" aria-label={item.name} />
                                     </div>
 
                                     <div className="shop-item-details">
@@ -409,7 +407,7 @@ function Shop() {
                                             <span className="theme-cost-owned">Owned</span>
                                         ) : (
                                             <div className="shop-gem-cost theme-gem-cost">
-                                                <img src={diamondIcon} alt="Gems" className="shop-gem-cost-icon" />
+                                                <AppIcon name="diamond" size={15} className="shop-gem-cost-icon" aria-label="Gems" />
                                                 <span>{theme.cost.toLocaleString()}</span>
                                             </div>
                                         )}
@@ -473,7 +471,7 @@ function Shop() {
                                                     <>
                                                         <span>BUY</span>
                                                         <span className="shop-gem-cost">
-                                                            <img src={diamondIcon} alt="" className="shop-gem-cost-icon" />
+                                                            <AppIcon name="diamond" size={15} className="shop-gem-cost-icon" />
                                                             <span>{theme.cost}</span>
                                                         </span>
                                                     </>

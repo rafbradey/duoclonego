@@ -2076,7 +2076,7 @@
               "activityType": "construction",
               "learningObjective": "Recognize the correct ISMP/FDA Tall Man lettering representation.",
               "lasaId": "lasa_008",
-              "prompt": "Which is the correct Tall Man lettering for CeleBREX?",
+              "prompt": "Which is the correct Tall Man lettering for celebrex?",
               "choices": [
                 "CELebrex",
                 "CelebREX",
@@ -2101,7 +2101,7 @@
               "activityType": "construction",
               "learningObjective": "Recognize the correct ISMP/FDA Tall Man lettering representation.",
               "lasaId": "lasa_008",
-              "prompt": "Which is the correct Tall Man lettering for CeleXA?",
+              "prompt": "Which is the correct Tall Man lettering for celexa?",
               "choices": [
                 "CElexa",
                 "CelEXA",
@@ -2605,7 +2605,7 @@
           "activityType": "construction",
           "learningObjective": "Recognize the correct ISMP/FDA Tall Man lettering representation.",
           "lasaId": "lasa_008",
-          "prompt": "Which is the correct Tall Man lettering for CeleBREX?",
+          "prompt": "Which is the correct Tall Man lettering for celebrex?",
           "choices": [
             "CELebrex",
             "CelebREX",
@@ -2630,7 +2630,7 @@
           "activityType": "construction",
           "learningObjective": "Recognize the correct ISMP/FDA Tall Man lettering representation.",
           "lasaId": "lasa_008",
-          "prompt": "Which is the correct Tall Man lettering for CeleXA?",
+          "prompt": "Which is the correct Tall Man lettering for celexa?",
           "choices": [
             "CElexa",
             "CelEXA",

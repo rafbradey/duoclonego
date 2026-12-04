@@ -1,7 +1,6 @@
 import AppIcon from "../icons/AppIcon.jsx";
 import { playMatchSelectSound, playMatchSuccessSound, playMatchMismatchSound, playMatchCompleteFlourish } from "../../utils/uiSfx.js";
 import { useState, useMemo, useRef, useEffect } from "react";
-import { X } from "lucide-react";
 import TallManText from "../TallManText/TallManText.jsx";
 import { normalizeMatchingPairs } from "../../services/questionGenerator.js";
 import "./MatchingQuestion.css";
@@ -153,7 +152,7 @@ function MatchingQuestionRound({
                                 </span>
                                 <span className="matching-tile-icon" aria-hidden="true">
                                     {isMatched && <AppIcon name="check-seal" size={17} className="tile-icon-matched" />}
-                                    {isShaking && <X size={18} className="tile-icon-wrong" />}
+                                    {isShaking && <AppIcon name="alert-seal" size={17} className="tile-icon-wrong" />}
                                     {!isMatched && !isShaking && isSelected && <AppIcon name="xp" size={15} />}
                                 </span>
                             </button>
@@ -191,7 +190,7 @@ function MatchingQuestionRound({
                                 </span>
                                 <span className="matching-tile-icon" aria-hidden="true">
                                     {isMatched && <AppIcon name="check-seal" size={17} className="tile-icon-matched" />}
-                                    {isShaking && <X size={18} className="tile-icon-wrong" />}
+                                    {isShaking && <AppIcon name="alert-seal" size={17} className="tile-icon-wrong" />}
                                     {!isMatched && !isShaking && isSelected && <AppIcon name="xp" size={15} />}
                                 </span>
                             </button>

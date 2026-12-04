@@ -7,47 +7,6 @@
     margin: 0 auto;
 }
 
-/* Mode Badges */
-.sound-mode-badge {
-    align-self: flex-start;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 0.35rem 0.85rem;
-    border-radius: 9999px;
-}
-
-.badge-acoustic {
-    background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
-    color: var(--ui-secondary-ink);
-}
-
-.badge-read-back {
-    background-color: rgba(255, 170, 0, 0.12);
-    border: 1px solid rgba(255, 170, 0, 0.35);
-    color: var(--ui-warning-ink);
-}
-
-.badge-icon-pulse {
-    animation: iconPulse 2s infinite ease-in-out;
-}
-
-@keyframes iconPulse {
-    0%, 100% {
-        transform: scale(1);
-        opacity: 0.9;
-    }
-    50% {
-        transform: scale(1.15);
-        opacity: 1;
-    }
-}
-
 .sound-question-prompt {
     font-size: clamp(1.2rem, 3vw, 1.55rem);
     line-height: 1.35;

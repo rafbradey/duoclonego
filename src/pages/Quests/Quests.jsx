@@ -11,7 +11,7 @@ import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import { useLocalToday } from "../../hooks/useLocalToday.js";
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router";
-import { Clock, ArrowRight, X, Users } from "lucide-react";
+import { Clock, ArrowRight, X } from "lucide-react";
 import HubHero from "../../components/HubHero/HubHero.jsx";
 import { getCurrentUser, claimQuestReward } from "../../services/userService.js";
 import { getAllQuests } from "../../services/questService.js";
@@ -32,7 +32,7 @@ function QuestIcon({ iconName, size = 20 }) {
         case "Target": return <AppIcon name="practice" size={size} />;
         case "Trophy": return <AppIcon name="trophy" size={size} />;
         case "Star": return <AppIcon name="star" size={size} />;
-        case "Users": return <Users size={size} />;
+        case "Users": return <AppIcon name="profile" size={size} />;
         case "Brain": return <AppIcon name="practice" size={size} />;
         default: return <AppIcon name="trophy" size={size} />;
     }

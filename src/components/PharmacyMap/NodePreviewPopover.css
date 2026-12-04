@@ -14,3 +14,5 @@
 @media (prefers-reduced-motion: reduce) { .node-preview-popover { animation: none; } }
 
 .node-popover-content { box-sizing: border-box; overflow-x: hidden; padding-bottom: 4px; max-height: calc(var(--popover-max-height, 600px) - 32px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--vn-theme-focus) transparent; }
+.node-popover-assisted { display: inline-flex; align-items: center; gap: .3rem; }
+.node-popover-assisted svg { flex-shrink: 0; }

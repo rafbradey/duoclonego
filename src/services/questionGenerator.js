@@ -72,6 +72,12 @@ function getSameDrugCapitalizationVariants(tallMan) {
  * The learner identifies the correct Tall Man capitalization for a target medication.
  * Strict Rule: Choices MUST be capitalization variants of the SAME medication name.
  */
+function getStandardPromptName(targetDrug) {
+    const tallMan = targetDrug?.tallManName || targetDrug?.displayName || "";
+    if (tallMan) return tallMan.toLowerCase();
+    return (targetDrug?.brandName || targetDrug?.genericName || "").toLowerCase();
+}
+
 export function generateTallManRecognitionQuestion(lasaRecord, { drugSide = "A", idSuffix = "" } = {}) {
     const targetDrug = drugSide === "A" ? lasaRecord.drugA : lasaRecord.drugB;
     const counterpartDrug = drugSide === "A" ? lasaRecord.drugB : lasaRecord.drugA;
@@ -95,7 +101,7 @@ export function generateTallManRecognitionQuestion(lasaRecord, { drugSide = "A",
         activityType: "construction",
         learningObjective: "Recognize the correct ISMP/FDA Tall Man lettering representation.",
         lasaId: lasaRecord.id,
-        prompt: `Which is the correct Tall Man lettering for ${targetDrug.genericName || targetDrug.brandName || targetDrug.tallManName}?`,
+        prompt: `Which is the correct Tall Man lettering for ${getStandardPromptName(targetDrug)}?`,
         choices,
         correctAnswer: targetDrug.tallManName,
         explanation: `${targetDrug.tallManName} uses capitalized Tall Man lettering to distinguish it from its confusable counterpart ${counterpartDrug.tallManName || counterpartDrug.genericName}.`,
@@ -296,26 +302,22 @@ export function decomposeTallMan(name) {
     if (!name || typeof name !== "string") {
         return { prefix: "", expectedSegment: "", suffix: "" };
     }
-    // Brand name with initial capital followed by lowercase, then uppercase Tall Man:
-    // e.g. CeleBREX -> prefix: "Cele", expectedSegment: "BREX", suffix: ""
-    const matchBrand = name.match(/^([A-Z][a-z]+)([A-Z0-9-]+)(.*)$/);
-    if (matchBrand) {
+    // Prefer consecutive Tall Man capitals without swallowing hyphens or title-case initials.
+    const multiUpper = name.match(/^([\s\S]*?)([A-Z]{2,})([\s\S]*)$/);
+    if (multiUpper) {
         return {
-            prefix: matchBrand[1],
-            expectedSegment: matchBrand[2],
-            suffix: matchBrand[3] || ""
+            prefix: multiUpper[1],
+            expectedSegment: multiUpper[2],
+            suffix: multiUpper[3] || ""
         };
     }
-    // Generic with lowercase prefix, uppercase Tall Man, and optional suffix:
-    // e.g. clonazePAM -> prefix: "clonaze", expectedSegment: "PAM", suffix: ""
-    // e.g. buPROPion -> prefix: "bu", expectedSegment: "PROP", suffix: "ion"
-    // e.g. DOBUtamine -> prefix: "", expectedSegment: "DOBU", suffix: "tamine"
-    const matchGeneric = name.match(/^([a-z]*)([A-Z0-9-]+)(.*)$/);
-    if (matchGeneric) {
+    // A non-initial distinguishing capital, such as the R in Humulin R.
+    const trailingUpper = name.match(/^(.+?)([A-Z])([^A-Z]*)$/);
+    if (trailingUpper) {
         return {
-            prefix: matchGeneric[1],
-            expectedSegment: matchGeneric[2],
-            suffix: matchGeneric[3] || ""
+            prefix: trailingUpper[1],
+            expectedSegment: trailingUpper[2],
+            suffix: trailingUpper[3] || ""
         };
     }
     return { prefix: "", expectedSegment: name, suffix: "" };
@@ -348,7 +350,7 @@ export function generateTallManScaffoldQuestion(lasaRecord, { drugSide = "A", id
         isFinalTask: false,
         lasaId: lasaRecord.id,
         prompt: `Convert this medication name to Tall Man lettering by entering the capitalized letters (${prefix || ""}___${suffix || ""}):`,
-        standardName: targetDrug.genericName || targetDrug.brandName,
+        standardName: getStandardPromptName(targetDrug),
         tallManName: tallMan,
         prefix,
         expectedSegment,
@@ -382,7 +384,7 @@ export function generateTallManMasteryQuestion(lasaRecord, { drugSide = "A", idS
         scaffold: false,
         lasaId: lasaRecord.id,
         prompt: "UNIT MASTERY CAPSTONE TASK: Type the complete drug name using correct Tall Man lettering (capitalizing the specific distinguishing letters):",
-        standardName: targetDrug.genericName || targetDrug.brandName,
+        standardName: getStandardPromptName(targetDrug),
         tallManName: targetDrug.tallManName,
         correctAnswer: targetDrug.tallManName,
         prefix: "",

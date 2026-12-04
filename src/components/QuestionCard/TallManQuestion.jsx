@@ -1,5 +1,4 @@
-import AppIcon from "../icons/AppIcon.jsx";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import TallManText from "../TallManText/TallManText.jsx";
 import AudioPronounceButton from "../AudioPronounceButton/AudioPronounceButton.jsx";
@@ -31,6 +30,7 @@ function TallManQuestion({
     compact = false
 }) {
     const inputRef = useRef(null);
+    const [capsLockOn, setCapsLockOn] = useState(false);
 
     const isMastery = Boolean(
         question.isFinalTask ||
@@ -38,11 +38,17 @@ function TallManQuestion({
         question.scaffold === false
     );
 
-    const standardName = question.standardName || (question.relatedDrug ? question.relatedDrug.toLowerCase() : "");
+    const targetTallMan = question.tallManName || question.relatedDrug || "";
+    const rawStandard = question.standardName || "";
+    const standardName = (targetTallMan && rawStandard.toLowerCase() !== targetTallMan.toLowerCase())
+        ? targetTallMan.toLowerCase()
+        : (rawStandard || targetTallMan.toLowerCase());
     const prefix = question.prefix || "";
     const suffix = question.suffix || "";
     const expectedSegment = question.expectedSegment || "";
     const currentValue = selectedAnswer || "";
+    const hasUpper = /[A-Z]/.test(currentValue);
+    const hasTyped = currentValue.trim().length > 0;
 
     // Auto-focus input on question load
     useEffect(() => {
@@ -56,7 +62,12 @@ function TallManQuestion({
         onSelect(e.target.value);
     };
 
+    const updateCapsLock = (e) => {
+        if (typeof e.getModifierState === "function") setCapsLockOn(e.getModifierState("CapsLock"));
+    };
+
     const handleKeyDown = (e) => {
+        updateCapsLock(e);
         if (e.key === "Enter" && !isSubmitted && currentValue.trim() && onSubmit) {
             e.preventDefault();
             onSubmit();
@@ -71,23 +82,6 @@ function TallManQuestion({
 
     return (
         <div className={`tm-question-container ${isMastery ? "tm-mastery-mode" : "tm-guided-mode"} ${compact ? "tm-compact" : ""}`}>
-            {/* Context Badge */}
-            {!compact && <div className="tm-header">
-                <span className={`tm-badge ${isMastery ? "tm-badge-mastery" : "tm-badge-guided"}`}>
-                    {isMastery ? (
-                        <>
-                            <AppIcon name="xp" size={14} className="tm-badge-icon" />
-                            <span>UNIT MASTERY · TALL MAN RETRIEVAL</span>
-                        </>
-                    ) : (
-                        <>
-                            <AppIcon name="xp" size={14} className="tm-badge-icon" />
-                            <span>GUIDED PRACTICE · TALL MAN CONSTRUCTION</span>
-                        </>
-                    )}
-                </span>
-            </div>}
-
             {/* Single Concise Directive */}
             <h2 className="tm-prompt">
                 {isMastery
@@ -96,8 +90,13 @@ function TallManQuestion({
             </h2>
 
             {/* Target Medication Card */}
-            <div className="tm-target-card duo-card">
-                <span className="tm-target-name">{standardName}</span>
+            <div className={`tm-focal-card ${isMastery ? "tm-focal-mastery" : "tm-focal-guided"}`}>
+            <div className="tm-target-card">
+                <span aria-hidden="true" />
+                <div className="tm-target-meta">
+                    <span className="tm-target-label">GENERIC / BRAND NAME</span>
+                    <span className="tm-target-name">{standardName}</span>
+                </div>
                 <AudioPronounceButton
                     drug={question.canonicalDrugId || standardName || question.relatedDrug}
                     size={19}
@@ -107,7 +106,7 @@ function TallManQuestion({
             {/* Input Section */}
             {isMastery ? (
                 /* Unit Mastery Input: Full drug name, no hints */
-                <div className="tm-input-section tm-mastery-input-section duo-card">
+                <div className="tm-input-section tm-mastery-input-section">
                     <div className="tm-input-wrapper">
                         <input
                             id="tm-mastery-input"
@@ -116,23 +115,26 @@ function TallManQuestion({
                             value={currentValue}
                             onChange={handleInputChange}
                             onKeyDown={handleKeyDown}
+                            onKeyUp={updateCapsLock}
                             disabled={isSubmitted}
-                            placeholder="e.g., DOBUtamine"
+                            placeholder="Type Tall Man capitalization…"
                             aria-label="Complete medication name with Tall Man capitalization"
                             className="tm-full-input"
                             autoComplete="off"
                             autoCorrect="off"
                             spellCheck="false"
                         />
-                        <AppIcon name="overview" size={18} className="tm-input-icon" />
                     </div>
-                    <p className="tm-hint-note">
-                        Case-sensitive. Enter distinguishing uppercase letters.
-                    </p>
+                    <div className="tm-live-bar">
+                        <div className="tm-live-cue">
+                            {hasTyped ? <span className="tm-live-preview" aria-live="polite">{Array.from(currentValue, (char, index) => /[A-Z]/.test(char) ? <strong key={index} className="tm-live-upper">{char}</strong> : <span key={index}>{char}</span>)}</span> : <span className="tm-hint-note">Case-sensitive · capitalize the distinguishing letters</span>}
+                        </div>
+                        <span className={`tm-caps-badge ${capsLockOn || hasUpper ? "is-active" : ""}`}>{capsLockOn ? "CAPS ON" : "SHIFT / CAPS"}</span>
+                    </div>
                 </div>
             ) : (
                 /* Guided Practice: Affix frames + Live preview */
-                <div className="tm-input-section tm-guided-input-section duo-card">
+                <div className="tm-input-section tm-guided-input-section">
                     <div className="tm-guided-frame" onClick={() => inputRef.current?.focus()}>
                         {prefix && <span className="tm-affix tm-prefix">{prefix}</span>}
                         <div className="tm-guided-input-wrapper">
@@ -167,6 +169,7 @@ function TallManQuestion({
                     </div>
                 </div>
             )}
+            </div>
         </div>
     );
 }
