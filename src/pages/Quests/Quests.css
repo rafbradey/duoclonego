@@ -482,3 +482,7 @@
 .quest-reward-pill { display: inline-flex; flex-wrap: wrap; align-items: center; max-width: 100%; gap: .3rem; }
 .quests-toast { max-width: calc(100vw - 2rem); flex-wrap: wrap; }
 .quests-toast > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* Mobile viewport clearance and compact layout. */
+@media (max-width: 640px) { .quests-container { padding: 1.1rem .75rem; min-width: 0; } .milestones-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .quest-card { flex-direction: column; align-items: stretch; } .quest-right { width: 100%; justify-content: space-between; flex-wrap: wrap; } .quest-claim-btn { width: 100%; box-sizing: border-box; } }

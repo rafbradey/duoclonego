@@ -1,78 +1,168 @@
-# CURRENT TASK — Phase 4.25b: Remove Redundant Question Card Mode Pills & Purge All Remaining Legacy Stock Icons App-Wide
+# CURRENT TASK — Phase 4.30: Comprehensive Mobile UI Overhaul, Map Toolbar Stacking & Tutorial Spotlight Fix
 
-**Scope:** Implement **Phase 4.25b ONLY** from `docs/thesis-plan/ROADMAP.md` on `feat/thesis-final-product` *(keeping Phase 5 strictly reserved for Auth Enforcement & Administrator Authoring Console)*.
+**Scope:** Implement **Phase 4.30 ONLY** from `docs/thesis-plan/ROADMAP.md` on `feat/thesis-final-product` *(keeping Phase 5 strictly reserved for Auth Enforcement & Administrator Authoring Console)*.
 **Constraints:**
-- Do **NOT** install npm packages, modify JSON curriculum/LASA datasets, alter scoring/progression logic, or add raw hardcoded hex/rgba literals in CSS (`node scripts/auditThemeSurfaces.js` must exit 0 with **0 unreviewed literals**).
-- Keep all **Protected Intentional Exceptions** below strictly intact.
+- Do **NOT** install npm packages, modify JSON datasets, alter progression/scoring/mastery math, or add raw hardcoded hex/rgba literals in CSS (`node scripts/auditThemeSurfaces.js` and `node scripts/testEncounterThemes.js` must exit 0 with **0 unreviewed literals**).
+- Keep desktop (`> 768px`) visual hierarchy and all **Protected Regression Contracts** intact.
 
 ---
 
-## Part 1: Remove Redundant Question Card Mode/Category Pills
+## Protected Regression Contracts (DO NOT BREAK)
 
-Strip redundant titler pills above question prompts across normal stages, Unit Mastery, and Practice drills so every prompt sits cleanly under the slim top header bar (`LessonSession.jsx` keeps its single top-bar `.lesson-runner-practice-tag` / `.lesson-runner-mastery-tag`):
-
-| File | Element(s) to Remove | Cleanup & Spacing Adjustment |
-|---|---|---|
-| `src/components/QuestionCard/TallManQuestion.jsx` (L1, L83–97) & `TallManQuestion.css` (L22–56) | Remove `{!compact && <div className="tm-header">...UNIT MASTERY · TALL MAN RETRIEVAL / GUIDED PRACTICE · TALL MAN CONSTRUCTION...</div>}` and remove the now-unused `AppIcon` import on L1. | Remove unused `.tm-header`, `.tm-badge`, `.tm-badge-guided`, `.tm-badge-mastery`, `.tm-badge-icon` rules in `TallManQuestion.css` (check `scripts/themeAuditAllowlist.json` — keep `auditThemeSurfaces.js` at 0 unreviewed literals). `<h2 className="tm-prompt">` now sits cleanly at the top of `.tm-question-container`. *(Note: `testPhase417.js` L52 has a legacy assertion for `tm-header` and already exits 1 on L58 due to Phase 4.22 PNG NPC portraits — do NOT leave a dummy `.tm-header` div.)* |
-| `src/components/QuestionCard/SoundAlikeQuestion.jsx` (L95–108) & `SoundAlikeQuestion.css` | Remove `<div className="sound-mode-badge ...">...SIMULATED ORAL ORDER • VERIFY READ-BACK / SOUND-ALIKE ACOUSTIC DISCRIMINATION...</div>`. | Remove unused `.sound-mode-badge`, `.badge-read-back`, `.badge-acoustic`, `.badge-icon-pulse` rules in `SoundAlikeQuestion.css`. `<h2 className="sound-question-prompt heading-md">` now leads cleanly directly above `.sound-audio-deck` (which already labels `"Incoming Verbal Prescription Order"` / `"Audio Pronunciation"`). |
-| `src/components/QuestionCard/QuestionRenderer.jsx` (L1, L3, L9, L46–48, L134–155) & `QuestionRenderer.css` | Remove `{showHeaderRow && (<div className="question-badge-row">...PREVIOUS MISTAKE • REVIEW / Section X • Level Y • Unit Z...</div>)}`. | Remove now-unused `AppIcon`, `RotateCcw` (`lucide-react`), `getQuestionOrigin`, and `formatQuestionOrigin` imports and unused `isReviewQuestion`/`questionOrigin`/`originText`/`showHeaderRow` variables in `QuestionRenderer.jsx`. Remove unused `.question-badge-row`, `.question-retry-badge`, `.question-retry-icon`, `.question-origin-badge`, `.question-origin-icon`, `.question-origin-text` CSS rules in `QuestionRenderer.css`. *(Keep `isPracticeMode` prop in the signature for backward compatibility with `LessonSession.jsx` — prefix or omit unused destructuring so ESLint passes with `--max-warnings 0`!)* |
-
-*(Keep `MultipleChoiceQuestion.jsx`'s `.mc-scenario-card` clinical scenario block and `DispensingDefenseQuestion.jsx`'s `<ClinicalPropCard propKey="rx_pad">` — those provide clinical case context, not redundant mode pills.)*
+- `scripts/testPhase413.js` L121 & L123:
+  - Keep tokens in `Learn.css`: `"height: 100dvh"`, `"max-width: none"`, `"safe-area-inset-bottom"`, `"learn-floating-top-left"`, `"learn-objective-bar"`.
+  - Keep tokens in `Learn.jsx`: `"onboardingActive || isZoneMenuOpen"`, `"if (!isZoneMenuOpen || onboardingActive) return"`, `"zoneMenuRef.current?.contains"`, `"handleAttemptLevel(event, objective.level)"`, `"hotspotsDisabled={Boolean(modalOpen || onboardingActive || narrativeBeat)}"`.
+- `scripts/testPhase45.js` & `scripts/testPhase46.js`: Keep `shouldStartOnboarding`, `getSpotlightGeometry`, and `resolveOnboardingTarget` signatures in `pillyService.js` intact.
+- `scripts/testPhase412.js`: Every spoken line in `src/data/pillyScripts.js` MUST stay `<= 120` chars.
+- `scripts/testPhase414.js` & `scripts/testPhase421.js`: Keep `.mobile-quests-toggle-btn` cleanly inside `.app-mobile-header` in `AppLayout.jsx` (do NOT delete the mobile header's quests popover button; only ensure `.pharmacy-zone-actions` in `PharmacyMap.jsx` contains zero Quests buttons).
 
 ---
 
-## Part 2: Purge ALL Remaining Legacy Bitmap Icons, Semantic Stock Lucide Icons & Raw Emojis
+## 1. Fix Mobile Map Toolbar Stacking & Zero Stray Toolbar Icons (`Learn.css`, `PharmacyMap.jsx`, `PharmacyMap.css`)
 
-Every remaining legacy `src/assets/items/*.png` import (`heart.png`, `diamond.png`, `fire_streak.png`), semantic stock Lucide gameplay icon, and visible raw decorative emoji mapped 1-to-1 to our 25-icon `<AppIcon name="..." />` registry:
+**Root Cause:** On `@media (max-width: 768px)`, `Learn.css` L28 forced a fixed `height: 86px` and `flex-wrap: wrap` on `.learn-floating-top-left`, causing the `.pharmacy-zone-actions` icon row to collide with and clip the `Zone 1: Storage` selector pill above it and bleed over the top of the map canvas.
 
-| File | Line(s) | Current Legacy Icon / Asset / Emoji | Exact Replacement |
-|---|---:|---|---|
-| `src/pages/Lesson/LessonSession.jsx` & `LessonSession.css` | L23, L444 | `import heartIcon from "../../assets/items/heart.png"` + `<img src={heartIcon} alt="Hearts" className="lesson-runner-heart-icon" />` | Delete `heartIcon` import; render `<AppIcon name="heart" size={20} tone="danger" className="lesson-runner-heart-icon" aria-label="Hearts" />`. Ensure `.lesson-runner-heart-icon` has `flex-shrink: 0; display: inline-flex;` in `LessonSession.css`. |
-| `src/services/shopService.js` | L13–14, L22, L43 | `import heartIcon from "../assets/items/heart.png"`, `import streakIcon from "../assets/items/fire_streak.png"`, `icon: heartIcon`, `icon: streakIcon` | Delete both PNG imports. On `heart_refill`: replace `icon: heartIcon` with `iconName: "heart", iconTone: "danger"`. On `streak_freeze`: replace `icon: streakIcon` with `iconName: "streak", iconTone: "gold"`. |
-| `src/pages/Shop/Shop.jsx` & `Shop.css` | L18–19, L187, L195, L256, L266, L277, L412, L476 | `import diamondIcon`, `import heartIcon` + **7** legacy `<img>` elements (balance bar hearts & gems, power-up costs, power-up icon, theme cost, cosmetic cost) | Delete `diamondIcon` and `heartIcon` imports. Replace all 7 `<img>` tags: **L187:** `<AppIcon name="heart" size={18} tone="danger" className="shop-balance-icon" aria-label="Hearts" />`; **L195:** `<AppIcon name="diamond" size={18} className="shop-balance-icon" aria-label="Diamonds" />`; **L256, L266, L412, L476:** `<AppIcon name="diamond" size={15} className="shop-gem-cost-icon" />`; **L277:** `<AppIcon name={item.iconName || "xp"} size={36} tone={item.iconTone || "inherit"} className="shop-item-icon" aria-label={item.name} />`. Verify `.shop-balance-icon`, `.shop-gem-cost-icon`, and `.shop-item-icon` size cleanly as inline `<svg>` in `Shop.css`. |
-| `src/pages/CompletionPreview/CompletionPreview.jsx` | L6–7, L519, L543, L657, L681, L785, L864, L873, L973, L995 | `import diamondIcon`, `import heartIcon` + **9** legacy `<img>` elements | Import `AppIcon` from `../../components/icons/AppIcon.jsx`; delete `diamondIcon` & `heartIcon` imports; replace every `diamondIcon` `<img>` with `<AppIcon name="diamond" size={16} className="..." />` (or `size={20}` on `.stat-gem-img`) and every `heartIcon` `<img>` with `<AppIcon name="heart" size={18} tone="danger" className="restore-heart-icon" />`. |
-| `src/pages/ThemePreview/ThemePreview.jsx` | L7–9, L170, L193, L343, L604, L650, L711, L720, L728, L737, L782 | `import diamondIcon`, `import heartIcon`, `import streakIcon` + **10** legacy `<img>` elements | Import `AppIcon` from `../../components/icons/AppIcon.jsx`; delete all 3 PNG imports; replace `diamondIcon` with `<AppIcon name="diamond" size={14/16/20} className="..." />`, `heartIcon` (L711) with `<AppIcon name="heart" size={32} tone="danger" className="powerup-icon" />`, and `streakIcon` (L728) with `<AppIcon name="streak" size={32} tone="gold" className="powerup-icon" />`. |
-| `src/pages/Quests/Quests.jsx` | L14, L35 | `Users` from `lucide-react` inside `QuestIcon` (`case "Users": return <Users size={size} />;`) | Replace L35 with `case "Users": return <AppIcon name="profile" size={size} />;` and remove `Users` from the `lucide-react` import on L14. |
-| `src/components/QuestionCard/DispensingDefenseQuestion.jsx` | L2, L30 | `import { Check, X } from "lucide-react";` + `{correct ? <Check size={18} aria-label="Verified answer" /> : incorrect ? <X size={18} aria-label="Incorrect selection" /> : null}` | Import `AppIcon` from `../icons/AppIcon.jsx`, remove `lucide-react` import, and render `{correct ? <AppIcon name="check-seal" size={18} aria-label="Verified answer" /> : incorrect ? <AppIcon name="alert-seal" size={18} aria-label="Incorrect selection" /> : null}`. |
-| `src/components/QuestionCard/MatchingQuestion.jsx` | L4, L156, L194 | `import { X } from "lucide-react";` + `{isShaking && <X size={18} className="tile-icon-wrong" />}` (2 places) | Remove `lucide-react` import; replace both `<X ... className="tile-icon-wrong" />` with `<AppIcon name="alert-seal" size={17} className="tile-icon-wrong" />`. |
-| `src/components/PharmacyMap/NodePreviewPopover.jsx` | L67 | Renders raw `"Assisted ✓ · Practice Replay"` (`model.rewardText`) when `model.completed` is true | **Keep `model.rewardText` on L37 unchanged** (protected by `testPhase421.js` L145!), and update JSX on L67 to render `{model.completed ? <span className="node-popover-assisted"><AppIcon name="check-seal" size={14} /> Assisted · Practice Replay</span> : <RewardChips diamonds={model.diamondsReward} xp={model.xpReward} />}` (with clean inline-flex alignment in `NodePreviewPopover.css`). |
-| `src/data/themes.js` | L14, L21, L28, L35 | `priceRange: "100–250 💎"`, `"300–500 💎"`, `"600–900 💎"`, `"1,000–1,500 💎"` | Replace raw `💎` with `"100–250 Diamonds"`, `"300–500 Diamonds"`, `"600–900 Diamonds"`, `"1,000–1,500 Diamonds"`. |
+**Fix:**
+- **`src/pages/Learn/Learn.css` (`@media (max-width: 768px)`):**
+  - Replace `.learn-floating-top-left` mobile rule (L28–29) with clean, auto-height vertical flex flow:
+    ```css
+    .learn-floating-top-left {
+        position: sticky;
+        top: 0;
+        left: auto;
+        margin: 0;
+        width: 100%;
+        max-width: none;
+        height: auto;
+        padding: 0.5rem 0.65rem;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        background: color-mix(in srgb, var(--bg-page) 92%, transparent);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent);
+        z-index: 55;
+        pointer-events: auto;
+        box-sizing: border-box;
+    }
+    ```
+  - Ensure `.learn-zone-selector` fills Row 1 (`width: 100%; display: flex; align-items: center; gap: 6px;`) with `.learn-zone-selector > .pharmacy-mastery-pill` having `flex: 1; min-width: 0; overflow: hidden;` so long zone titles never wrap awkwardly or clip chevrons at `360px`.
+- **`src/components/PharmacyMap/PharmacyMap.jsx` & `PharmacyMap.css`:**
+  - Verify `.pharmacy-zone-actions` (L112–116) contains ONLY the 3 clean map buttons (`BRIEFING`, `ZONE INFO`, `FIELD GUIDE`) with **zero** Quests pill/icon inside it.
+  - On `@media (max-width: 768px)`, stack `.pharmacy-zone-actions` cleanly as Row 2 (`display: flex; align-items: center; justify-content: flex-start; gap: 6px; width: 100%; flex-wrap: nowrap;`), and keep compact crisp labels visible (`display: inline;` on `.pharmacy-zone-actions button span` inside `@media (max-width: 768px)` with `font-size: 0.62rem; padding: 0.35rem 0.55rem; min-height: 34px; flex: 1 1 0; min-width: 0;`) so all 3 buttons sit evenly in one tidy bar beneath the Zone Selector without overlapping it! *(On ultra-narrow `<= 350px` viewports, allow `gap: 4px; padding: 0.32rem 0.4rem;` so nothing overflows.)*
 
 ---
 
-## Protected Intentional Exceptions (DO NOT TOUCH)
+## 2. Fix Locked Zone Banner Covering `STAGE 1` & Update Copy to 3-Star Platinum (`PharmacyMap.jsx`, `PharmacyMap.css`, `pillyScripts.js`)
 
-1. **World Map Node Linework (`src/components/PharmacyMap/PharmacyMap.jsx` L6, L150, L152, L161, L163):** Keep the clean flat white `Star` (`strokeWidth={2.2}`), flat white `Check` (`strokeWidth={2.75}`), `Compass` quest indicator, and slate-blue outline `Lock` (`strokeWidth={2}`) — explicitly restored in Phases 4.21 & 4.22.
-2. **Pure Structural UI Chrome (`lucide-react`):** Keep minimal monochrome structural icons (`X` close modal, `ArrowLeft`/`ArrowRight`, `ChevronDown`/`ChevronRight`, `Menu`, `Search`, `ExternalLink`, `Loader2`, `LogIn`, `LogOut`, `UserPlus`, `Eye`, `Wrench`, `Calendar`, `Clock`, `Cloud`, `RotateCcw`/`RotateCw`, `Monitor`/`Tablet`/`Smartphone`, `ArrowLeftRight`).
-3. **Custom Avatar/Emblem Artwork (`src/components/UserAvatar/UserAvatar.jsx`):** Keep Lucide emblem glyphs (`Type`, `AudioLines`, `BadgeCheck`, `Cross`, `Crown`, `Stethoscope`, `ShieldCheck`) inside the circular avatar/emblem badges (verified by `testPhase4.js`).
-4. **Protected Regression Text Strings (`★` in plain-text metrics & emoji parser):**
-   - `src/components/Sidebar/Sidebar.jsx` (`7/24 ★`, `4★`, `3★` — `testPhase414.js` L53).
-   - `src/pages/Profile/Profile.jsx` (`7 / 96 ★ Platinum` — `testPhase414.js` L99).
-   - `src/pages/Profile/LearningAnalytics.jsx` (`4★ Platinum` — `testPhase4.js`).
-   - `src/services/mapObjectiveService.js` (`Earn 24/24 ★ Platinum in Zone ...`, `96/96 ★ CLEARANCE` — `testPhase413.js` L40/63; `Learn.jsx` already renders `objective.title` through `<IconText>` so `+20 💎` displays `<AppIcon name="diamond" />`).
-   - `src/components/PharmacyMap/NodePreviewPopover.jsx` (`model.message` / `model.rewardText` — `testPhase419.js` L75 & `testPhase421.js` L145).
-   - `src/components/icons/IconText.jsx` (legacy emoji-to-`<AppIcon />` parser map).
+**Root Cause:** `.pharmacy-gate-banner` used `position: absolute; top: 6.25rem;` on mobile, floating directly over `STAGE 1`'s lock circle near the top of the `9:16` portrait canvas.
+
+**Fix:**
+- **`src/components/PharmacyMap/PharmacyMap.css` (`@media (max-width: 768px)`):**
+  - Replace `.pharmacy-gate-banner { top: 6.25rem; z-index: 4; }` with normal document flow:
+    ```css
+    .pharmacy-gate-banner {
+        position: static;
+        transform: none;
+        top: auto;
+        left: auto;
+        width: calc(100% - 1rem);
+        margin: 0.6rem auto 0.5rem;
+        z-index: auto;
+        box-sizing: border-box;
+    }
+    ```
+    Now the locked banner sits cleanly *above* `.pharmacy-map-canvas`, pushing the canvas down so `STAGE 1` is 100% visible!
+- **`src/components/PharmacyMap/PharmacyMap.jsx` (L122):**
+  - Update the stale `"Earn 4-Star Platinum (0 errors)..."` string to:
+    `Earn 3-Star Platinum (0 errors) in all {prevUnitMastery.totalLevels} stages of Zone {unitIdx} (<strong>{prevUnitMastery.earnedStars}/{prevUnitMastery.maxStars} Stars</strong>) to unlock {zone.zoneName}.`
+- **`src/data/pillyScripts.js` (L17):**
+  - Update `"The next zone needs 4-Star Platinum in all 6 stages: 24/24 stars. Click 1. Storage to return to your station."` → `"The next zone needs 3-Star Platinum in all 6 stages: 24/24 stars. Click 1. Storage to return to your station."` *(109 chars — keeps `<= 120` chars for `testPhase412.js`!)*.
+
+---
+
+## 3. Fix Mobile Tutorial Spotlight Alignment & Prevent Soft-Locks (`Learn.jsx`, `OnboardingTour.jsx`, `ContextualGuide.jsx`, `PillyDialogueBox.css`)
+
+**Root Cause:** `Learn.jsx` L216 set `const zoneMenuOpen = onboardingActive || isZoneMenuOpen;`, forcing `#learn-zone-menu` (`2. Shelving`) to stay open during Step 5 (`onb_launch_stage_1`), directly covering `STAGE 1` on mobile and causing a click soft-lock!
+
+**Fix:**
+- **Step-Aware Dropdown Control (`src/pages/Learn/Learn.jsx` & `src/components/OnboardingTour/OnboardingTour.jsx`):**
+  - Update `OnboardingTour.jsx` to forward `onStepChange` and enable `allowSkip`:
+    ```jsx
+    export default function OnboardingTour({ onStepChange }) {
+        useEffect(() => { window.dispatchEvent(new Event("duoclongo:onboarding-started")); }, []);
+        return <ContextualGuide guideId="learn" steps={ONBOARDING_STEPS} allowSkip onStepChange={onStepChange} />;
+    }
+    ```
+  - In `Learn.jsx`:
+    - Add `const [onboardingStepId, setOnboardingStepId] = useState(null);` and pass `onStepChange={(_, step) => setOnboardingStepId(step?.id || null)}` into `<OnboardingTour />`.
+    - Replace line 216 with:
+      ```js
+      const onboardingNeedsZoneMenu = onboardingActive && (onboardingStepId === "onb_inspect_shelving" || onboardingStepId === "onb_return_storage");
+      const zoneMenuOpen = (onboardingActive || isZoneMenuOpen) && (!onboardingActive || onboardingNeedsZoneMenu);
+      ```
+      *(Preserves the exact `"onboardingActive || isZoneMenuOpen"` token for `testPhase413.js` L123 while guaranteeing `#learn-zone-menu` closes automatically before Step 4 and Step 5 `STAGE 1`!)*
+- **Scroll-Then-Recalculate & Anti-Soft-Lock (`src/components/ContextualGuide/ContextualGuide.jsx` & `PillyDialogueBox.css`):**
+  - When `target` attaches inside `ContextualGuide.jsx` (around L65–71), after calling `target.scrollIntoView({ block: "center", inline: "nearest", behavior: ... })`, schedule a post-scroll re-measurement timer (`setTimeout(invalidate, 320)`) and clean it up in the effect return so smooth scroll momentum on mobile always finishes with the spotlight ring + arrow locked squarely on `STAGE 1`!
+  - Clamp `visualRect` to the visible viewport (`top` >= 0, `bottom` <= `window.innerHeight`) before passing to `getSpotlightGeometry` so off-screen coordinates can never stretch the scrim or arrow off-viewport.
+  - On `Escape` keydown inside `ContextualGuide.jsx` (L94): when `allowSkip` is true, call `finish()` instead of trapping the user.
+  - Ensure `PillyDialogueBox.css` on `@media (max-width: 768px)` keeps `.pilly-position-top { top: 64px; }` (clearing the `56px` `.app-mobile-header`) and `.pilly-position-bottom { bottom: calc(var(--mobile-nav-height, 64px) + 12px); }` so the floating VN dialogue box never overlaps the top mobile HUD or bottom 5-tab nav bar.
+
+---
+
+## 4. Comprehensive Mobile Viewport Overhaul (`<= 768px` Down to `360px` Across All Screens)
+
+### A. Map, `NodePreviewPopover` & `CURRENT OBJECTIVE` Dock (`Learn.css`, `PharmacyMap.css`, `NodePreviewPopover.jsx`/`.css`)
+- **`PharmacyMap.css` (`@media (max-width: 768px)`):**
+  - Increase `.learn-layout.learn-adventure > .ui-zone-enter` `scroll-padding-top: 7.5rem; scroll-padding-bottom: 8.5rem;` and `.pharmacy-zone` `padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px));` so Stage 6 / Unit Mastery and Checkpoint C scroll comfortably above `.learn-objective-bar` and `MobileNav`.
+- **`Learn.css` (`@media (max-width: 420px)`):**
+  - Tighten `.learn-objective-bar` (`padding: 0.5rem 0.6rem; gap: 0.45rem;`) and `.learn-objective-bar .duo-button` (`max-width: 44%; font-size: 0.64rem; padding: 0.45rem 0.55rem;`) so nothing clips horizontally at `360px`.
+- **`NodePreviewPopover.jsx`:**
+  - Ensure popover placement keeps `topClearance` >= `64` on mobile (`window.innerWidth <= 768`) so popovers never collide with `.app-mobile-header`, while preserving existing `bottomClearance` above `.learn-objective-bar` and `.mobile-bottom-nav`.
+
+### B. Active Lessons, Tall Man, Feedback Drawer & VN Checkpoints (`LessonSession.css`, `TallManQuestion.css`, `FeedbackDrawer.css`, `NpcEncounterModal.css`, `VNDialogueBox.css`)
+- **`LessonSession.css` (`<= 680px` & `<= 420px`):**
+  - Ensure `.lesson-runner-content` has `padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px))` and `width: 100%; box-sizing: border-box;` so choices and Tall Man inputs never get buried behind `.lesson-runner-footer`.
+  - Ensure `.lesson-runner-header` keeps `min-width: 0` on `.lesson-runner-progress-track` so `360px` screens never squeeze out the Hearts counter or exit button.
+- **`TallManQuestion.css` (`<= 480px`):**
+  - Tighten `.tm-target-card` (`grid-template-columns: 32px 1fr 36px; padding: 0.8rem 0.75rem;`) and `.tm-live-bar` (`flex-wrap: wrap; gap: 0.45rem;`) so `GENERIC / BRAND NAME`, monospace drug names, and `SHIFT / CAPS` never overflow `360px`.
+- **`FeedbackDrawer.css` (`<= 680px`):**
+  - Cap `.feedback-drawer` to `max-height: 75dvh; overscroll-behavior: contain;` with crisp compact padding so `CONTINUE` is always immediately accessible.
+- **`VNDialogueBox.css` & `NpcEncounterModal.css` (`<= 768px` & `<= 420px`):**
+  - Allow `.npc-encounter-overlay` on mobile to scroll vertically safely (`overflow-y: auto; -webkit-overflow-scrolling: touch;`) when keyboard/small height (`<= 660px`) compresses `100dvh`, ensuring docked `CONFIRM` and `Done Reading — Answer Question →` buttons are never clipped.
+  - On `<= 480px`: make `.vn-header-controls` compact (`top: 0.35rem; right: 0.5rem; gap: 0.25rem;`) and `.pilly-nameplate` max-width safe (`max-width: calc(100% - 10.5rem);`) so `Inspect Item` + `Log` never overlap the speaker nameplate at `360px`, and collapse `.npc-evidence-grid` cleanly to 1 column (`grid-template-columns: minmax(0, 1fr);`).
+
+### C. Hubs Down to `360px` (`AppLayout.css`, `Shop.css`, `Practice.css`, `Quests.css`, `Profile.css`)
+- **`AppLayout.css` (`<= 420px`):**
+  - Ensure `.app-mobile-header` (`padding: 0 0.5rem; gap: 0.3rem;`) fits hamburger + stats (`Lv`, Streak, Hearts, Diamonds, SFX, Quests) in one crisp row with zero horizontal overflow down to `360px`.
+- **`Shop.css` (`<= 640px` & `<= 420px`):**
+  - Tighten `.shop-container { padding: 1.1rem 0.75rem; }`, enforce `minmax(0, 1fr)` on `.shop-themes-grid`, `.shop-cosmetics-grid`, and `.shop-items-list`, and ensure `.shop-theme-preview-btn` + `.shop-theme-buy-btn` fit cleanly inside `360px` cards (`padding: 0 0.45rem; font-size: 0.74rem; gap: 0.35rem;`).
+- **`Practice.css` (`<= 640px` & `<= 420px`):**
+  - Tighten `.practice-container { padding: 1.1rem 0.75rem; }`, override `.practice-modes-grid` and `.practice-pairs-grid` to `grid-template-columns: minmax(0, 1fr);` (eliminating `minmax(320px, 1fr)` overflow on `360px` screens!), and make `.practice-start-btn` full-width on mobile.
+- **`Quests.css` (`<= 640px` & `<= 420px`):**
+  - Tighten `.quests-container { padding: 1.1rem 0.75rem; }`, ensure `.quest-card` stacks cleanly on `<= 480px` with `.quest-right { width: 100%; justify-content: space-between; }` and full-width claim button on narrow phones, and enforce `minmax(0, 1fr)` on `.milestones-grid`.
+- **`Profile.css` (`<= 640px` & `<= 420px`):**
+  - Tighten `.profile-container { padding: 1.1rem 0.75rem; }`, ensure all grids (`.profile-stats-grid`, `.profile-units-grid`, `.badges-grid`, `.analytics-drivers-grid`) use `minmax(0, 1fr)` with zero overflow at `360px`, keep `.analytics-stage-grid` cleanly 3 columns on `<= 600px` with `min-width: 0`, and wrap `.profile-header-actions` buttons cleanly full-width on `<= 420px`.
 
 ---
 
 ## Lightweight Verification & Handoff Log
 
-1. Run a 1-line check confirming **0** remaining imports of `assets/items/` (`heart.png`, `diamond.png`, `fire_streak.png`) anywhere in `src/` and **0** remaining `.tm-header`, `.sound-mode-badge`, or `.question-badge-row` markup in `src/components/QuestionCard/`.
-2. Run strict ESLint on all modified JS/JSX files:
-   `npx eslint src/components/QuestionCard src/pages/Lesson/LessonSession.jsx src/services/shopService.js src/pages/Shop/Shop.jsx src/pages/Quests/Quests.jsx src/components/PharmacyMap/NodePreviewPopover.jsx src/pages/CompletionPreview/CompletionPreview.jsx src/pages/ThemePreview/ThemePreview.jsx src/data/themes.js --max-warnings 0` → **0 errors, 0 warnings**.
-3. Run `node scripts/auditThemeSurfaces.js` → **0 unreviewed literals**.
-4. Run `node scripts/testPhase4.js`, `node scripts/testPhase413.js`, `node scripts/testPhase414.js`, `node scripts/testPhase418.js`, `node scripts/testPhase419.js`, `node scripts/testNpcViewportFit.js`, and `npm run build` → **exit 0**.
-5. *(Strict Token Guardrail: no headless browser screenshot loops or custom test wrappers.)*
-6. Append a concise `## Phase 4.25b Execution Log` at the bottom of `docs/thesis-plan/CURRENT_TASK.md` and stop.
+1. Run strict ESLint (`--max-warnings 0`) on all modified JS/JSX files:
+   `npx eslint src/pages/Learn/Learn.jsx src/components/PharmacyMap/PharmacyMap.jsx src/components/PharmacyMap/NodePreviewPopover.jsx src/components/OnboardingTour/OnboardingTour.jsx src/components/ContextualGuide/ContextualGuide.jsx src/data/pillyScripts.js --max-warnings 0` → **0 errors, 0 warnings**.
+2. Run theme audits:
+   - `node scripts/auditThemeSurfaces.js` → **0 unreviewed literals**.
+   - `node scripts/testEncounterThemes.js` → **exit 0**.
+3. Run regression tests:
+   - `node scripts/testPhase4.js`, `node scripts/testPhase45.js`, `node scripts/testPhase46.js`, `node scripts/testPhase412.js`, `node scripts/testPhase413.js`, `node scripts/testPhase414.js`, and `npm run build` → **exit 0**.
+4. *(Strict Token Guardrail: no headless browser screenshot loops or custom test wrappers.)*
+5. Append a concise `## Phase 4.30 Execution Log` at the bottom of `docs/thesis-plan/CURRENT_TASK.md` and stop.
 
-## Phase 4.25b Execution Log
+## Phase 4.30 Execution Log
 
-- Removed Tall Man, Sound-Alike, and renderer review/origin mode pills; pruned their unused imports, variables, CSS, and badge animation. The renderer still accepts callers supplying isPracticeMode, with unused destructuring omitted. Clinical scenario cards and the single lesson top-bar tags remain.
-- Replaced all listed item PNG imports/rendering in LessonSession, shopService/Shop, CompletionPreview, and ThemePreview with AppIcon metadata/components and compact inline SVG sizing. Replaced Quests Users, dispensing verification/mismatch glyphs, and matching mismatch glyphs with registry icons.
-- Completed NPC preview rows now render a check-seal with aligned Assisted / Practice Replay text; protected model.rewardText and model.message strings remain untouched. Theme price ranges now spell out Diamonds.
-- Source scan: 0 assets/items/ references anywhere in src; 0 tm-header / sound-mode-badge / question-badge-row markup or CSS selectors in QuestionCard. Protected map node linework, structural chrome, avatar vectors, metrics, and parser contracts were not edited. No curriculum/LASA JSON or scoring/progression changes.
-- Final strict ESLint across all modified JS/JSX files: exit 0, 0 errors / 0 warnings. Theme audit: exit 0, 249 exact documented exceptions; 0 unreviewed literals.
-- testPhase4.js, testPhase413.js, testPhase414.js, testPhase418.js, testNpcViewportFit.js: exit 0.
-- testPhase419.js: exit 1, invalid hook call / null useState dispatcher when its harness directly invokes PharmacyMap (test line 90; transformed map line 66). The protected, out-of-scope PharmacyMap.jsx and regression script were left untouched.
-- Final npm run build: exit 0; Vite v8.0.16, built in 1.01s; existing >500 kB chunk-size advisory remains. Initial duplicate preview imports were corrected before the final lint/build runs.
-- No browser screenshot loops or custom test wrappers were used.
+- Replaced the fixed mobile toolbar height with an auto-height sticky selector/action stack, restored three compact action labels, moved the locked banner into normal mobile flow, and updated Platinum copy to 3 stars without changing mastery math.
+- Added step-aware tutorial dropdown visibility, Skip / Escape escape paths, cleaned-up post-scroll remeasurement, viewport-clamped spotlight rectangles, and mobile popover / floating dialogue clearances.
+- Added mobile-only safe-area spacing, short-screen VN scrolling, compact Tall Man / feedback layouts, and overflow-safe hub grids / controls. Desktop CSS hierarchy remains unchanged; no packages, datasets, progression, or scoring changes.
+- Passed: strict ESLint on all six modified JS/JSX files (0 errors / warnings), theme audit (0 unreviewed literals), `testEncounterThemes.js`, `testPhase4.js`, `testPhase45.js`, `testPhase46.js`, `testPhase412.js`, `testPhase414.js`, and production build (exit 0).
+- `testPhase413.js` exits 1 at line 112: its initial-render assertion requires the zone menu / zone-tab-1 to already be visible, conflicting with the specified null initial step and step-aware closed menu. Preserved the requested behavior and protected source tokens; left tests unchanged. No browser loops or custom test wrappers used.

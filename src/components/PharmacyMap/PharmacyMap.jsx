@@ -111,16 +111,15 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked,
                 {zoneSelectorSlot || <div className={`pharmacy-mastery-pill ${unitMastery.isUnitMastered ? "platinum" : ""}`}><AppIcon name="star" size={13} tone={unitMastery.isUnitMastered ? "platinum" : "gold"} filled /><span>Zone {zone.unitNumber}: {zone.zoneName} · {unitMastery.earnedStars} / {unitMastery.maxStars} ★ Platinum</span></div>}
                 <div className="pharmacy-zone-actions" onClick={(event) => { if (event.target.closest("button,a")) playNavTapSound(); }}>
                     {isUnitUnlocked && <button type="button" className="pharmacy-briefing-button" aria-label="Zone Briefing" onClick={onOpenBriefing}><AppIcon name="briefing" size={15} /><span>BRIEFING</span></button>}
-                    <button type="button" onClick={onOpenOverview} aria-label="Zone Overview"><AppIcon name="overview" size={15} /></button>
-                    <button type="button" onClick={onOpenGuidebook} aria-label="Zone Guidebook"><AppIcon name="guidebook" size={15} /></button>
-                    {activeProgressionQuests.length > 0 && <Link to="/quests" aria-label="Zone quests" className={`pharmacy-header-quest-chip ${activeProgressionQuests.some((quest) => quest.canClaim) ? "claimable" : ""}`}><AppIcon name="quests" size={13} /><span>{activeProgressionQuests.some((quest) => quest.canClaim) ? "Quest Ready" : `${activeProgressionQuests.length} Quests`}</span></Link>}
+                    <button type="button" onClick={onOpenOverview} aria-label="Zone Overview"><AppIcon name="overview" size={15} /><span>ZONE INFO</span></button>
+                    <button type="button" onClick={onOpenGuidebook} aria-label="Zone Guidebook"><AppIcon name="guidebook" size={15} /><span>FIELD GUIDE</span></button>
                 </div>
             </div>
 
             {unitIdx > 0 && !isUnitUnlocked && prevUnitMastery && (
                 <div className="pharmacy-gate-banner" role="status">
                     <AppIcon name="lock" size={20} />
-                    <p>Earn 4-Star Platinum (0 errors) in all {prevUnitMastery.totalLevels} stages of Zone {unitIdx} (<strong>{prevUnitMastery.earnedStars}/{prevUnitMastery.maxStars} Stars</strong>) to unlock {zone.zoneName}.</p>
+                    <p>Earn 3-Star Platinum (0 errors) in all {prevUnitMastery.totalLevels} stages of Zone {unitIdx} (<strong>{prevUnitMastery.earnedStars}/{prevUnitMastery.maxStars} Stars</strong>) to unlock {zone.zoneName}.</p>
                 </div>
             )}
 

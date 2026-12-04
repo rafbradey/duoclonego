@@ -14,7 +14,7 @@ export const ONBOARDING_STEPS = [
     {
         id: "onb_return_storage", targetSelector: '[data-onboarding-target="zone-tab-1"]', requireTargetClick: true, expression: "alert",
         actionPrompt: "Click Zone 1 (Storage) to return to your station.",
-        lines: [{ text: "The next zone needs 4-Star Platinum in all 6 stages: 24/24 stars. Click 1. Storage to return to your station.", expression: "alert" }]
+        lines: [{ text: "The next zone needs 3-Star Platinum in all 6 stages: 24/24 stars. Click 1. Storage to return to your station.", expression: "alert" }]
     },
     {
         id: "onb_hud_safety", targetSelector: '[data-onboarding-target="hud-stats-bar"]', mobileTargetSelector: '[data-onboarding-target="mobile-hud-stats"]', requireTargetClick: false, expression: "default",
@@ -89,5 +89,5 @@ export const CONTEXTUAL_GUIDES = {
     mode_tall_man: [guideStep("tall_man_case", "lesson-question-stage", "Type exact FDA/ISMP TALLman spelling: match uppercase and lowercase in the distinguishing syllable. Case counts!", "alert")],
     mode_matching: [guideStep("matching_pairs", "lesson-question-stage", "Tap a drug, then its LASA counterpart on the other side. Link every pair before checking your answer.")],
     mode_dispensing_defense: [guideStep("dispense_check", "lesson-question-stage", "Check the simulated order’s indication, dosage, and quantity. Reject look-alike substitutions before dispensing.", "alert")],
-    mode_unit_mastery: [guideStep("mastery_clearance", "lesson-progress-header", "Unit Mastery tests unassisted recall of high-risk pairs. Aim for 0 errors and 4-Star Platinum to unlock the next zone.", "proud")]
+    mode_unit_mastery: [guideStep("mastery_clearance", "lesson-progress-header", "Unit Mastery tests unassisted recall of high-risk pairs. Aim for 0 errors and 3-Star Platinum to unlock the next zone.", "proud")]
 };

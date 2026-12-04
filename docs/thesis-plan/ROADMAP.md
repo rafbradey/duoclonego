@@ -269,8 +269,36 @@ Every required user role, subsystem, feature, and workflow from Chapters 1 and 3
 - [x] Unified `.tm-focal-card`, removed overlapping placeholder icon, added live uppercase highlight + `SHIFT / CAPS` pill, guarded whitespace-only `CHECK`, and removed `COMPLETION CONCEPTS` from `DEVELOPER CONTROLS` (`PHASE_425_COMPLETE.md`).
 - [x] **Phase 4.24c (Generic vs. Brand Tall Man Construction Fix & Footer `CHECK` Contrast):** Fixed all 10 brand pairs (62 baked-in unit questions + dynamic generator), hyphen-safe `decomposeTallMan` (`DEPO-Medrol`, `SOLU-Medrol`, `Toprol-XL`, `Humulin R`), defensive runtime prompt alignment, and crisp WCAG AA disabled footer `CHECK` contrast (`PHASE_424_COMPLETE.md`).
 
-### Phase 4.25b (Remove Redundant Question Card Mode Pills & Purge All Remaining Legacy Stock Icons App-Wide) *(Next — see `CURRENT_TASK.md`)*
+### Phase 4.25b (Remove Redundant Question Card Mode Pills & Purge All Remaining Legacy Stock Icons App-Wide) *(Completed — see `PHASE_425_COMPLETE.md`)*
 **Goal:** Strip redundant mode/category/retry pills rendered above question prompts (`TallManQuestion`, `SoundAlikeQuestion`, `QuestionRenderer`) so prompts lead cleanly below the slim top bar, and replace every remaining legacy `assets/items/*.png` bitmap (`LessonSession`, `Shop`, `shopService`, `CompletionPreview`, `ThemePreview`), semantic stock Lucide icon (`Quests`, `DispensingDefenseQuestion`, `MatchingQuestion`), and visible raw decorative emoji (`NodePreviewPopover`, `themes.js`) with our bespoke full-color `<AppIcon />` registry while honoring all protected map-node & regression contracts.
+- [x] Removed redundant question card mode/origin/retry pills and purged all remaining `assets/items/*.png` bitmaps, semantic stock Lucide icons, and visible raw decorative emojis across `src/` (`PHASE_425_COMPLETE.md`).
+
+### Phase 4.25c (Pilly Mascot Browser Favicon & Remove Redundant `/learn` Quest Pill) *(Completed — see `PHASE_425_COMPLETE.md`)*
+**Goal:** Replace the legacy rectangular favicon (`public/lasa_quest_icon.png`) in `index.html` with a crisp square Pilly mascot favicon (`public/pilly-favicon.png?v=2` + `apple-touch-icon`) and remove the duplicate `Quests` pill button from the `/learn` top-left map toolbar (`PharmacyMap.jsx` / `PharmacyMap.css`).
+- [x] Published `public/pilly-favicon.png?v=2` (`icon` + `apple-touch-icon`) and removed the duplicate `.pharmacy-header-quest-chip` toolbar link (`PHASE_425_COMPLETE.md`).
+
+### Phase 4.26 (Shop UI Bug Fixes & Modern Game Storefront Overhaul) *(Completed — see `PHASE_426_COMPLETE.md`)*
+**Goal:** Fix theme card footer right-edge overflow (`BUY 💎 1500` spilling outside the card) and `PALETTE PREVIEW` swatch bar clipping, eliminate redundant price duplication, and upgrade `/shop` into a sleek modern game storefront with sticky category filter tabs + live Gem/Heart wallet bar, rarity top-accent bars & subtle glows, miniature live theme UI mockups, consolidated 1–2 line clamped descriptions, and unmistakable `EQUIP` / `EQUIPPED` quick-equip states.
+- [x] Fixed footer overflow, palette swatch strip alignment, duplicate badges/prices, sticky 5-category storefront bar + live wallet, inline `--rarity-accent` cards, and live theme mini-previews (`PHASE_426_COMPLETE.md`).
+
+### Phase 4.27 (Modern NPC Field Guide & Zone Briefing Modals + New-User NPC Guide & Sandboxed Trial Stage) *(Completed — see `PHASE_427_COMPLETE.md`)*
+**Goal:** Overhaul the legacy textbook `LASA Guidebook` and `Zone Overview` modals into cohesive game-styled **NPC Field Guide** & **Zone Briefing** drawers with zone NPC mentor headers, visual side-by-side Tall Man comparison cards with audio + 1-sentence safety takeaways, and clearly labeled `/learn` map toolbar buttons; add an auto-triggered first-time **NPC Guide** welcome sequence (with `Skip` + `Replay Guide & Trial` inside the Field Guide) leading into a **sandboxed 3-question Trial Stage** (`/lesson/trial`) featuring a guided first answer and zero real-stage side effects.
+- [x] Modernized `GuidebookModal` & `UnitDescriptionModal`, labeled `/learn` toolbar pills (`ZONE INFO` / `FIELD GUIDE`), and implemented auto-triggered NPC welcome VN + sandboxed `/lesson/trial` (`PHASE_427_COMPLETE.md`).
+
+### Phase 4.27b (Persona-Style Floating VN Spotlight & Interactive Pointer Tutorial for Safe Trial) *(Completed — see `PHASE_427_COMPLETE.md`)*
+**Goal:** Remove the inline top `STEP 1/3 · OBSERVE` box from Safe Trial so the quiz layout stays clean and identical to a real lesson, and reuse our existing Persona-style `<ContextualGuide />` floating VN dialogue + 4-panel spotlight cutout + bouncing arrow system for an action-driven **Observe Prompt (`Next`) → Click Real `1 predniSONE` → Click Real `CHECK`** walkthrough on Q1, plus lightweight non-blocking floating bottom VN hints on Q2–Q3 with zero real-stage side effects.
+- [x] Replaced inline trial coaching card with `<ContextualGuide />` Persona spotlight cutout + action-driven Q1 walkthrough and non-blocking Q2–Q3 floating bottom VN hints.
+
+### Phase 4.28 (Ace Attorney-Style VN Evidence Inspection Loop & Integrated Dialogue Choice Box) *(Completed — see `PHASE_428_COMPLETE.md`)*
+**Goal:** Transform NPC Checkpoint encounters (`NpcEncounterModal` & `VNDialogueBox`) into a true two-step Detective/Ace Attorney VN loop (**Step 1: `inspect`** clinical evidence sheet solo with `Done Reading — Answer Question →`; **Step 2: `decide`** hides evidence, scales up Pilly & the NPC prominently, embeds 2×2 VN choice pills + `CONFIRM` directly inside the bottom dialogue box, and provides a header **`Inspect Item`** toggle button beside `Log` to re-check evidence anytime).
+- [x] Implemented `inspect` / `decide` substeps, embedded dialogue choices/Tall Man/audio + `CONFIRM`, `Inspect Item` header toggle, and prominent `decide`-mode dual portraits (`PHASE_428_COMPLETE.md`).
+
+### Phase 4.29 (Authentic Pharmacy Documents & Structured Evidence Cards for All NPC Encounters) *(Completed — see `PHASE_429_COMPLETE.md`)*
+**Goal:** Replace third-person narrator blurbs inside NPC evidence clipboards across all 24 checkpoint cases (Zones 1–4) with authentic structured pharmacy artifacts (`Stockroom Intake Manifest`, `Shelf Restock Pick-Ticket`, `Simulated Prescription Order`, `Outpatient Read-Back Slip`) featuring document IDs, status stamps, structured clinical key-value fields, and natural first-person NPC setup dialogue (`<= 120` chars).
+- [x] Added all 24 structured `evidenceDoc` pharmacy documents + first-person NPC setup dialogue and upgraded `NpcEncounterModal` evidence rendering (`PHASE_429_COMPLETE.md`).
+
+### Phase 4.30 (Comprehensive Mobile UI Overhaul, Map Toolbar Stacking & Tutorial Spotlight Fix) *(Next — see `CURRENT_TASK.md`)*
+**Goal:** Eliminate mobile (`360px`–`768px`) UI overlaps and tutorial soft-locks across the entire app: stack `/learn`'s Zone Selector and 3-button Action Toolbar cleanly in flex column flow with zero overlap or stray icons; move the locked-zone banner into normal flow above the map canvas and update its copy to **3-Star Platinum**; auto-close the Zone Selector dropdown before Step 5 (`STAGE 1`) of onboarding with scroll-and-remeasure spotlight tracking + a visible `Skip` escape hatch; and polish mobile responsiveness, safe-area clearances, and `360px` zero-overflow layouts across Map, Lessons, VN Checkpoints, Shop, Practice, Quests, and Profile.
 
 ---
 

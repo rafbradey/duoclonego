@@ -25,10 +25,10 @@
 @media (max-width: 768px) {
     .learn-layout.learn-adventure { height: calc(100dvh - 56px - var(--mobile-nav-height, 64px) - env(safe-area-inset-bottom, 0px)); max-height: none; overflow: hidden; }
     .learn-adventure > .ui-zone-enter { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--ui-scrollbar) transparent; }
-    .learn-floating-top-left { position: sticky; top: .5rem; left: auto; margin: 0 .5rem; padding-top: .5rem; width: calc(100% - 1rem); max-width: none; height: 86px; align-content: flex-start; pointer-events: none; }
+    .learn-floating-top-left { position: sticky; top: 0; left: auto; margin: 0; width: 100%; max-width: none; height: auto; padding: .5rem .65rem; display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 8px; background: color-mix(in srgb, var(--bg-page) 92%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent); z-index: 55; pointer-events: auto; box-sizing: border-box; }
     .learn-floating-top-left > * { pointer-events: auto; }
-    .learn-zone-selector { width: 100%; }
-    .learn-zone-selector > .pharmacy-mastery-pill { flex: 1; justify-content: space-between; font-size: .64rem; min-width: 0; }
+    .learn-zone-selector { width: 100%; display: flex; align-items: center; gap: 6px; }
+    .learn-zone-selector > .pharmacy-mastery-pill { flex: 1; justify-content: space-between; font-size: .64rem; min-width: 0; overflow: hidden; }
     .learn-zone-step { width: 26px; }
     .learn-zone-menu { max-width: 100%; }
     .learn-objective-bar { bottom: calc(.5rem + env(safe-area-inset-bottom, 0px)); width: calc(100% - 1rem); padding: .55rem .65rem; gap: .5rem; border-radius: 14px; }
@@ -37,3 +37,6 @@
     .learn-objective-bar .duo-button { min-height: 44px; font-size: .65rem; padding: .5rem .6rem; }
 }
 @media (prefers-reduced-motion: reduce) { .learn-zone-tab { transition: none; } }
+
+/* Mobile viewport clearance and compact layout. */
+@media (max-width: 420px) { .learn-objective-bar { padding: .5rem .6rem; gap: .45rem; } .learn-objective-bar .duo-button { max-width: 44%; font-size: .64rem; padding: .45rem .55rem; } }

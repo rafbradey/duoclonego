@@ -1,3 +1,5 @@
+import VNDialogueBox from "../../components/VNDialogue/VNDialogueBox.jsx";
+import { NPC_GUIDE_STAGE_CAST, NPC_GUIDE_WELCOME_LINES } from "../../data/trialStageData.js";
 import IconText from "../../components/icons/IconText.jsx";
 import AppIcon from "../../components/icons/AppIcon.jsx";
 import { publishActiveZone } from "../../services/zoneRouteService.js";
@@ -7,7 +9,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { getUnits } from "../../services/unitService.js";
 import { isLevelUnlocked, getUnitMasteryStatus } from "../../services/lessonService.js";
-import { getCurrentUser, markNarrativeBeatSeen } from "../../services/userService.js";
+import { getCurrentUser, markNarrativeBeatSeen, markGuideSeen } from "../../services/userService.js";
 import { isNpcAvailable } from "../../services/npcService.js";
 import { getCurrentZoneObjective } from "../../services/mapObjectiveService.js";
 import { getProgressionQuests } from "../../services/questService.js";
@@ -20,7 +22,7 @@ import UnitDescriptionModal from "../../components/UnitDescriptionModal/UnitDesc
 import OutOfHeartsModal from "../../components/OutOfHeartsModal/OutOfHeartsModal.jsx";
 import OnboardingTour from "../../components/OnboardingTour/OnboardingTour.jsx";
 import PillyDialogueBox from "../../components/PillyDialogue/PillyDialogueBox.jsx";
-import { shouldStartOnboarding, getPendingNarrativeBeat } from "../../services/pillyService.js";
+import { shouldStartOnboarding, shouldStartNpcWelcomeGuide, getPendingNarrativeBeat } from "../../services/pillyService.js";
 import { ZONE_NARRATIVE_BEATS } from "../../data/pillyScripts.js";
 import "./Learn.css";
 
@@ -32,7 +34,10 @@ function Learn() {
     const location = useLocation();
     const navigate = useNavigate();
     useLocalToday();
+    const [npcGuideManualOpen, setNpcGuideManualOpen] = useState(false);
+    const [npcGuideDismissed, setNpcGuideDismissed] = useState(false);
     const [isNodePreviewOpen, setIsNodePreviewOpen] = useState(false);
+    const [onboardingStepId, setOnboardingStepId] = useState(null);
     const [isZoneMenuOpen, setIsZoneMenuOpen] = useState(false);
     const consumedNpcHash = useRef("");
     const zoneMenuRef = useRef(null);
@@ -198,13 +203,21 @@ function Learn() {
     const npcZone = npcUnit ? getZoneByUnitId(npcUnit.id) : null;
     const npcUnitUnlocked = npcUnitIdx === 0 || (npcUnitIdx > 0 && getUnitMasteryStatus(units[npcUnitIdx - 1], user).isUnitMastered);
 
-    const modalOpen = Boolean(layoutOverlayOpen || selectedNpc || selectedUnitForModal || guidebookState.isOpen || remediationModal.isOpen);
-    const onboardingActive = shouldStartOnboarding({ pathname: location.pathname, user, loading: loading || !unit, modalOpen });
+    const baseModalOpen = Boolean(layoutOverlayOpen || selectedNpc || selectedUnitForModal || guidebookState.isOpen || remediationModal.isOpen);
+    const autoNpcGuide = !npcGuideDismissed && shouldStartNpcWelcomeGuide({ pathname: location.pathname, user, loading: loading || !unit, modalOpen: baseModalOpen });
+    const npcGuideActive = Boolean(npcGuideManualOpen || autoNpcGuide);
+    const modalOpen = Boolean(baseModalOpen || npcGuideActive);
+    const onboardingActive = shouldStartOnboarding({ pathname: location.pathname, user, loading: loading || !unit, modalOpen: Boolean(modalOpen || npcGuideActive || (npcGuideDismissed && !user?.has_completed_onboarding)) });
+    const finishNpcGuide = (startTrial = false) => {
+        if (!user?.has_completed_onboarding) markGuideSeen("learn").catch((error) => console.error("Could not save orientation:", error));
+        setNpcGuideManualOpen(false); setNpcGuideDismissed(true);
+        if (startTrial) navigate("/lesson/trial");
+    };
     const narrativeUser = user ? { ...user, seen_narrative_beats: [...(user.seen_narrative_beats || []), ...(dismissed.userId === user.id ? dismissed.ids : [])] } : null;
     const pendingBeat = getPendingNarrativeBeat({ pathname: location.pathname, user: narrativeUser, units, zone, isUnitUnlocked, loading, modalOpen: Boolean(modalOpen || isNodePreviewOpen), onboardingActive });
     const canReplay = location.pathname === "/learn" && user?.has_completed_onboarding && !modalOpen && !onboardingActive && isUnitUnlocked;
     const replayBeat = canReplay && replay?.userId === user.id && replay.zoneKey === zone?.zoneKey ? replay : null;
-    const narrativeBeat = replayBeat?.beat || pendingBeat;
+    const narrativeBeat = npcGuideActive ? null : replayBeat?.beat || pendingBeat;
     const dismissNarrative = () => {
         if (!narrativeBeat) return;
         const beatId = narrativeBeat.beatId;
@@ -213,7 +226,8 @@ function Learn() {
         markNarrativeBeatSeen(beatId).catch((error) => console.error("Could not save briefing:", error));
     };
 
-    const zoneMenuOpen = onboardingActive || isZoneMenuOpen;
+    const onboardingNeedsZoneMenu = onboardingActive && (onboardingStepId === "onb_inspect_shelving" || onboardingStepId === "onb_return_storage");
+    const zoneMenuOpen = (onboardingActive || isZoneMenuOpen) && (!onboardingActive || onboardingNeedsZoneMenu);
     useEffect(() => {
         if (!isZoneMenuOpen || onboardingActive) return;
         const closeOutside = (event) => { if (!zoneMenuRef.current?.contains(event.target)) setIsZoneMenuOpen(false); };
@@ -258,9 +272,10 @@ function Learn() {
                         : <button type="button" className="duo-button duo-button-primary" onClick={() => { if (objective.kind === "npc") { playNavTapSound(); setSelectedNpc({ ...objective.pin, unitId: unit.id }); } else selectZone(objective.targetZoneIdx); }}>{objective.ctaLabel} <ArrowRight size={15} /></button>}
                 </aside>}
             </> : <p className="learn-loading">The pharmacy map could not be loaded. Please refresh to try again.</p>}
-            {onboardingActive && <OnboardingTour key={user.id} />}
+            {npcGuideActive && <VNDialogueBox sceneMode stageCast={NPC_GUIDE_STAGE_CAST} lines={NPC_GUIDE_WELCOME_LINES} badgeText="INTERN ORIENTATION · SAFE TRIAL" allowSkip showLogButton onComplete={() => finishNpcGuide(true)} onSkip={() => finishNpcGuide()} onClose={() => finishNpcGuide()} topSlot={({ lineIndex, totalLines }) => lineIndex === totalLines - 1 ? <div className="npc-guide-trial-actions"><button type="button" className="duo-button duo-button-primary" onClick={() => finishNpcGuide(true)}>START TRIAL SHIFT</button><button type="button" className="duo-button duo-button-secondary" onClick={() => finishNpcGuide()}>SKIP TO MAP</button></div> : null} />}
+            {onboardingActive && <OnboardingTour key={user.id} onStepChange={(_, step) => setOnboardingStepId(step?.id || null)} />}
             {narrativeBeat && <PillyDialogueBox key={`${user.id}:${narrativeBeat.beatId}:${replayBeat?.key || "automatic"}`} lines={narrativeBeat.lines} badgeText={narrativeBeat.title} allowSkip onComplete={dismissNarrative} onSkip={dismissNarrative} />}
-            <GuidebookModal isOpen={guidebookState.isOpen} onClose={() => setGuidebookState((previous) => ({ ...previous, isOpen: false }))} levelId={guidebookState.levelId} levelTitle={guidebookState.levelTitle} />
+            <GuidebookModal zone={zone} onStartNpcGuide={() => { setGuidebookState((prev) => ({ ...prev, isOpen: false })); setNpcGuideManualOpen(true); }} isOpen={guidebookState.isOpen} onClose={() => setGuidebookState((previous) => ({ ...previous, isOpen: false }))} levelId={guidebookState.levelId} levelTitle={guidebookState.levelTitle} />
             <UnitDescriptionModal isOpen={Boolean(selectedUnitForModal)} onClose={() => setSelectedUnitForModal(null)} unit={selectedUnitForModal} />
             <OutOfHeartsModal isOpen={remediationModal.isOpen} levelTitle={remediationModal.title} onClose={() => setRemediationModal({ isOpen: false, title: "" })} />
             {selectedNpc && npcZone && <NpcEncounterModal key={selectedNpc.id} npcPin={selectedNpc} zoneName={npcZone.zoneName} zoneAccent={npcZone.accentColor} onCompleted={(nextLevelId) => { if (nextLevelId && npcUnit?.levels.some((level) => level.id === nextLevelId)) requestAnimationFrame(() => window.dispatchEvent(new CustomEvent("duoclongo:navigate-level", { detail: { levelId: nextLevelId } }))); }} unit={npcUnit} isUnitUnlocked={npcUnitUnlocked} user={user} onClose={() => setSelectedNpc(null)} />}

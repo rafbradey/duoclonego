@@ -8,15 +8,15 @@ import NpcPortraitArt from "../VNDialogue/NpcPortraitArt.jsx";
 import "./NodePreviewPopover.css";
 
 /* eslint-disable react-refresh/only-export-components -- Pure SSR-tested preview/placement API. */
-export function computePopoverPlacement({ anchorRect = {}, containerRect = {}, popoverWidth = 290, popoverHeight = 230, viewportWidth = 360, viewportHeight = 800, bottomClearance = 100 } = {}) {
+export function computePopoverPlacement({ anchorRect = {}, containerRect = {}, popoverWidth = 290, popoverHeight = 230, viewportWidth = 360, viewportHeight = 800, bottomClearance = 100, topClearance = viewportWidth <= 768 ? 64 : 12 } = {}) {
     const width = Math.max(0, Math.min(popoverWidth, viewportWidth - 24));
     const maxBottom = Math.max(24, viewportHeight - bottomClearance);
-    const height = Math.min(popoverHeight, Math.max(0, maxBottom - 24));
+    const height = Math.min(popoverHeight, Math.max(0, maxBottom - topClearance - 12));
     const center = (anchorRect.left ?? containerRect.left ?? 0) + (anchorRect.width || 0) / 2;
     const left = Math.max(12, Math.min(center - width / 2, viewportWidth - width - 12));
     const below = (anchorRect.bottom ?? ((anchorRect.top || 0) + (anchorRect.height || 0))) + 12;
     const side = below + height > maxBottom ? "above" : "below";
-    const top = Math.max(12, Math.min(side === "below" ? below : (anchorRect.top || 0) - height - 12, maxBottom - height));
+    const top = Math.max(topClearance, Math.min(side === "below" ? below : (anchorRect.top || 0) - height - 12, maxBottom - height));
     return { left, top, width, side, caretX: Math.max(Math.min(22, width / 2), Math.min(center - left, width - 22)), maxHeight: Math.max(0, maxBottom - 24) };
 }
 export function buildStagePreviewModel({ level = {}, index = 0, zone, done = false, stars = 0, unlocked = false, isUnitUnlocked = true, unitIdx = 0, needsSignOff = false, preMasteryNpcName = "the checkpoint NPC" } = {}) {

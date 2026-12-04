@@ -17,6 +17,8 @@ import { getCurrentUser, equipTheme, equipAvatar, equipEmblem, equipPillyCostume
 import { getShopCatalog, purchaseShopItem, getThemeShopCatalog, purchaseTheme, getAvatarShopCatalog, getEmblemShopCatalog, purchaseAvatar, purchaseEmblem, getPillyCostumeShopCatalog, getProfileBorderShopCatalog, purchasePillyCostume, purchaseProfileBorder } from "../../services/shopService.js";
 import "./Shop.css";
 
+const RARITY_ACCENTS = { common: "#58cc02", rare: "#38bdf8", epic: "#a855f7", legendary: "#ffc700" };
+
 function Shop() {
     const [justPurchasedKey, pulsePurchase] = useTransientFeedback(800);
     const [justEquippedKey, pulseEquip] = useTransientFeedback(700);
@@ -29,6 +31,7 @@ function Shop() {
     const [purchasingId, setPurchasingId] = useState(null);
     const [actionThemeId, setActionThemeId] = useState(null);
     const [themeRarityFilter, setThemeRarityFilter] = useState("all");
+    const [activeCategory, setActiveCategory] = useState("all");
     const [toast, setToast] = useState(null);
     const [cosmeticAction, setCosmeticAction] = useState(null);
 
@@ -160,6 +163,19 @@ function Shop() {
     const catalog = getShopCatalog(user);
     const themesCatalog = getThemeShopCatalog(user);
     const gemBalance = user?.diamonds ?? 0;
+    const costumesCatalog = getPillyCostumeShopCatalog(user);
+    const bordersCatalog = getProfileBorderShopCatalog(user);
+    const avatarsCatalog = getAvatarShopCatalog(user);
+    const emblemsCatalog = getEmblemShopCatalog(user);
+    const framesCount = bordersCatalog.length + avatarsCatalog.length + emblemsCatalog.length;
+    const categories = [
+        { id: "all", label: "All", count: catalog.length + themesCatalog.length + costumesCatalog.length + 1 + framesCount },
+        { id: "powerups", label: "Power-Ups", count: catalog.length },
+        { id: "themes", label: "Themes", count: themesCatalog.length },
+        { id: "costumes", label: "Pilly Costumes", count: costumesCatalog.length + 1 },
+        { id: "frames", label: "Avatar Frames", count: framesCount }
+    ];
+    const showThemes = activeCategory === "all" || activeCategory === "themes";
 
     const filteredThemes = themeRarityFilter === "all"
         ? themesCatalog
@@ -199,6 +215,20 @@ function Shop() {
                 </div>
             </HubHero>
 
+            <div className="shop-storefront-bar">
+                <div className="shop-category-tabs" role="tablist" aria-label="Store categories" onKeyDown={(event) => {
+                    const index = categories.findIndex((category) => category.id === activeCategory);
+                    const next = event.key === "ArrowRight" ? (index + 1) % categories.length : event.key === "ArrowLeft" ? (index + categories.length - 1) % categories.length : event.key === "Home" ? 0 : event.key === "End" ? categories.length - 1 : null;
+                    if (next === null) return;
+                    event.preventDefault();
+                    event.currentTarget.querySelectorAll('[role="tab"]')[next]?.focus();
+                    playNavTapSound(); setActiveCategory(categories[next].id);
+                }}>
+                    {categories.map((category) => <button key={category.id} id={`shop-tab-${category.id}`} type="button" role="tab" aria-selected={activeCategory === category.id} aria-controls="shop-storefront-catalog" tabIndex={activeCategory === category.id ? 0 : -1} className={`shop-category-pill ${activeCategory === category.id ? "active" : ""}`} onClick={() => { playNavTapSound(); setActiveCategory(category.id); }}><span>{category.label}</span><span className="shop-category-count">{category.count}</span></button>)}
+                </div>
+                <div className="shop-sticky-wallet" aria-label="Your wallet"><span><AppIcon name="heart" size={14} tone="danger" />{user?.hearts ?? 5}/5</span><span><AppIcon name="diamond" size={14} />{gemBalance.toLocaleString()}</span></div>
+            </div>
+
             {/* Purchase Feedback Toast */}
             {toast && (
                 <div className={`shop-toast ${toast.type === "success" ? "shop-toast-success" : "shop-toast-error"}`} role="status">
@@ -220,7 +250,8 @@ function Shop() {
             )}
 
             {/* SECTION 1: Power-Ups & Boosts */}
-            <section data-guide-target="shop-powerups" className="shop-section">
+            <div id="shop-storefront-catalog" className="shop-storefront-catalog" role="tabpanel" aria-labelledby={`shop-tab-${activeCategory}`}>
+            <section data-guide-target="shop-powerups" className="shop-section" hidden={activeCategory !== "all" && activeCategory !== "powerups"}>
                 <h2 className="shop-section-title">Power-Ups & Boosts</h2>
 
                 <div className="shop-items-list">
@@ -304,7 +335,8 @@ function Shop() {
             </section>
 
             {/* SECTION 2: Customizations → Site Themes */}
-            <section data-guide-target="shop-customizations" className="shop-section shop-themes-section">
+            <section data-guide-target="shop-customizations" className="shop-section shop-themes-section" hidden={activeCategory === "powerups"}>
+                <div className="shop-theme-shelf" hidden={!showThemes}>
                 <div className="shop-section-header-row">
                     <div className="shop-section-header-left">
                         <div className="shop-section-title-wrap">
@@ -348,15 +380,13 @@ function Shop() {
                             <div
                                 key={theme.id}
                                 className={`shop-theme-card ${feedbackClass(`theme:${theme.id}`)} ${theme.isEquipped ? "theme-card-active" : ""}`}
+                                style={{ "--rarity-accent": theme.rarity?.color || RARITY_ACCENTS[theme.rarity?.id] || "#58cc02", "--preview-page": theme.previewColors.bgPage, "--preview-surface": theme.previewColors.bgSurface, "--preview-primary": theme.previewColors.primary, "--preview-secondary": theme.previewColors.secondary, "--preview-text": theme.previewColors.text, "--preview-border": theme.previewColors.border || theme.previewColors.bgSurface }}
                             >
-                                <div className="theme-card-header">
-                                    <div className="theme-card-title-group">
-                                        <h3 className="theme-card-name">{theme.name}</h3>
-                                        <span className="theme-card-tagline">{theme.tagline}</span>
-                                    </div>
+                                <div className="theme-mini-preview">
+                                    <div className="theme-mini-ui" aria-hidden="true"><div className="theme-mini-header"><AppIcon name="learn" size={12} /><span>PHARMACY</span></div><div className="theme-mini-progress"><i /></div><div className="theme-mini-pills"><i /><i /></div></div>
                                     <div className="theme-card-badges">
                                         <span className={`theme-card-rarity ${theme.rarity.badgeClass}`}>
-                                            {theme.rarity.label}
+                                            {theme.isDefault ? "DEFAULT" : theme.rarity.label}
                                         </span>
                                         {theme.isEquipped && (
                                             <span className="theme-card-equipped-badge">
@@ -364,11 +394,14 @@ function Shop() {
                                                 <span>EQUIPPED</span>
                                             </span>
                                         )}
+                                        {!theme.isEquipped && theme.isOwned && <span className="theme-card-owned-badge">OWNED</span>}
                                     </div>
                                 </div>
+                                <h3 className="theme-card-name">{theme.name}</h3>
 
                                 {/* Palette preview chips */}
                                 <div className="theme-card-swatches" title="Theme Color Palette Preview">
+                                    <div className="theme-swatch-dots">
                                     <span
                                         className="theme-swatch-chip"
                                         style={{ backgroundColor: theme.previewColors.bgPage }}
@@ -394,25 +427,13 @@ function Shop() {
                                         style={{ backgroundColor: theme.previewColors.text }}
                                         title="Text Color"
                                     />
-                                    <span className="theme-swatches-label">Palette Preview</span>
+                                    </div>
+                                    <span className="theme-swatches-label">PALETTE</span>
                                 </div>
 
-                                <p className="theme-card-desc">{theme.description}</p>
+                                <p className="theme-card-desc">{theme.tagline || theme.description}</p>
 
                                 <div className="theme-card-footer">
-                                    <div className="theme-card-cost-wrap">
-                                        {theme.isDefault ? (
-                                            <span className="theme-cost-free">Default</span>
-                                        ) : theme.isOwned ? (
-                                            <span className="theme-cost-owned">Owned</span>
-                                        ) : (
-                                            <div className="shop-gem-cost theme-gem-cost">
-                                                <AppIcon name="diamond" size={15} className="shop-gem-cost-icon" aria-label="Gems" />
-                                                <span>{theme.cost.toLocaleString()}</span>
-                                            </div>
-                                        )}
-                                    </div>
-
                                     <div className="theme-card-actions">
                                         <Link
                                             to={`/theme-preview?theme=${theme.id}`}
@@ -441,7 +462,7 @@ function Shop() {
                                                     disabled
                                                 >
                                                     <Check size={14} />
-                                                    <span>ACTIVE</span>
+                                                    <span>EQUIPPED</span>
                                                 </button>
                                             )
                                         ) : theme.isOwned ? (
@@ -471,8 +492,8 @@ function Shop() {
                                                     <>
                                                         <span>BUY</span>
                                                         <span className="shop-gem-cost">
-                                                            <AppIcon name="diamond" size={15} className="shop-gem-cost-icon" />
-                                                            <span>{theme.cost}</span>
+                                                            <AppIcon name="diamond" size={14} />
+                                                            <span>{theme.cost.toLocaleString()}</span>
                                                         </span>
                                                     </>
                                                 )}
@@ -484,20 +505,20 @@ function Shop() {
                         );
                     })}
                 </div>
-                {[{ category: "pilly_costume", title: "Pilly Costumes", items: getPillyCostumeShopCatalog(user) }, { category: "border", title: "Animated Profile Borders", items: getProfileBorderShopCatalog(user) }].map(({ category, title, items }) => <section key={category} className="shop-wardrobe-section" aria-label={title}>
+                </div>
+                {[{ category: "pilly_costume", title: "Pilly Costumes", items: costumesCatalog }, { category: "border", title: "Animated Profile Borders", items: bordersCatalog }].filter(({ category }) => activeCategory === "all" || (category === "pilly_costume" ? activeCategory === "costumes" : activeCategory === "frames")).map(({ category, title, items }) => <section key={category} className="shop-wardrobe-section" aria-label={title}>
                     <h3>{title}</h3><div className="shop-cosmetics-grid">
-                        {category === "pilly_costume" && <article className={`shop-cosmetic-card ${feedbackClass("pilly_costume:classic")} ${!user?.equipped_pilly_costume ? "equipped" : ""}`}><div className="shop-costume-stage"><img src={getClinicalPropAsset("shop_pedestal")} alt="" aria-hidden="true" className="shop-pedestal-img" /><img className="shop-costume-preview" src={getPillyCostumeAsset(null)} alt="Classic Pilly" /></div><h3>Classic Pilly (Expressions)</h3><p>Original expressive mentor portraits.</p><button type="button" className="duo-button duo-button-secondary" disabled={!user || Boolean(purchasingId || actionThemeId || cosmeticAction) || !user.equipped_pilly_costume} onClick={() => handleCosmeticAction(category, { id: "classic", name: "Classic Pilly" }, "unequip")}>{!user?.equipped_pilly_costume ? "Equipped" : "Equip"}</button></article>}
-                        {items.map((item) => <article key={item.id} className={`shop-cosmetic-card ${feedbackClass(`${category}:${item.id}`)} ${item.isEquipped ? "equipped" : ""}`}>
+                        {category === "pilly_costume" && <article className={`shop-cosmetic-card ${feedbackClass("pilly_costume:classic")} ${!user?.equipped_pilly_costume ? "equipped" : ""}`} style={{ "--rarity-accent": RARITY_ACCENTS.common }}><span className={`shop-cosmetic-status ${!user?.equipped_pilly_costume ? "is-equipped" : ""}`}>{!user?.equipped_pilly_costume ? "EQUIPPED" : "OWNED"}</span><span className="shop-cosmetic-rarity common">common</span><div className="shop-costume-stage"><img src={getClinicalPropAsset("shop_pedestal")} alt="" aria-hidden="true" className="shop-pedestal-img" /><img className="shop-costume-preview" src={getPillyCostumeAsset(null)} alt="Classic Pilly" /></div><h3>Classic Pilly (Expressions)</h3><p>Original expressive mentor portraits.</p><span className="shop-level-gate">Free default</span><button type="button" className="duo-button duo-button-secondary" disabled={!user || Boolean(purchasingId || actionThemeId || cosmeticAction) || !user.equipped_pilly_costume} onClick={() => handleCosmeticAction(category, { id: "classic", name: "Classic Pilly" }, "unequip")}>{!user?.equipped_pilly_costume ? "EQUIPPED" : "EQUIP"}</button></article>}
+                        {items.map((item) => <article key={item.id} className={`shop-cosmetic-card ${feedbackClass(`${category}:${item.id}`)} ${item.isEquipped ? "equipped" : ""}`} style={{ "--rarity-accent": RARITY_ACCENTS[item.rarity] || "#58cc02" }}>
                             {category === "pilly_costume" ? <div className="shop-costume-stage"><img src={getClinicalPropAsset("shop_pedestal")} alt="" aria-hidden="true" className="shop-pedestal-img" /><img className="shop-costume-preview" src={getPillyCostumeAsset(item.id)} alt={item.name} /></div> : <UserAvatar avatarId={user?.equipped_avatar} borderId={item.id} size={56} />}
-                            <span className={`shop-cosmetic-rarity ${item.rarity}`}>{item.rarity}</span><h3>{item.name}</h3><p>{item.description}</p>
-                            <span className="shop-level-gate">{item.milestoneOnly ? `Lv. ${item.minLevel} Milestone Exclusive` : item.minLevel > 1 ? `Requires Lv. ${item.minLevel}` : "Free default"}</span>
-                            <span>{item.isOwned ? "Owned" : item.milestoneOnly ? "Earn through leveling" : <span className="quest-reward-chip">{item.cost}<AppIcon name="diamond" size={13} /></span>}</span>
-                            <button type="button" className="duo-button duo-button-secondary" disabled={!user || Boolean(purchasingId || actionThemeId || cosmeticAction) || item.isEquipped || (!item.isOwned && !item.canBuy)} title={item.lockReason || item.name} onClick={() => handleCosmeticAction(category, item, item.isOwned ? "equip" : "buy")}>{cosmeticAction === `${category}:${item.id}` ? "Saving…" : item.isEquipped ? "Equipped" : item.isOwned ? "Equip" : item.lockReason || "Buy"}</button>
+                            {item.isOwned && <span className={`shop-cosmetic-status ${item.isEquipped ? "is-equipped" : ""}`}>{item.isEquipped ? "EQUIPPED" : "OWNED"}</span>}<span className={`shop-cosmetic-rarity ${item.rarity}`}>{item.rarity}</span><h3>{item.name}</h3><p>{item.description}</p>
+                            <span className="shop-level-gate">{item.milestoneOnly ? `Lv. ${item.minLevel} Milestone Exclusive` : item.minLevel > 1 ? `Requires Lv. ${item.minLevel}` : item.cost === 0 ? "Free default" : "Available now"}</span>
+                            <button type="button" className="duo-button duo-button-secondary" disabled={!user || Boolean(purchasingId || actionThemeId || cosmeticAction) || item.isEquipped || (!item.isOwned && !item.canBuy)} title={item.lockReason || item.name} onClick={() => handleCosmeticAction(category, item, item.isOwned ? "equip" : "buy")}>{cosmeticAction === `${category}:${item.id}` ? "Saving…" : item.isEquipped ? "EQUIPPED" : item.isOwned ? "EQUIP" : item.milestoneOnly ? "Earn via Leveling" : <><span>BUY</span><AppIcon name="diamond" size={14} /><span>{item.cost.toLocaleString()}</span></>}</button>
                         </article>)}
                     </div></section>)}
             </section>
 
-            {[{ category: "avatar", title: "Profile Avatars", items: getAvatarShopCatalog(user) }, { category: "emblem", title: "Profile Emblems", items: getEmblemShopCatalog(user) }].map(({ category, title, items }) => (
+            {[{ category: "avatar", title: "Profile Avatars", items: avatarsCatalog }, { category: "emblem", title: "Profile Emblems", items: emblemsCatalog }].filter(() => activeCategory === "all" || activeCategory === "frames").map(({ category, title, items }) => (
                 <section key={category} className="shop-section" aria-label={title}>
                     <h2 className="shop-section-title">Customizations • {title}</h2>
                     <div className="shop-cosmetics-grid">
@@ -506,19 +527,20 @@ function Shop() {
                             const acting = cosmeticAction === `${category}:${item.id}`;
                             const action = item.isEquipped ? "unequip" : item.isOwned ? "equip" : "buy";
                             const canRevert = category === "emblem" || item.id !== "default_male";
-                            return <article key={item.id} className={`shop-cosmetic-card ${feedbackClass(`${category}:${item.id}`)} ${item.isEquipped ? "equipped" : ""}`}>
+                            return <article key={item.id} className={`shop-cosmetic-card ${feedbackClass(`${category}:${item.id}`)} ${item.isEquipped ? "equipped" : ""}`} style={{ "--rarity-accent": RARITY_ACCENTS[item.rarity] || "#58cc02" }}>
                                 <UserAvatar avatarId={category === "avatar" ? item.id : user?.equipped_avatar} emblemId={category === "emblem" ? item.id : null} displayName={item.name} size={70} />
-                                <span className={`shop-cosmetic-rarity ${item.rarity}`}>{item.rarity}</span>
+                                {item.isOwned && <span className={`shop-cosmetic-status ${item.isEquipped ? "is-equipped" : ""}`}>{item.isEquipped ? "EQUIPPED" : "OWNED"}</span>}<span className={`shop-cosmetic-rarity ${item.rarity}`}>{item.rarity}</span>
                                 <h3>{item.name}</h3>
-                                <span>{item.isDefault ? "Free default" : item.isOwned ? "Owned" : <span className="quest-reward-chip">{item.cost}<AppIcon name="diamond" size={13} /></span>}</span>
+                                {item.isDefault && <span className="shop-level-gate">Free default</span>}
                                 <button type="button" className="duo-button duo-button-secondary" disabled={busy || (action === "buy" && !item.canBuy) || (item.isEquipped && !canRevert)} onClick={() => handleCosmeticAction(category, item, action)} title={action === "buy" && !item.canBuy ? `Need ${item.missingGems} more diamonds` : item.name}>
-                                    {acting ? <><Loader2 size={15} className="spin-icon" /> Saving…</> : item.isEquipped ? canRevert ? "Unequip" : "Equipped" : item.isOwned ? "Equip" : "Buy"}
+                                    {acting ? <><Loader2 size={15} className="spin-icon" /> Saving…</> : item.isEquipped ? canRevert ? "UNEQUIP" : "EQUIPPED" : item.isOwned ? "EQUIP" : <><span>BUY</span><AppIcon name="diamond" size={14} /><span>{item.cost.toLocaleString()}</span></>}
                                 </button>
                             </article>;
                         })}
                     </div>
                 </section>
             ))}
+            </div>
 
             {/* Educational Economy Reinforcement Banner */}
             <aside className="shop-earn-card">

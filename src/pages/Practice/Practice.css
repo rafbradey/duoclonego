@@ -574,3 +574,10 @@
 .practice-mode-icon-pill:has(.practice-prop-icon) { width: 56px; height: 56px; padding: 0; background: transparent; border: 0; }
 @media (hover: hover) { .practice-mode-card:hover .practice-prop-icon { transform: translateY(-3px) rotate(-3deg); } }
 @media (prefers-reduced-motion: reduce) { .practice-prop-icon { transition: none; } .practice-mode-card:hover .practice-prop-icon { transform: none; } }
+
+/* Mobile viewport clearance and compact layout. */
+@media (max-width: 640px) {
+    .practice-container { padding: 1.1rem .75rem; min-width: 0; }
+    .practice-modes-grid, .practice-pairs-grid { grid-template-columns: minmax(0, 1fr); }
+    .practice-start-btn { width: 100%; box-sizing: border-box; }
+}

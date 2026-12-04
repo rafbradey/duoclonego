@@ -369,3 +369,21 @@
         white-space: normal;
     }
 }
+.guidebook-mentor-avatar { width: 64px; height: 64px; object-fit: cover; border-radius: 50%; border: 2px solid var(--zone-accent, var(--color-primary)); flex-shrink: 0; }
+.guidebook-header-title, .guidebook-header-title > div { min-width: 0; }
+.guidebook-header-actions { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
+.guidebook-mentor-tip { margin: .4rem 0 0; color: var(--ui-muted); font-size: .8rem; line-height: 1.45; }
+.guidebook-reference-label { font-size: .65rem; color: var(--ui-muted); }
+.guidebook-replay-btn { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; padding: .5rem; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-page); color: var(--ui-accent-ink); font-size: .7rem; cursor: pointer; }
+.guidebook-pair-row { padding: .85rem; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-page); margin-top: .65rem; }
+.guidebook-pair-names { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: .5rem; align-items: center; }
+.guidebook-pair-names > span:not(:nth-child(2)) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem; min-width: 0; overflow-wrap: anywhere; padding: .6rem; border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--border-color)); border-radius: 10px; background: color-mix(in srgb, var(--color-primary) 8%, var(--bg-surface)); color: var(--text-white); }
+.guidebook-pair-row p { margin: .7rem 0 0; font-size: .8rem; line-height: 1.5; color: var(--ui-muted); }
+.guidebook-check-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.guidebook-check-grid article { padding: .65rem; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-page); min-width: 0; overflow-wrap: anywhere; }
+.guidebook-check-grid h4 { font-size: .8rem; margin: .35rem 0; color: var(--text-white); }
+.guidebook-check-grid p { font-size: .7rem; line-height: 1.4; color: var(--ui-muted); }
+.guidebook-shift-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.guidebook-shift-rules p { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; padding: .65rem; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-page); font-size: .75rem; color: var(--ui-muted); }
+.guidebook-trial-btn { width: 100%; margin-top: .75rem; }
+@media (max-width: 600px) { .guidebook-header { flex-wrap: wrap; gap: .75rem; padding: 1rem; } .guidebook-header-actions { width: 100%; justify-content: flex-end; } .guidebook-shift-rules { grid-template-columns: 1fr; } }

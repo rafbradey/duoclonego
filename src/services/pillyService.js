@@ -6,6 +6,11 @@ export function shouldStartOnboarding({ pathname, user, loading = false, modalOp
     return pathname === "/learn" && !loading && Boolean(user) && !user.has_completed_onboarding && !modalOpen;
 }
 
+export function shouldStartNpcWelcomeGuide({ pathname, user, loading = false, modalOpen = false }) {
+    const completedCount = Array.isArray(user?.completed_lessons) ? user.completed_lessons.length : 0;
+    return pathname === "/learn" && !loading && Boolean(user) && !user.has_completed_onboarding && completedCount === 0 && !modalOpen;
+}
+
 export function resolveOnboardingTarget(step, root = document) {
     return [step.targetSelector, step.mobileTargetSelector].filter(Boolean).map((selector) => root.querySelector(selector)).find((node) => {
         if (!node || !node.getClientRects().length) return false;

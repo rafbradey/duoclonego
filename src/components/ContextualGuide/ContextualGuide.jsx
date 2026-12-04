@@ -6,7 +6,7 @@ import PillyDialogueBox from "../PillyDialogue/PillyDialogueBox.jsx";
 import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import "./ContextualGuide.css";
 
-export default function ContextualGuide({ guideId, steps = [], onComplete, onStepChange, badgePrefix = "Step", persistOnFinish = true }) {
+export default function ContextualGuide({ guideId, steps = [], onComplete, onStepChange, badgePrefix = "Step", persistOnFinish = true, allowSkip = false }) {
     const [index, setIndex] = useState(0);
     const [spotlight, setSpotlight] = useState(null);
     const finishing = useRef(false);
@@ -31,6 +31,7 @@ export default function ContextualGuide({ guideId, steps = [], onComplete, onSte
         if (!step || modalOpen || completed) return;
         let frame;
         let advanceFrame;
+        let scrollTimer;
         let target;
         let lastSnapshot = "";
         let pendingClick = false;
@@ -68,10 +69,14 @@ export default function ContextualGuide({ guideId, steps = [], onComplete, onSte
                 if (target) { fallbackActive = false; setFloating(false); }
                 if (target) resizeObserver?.observe(target);
                 target?.scrollIntoView({ block: target.getBoundingClientRect().height > window.innerHeight * .45 ? "start" : "center", inline: "nearest", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+                clearTimeout(scrollTimer);
+                if (target) scrollTimer = setTimeout(invalidate, 320);
             }
             const rect = target?.getBoundingClientRect();
-            const visualRect = rect && rect.height > window.innerHeight * .45
+            const candidateRect = rect && rect.height > window.innerHeight * .45
                 ? { left: rect.left, right: rect.right, top: Math.max(70, rect.top), bottom: Math.max(70, rect.top) + window.innerHeight * .3, height: window.innerHeight * .3 } : rect;
+            const visualRect = candidateRect ? { left: Math.max(0, Math.min(window.innerWidth, candidateRect.left)), right: Math.max(0, Math.min(window.innerWidth, candidateRect.right)), top: Math.max(0, Math.min(window.innerHeight, candidateRect.top)), bottom: Math.max(0, Math.min(window.innerHeight, candidateRect.bottom)) } : null;
+            if (visualRect) { visualRect.width = visualRect.right - visualRect.left; visualRect.height = visualRect.bottom - visualRect.top; }
             const geometry = visualRect ? getSpotlightGeometry(visualRect, window.innerWidth, window.innerHeight) : null;
             const snapshot = JSON.stringify(geometry);
             if (snapshot !== lastSnapshot) {
@@ -90,6 +95,7 @@ export default function ContextualGuide({ guideId, steps = [], onComplete, onSte
         };
         const focusables = () => [...document.querySelectorAll("[data-pilly-dialogue] button, [data-pilly-dialogue] [tabindex='0']"), ...(step.requireTargetClick && target ? [target] : [])];
         const keyboard = (event) => {
+            if (event.key === "Escape" && allowSkip) { event.preventDefault(); event.stopImmediatePropagation(); finish(); return; }
             if (!target && !fallbackActive) return;
             if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); }
             if (event.key === "Tab") {
@@ -114,6 +120,7 @@ export default function ContextualGuide({ guideId, steps = [], onComplete, onSte
             cancelAnimationFrame(transitionFrame);
             clearTimeout(transitionTimer);
             clearTimeout(floatingTimer);
+            clearTimeout(scrollTimer);
             cancelAnimationFrame(advanceFrame);
             resizeObserver?.disconnect();
             mutationObserver.disconnect();
@@ -123,12 +130,12 @@ export default function ContextualGuide({ guideId, steps = [], onComplete, onSte
             document.removeEventListener("keydown", keyboard, true);
             document.removeEventListener("focusin", focus, true);
         };
-    }, [step, index, steps.length, finish, modalOpen, completed]);
+    }, [step, index, steps.length, finish, modalOpen, completed, allowSkip]);
 
     if (!step || completed || modalOpen) return null;
     const isFloating = (!spotlight || spotlight.stepId !== step.id) && (floating === step.id || (typeof document === "undefined" && step.allowFloatingFallback));
     if (isFloating) {
-        const fallback = <div data-contextual-guide={guideId} className="contextual-guide-floating"><div className="onboarding-scrim contextual-guide-backdrop" /><PillyDialogueBox key={step.id} lines={step.lines} badgeText={badgePrefix} position="center" onComplete={() => index === steps.length - 1 ? finish() : setIndex((previous) => previous + 1)} /></div>;
+        const fallback = <div data-contextual-guide={guideId} className="contextual-guide-floating"><div className="onboarding-scrim contextual-guide-backdrop" /><PillyDialogueBox allowSkip={allowSkip} onSkip={finish} key={step.id} lines={step.lines} badgeText={badgePrefix} position="center" onComplete={() => index === steps.length - 1 ? finish() : setIndex((previous) => previous + 1)} /></div>;
         return typeof document === "undefined" ? fallback : createPortal(fallback, document.body);
     }
     if (!spotlight) return null;
@@ -142,7 +149,7 @@ export default function ContextualGuide({ guideId, steps = [], onComplete, onSte
         {!step.requireTargetClick && <div className="onboarding-cutout-blocker" style={{ top, left, width, height }} />}
         <div className="onboarding-highlight" style={{ top, left, width, height }} />
         <div className={`onboarding-arrow ${top > 64 ? "points-down" : "points-up"}`} style={{ left: left + width / 2, top: top > 64 ? top - 48 : bottom + 4 }} aria-hidden="true">{top > 64 ? "↓" : "↑"}</div>
-        {spotlight.stepId === step.id && <PillyDialogueBox key={step.id} lines={step.lines} badgeText={`${badgePrefix} ${index + 1} of ${steps.length}`} actionPrompt={step.actionPrompt} hideContinueButton={step.requireTargetClick} position={dialoguePosition} style={{ maxHeight: `${Math.max(48, available)}px` }} onComplete={() => index === steps.length - 1 ? finish() : setIndex((previous) => previous + 1)} />}
+        {spotlight.stepId === step.id && <PillyDialogueBox allowSkip={allowSkip} onSkip={finish} key={step.id} lines={step.lines} badgeText={`${badgePrefix} ${index + 1} of ${steps.length}`} actionPrompt={step.actionPrompt} hideContinueButton={step.requireTargetClick} position={dialoguePosition} style={{ maxHeight: `${Math.max(48, available)}px` }} onComplete={() => index === steps.length - 1 ? finish() : setIndex((previous) => previous + 1)} />}
     </div>;
     return createPortal(content, document.body);
 }

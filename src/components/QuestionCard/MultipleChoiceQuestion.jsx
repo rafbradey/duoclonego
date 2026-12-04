@@ -6,6 +6,7 @@ function MultipleChoiceQuestion({
     question,
     selectedAnswer,
     onSelect,
+    trialTargetChoice = null,
     isSubmitted = false
 }) {
     if (!question) return null;
@@ -25,7 +26,7 @@ function MultipleChoiceQuestion({
                 </div>
             )}
 
-            <div className="mc-prompt-row">
+            <div className="mc-prompt-row" data-trial-target="question-prompt">
                 <h2 className="mc-question-prompt heading-md">
                     {question.prompt}
                 </h2>
@@ -50,6 +51,7 @@ function MultipleChoiceQuestion({
                             aria-checked={isSelected}
                             disabled={isSubmitted}
                             onClick={() => onSelect(choice)}
+                            data-trial-target={trialTargetChoice === choice ? "guided-choice" : undefined}
                             className={`mc-choice-btn ${isSelected ? "selected" : ""}`}
                         >
                             <span className="mc-choice-index">{index + 1}</span>

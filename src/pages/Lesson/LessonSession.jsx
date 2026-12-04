@@ -1,3 +1,7 @@
+import { buildTrialStageLesson, TRIAL_Q1_SPOTLIGHT_STEPS } from "../../data/trialStageData.js";
+import PillyDialogueBox from "../../components/PillyDialogue/PillyDialogueBox.jsx";
+import NpcPortraitArt from "../../components/VNDialogue/NpcPortraitArt.jsx";
+import { getPillyAsset } from "../../config/pillyAssets.js";
 import AppIcon from "../../components/icons/AppIcon.jsx";
 import { playNavTapSound, playHeartLossSound } from "../../utils/uiSfx.js";
 import VNDialogueBox from "../../components/VNDialogue/VNDialogueBox.jsx";
@@ -34,6 +38,8 @@ function LessonSession() {
     const [lesson, setLesson] = useState(null);
     const [session, setSession] = useState(null);
     const [selectedAnswer, setSelectedAnswer] = useState(null);
+    const [trialGuideDone, setTrialGuideDone] = useState(false);
+    const [dismissedTrialHintIndex, setDismissedTrialHintIndex] = useState(-1);
     const [currentEvaluation, setCurrentEvaluation] = useState(null);
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [hearts, setHearts] = useState(5);
@@ -45,6 +51,7 @@ function LessonSession() {
         return () => { if (soundSession.current === token) soundSession.current = null; };
     }, [lessonId, unitId]);
 
+    const isTrialMode = lessonId === "trial" || Boolean(lesson?.isTrial);
     const isPracticeMode = lessonId === "practice" || Boolean(lesson?.isPractice);
 
     useEffect(() => {
@@ -82,6 +89,16 @@ function LessonSession() {
                         if (!receivedUserUpdate.current && userData && userData.hearts !== undefined) {
                             setHearts(userData.hearts);
                         }
+                        setLoading(false);
+                    }
+                } else if (lessonId === "trial") {
+                    setTrialGuideDone(false); setDismissedTrialHintIndex(-1);
+                    const userData = await getCurrentUser();
+                    if (isMounted) {
+                        const prepared = buildTrialStageLesson();
+                        setLesson(prepared); setSession(createSession(prepared));
+                        if (!receivedUserUpdate.current) { setUser(userData); setHearts(userData?.hearts ?? 5); }
+                        setSelectedAnswer(null); setCurrentEvaluation(null); setIsSubmitted(false);
                         setLoading(false);
                     }
                 } else if (lessonId === "practice") {
@@ -137,11 +154,11 @@ function LessonSession() {
     const lessonZone = getZoneByUnitId(lessonUnit?.id);
     const introScene = useMemo(() => buildStageIntroScene({ lesson, unit: lessonUnit, zone: lessonZone }), [lesson, lessonUnit, lessonZone]);
     const currentLessonKey = lesson?.id || unitId || lessonId || "";
-    const stageIntroActive = Boolean(!loading && lesson && !isPracticeMode && !session?.isCompleted && introScene && introDismissedKey !== currentLessonKey);
+    const stageIntroActive = Boolean(!loading && lesson && !isPracticeMode && !isTrialMode && !session?.isCompleted && introScene && introDismissedKey !== currentLessonKey);
     const currentQuestion = lesson?.questions[session?.currentIndex];
     const activeModeGuideId = !loading && lesson && session && !session.isCompleted && !currentEvaluation && currentQuestion
         ? getChallengeModeGuideId({ lesson, question: currentQuestion, user }) : null;
-    const modeGuideActive = shouldShowGuide({ user, guideId: activeModeGuideId, modalOpen: guideModalOpen || stageIntroActive });
+    const modeGuideActive = !isTrialMode && shouldShowGuide({ user, guideId: activeModeGuideId, modalOpen: guideModalOpen || stageIntroActive });
 
     const handleExit = () => {
         if (!session?.isCompleted && session?.currentIndex > 0) {
@@ -181,7 +198,7 @@ function LessonSession() {
                 totalQuestions: nextQuestionsLength
             }));
 
-            if (!isPracticeMode) {
+            if (!isPracticeMode && !isTrialMode) {
                 const beforeHearts = hearts;
                 const soundToken = soundSession.current;
                 deductHeart()
@@ -201,7 +218,7 @@ function LessonSession() {
             { nextTotalQuestions: nextQuestionsLength }
         );
 
-        recordAnswerAnalytics({ driver: classifyQuestionDriver(currentQuestion), isCorrect: evaluation.isCorrect });
+        if (!isTrialMode) recordAnswerAnalytics({ driver: classifyQuestionDriver(currentQuestion), isCorrect: evaluation.isCorrect });
 
         if (evaluation.isCorrect) {
             playCorrectSound();
@@ -209,7 +226,7 @@ function LessonSession() {
             playIncorrectSound();
         }
 
-        if (currentQuestion?.id || currentQuestion?.lasaId) {
+        if (!isTrialMode && (currentQuestion?.id || currentQuestion?.lasaId)) {
             recordQuestionOutcome({
                 questionId: currentQuestion?.id,
                 lasaId: currentQuestion?.lasaId,
@@ -290,7 +307,7 @@ function LessonSession() {
                 totalQuestions: nextQuestionsLength
             }));
 
-            if (!isPracticeMode) {
+            if (!isPracticeMode && !isTrialMode) {
                 const beforeHearts = hearts;
                 const soundToken = soundSession.current;
                 deductHeart()
@@ -310,7 +327,7 @@ function LessonSession() {
             { forcedOutcome, nextTotalQuestions: nextQuestionsLength }
         );
 
-        recordAnswerAnalytics({ driver: classifyQuestionDriver(currentQuestion), isCorrect: evaluation.isCorrect });
+        if (!isTrialMode) recordAnswerAnalytics({ driver: classifyQuestionDriver(currentQuestion), isCorrect: evaluation.isCorrect });
 
         if (evaluation.isCorrect) {
             playCorrectSound();
@@ -318,7 +335,7 @@ function LessonSession() {
             playIncorrectSound();
         }
 
-        if (currentQuestion?.id || currentQuestion?.lasaId) {
+        if (!isTrialMode && (currentQuestion?.id || currentQuestion?.lasaId)) {
             recordQuestionOutcome({
                 questionId: currentQuestion?.id,
                 lasaId: currentQuestion?.lasaId,
@@ -387,6 +404,7 @@ function LessonSession() {
 
     // Render completion celebration when all questions have been answered
     if (session.isCompleted && !currentEvaluation) {
+        if (isTrialMode) return <div className="trial-complete-screen"><section className="trial-complete-card"><div className="trial-complete-cast"><img src={getPillyAsset("celebrating")} alt="Pilly celebrating" /><NpcPortraitArt npcId="npc_storage_assistant" alt="Alex, Storage Lead" /></div><AppIcon name="check-seal" size={32} /><h1>Orientation Complete!</h1><p>{session.correctCount} / {session.initialQuestionCount} Correct</p><p>No Hearts used · Stage 1 is ready whenever you are!</p><Link to="/learn#level_001" className="duo-button duo-button-primary">START STAGE 1</Link><Link to="/learn" className="duo-button duo-button-secondary">BACK TO MAP</Link></section></div>;
         return <LessonCompletion session={session} lesson={lesson} />;
     }
 
@@ -398,6 +416,8 @@ function LessonSession() {
         ? Math.min(100, Math.round((masteredCount / initialCount) * 100))
         : 0;
     const hasCheckableAnswer = typeof selectedAnswer === "string" ? selectedAnswer.trim().length > 0 : Boolean(selectedAnswer);
+    const showTrialGuide = isTrialMode && !loading && session?.currentIndex === 0 && !isSubmitted && !currentEvaluation && !trialGuideDone && !guideModalOpen;
+    const showTrialHint = isTrialMode && !loading && session?.currentIndex > 0 && !isSubmitted && !currentEvaluation && currentQuestion?.trialHint && dismissedTrialHintIndex !== session.currentIndex && !guideModalOpen;
 
     return (
         <div className="lesson-runner-root">
@@ -425,7 +445,7 @@ function LessonSession() {
                 </div>
 
                 <div className="lesson-runner-header-right">
-                    {isPracticeMode ? (
+                    {isTrialMode ? <span className="lesson-runner-practice-tag"><AppIcon name="briefing" size={13} /><span>SAFE TRIAL</span></span> : isPracticeMode ? (
                         <span className="lesson-runner-practice-tag">
                             <AppIcon name="xp" size={13} />
                             <span>PRACTICE</span>
@@ -438,7 +458,7 @@ function LessonSession() {
                     ) : null}
                     <div
                         className="lesson-runner-hearts"
-                        title={isPracticeMode ? "Practice Mode: Hearts are protected (no hearts lost)" : "Hearts Remaining"}
+                        title={isTrialMode ? "Trial Mode: Hearts are protected" : isPracticeMode ? "Practice Mode: Hearts are protected (no hearts lost)" : "Hearts Remaining"}
                     >
                         <AppIcon name="heart" size={20} tone="danger" className="lesson-runner-heart-icon" aria-label="Hearts" />
                         <span className="lesson-runner-heart-count">{hearts}</span>
@@ -478,8 +498,8 @@ function LessonSession() {
                 </aside>
             )}
 
-            <main inert={stageIntroActive || modeGuideActive} data-guide-target="lesson-question-stage" className="lesson-runner-content">
-                <QuestionRenderer
+            <main inert={stageIntroActive || modeGuideActive} data-guide-target="lesson-question-stage" className={`lesson-runner-content ${showTrialHint ? "has-trial-hint" : ""}`}>
+                <QuestionRenderer                    trialTargetChoice={isTrialMode && session.currentIndex === 0 ? "predniSONE" : null}
                     question={currentQuestion}
                     selectedAnswer={selectedAnswer}
                     onSelect={(answer) => { if (stageIntroActive) return; if (!modeGuideActive) setSelectedAnswer(answer); }}
@@ -505,6 +525,8 @@ function LessonSession() {
                 </footer>
             )}
 
+            {showTrialGuide && <ContextualGuide key="trial-q1-spotlight" guideId="trial_q1_spotlight" steps={TRIAL_Q1_SPOTLIGHT_STEPS} badgePrefix="Safe Trial" persistOnFinish={false} allowSkip onComplete={() => setTrialGuideDone(true)} />}
+            {showTrialHint && <PillyDialogueBox key={`trial-hint:${session.currentIndex}`} lines={[currentQuestion.trialHint]} badgeText={`Safe Trial · Question ${session.currentIndex + 1} of ${session.initialQuestionCount}`} actionPrompt="Select or type your answer above, then click CHECK" hideContinueButton allowSkip position="bottom" style={{ bottom: "96px", zIndex: 90 }} onSkip={() => setDismissedTrialHintIndex(session.currentIndex)} />}
             {currentEvaluation && (
                 <FeedbackDrawer
                     evaluation={currentEvaluation}

@@ -5,9 +5,251 @@ import { PHARMACY_ZONES } from "./pharmacyZones.js";
 // Names come from the existing FDA/ISMP dataset; WHO supplies the verification framework.
 const WHO_SOURCE = "https://www.who.int/publications/m/item/patient-safety-solution-look-alike-sound-alike-medication-names";
 const pair = (id) => lasaData.entries.find((entry) => entry.id === id);
+const evidenceDocs = {
+    npc_storage_hydralazine: {
+        documentType: "Stockroom Intake Manifest", docId: "REQ-1042", statusStamp: "PENDING VERIFICATION",
+        fields: [
+            { label: "Ordered Drug", value: "hydrALAZINE", isFocal: true, isTallMan: true },
+            { label: "Strength / Form", value: "25 mg oral tablets" },
+            { label: "Carton Qty", value: "6 cartons (600 tabs)" },
+            { label: "Storage Bin", value: "Bay A-04 · Cardiovascular" }
+        ],
+        note: { label: "Receiving Note", value: "Separate from antihistamine tray before shelving." }
+    },
+    npc_storage_prednisone: {
+        documentType: "Stockroom Intake Manifest", docId: "REQ-1047", statusStamp: "PENDING VERIFICATION",
+        fields: [
+            { label: "Ordered Drug", value: "predniSONE", isFocal: true, isTallMan: true },
+            { label: "Strength / Form", value: "10 mg oral tablets" },
+            { label: "Carton Qty", value: "4 cartons (400 tabs)" },
+            { label: "Storage Bin", value: "Bay A-09 · Corticosteroids" }
+        ],
+        note: { label: "Receiving Note", value: "Verify oral prodrug form prior to stockroom putaway." }
+    },
+    npc_storage_bupropion: {
+        documentType: "Stockroom Intake Manifest", docId: "REQ-1118", statusStamp: "PENDING VERIFICATION",
+        fields: [
+            { label: "Ordered Drug", value: "buPROPion", isFocal: true, isTallMan: true },
+            { label: "Strength / Form", value: "150 mg XL tablets" },
+            { label: "Carton Qty", value: "5 cartons (300 tabs)" },
+            { label: "Storage Bin", value: "Bay B-12 · CNS / Mood" }
+        ],
+        note: { label: "Receiving Note", value: "High-confusion stem; do not co-locate with anxiolytics." }
+    },
+    npc_storage_clonazepam: {
+        documentType: "Stockroom Intake Manifest", docId: "REQ-1124", statusStamp: "PENDING VERIFICATION",
+        fields: [
+            { label: "Ordered Drug", value: "clonazePAM", isFocal: true, isTallMan: true },
+            { label: "Strength / Form", value: "0.5 mg oral tablets" },
+            { label: "Carton Qty", value: "3 cartons (300 tabs)" },
+            { label: "Storage Bin", value: "Vault C-02 · Controlled" }
+        ],
+        note: { label: "Receiving Note", value: "Controlled intake; confirm full name before vault log." }
+    },
+    npc_storage_tramadol: {
+        documentType: "Stockroom Intake Manifest", docId: "REQ-1189", statusStamp: "PENDING VERIFICATION",
+        fields: [
+            { label: "Ordered Drug", value: "traMADol", isFocal: true, isTallMan: true },
+            { label: "Strength / Form", value: "50 mg oral tablets" },
+            { label: "Carton Qty", value: "4 cartons (400 tabs)" },
+            { label: "Storage Bin", value: "Vault C-05 · Analgesics" }
+        ],
+        note: { label: "Receiving Note", value: "Controlled analgesic; dual-check against sleep-aid stock." }
+    },
+    npc_storage_clozapine_audit: {
+        documentType: "Stockroom Intake Manifest", docId: "REQ-1193", statusStamp: "PENDING VERIFICATION",
+        fields: [
+            { label: "Ordered Drug", value: "clonazePAM", isFocal: true, isTallMan: true },
+            { label: "Strength / Form", value: "1 mg oral tablets" },
+            { label: "Carton Qty", value: "2 cartons (200 tabs)" },
+            { label: "Storage Bin", value: "Vault C-02 · Controlled" }
+        ],
+        note: { label: "Receiving Note", value: "Mandatory pre-clearance audit; keep separate from REMS stock." }
+    },
+    npc_nurse_dopamine: {
+        documentType: "Shelf Restock Pick-Ticket", docId: "BIN-204A", statusStamp: "TALL MAN REQUIRED",
+        fields: [
+            { label: "Restock Target", value: "dopamine", isFocal: true, isTallMan: false },
+            { label: "Dosage Form", value: "IV infusion · premix bag (1 bag)" },
+            { label: "Alert Class", value: "High-Alert Vasopressor" }
+        ],
+        note: { label: "Handoff Note", value: "Apply Tall Man bin tag prior to ICU ward handoff." }
+    },
+    npc_nurse_epinephrine: {
+        documentType: "Shelf Restock Pick-Ticket", docId: "BIN-208E", statusStamp: "TALL MAN REQUIRED",
+        fields: [
+            { label: "Restock Target", value: "epinephrine", isFocal: true, isTallMan: false },
+            { label: "Dosage Form", value: "IV / IM emergency ampoule (1 prep)" },
+            { label: "Alert Class", value: "High-Alert Emergency" }
+        ],
+        note: { label: "Handoff Note", value: "Verify distinguishing capitalization before crash-cart lock." }
+    },
+    npc_nurse_carboplatin: {
+        documentType: "Shelf Restock Pick-Ticket", docId: "BIN-241C", statusStamp: "TALL MAN REQUIRED",
+        fields: [
+            { label: "Restock Target", value: "carboplatin", isFocal: true, isTallMan: false },
+            { label: "Dosage Form", value: "IV oncology prep · patient-specific" },
+            { label: "Alert Class", value: "High-Alert Cytotoxic" }
+        ],
+        note: { label: "Handoff Note", value: "Do not intermix with platinum analogs; confirm Tall Man tag." }
+    },
+    npc_nurse_docetaxel: {
+        documentType: "Shelf Restock Pick-Ticket", docId: "BIN-244D", statusStamp: "TALL MAN REQUIRED",
+        fields: [
+            { label: "Restock Target", value: "docetaxel", isFocal: true, isTallMan: false },
+            { label: "Dosage Form", value: "IV oncology infusion (1 labeled bag)" },
+            { label: "Alert Class", value: "High-Alert Cytotoxic" }
+        ],
+        note: { label: "Handoff Note", value: "Separate taxane bays; Tall Man divider required pre-prep." }
+    },
+    npc_nurse_vinblastine: {
+        documentType: "Shelf Restock Pick-Ticket", docId: "BIN-289V", statusStamp: "TALL MAN REQUIRED",
+        fields: [
+            { label: "Restock Target", value: "vinblastine", isFocal: true, isTallMan: false },
+            { label: "Dosage Form", value: "IV-only vinca alkaloid (1 prep)" },
+            { label: "Alert Class", value: "Fatal-Dose High-Alert" }
+        ],
+        note: { label: "Handoff Note", value: "IV-only warning; apply Tall Man shelf label before release." }
+    },
+    npc_nurse_daunorubicin: {
+        documentType: "Shelf Restock Pick-Ticket", docId: "BIN-295A", statusStamp: "TALL MAN REQUIRED",
+        fields: [
+            { label: "Restock Target", value: "daunorubicin", isFocal: true, isTallMan: false },
+            { label: "Dosage Form", value: "IV anthracycline prep · protocol dose" },
+            { label: "Alert Class", value: "High-Alert Cytotoxic" }
+        ],
+        note: { label: "Handoff Note", value: "Cumulative cardiotoxicity class; confirm Tall Man bin label." }
+    },
+    npc_counter_glipizide: {
+        documentType: "Simulated Prescription Order", docId: "RX-30412", statusStamp: "HOLD FOR RPH CHECK",
+        fields: [
+            { label: "Prescribed Medication", value: "glipiZIDE", isFocal: true, isTallMan: true },
+            { label: "Strength / Form", value: "5 mg oral tablets" },
+            { label: "Qty", value: "30 tablets" },
+            { label: "Sig / Directions", value: "Take 1 tablet by mouth daily before breakfast." },
+            { label: "Patient", value: "Simulated Adult Outpatient" },
+            { label: "Prescriber", value: "Dr. M. Reyes, MD" }
+        ],
+        note: { label: "Prescriber Note", value: "Type 2 diabetes refill; confirm sulfonylurea name." }
+    },
+    npc_counter_metformin: {
+        documentType: "Simulated Prescription Order", docId: "RX-30419", statusStamp: "HOLD FOR RPH CHECK",
+        fields: [
+            { label: "Prescribed Medication", value: "metFORMIN", isFocal: true, isTallMan: true },
+            { label: "Strength / Form", value: "500 mg oral tablets" },
+            { label: "Qty", value: "30 tablets" },
+            { label: "Sig / Directions", value: "Take 1 tablet by mouth twice daily with meals." },
+            { label: "Patient", value: "Simulated Adult Outpatient" },
+            { label: "Prescriber", value: "Dr. M. Reyes, MD" }
+        ],
+        note: { label: "Prescriber Note", value: "Routine glycemic control; verify oral biguanide." }
+    },
+    npc_counter_cefazolin: {
+        documentType: "Simulated Prescription Order", docId: "RX-30854", statusStamp: "HOLD FOR RPH CHECK",
+        fields: [
+            { label: "Prescribed Medication", value: "ceFAZolin", isFocal: true, isTallMan: true },
+            { label: "Strength / Form", value: "1 g IV injection vial" },
+            { label: "Qty", value: "1 labeled prep" },
+            { label: "Sig / Directions", value: "Administer IV per surgical prophylaxis order." },
+            { label: "Patient", value: "Simulated Adult Outpatient" },
+            { label: "Prescriber", value: "Dr. M. Reyes, MD" }
+        ],
+        note: { label: "Prescriber Note", value: "First-gen cephalosporin; confirm exact spectrum." }
+    },
+    npc_counter_chlorpromazine: {
+        documentType: "Simulated Prescription Order", docId: "RX-30861", statusStamp: "HOLD FOR RPH CHECK",
+        fields: [
+            { label: "Prescribed Medication", value: "chlorproMAZINE", isFocal: true, isTallMan: true },
+            { label: "Strength / Form", value: "25 mg oral tablets" },
+            { label: "Qty", value: "20 tablets" },
+            { label: "Sig / Directions", value: "Take 1 tablet by mouth as directed at bedtime." },
+            { label: "Patient", value: "Simulated Adult Outpatient" },
+            { label: "Prescriber", value: "Dr. M. Reyes, MD" }
+        ],
+        note: { label: "Prescriber Note", value: "Behavioral health refill; verify full generic name." }
+    },
+    npc_counter_cefotetan: {
+        documentType: "Simulated Prescription Order", docId: "RX-31207", statusStamp: "HOLD FOR RPH CHECK",
+        fields: [
+            { label: "Prescribed Medication", value: "cefoTEtan", isFocal: true, isTallMan: true },
+            { label: "Strength / Form", value: "1 g IV injection vial" },
+            { label: "Qty", value: "1 labeled prep" },
+            { label: "Sig / Directions", value: "Infuse IV per hospital antimicrobial protocol." },
+            { label: "Patient", value: "Simulated Adult Outpatient" },
+            { label: "Prescriber", value: "Dr. M. Reyes, MD" }
+        ],
+        note: { label: "Prescriber Note", value: "Second-gen cephamycin; verify dosing interval." }
+    },
+    npc_counter_clomiphene: {
+        documentType: "Simulated Prescription Order", docId: "RX-31215", statusStamp: "HOLD FOR RPH CHECK",
+        fields: [
+            { label: "Prescribed Medication", value: "clomiPHENE", isFocal: true, isTallMan: true },
+            { label: "Strength / Form", value: "50 mg oral tablets" },
+            { label: "Qty", value: "20 tablets" },
+            { label: "Sig / Directions", value: "Take 1 tablet by mouth daily for 5 days." },
+            { label: "Patient", value: "Simulated Adult Outpatient" },
+            { label: "Prescriber", value: "Dr. M. Reyes, MD" }
+        ],
+        note: { label: "Prescriber Note", value: "Fertility regimen; reject look-alike tricyclic pick." }
+    },
+    npc_patient_zyprexa: {
+        documentType: "Outpatient Read-Back Slip", docId: "CON-4012", statusStamp: "AUDIO READ-BACK",
+        fields: [
+            { label: "Patient", value: "Taylor M. · Outpatient" },
+            { label: "Visit Type", value: "Phone Refill Inquiry" },
+            { label: "Spoken Order Audio", isAudio: true }
+        ],
+        note: { label: "Counseling Check Note", value: "Patient unsure between allergy & CNS sound-alikes. Replay recording and confirm label." }
+    },
+    npc_patient_topamax: {
+        documentType: "Outpatient Read-Back Slip", docId: "CON-4018", statusStamp: "AUDIO READ-BACK",
+        fields: [
+            { label: "Patient", value: "Taylor M. · Outpatient" },
+            { label: "Visit Type", value: "Phone Refill Inquiry" },
+            { label: "Spoken Order Audio", isAudio: true }
+        ],
+        note: { label: "Counseling Check Note", value: "Verify spoken brand name before dispensing migraine vs. beta-blocker therapy." }
+    },
+    npc_patient_lamictal: {
+        documentType: "Outpatient Read-Back Slip", docId: "CON-4055", statusStamp: "AUDIO READ-BACK",
+        fields: [
+            { label: "Patient", value: "Taylor M. · Outpatient" },
+            { label: "Visit Type", value: "Walk-In Refill Check" },
+            { label: "Spoken Order Audio", isAudio: true }
+        ],
+        note: { label: "Counseling Check Note", value: "Clarify spoken seizure vs. antifungal brand name via patient read-back." }
+    },
+    npc_patient_prilosec: {
+        documentType: "Outpatient Read-Back Slip", docId: "CON-4061", statusStamp: "AUDIO READ-BACK",
+        fields: [
+            { label: "Patient", value: "Taylor M. · Outpatient" },
+            { label: "Visit Type", value: "Walk-In Refill Check" },
+            { label: "Spoken Order Audio", isAudio: true }
+        ],
+        note: { label: "Counseling Check Note", value: "Confirm spoken GI vs. antidepressant name before patient sign-off." }
+    },
+    npc_patient_seroquel: {
+        documentType: "Outpatient Read-Back Slip", docId: "CON-4091", statusStamp: "AUDIO READ-BACK",
+        fields: [
+            { label: "Patient", value: "Taylor M. · Outpatient" },
+            { label: "Visit Type", value: "Final Counseling Check" },
+            { label: "Spoken Order Audio", isAudio: true }
+        ],
+        note: { label: "Counseling Check Note", value: "High-risk psychiatric sound-alike; perform full verbal read-back." }
+    },
+    npc_patient_dexamethasone: {
+        documentType: "Outpatient Read-Back Slip", docId: "CON-4098", statusStamp: "AUDIO READ-BACK",
+        fields: [
+            { label: "Patient", value: "Taylor M. · Outpatient" },
+            { label: "Visit Type", value: "Final Counseling Check" },
+            { label: "Spoken Order Audio", isAudio: true }
+        ],
+        note: { label: "Counseling Check Note", value: "Verify spoken steroid vs. ICU sedative name before clearance sign-off." }
+    }
+};
 function questionBase(id, lasaId, scenario, explanation) {
     const entry = pair(lasaId);
-    return { id, lasaId, scenario, explanation, source: entry.source,
+    return { id, lasaId, scenario, evidenceDoc: evidenceDocs[id], explanation, source: entry.source,
         sourceCitation: entry.sourceCitation, sourceUrl: entry.sourceUrl, safetySourceUrl: WHO_SOURCE,
         pairDisplay: `${entry.tallManName} / ${entry.confusedTallManName}` };
 }
@@ -57,10 +299,10 @@ const definitions = {
         introDialogue: "Hello! I am sorting incoming stock. Can you help separate these similar-looking labels before they go into the cabinets?",
         diamondsReward: 35, xpReward: 20,
         questions: [
-            spotter("npc_storage_hydralazine", "lasa_002", "The request reads hydrALAZINE; the nearby carton reads hydrOXYzine. Help Alex verify the full label.", ["buPROPion", "busPIRone"]),
-            spotter("npc_storage_prednisone", "lasa_003", "The slip requests predniSONE; prednisoLONE sits in the next bay. Verify the name before choosing a bin.", ["clonazePAM", "cloNIDine"]),
-            spotter("npc_storage_bupropion", "lasa_001", "The delivery sheet names buPROPion. Two look-alike shelf labels, buPROPion and busPIRone, need independent verification.", ["predniSONE", "prednisoLONE"]),
-            spotter("npc_storage_clonazepam", "lasa_005", "The request specifies clonazePAM, but a cloNIDine pack shares the tray. Help Alex verify the label.", ["ALPRAZolam", "LORazepam"])
+            spotter("npc_storage_hydralazine", "lasa_002", "Hold on—there’s a hydrOXYzine carton sitting right next to this pallet. Check the intake sheet for what was ordered.", ["buPROPion", "busPIRone"]),
+            spotter("npc_storage_prednisone", "lasa_003", "This delivery bay has prednisoLONE stacked beside our intake crate. Check the manifest before we bin these cartons.", ["clonazePAM", "cloNIDine"]),
+            spotter("npc_storage_bupropion", "lasa_001", "The rush shipment dumped two similar trays together—one says busPIRone. Check the manifest so we sort the right one.", ["predniSONE", "prednisoLONE"]),
+            spotter("npc_storage_clonazepam", "lasa_005", "A cloNIDine pack slipped onto this rush tray. Take a look at our intake sheet and verify which label belongs here.", ["ALPRAZolam", "LORazepam"])
         ]
     },
     npc_shelving_nurse: {
@@ -70,10 +312,10 @@ const definitions = {
         introDialogue: "Help me verify this handoff. Complete the Tall Man letters before the label reaches the preparation area.",
         diamondsReward: 40, xpReward: 25,
         questions: [
-            rescue("npc_nurse_dopamine", "lasa_010", "b", "A handoff names dopamine. The nurse pauses beside the look-alike infusion labels to verify its distinguishing letters.", { dosage: "IV infusion · concentration per verified order", quantity: "1 labeled infusion bag", indication: "Hemodynamic support handoff" }),
-            rescue("npc_nurse_carboplatin", "lasa_015", "a", "The oncology handoff names carboplatin. Confirm the Tall Man segment before selecting a shelf bay beside cisplatin.", { dosage: "IV preparation · individualized dose on signed protocol", quantity: "1 patient-specific preparation", indication: "Oncology protocol verification" }),
-            rescue("npc_nurse_vinblastine", "lasa_018", "a", "The worksheet names vinblastine. Check its Tall Man letters against the neighboring vincristine label.", { dosage: "IV-only preparation · dose per signed protocol", quantity: "1 patient-specific preparation", indication: "Oncology handoff verification" }),
-            rescue("npc_nurse_docetaxel", "lasa_016", "a", "A handoff names docetaxel. The shelf divider must distinguish it from paclitaxel before preparation proceeds.", { dosage: "IV infusion · dose per signed protocol", quantity: "1 labeled infusion preparation", indication: "Oncology protocol verification" })
+            rescue("npc_nurse_dopamine", "lasa_010", "b", "I paused by the vasoactive shelf—dobutamine sits right next door. Check the pick-ticket before we print the label.", { dosage: "IV infusion · concentration per verified order", quantity: "1 labeled infusion bag", indication: "Hemodynamic support handoff" }),
+            rescue("npc_nurse_carboplatin", "lasa_015", "a", "Oncology bay is packed today and cisplatin shares this rack. Check the pick-ticket before labeling the divider.", { dosage: "IV preparation · individualized dose on signed protocol", quantity: "1 patient-specific preparation", indication: "Oncology protocol verification" }),
+            rescue("npc_nurse_vinblastine", "lasa_018", "a", "High-alert sign-off: vincristine sits one shelf up. Inspect the pick-ticket before confirming the Tall Man tag.", { dosage: "IV-only preparation · dose per signed protocol", quantity: "1 patient-specific preparation", indication: "Oncology handoff verification" }),
+            rescue("npc_nurse_docetaxel", "lasa_016", "a", "Paclitaxel is stocked right beside this bay. Review the pick-ticket so we mark the taxane shelf divider cleanly.", { dosage: "IV infusion · dose per signed protocol", quantity: "1 labeled infusion preparation", indication: "Oncology protocol verification" })
         ]
     },
     npc_counter_pharmacist: {
@@ -83,10 +325,10 @@ const definitions = {
         introDialogue: "Could you double-check this shelf pick with me? We must match the complete prescription order before dispensing.",
         diamondsReward: 45, xpReward: 30,
         questions: [
-            defense("npc_counter_cefazolin", "lasa_026", "The order names ceFAZolin, but cefTRIAXone reached the tray. The pharmacist has stopped the pick for review.", "Antimicrobial order verification", "Injection · strength per signed order", "1 labeled preparation", ["cefoTEtan", "cefOXitin"]),
-            defense("npc_counter_glipizide", "lasa_012", "The order requests glipiZIDE, but the pick reads glyBURIDE. Check the full written name, beyond the similar ending.", "Diabetes medication reconciliation", "Oral tablet · strength per signed order", "30 tablets on the training order", ["metFORMIN", "metroNIDAZOLE"]),
-            defense("npc_counter_chlorpromazine", "lasa_029", "The order names chlorproMAZINE; the tray reads chlorproPAMIDE. Resolve this mismatch before release.", "Medication-name verification", "Oral tablet · strength per signed order", "20 tablets on the training order", ["clomiPHENE", "clomiPRAMINE"]),
-            defense("npc_counter_metformin", "lasa_013", "The pharmacist has an order for metFORMIN and a metroNIDAZOLE shelf pick. Compare the full names at the terminal.", "Diabetes medication reconciliation", "Oral tablet · strength and formulation per signed order", "30 tablets on the training order", ["glipiZIDE", "glyBURIDE"])
+            defense("npc_counter_cefazolin", "lasa_026", "Afternoon rush—a cefTRIAXone vial landed on this tray. Inspect the signed order so we catch the mismatch.", "Antimicrobial order verification", "Injection · strength per signed order", "1 labeled preparation", ["cefoTEtan", "cefOXitin"]),
+            defense("npc_counter_glipizide", "lasa_012", "I held a glyBURIDE bottle pulled from the shelf. Review the signed Rx order so we dispense the exact medication.", "Diabetes medication reconciliation", "Oral tablet · strength per signed order", "30 tablets on the training order", ["metFORMIN", "metroNIDAZOLE"]),
+            defense("npc_counter_chlorpromazine", "lasa_029", "I stopped a chlorproPAMIDE pick at the terminal. Check the signed Rx order—never rely on the prefix alone.", "Medication-name verification", "Oral tablet · strength per signed order", "20 tablets on the training order", ["clomiPHENE", "clomiPRAMINE"]),
+            defense("npc_counter_metformin", "lasa_013", "Someone pulled metroNIDAZOLE for this queue basket. Check the signed Rx order carefully before we clear the pick.", "Diabetes medication reconciliation", "Oral tablet · strength and formulation per signed order", "30 tablets on the training order", ["glipiZIDE", "glyBURIDE"])
         ]
     },
     npc_booth_patient: {
@@ -96,10 +338,10 @@ const definitions = {
         introDialogue: "I heard a medication name by phone. Could we listen and confirm the label together?",
         diamondsReward: 50, xpReward: 35,
         questions: [
-            acoustic("npc_patient_zyprexa", "lasa_043", "Two brand names sound similar to the patient. Listen together, then verify the name against the written label.", ["LaMICtal", "LaMISil"]),
-            acoustic("npc_patient_topamax", "lasa_044", "The patient asks about a name heard by phone. Replay it to distinguish the brand before the final label check.", ["ZyPREXA", "ZyrTEC"]),
-            acoustic("npc_patient_lamictal", "lasa_042", "The patient noted two sound-alike names. Listen to the recording and choose the matching label for read-back.", ["TopAMAX", "Toprol-XL"]),
-            acoustic("npc_patient_prilosec", "lasa_046", "Confirm the name the patient heard at the clinic. Listen, then compare the full name with the prescription label.", ["SeroQUEL", "SineQUAN"])
+            acoustic("npc_patient_zyprexa", "lasa_043", "I wrote down what the clinic said on the phone, but two brand names sound so close. Can we replay it together?", ["LaMICtal", "LaMISil"]),
+            acoustic("npc_patient_topamax", "lasa_044", "The nurse mentioned my prescription over a noisy line. Could you listen with me so I pick up the right bottle?", ["ZyPREXA", "ZyrTEC"]),
+            acoustic("npc_patient_lamictal", "lasa_042", "My clinic note got smudged and two brand names sound nearly identical. Let’s listen before I take anything home.", ["TopAMAX", "Toprol-XL"]),
+            acoustic("npc_patient_prilosec", "lasa_046", "I heard the doctor say a brand name starting with P, and I don’t want to mix it up. Can we check the audio?", ["SeroQUEL", "SineQUAN"])
         ]
     }
 };
@@ -108,20 +350,20 @@ const definitions = {
 // The original sixteen clinical cases retain their full rationales in the checkpoint pools.
 const extraCases = {
     npc_storage_assistant: [
-        spotter("npc_storage_tramadol", "lasa_004", "Alex holds the last stockroom release for traMADol. Check the nearby look-alike labels before sign-off.", ["buPROPion", "busPIRone"]),
-        spotter("npc_storage_clozapine_audit", "lasa_007", "The final tray holds clonazePAM and cloZAPine. Verify Alex’s clonazePAM request before Storage clearance.", ["predniSONE", "prednisoLONE"])
+        spotter("npc_storage_tramadol", "lasa_004", "Last stockroom crate before sign-off—traZODone sits right across the aisle. Check the manifest for our intake item.", ["buPROPion", "busPIRone"]),
+        spotter("npc_storage_clozapine_audit", "lasa_007", "Final tray audit! Both clonazePAM and cloZAPine labels came in today—check the manifest to verify this bin request.", ["predniSONE", "prednisoLONE"])
     ],
     npc_shelving_nurse: [
-        rescue("npc_nurse_epinephrine", "lasa_019", "a", "Sam pauses an IV handoff for epinephrine. Complete its distinguishing letters before the label leaves the shelf.", { dosage: "IV preparation · concentration per verified order", quantity: "1 labeled preparation", indication: "Emergency handoff verification" }),
-        rescue("npc_nurse_daunorubicin", "lasa_017", "a", "Sam’s final high-alert divider names daunorubicin. Check its Tall Man letters against the protocol before sign-off.", { dosage: "IV preparation · individualized dose per signed protocol", quantity: "1 patient-specific preparation", indication: "Oncology protocol verification" })
+        rescue("npc_nurse_epinephrine", "lasa_019", "a", "Emergency cart refill! Ephedrine vials are one divider over—review this pick-ticket so our Tall Man tag is exact.", { dosage: "IV preparation · concentration per verified order", quantity: "1 labeled preparation", indication: "Emergency handoff verification" }),
+        rescue("npc_nurse_daunorubicin", "lasa_017", "a", "Final oncology divider check—doxorubicin is in the adjacent bin. Review the pick-ticket for our last Tall Man tag.", { dosage: "IV preparation · individualized dose per signed protocol", quantity: "1 patient-specific preparation", indication: "Oncology protocol verification" })
     ],
     npc_counter_pharmacist: [
-        defense("npc_counter_cefotetan", "lasa_027", "Jordan holds the final antimicrobial pick for cefoTEtan. Independently verify its full name before sign-off.", "Antimicrobial order verification", "Injection · strength per signed order", "1 labeled preparation", ["ceFAZolin", "cefTRIAXone"]),
-        defense("npc_counter_clomiphene", "lasa_030", "The final order names clomiPHENE; clomiPRAMINE sits nearby. Compare the full label before Jordan’s sign-off.", "Medication-name reconciliation", "Oral tablet · strength per signed order", "20 tablets on the training order", ["chlorproMAZINE", "chlorproPAMIDE"])
+        defense("npc_counter_cefotetan", "lasa_027", "Pre-mastery counter check: compare this antimicrobial tray against the signed order before we release it.", "Antimicrobial order verification", "Injection · strength per signed order", "1 labeled preparation", ["ceFAZolin", "cefTRIAXone"]),
+        defense("npc_counter_clomiphene", "lasa_030", "Last verification before sign-off—clomiPRAMINE was staged nearby. Check the signed Rx order to clear the pick.", "Medication-name reconciliation", "Oral tablet · strength per signed order", "20 tablets on the training order", ["chlorproMAZINE", "chlorproPAMIDE"])
     ],
     npc_booth_patient: [
-        acoustic("npc_patient_seroquel", "lasa_045", "Taylor rehearses the final read-back. Listen before distinguishing SeroQUEL from its sound-alike partner.", ["ZyPREXA", "ZyrTEC"]),
-        acoustic("npc_patient_dexamethasone", "lasa_050", "For final sign-off, confirm Taylor’s spoken steroid name. Listen, then match the complete written label.", ["LaMICtal", "LaMISil"])
+        acoustic("npc_patient_seroquel", "lasa_045", "I’m getting much better at read-back! Let’s listen to this clinic recording together to confirm the exact brand.", ["ZyPREXA", "ZyrTEC"]),
+        acoustic("npc_patient_dexamethasone", "lasa_050", "Last check before you finish your booth rotation—can we replay this long medication name and match the label?", ["LaMICtal", "LaMISil"])
     ]
 };
 const poolIndices = [[0, 1], [2, 3], [4, 5]];

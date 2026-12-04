@@ -24,3 +24,6 @@
 @keyframes pillyPromptPulse { 50% { opacity: 0.65; } }
 @media (max-width: 768px) { .pilly-position-bottom { bottom: calc(var(--mobile-nav-height, 64px) + 12px); } .pilly-dialogue-box { padding: 0.9rem; gap: 0.6rem; } .pilly-portrait { width: 65px; height: 85px; } .pilly-dialogue-text { font-size: 0.85rem; } }
 @media (prefers-reduced-motion: reduce) { .pilly-portrait.expression-excited img, .pilly-action-prompt { animation: none; } }
+
+/* Mobile viewport clearance and compact layout. */
+@media (max-width: 768px) { .pilly-position-top { top: 64px; } .pilly-position-bottom { bottom: calc(var(--mobile-nav-height, 64px) + 12px); } }

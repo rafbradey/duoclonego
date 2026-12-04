@@ -243,3 +243,9 @@
 .clinical-prop-shelf_bin_label .tm-compact .tm-preview-value, .clinical-prop-shelf_bin_label .tm-compact .tm-target-name { color: #241f1c; }
 .clinical-prop-shelf_bin_label .tm-compact .tallman-highlight { color: #1e5a9c; }
 @media (max-width: 480px) { .clinical-prop-shelf_bin_label .tm-compact .tm-affix, .clinical-prop-shelf_bin_label .tm-compact .tm-segment-input { font-size: clamp(.9rem, 3.7vw, 1.1rem); } .clinical-prop-shelf_bin_label .tm-compact .tm-input-section { padding-inline: .35rem; } .clinical-prop-shelf_bin_label .tm-compact .tm-target-name { font-size: 1.1rem; } }
+
+/* Mobile viewport clearance and compact layout. */
+@media (max-width: 480px) {
+    .tm-target-card { grid-template-columns: 32px minmax(0, 1fr) 36px; padding: .8rem .75rem; }
+    .tm-live-bar { flex-wrap: wrap; gap: .45rem; }
+}

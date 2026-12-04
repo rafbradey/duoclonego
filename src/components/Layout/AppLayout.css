@@ -533,3 +533,6 @@
 .hud-quest-notice { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; padding: .55rem .75rem; border-radius: 10px; overflow-wrap: anywhere; max-width: 100%; box-sizing: border-box; color: var(--ui-ink); background: var(--ui-soft); border: 1px solid var(--border-color); margin-block: .5rem; }
 .mobile-hud-quest-top .mobile-hud-quest-title, .desktop-drawer-quest > div > strong { flex: 1 1 9rem; }
 .desktop-quest-claim-feedback { display: flex; flex-wrap: wrap; max-width: 100%; }
+
+/* Mobile viewport clearance and compact layout. */
+@media (max-width: 420px) { .app-mobile-header { padding: 0 .5rem; gap: .3rem; } .mobile-header-stats { min-width: 0; gap: .3rem; } }

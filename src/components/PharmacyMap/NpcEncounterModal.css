@@ -114,9 +114,47 @@
 .clinical-prop-card .npc-order-context, .clinical-prop-card .npc-rx-order, .clinical-prop-card .npc-spoken-order { color: var(--prop-ink); background: rgba(36,31,28,.05); border: 1px solid rgba(36,31,28,.12); backdrop-filter: none; border-radius: 8px; }
 .clinical-prop-card .npc-rx-order dl > .npc-rx-orderedText { color: var(--prop-accent); }
 .clinical-prop-card .npc-order-context > div, .clinical-prop-card .npc-rx-order dl > div { background: transparent; color: var(--prop-ink); }
-.clinical-prop-card .npc-stock-scenario { font-size: .83rem; line-height: 1.5; margin: 0; }
 .clinical-prop-card .npc-spoken-order { padding: .5rem; }
+.clinical-prop-card .npc-evidence-meta { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .35rem 1rem; padding-bottom: .6rem; border-bottom: 1px solid color-mix(in srgb, var(--prop-ink) 20%, transparent); color: var(--prop-ink); }
+.clinical-prop-card .npc-evidence-meta > span:first-child { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .85rem; font-weight: 800; }
+.clinical-prop-card .npc-evidence-meta > span:last-child { font-size: .6rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.clinical-prop-card .npc-evidence-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; margin: .8rem 0; color: var(--prop-ink); }
+.clinical-prop-card .npc-evidence-field { min-width: 0; }
+.clinical-prop-card .npc-evidence-field dt { font-size: .62rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 1.5; }
+.clinical-prop-card .npc-evidence-field dd { margin: .25rem 0 0; font-size: .83rem; line-height: 1.5; overflow-wrap: anywhere; }
+.clinical-prop-card .npc-evidence-field.is-focal, .clinical-prop-card .npc-evidence-field.is-audio { grid-column: 1 / -1; padding: .7rem .8rem; border: 1px solid color-mix(in srgb, var(--prop-accent) 30%, transparent); border-radius: 6px; background: color-mix(in srgb, var(--prop-accent) 5%, transparent); }
+.clinical-prop-card .npc-evidence-field.is-focal dd { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: clamp(1.1rem, 3vw, 1.5rem); font-weight: 800; }
+.clinical-prop-card .npc-evidence-field.is-focal .tallman-highlight { color: var(--prop-accent); }
+.clinical-prop-card .npc-evidence-field.is-audio dd { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; }
+.clinical-prop-card .npc-evidence-field.is-audio button { color: var(--prop-accent); background: color-mix(in srgb, var(--prop-accent) 8%, transparent); border-color: color-mix(in srgb, var(--prop-accent) 35%, transparent); }
+.clinical-prop-card .npc-evidence-note { padding: .7rem .8rem; border-left: 3px solid var(--prop-accent); background: color-mix(in srgb, var(--prop-accent) 6%, transparent); color: var(--prop-ink); }
+.clinical-prop-card .npc-evidence-note strong { font-size: .62rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.clinical-prop-card .npc-evidence-note p { margin: .3rem 0 0; font-size: .8rem; line-height: 1.5; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .clinical-prop-card .npc-evidence-grid { grid-template-columns: minmax(0, 1fr); gap: .65rem; } }
 .npc-encounter-decision .vn-clinical-slot { min-height: 0; flex: 0 1 auto; overflow-y: auto; overscroll-behavior: contain; }
 @media (min-width: 769px) { .npc-encounter-decision .vn-clinical-slot { max-height: calc(100dvh - 330px); } }
 
 .npc-checkpoint-chip, .npc-reward-preview, .npc-source-chip, .npc-no-hearts-chip, .npc-return-map, .npc-clinical-note strong, .npc-briefing-scenario, .npc-briefing-beats { color: var(--vn-theme-muted, var(--ui-muted)); }
+/* Inspect the evidence first, then recall it inside the dialogue box. */
+.npc-decision-topbar { width: 100%; }
+.npc-encounter-decision .vn-scene-stage { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.npc-encounter-decision .vn-dual-stage { transition: max-height 220ms ease, transform 220ms ease; }
+.npc-encounter-decision.is-inspect .vn-clinical-slot { max-width: 680px; max-height: calc(100dvh - 280px); overflow-y: auto; flex-shrink: 1; }
+.npc-encounter-decision.is-inspect .vn-dual-stage { max-height: 112px; }
+.npc-encounter-decision.is-inspect .vn-cast-slot { max-height: 112px; }
+.npc-encounter-decision.is-decide .vn-bare-top-slot { margin-bottom: 0; }
+.npc-encounter-decision.is-decide .vn-dual-stage { margin-top: auto; }
+.npc-encounter-decision .pilly-dialogue-box { box-sizing: border-box; }
+@media (min-width: 769px) { .npc-encounter-decision.is-decide .vn-scene-stage { max-height: 100%; justify-content: flex-end; } .npc-encounter-decision.is-decide .vn-dual-stage { flex: 1 1 auto; min-height: 160px; max-height: 245px; align-items: end; margin-top: auto; } .npc-encounter-decision.is-decide .vn-cast-slot { width: auto; height: 100%; max-height: 240px; aspect-ratio: 1; } }
+@media (max-width: 768px) { .npc-encounter-decision .vn-scene-stage { max-height: 100%; justify-content: flex-start; } .npc-encounter-decision.is-inspect .vn-dual-stage, .npc-encounter-decision.is-inspect .vn-cast-slot { max-height: 76px; } .npc-encounter-decision.is-decide .vn-dual-stage { margin-top: auto; padding-inline: .75rem; } .npc-encounter-decision.is-decide .vn-cast-slot { width: clamp(112px, 31vw, 152px); } .npc-encounter-decision .pilly-dialogue-box.is-decision-embedded { flex-shrink: 0; } }
+@media (prefers-reduced-motion: reduce) { .npc-encounter-decision .vn-dual-stage { transition: none; } }
+
+/* Mobile viewport clearance and compact layout. */
+@media (max-width: 768px) {
+    .npc-encounter-overlay { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: calc(.85rem + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 768px) and (max-height: 660px) {
+    .npc-encounter-overlay .vn-scene-stage { flex-shrink: 0; height: auto; max-height: none; overflow: visible; }
+    .npc-encounter-overlay .pilly-dialogue-box { flex-shrink: 0; }
+}
+@media (max-width: 480px) { .clinical-prop-card .npc-evidence-grid { grid-template-columns: minmax(0, 1fr); } }

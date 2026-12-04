@@ -34,6 +34,7 @@ function QuestionRenderer({
     onSelect,
     onSubmit,
     isSubmitted = false,
+    trialTargetChoice = null,
     compact = false
 }) {
     if (!question) return null;
@@ -92,7 +93,7 @@ function QuestionRenderer({
         case "true_false":
             content = (
                 <MultipleChoiceQuestion
-                    question={question}
+                    trialTargetChoice={trialTargetChoice}                    question={question}
                     selectedAnswer={selectedAnswer}
                     onSelect={selectChoice}
                     isSubmitted={isSubmitted}
@@ -104,7 +105,7 @@ function QuestionRenderer({
             if (Array.isArray(question.choices) && question.choices.length > 0) {
                 content = (
                     <MultipleChoiceQuestion
-                        question={question}
+                        trialTargetChoice={trialTargetChoice}                        question={question}
                         selectedAnswer={selectedAnswer}
                         onSelect={selectChoice}
                         isSubmitted={isSubmitted}

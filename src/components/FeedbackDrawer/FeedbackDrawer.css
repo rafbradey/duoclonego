@@ -218,3 +218,6 @@
 .feedback-incorrect .feedback-heading, .feedback-icon-incorrect { color: var(--ui-danger-ink); }
 .feedback-continue-btn-danger { background: var(--ui-danger-fill); color: var(--ui-on-danger); }
 .feedback-drawer { padding-bottom: max(1.15rem, env(safe-area-inset-bottom, 0px)); }
+
+/* Mobile viewport clearance and compact layout. */
+@media (max-width: 680px) { .feedback-drawer { max-height: 75dvh; overflow-y: auto; overscroll-behavior: contain; padding: .85rem .75rem calc(.85rem + env(safe-area-inset-bottom, 0px)); } }

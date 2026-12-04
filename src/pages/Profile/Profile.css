@@ -987,3 +987,11 @@
 @media (prefers-reduced-motion: reduce) { .profile-level-track > span { transition: none; } }
 
 .profile-wardrobe-strip.is-just-equipped { border-color: var(--vn-theme-primary); }
+
+/* Mobile viewport clearance and compact layout. */
+@media (max-width: 640px) {
+    .profile-container { padding: 1.1rem .75rem; min-width: 0; }
+    .profile-stats-grid, .profile-units-grid, .badges-grid, .analytics-drivers-grid { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+}
+@media (max-width: 600px) { .analytics-stage-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; } .analytics-stage-grid > * { min-width: 0; } }
+@media (max-width: 420px) { .profile-header-actions { flex-wrap: wrap; width: 100%; } .profile-header-actions > * { width: 100%; min-width: 0; box-sizing: border-box; } }

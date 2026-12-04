@@ -526,19 +526,6 @@
     box-shadow: 0 0 0 1px var(--color-primary, #58cc02), 0 8px 24px color-mix(in srgb, var(--color-primary) 20%, transparent);
 }
 
-.theme-card-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-}
-
-.theme-card-title-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-}
-
 .theme-card-name {
     font-size: 1.12rem;
     font-weight: 900;
@@ -547,17 +534,13 @@
     line-height: 1.2;
 }
 
-.theme-card-tagline {
-    font-size: 0.76rem;
-    color: var(--ui-muted);
-    font-weight: 600;
-}
-
 .theme-card-badges {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.35rem;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
     flex-shrink: 0;
 }
 
@@ -569,26 +552,6 @@
     padding: 0.2rem 0.55rem;
     border-radius: 9999px;
     border: 1px solid currentColor;
-}
-
-.theme-card-rarity.rarity-common {
-    color: var(--ui-accent-ink);
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-}
-
-.theme-card-rarity.rarity-rare {
-    color: var(--ui-accent-ink);
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-}
-
-.theme-card-rarity.rarity-epic {
-    color: var(--ui-accent-ink);
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-}
-
-.theme-card-rarity.rarity-legendary {
-    color: var(--ui-gold);
-    background: rgba(255, 199, 0, 0.12);
 }
 
 .theme-card-equipped-badge {
@@ -651,31 +614,6 @@
     padding-top: 0.85rem;
     border-top: 1px solid var(--border-color, #2a3c42);
     margin-top: auto;
-}
-
-.theme-card-cost-wrap {
-    display: flex;
-    align-items: center;
-    font-weight: 800;
-}
-
-.theme-cost-free,
-.theme-cost-owned {
-    font-size: 0.82rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--ui-muted);
-}
-
-.theme-cost-owned {
-    color: var(--ui-accent-ink);
-}
-
-.theme-gem-cost {
-    font-size: 1.15rem;
-    font-weight: 900;
-    color: var(--ui-accent-ink);
 }
 
 .theme-card-actions {
@@ -764,10 +702,6 @@
         gap: 0.75rem;
     }
 
-    .theme-card-cost-wrap {
-        justify-content: center;
-    }
-
     .theme-card-actions {
         width: 100%;
     }
@@ -830,9 +764,6 @@
 .shop-cosmetic-card h3 { margin: 0; font-size: 0.95rem; }
 .shop-cosmetic-card > span:not(.user-avatar) { font-size: 0.75rem; color: var(--ui-muted); }
 .shop-cosmetic-card .shop-cosmetic-rarity { text-transform: uppercase; font-size: 0.65rem; font-weight: 800; padding: 0.25rem 0.5rem; border-radius: 8px; background: var(--bg-page); }
-.shop-cosmetic-rarity.rare { color: var(--ui-accent-ink) !important; }
-.shop-cosmetic-rarity.epic { color: var(--ui-accent-ink) !important; }
-.shop-cosmetic-rarity.legendary { color: var(--ui-gold) !important; }
 .shop-cosmetic-card .duo-button { margin-top: auto; min-height: 44px; width: 100%; }
 
 /* Shared adventure-hub surfaces; functional layouts and guide targets are retained. */
@@ -869,3 +800,55 @@
 .shop-pedestal-img { position: absolute; inset: auto 0 0; width: 100%; height: 48px; object-fit: fill; pointer-events: none; }
 
 .shop-balance-badge.is-just-purchased { animation: rewardBadgePop 500ms ease-out; }
+
+/* Storefront categories, wallet, and responsive game-store cards. */
+
+.shop-storefront-bar { position: sticky; top: .75rem; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .65rem; border: 1px solid var(--border-color); border-radius: 18px; background: color-mix(in srgb, var(--bg-page) 92%, transparent); backdrop-filter: blur(18px); box-shadow: var(--shadow-md); min-width: 0; }
+.shop-category-tabs { display: flex; align-items: center; gap: .35rem; min-width: 0; overflow-x: auto; scrollbar-width: thin; padding: .15rem .1rem .35rem; }
+.shop-category-pill { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; flex-shrink: 0; min-height: 40px; padding: .5rem .75rem; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-surface); color: var(--ui-muted); font-size: .75rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.shop-category-pill.active { background: var(--color-primary); color: var(--ui-on-primary); border-color: var(--color-primary); }
+.shop-category-count { padding: .1rem .35rem; border-radius: 999px; background: color-mix(in srgb, var(--bg-page) 16%, transparent); font-size: .65rem; }
+.shop-category-pill:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.shop-sticky-wallet { display: flex; align-items: center; justify-content: center; gap: .75rem; padding: .55rem .75rem; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-surface); color: var(--text-white); font-size: .75rem; font-weight: 800; flex-shrink: 0; white-space: nowrap; }
+.shop-sticky-wallet > span { display: inline-flex; align-items: center; gap: .3rem; }
+.shop-storefront-catalog, .shop-theme-shelf { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+.shop-container [hidden] { display: none !important; }
+.shop-theme-card, .shop-cosmetic-card { min-width: 0; box-sizing: border-box; overflow: hidden; border-top: 3px solid var(--rarity-accent, var(--color-primary)); background-image: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--rarity-accent, var(--color-primary)) 14%, transparent), transparent 60%); }
+.shop-theme-card:hover { border-top-color: var(--rarity-accent, var(--color-primary)); }
+.shop-cosmetic-card { position: relative; padding-top: 2.6rem; }
+.theme-mini-preview { position: relative; height: 72px; flex-shrink: 0; border: 1px solid var(--preview-border, var(--border-color)); border-radius: 12px; background: var(--preview-page); overflow: hidden; }
+.theme-mini-ui { width: 58%; color: var(--preview-text); }
+.theme-mini-header { display: flex; align-items: center; gap: .3rem; height: 22px; padding: 0 .5rem; background: var(--preview-surface); font-size: .45rem; font-weight: 900; letter-spacing: .08em; }
+.theme-mini-progress { height: 5px; margin: 9px 10px 7px; border-radius: 999px; background: var(--preview-surface); overflow: hidden; }
+.theme-mini-progress i { display: block; height: 100%; width: 68%; background: var(--preview-primary); }
+.theme-mini-pills { display: flex; gap: 6px; padding: 0 10px; }
+.theme-mini-pills i { width: 34px; height: 12px; border-radius: 5px; background: var(--preview-primary); }
+.theme-mini-pills i + i { width: 23px; background: var(--preview-secondary); }
+.theme-mini-preview .theme-card-badges { position: absolute; top: 6px; right: 6px; max-width: calc(100% - 12px); gap: 4px; }
+.theme-mini-preview .theme-card-badges > span { box-sizing: border-box; max-width: 100%; white-space: nowrap; line-height: 1.2; }
+.theme-card-rarity, .shop-cosmetic-card > span.shop-cosmetic-rarity { color: var(--rarity-accent, var(--ui-accent-ink)); border: 1px solid color-mix(in srgb, var(--rarity-accent, var(--color-primary)) 48%, transparent); background: color-mix(in srgb, var(--rarity-accent, var(--color-primary)) 14%, transparent); }
+.shop-theme-card.theme-card-active, .shop-cosmetic-card.equipped { border-top-color: var(--rarity-accent, var(--color-primary)); }
+.theme-card-owned-badge, .shop-cosmetic-card .shop-cosmetic-status { display: inline-flex; align-items: center; padding: .18rem .45rem; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-surface); color: var(--ui-muted); font-size: .6rem; font-weight: 900; letter-spacing: .05em; }
+.shop-cosmetic-card .shop-cosmetic-status { position: absolute; top: .65rem; right: .65rem; }
+.shop-cosmetic-card .shop-cosmetic-status.is-equipped { background: var(--color-primary); color: var(--ui-on-primary); border-color: var(--color-primary); }
+.theme-card-desc, .shop-cosmetic-card p, .shop-item-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.shop-theme-card .theme-card-swatches { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 14px; box-sizing: border-box; background: color-mix(in srgb, var(--bg-page) 82%, var(--bg-surface)); border: 1px solid color-mix(in srgb, var(--ui-ink) 8%, transparent); border-radius: 12px; }
+.theme-swatch-dots { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.shop-theme-card .theme-card-swatches .theme-swatches-label { display: inline; width: auto; height: auto; padding: 0; border: none; border-radius: 0; background: transparent; box-shadow: none; font-size: .66rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ui-muted); white-space: nowrap; flex-shrink: 0; margin-left: auto; }
+.theme-card-footer { display: flex; flex-direction: row; align-items: center; padding-top: .75rem; border-top: 1px solid color-mix(in srgb, var(--border-color) 80%, transparent); margin-top: auto; width: 100%; }
+.theme-card-actions { display: flex; align-items: center; gap: .55rem; width: 100%; min-width: 0; }
+.shop-theme-preview-btn { flex: 1 1 0; min-width: 0; box-sizing: border-box; height: 40px; justify-content: center; padding: 0 .65rem; }
+.shop-theme-buy-btn, .shop-theme-equip-btn, .shop-theme-unequip-btn, .shop-theme-equipped-btn { flex: 1.35 1 0; min-width: 0; box-sizing: border-box; height: 40px; justify-content: center; padding: 0 .75rem; font-size: .8rem; }
+.shop-theme-equip-btn { background: color-mix(in srgb, var(--color-primary) 18%, var(--bg-surface)); color: var(--ui-accent-ink); border-color: var(--color-primary); }
+.theme-card-actions svg, .shop-cosmetic-card button svg { flex-shrink: 0; }
+.shop-cosmetic-card .duo-button { display: flex; align-items: center; justify-content: center; gap: .35rem; min-width: 0; box-sizing: border-box; padding-inline: .65rem; font-size: .8rem; }
+.shop-level-gate { padding: .25rem .5rem; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-page); }
+@media (max-width: 768px) { .shop-storefront-bar { top: calc(56px + .5rem); flex-wrap: wrap; } .shop-category-tabs { flex: 1 1 100%; } .shop-sticky-wallet { margin-left: auto; } }
+@media (prefers-reduced-motion: reduce) { .shop-theme-card, .shop-cosmetic-card { transition: none; } }
+
+/* Mobile viewport clearance and compact layout. */
+@media (max-width: 640px) {
+    .shop-container { padding: 1.1rem .75rem; min-width: 0; }
+    .shop-themes-grid, .shop-cosmetics-grid, .shop-items-list { grid-template-columns: minmax(0, 1fr); }
+    .shop-theme-preview-btn, .shop-theme-buy-btn { padding: 0 .45rem; font-size: .74rem; gap: .35rem; min-width: 0; }
+}

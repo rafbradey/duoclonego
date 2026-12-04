@@ -1,3 +1,7 @@
+import { PHARMACY_ZONES, getZoneByUnitId } from "../../data/pharmacyZones.js";
+import NpcPortraitArt from "../VNDialogue/NpcPortraitArt.jsx";
+import TallManText from "../TallManText/TallManText.jsx";
+import AudioPronounceButton from "../AudioPronounceButton/AudioPronounceButton.jsx";
 import AppIcon from "../icons/AppIcon.jsx";
 import { useCallback } from "react";
 import { playNavTapSound } from "../../utils/uiSfx.js";
@@ -28,6 +32,8 @@ function UnitDescriptionModal({ isOpen, onClose: closeModal, unit }) {
     const totalXP = (unit.levels || []).reduce((sum, l) => sum + (l.xp || 15), 0);
     const pairsCount = (unit.lasaPairs || []).length;
 
+    const zone = getZoneByUnitId(unit.id) || PHARMACY_ZONES[0];
+    const mentorTips = { storage: "Read the whole label before you reach for a carton.", shelving: "Compare the key letters before returning a vial to its shelf.", prescription_counter: "Match the name, strength, and route before dispensing.", counseling_booth: "Ask patients to read back the full medication name." };
     const unitNum = unit.unitNumber || unit.unit_number || "1";
 
     return (
@@ -40,13 +46,14 @@ function UnitDescriptionModal({ isOpen, onClose: closeModal, unit }) {
         >
             <div className="unit-modal-card" onClick={(e) => e.stopPropagation()}>
                 <header className="unit-modal-header">
+                    <NpcPortraitArt npcId={zone.npcPin.id} alt={zone.npcPin.name} className="unit-modal-mentor-avatar" />
                     <div className="unit-modal-header-text">
                         <div className="unit-modal-badge">
-                            ZONE {unitNum} OVERVIEW
+                            ZONE {unitNum} BRIEFING
                         </div>
                         <h2 id="unit-modal-title" className="unit-modal-title">
-                            {unit.description || unit.title}
-                        </h2>
+                            Zone {unitNum}: {zone.zoneName}
+                        </h2><p className="unit-mentor-tip">{zone.npcPin.name.split(" (")[0]} · {mentorTips[zone.zoneKey]}</p>
                     </div>
                     <button
                         type="button"
@@ -105,9 +112,9 @@ function UnitDescriptionModal({ isOpen, onClose: closeModal, unit }) {
                                 {unit.lasaPairs.map((pair) => (
                                     <div key={pair.id} className="unit-modal-pair-chip">
                                         <div className="unit-pair-names">
-                                            <span className="pair-primary">{pair.primary}</span>
+                                            <span className="pair-primary"><TallManText name={pair.primary} /><AudioPronounceButton drug={pair.primary} size={14} /></span>
                                             <span className="pair-vs">vs</span>
-                                            <span className="pair-counterpart">{pair.counterpart}</span>
+                                            <span className="pair-counterpart"><TallManText name={pair.counterpart} /><AudioPronounceButton drug={pair.counterpart} size={14} /></span>
                                         </div>
                                         {pair.feature && (
                                             <span className="pair-feature-hint">{pair.feature}</span>

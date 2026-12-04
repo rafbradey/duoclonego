@@ -8,12 +8,12 @@
 .pharmacy-floor-grid { fill: none; stroke: var(--zone-accent); stroke-width: .6; opacity: .15; }
 .pharmacy-furniture { fill: color-mix(in srgb, var(--zone-accent) 9%, var(--bg-surface)); stroke: var(--zone-accent); stroke-width: 2; opacity: .5; }
 .pharmacy-furniture text { fill: var(--zone-accent); stroke: none; font-size: 11px; font-family: sans-serif; font-weight: 700; }
-.pharmacy-mastery-pill, .pharmacy-zone-actions button, .pharmacy-header-quest-chip { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 36px; padding: .4rem .6rem; border: 1px solid color-mix(in srgb, var(--ui-ink) 11%, transparent); border-radius: 99px; background: var(--bg-surface); backdrop-filter: blur(18px); color: var(--text-white); font-size: .65rem; font-weight: 800; white-space: nowrap; text-decoration: none; box-shadow: 0 5px 20px #0003; }
+.pharmacy-mastery-pill, .pharmacy-zone-actions button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 36px; padding: .4rem .6rem; border: 1px solid color-mix(in srgb, var(--ui-ink) 11%, transparent); border-radius: 99px; background: var(--bg-surface); backdrop-filter: blur(18px); color: var(--text-white); font-size: .65rem; font-weight: 800; white-space: nowrap; text-decoration: none; box-shadow: var(--shadow-md); }
 .pharmacy-mastery-pill.platinum { color: var(--ui-accent-ink); }
 .pharmacy-zone-actions { display: flex; align-items: center; gap: .3rem; }
 .pharmacy-zone-actions button { cursor: pointer; }
-.pharmacy-zone-actions .pharmacy-briefing-button, .pharmacy-header-quest-chip.claimable { color: var(--ui-accent-ink); }
-.pharmacy-zone-actions :is(button,a):focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+.pharmacy-zone-actions .pharmacy-briefing-button { color: var(--ui-accent-ink); }
+.pharmacy-zone-actions button:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
 .pharmacy-gate-banner { position: absolute; top: 7rem; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: .5rem; width: min(490px, calc(100% - 2rem)); padding: .6rem .8rem; border-radius: 14px; background: var(--bg-surface); backdrop-filter: blur(15px); color: var(--ui-ink); }
 .pharmacy-gate-banner p { margin: 0; font-size: .75rem; line-height: 1.5; }
 .pharmacy-gate-banner svg { flex-shrink: 0; }
@@ -80,7 +80,7 @@
 @keyframes pharmacy-node-pulse { 50% { box-shadow: 0 4px 0 var(--color-primary), 0 0 0 8px color-mix(in srgb, var(--color-primary) 13%, transparent); } }
 @keyframes pharmacy-prop-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-primary) 6%, transparent); } }
 @media (min-width: 769px) { .pharmacy-zone { min-height: 100dvh; } }
-@media (max-width: 960px) { .pharmacy-zone-actions button span, .pharmacy-header-quest-chip > span { display: none; } }
+@media (max-width: 960px) { .pharmacy-zone-actions button span { display: none; } }
 @media (max-width: 768px) {
     .learn-layout.learn-adventure > .ui-zone-enter { height: 100%; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scroll-padding-top: 6.5rem; scroll-padding-bottom: 7rem; scrollbar-width: thin; scrollbar-color: var(--ui-scrollbar) transparent; }
     .pharmacy-zone { height: auto; padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px)); }
@@ -104,7 +104,7 @@
     .pharmacy-hotspot-bubble { position: fixed; left: 0.75rem; right: 0.75rem; width: auto; max-width: 420px; margin-inline: auto; bottom: var(--hotspot-callout-bottom, calc(var(--mobile-nav-height, 64px) + 7rem + env(safe-area-inset-bottom, 0px))); max-height: max(44px, calc(100dvh - var(--hotspot-callout-bottom, 12rem) - 64px)); overflow-y: auto; pointer-events: auto; z-index: 62; padding: 0.65rem 0.75rem; box-sizing: border-box; }
     .pharmacy-hotspot-bubble > div { min-width: 0; flex: 1; }
     .pharmacy-hotspot-bubble p { overflow-wrap: anywhere; font-size: 0.76rem; line-height: 1.42; }
-    .pharmacy-gate-banner { top: 6.25rem; z-index: 4; }
+    .pharmacy-gate-banner { position: static; transform: none; top: auto; left: auto; width: calc(100% - 1rem); margin: .6rem auto .5rem; z-index: auto; box-sizing: border-box; }
 }
 @media (prefers-reduced-motion: reduce) { .pharmacy-path-overlay .segment-active, .pharmacy-map-node.active .pharmacy-node-circle, .pharmacy-npc-node.active .pharmacy-npc-node-portrait, .pharmacy-room-hotspot { animation: none; } }
 @media (max-width: 768px) and (prefers-reduced-motion: reduce) { .pharmacy-room-hotspot::after { animation: none; opacity: .25; } }
@@ -124,3 +124,14 @@
 
 /* Flat world-map station glyphs; medals remain bespoke in badges and NPC UI. */
 .pharmacy-node-star-glyph, .pharmacy-node-check-glyph { stroke-linecap: round; stroke-linejoin: round; fill: none; flex-shrink: 0; }
+.npc-guide-trial-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; padding: .75rem; }
+
+/* Mobile viewport clearance and compact layout. */
+@media (max-width: 768px) {
+    .pharmacy-zone-actions { display: flex; align-items: center; justify-content: flex-start; gap: 6px; width: 100%; flex-wrap: nowrap; }
+    .pharmacy-zone-actions button { font-size: .62rem; padding: .35rem .55rem; min-height: 34px; flex: 1 1 0; min-width: 0; }
+    .pharmacy-zone-actions button span { display: inline; }
+    .learn-layout.learn-adventure > .ui-zone-enter { scroll-padding-top: 7.5rem; scroll-padding-bottom: 8.5rem; }
+    .pharmacy-zone { padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 350px) { .pharmacy-zone-actions { gap: 4px; } .pharmacy-zone-actions button { padding: .32rem .4rem; } }
