@@ -1267,7 +1267,7 @@
 
   function renderActivePrototypeShell() {
     const activeUnit = state.units[state.activeUnitIndex];
-    let centerContentHtml = "";
+    let centerContentHtml;
 
     if (state.activeNavTab !== "learn") {
       centerContentHtml = renderSupportingView(state.activeNavTab);

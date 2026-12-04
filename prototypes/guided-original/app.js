@@ -80,7 +80,7 @@
         osc.start(now);
         osc.stop(now + 0.07);
       }
-    } catch (_) {}
+    } catch { /* Audio is optional when the browser blocks playback. */ }
   };
 
   window.playGoDrugAudio = function (slug, evt) {
@@ -89,7 +89,7 @@
       const audio = new Audio(`../../public/audio/lasa/${slug}.mp3`);
       audio.playbackRate = state.playbackSpeed;
       audio.play().catch(() => window.playGoChime("step"));
-    } catch (_) {
+    } catch {
       window.playGoChime("step");
     }
   };
@@ -226,7 +226,7 @@
     const lvl = DATA.levels.find((l) => l.id === state.activeLessonId);
     if (!lvl) return;
 
-    let correct = false;
+    let correct;
     if (forcedOutcome === "correct") {
       correct = true;
       state.selectedAnswer = lvl.question.correctAnswer;

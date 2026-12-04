@@ -1,4 +1,4 @@
-import lasaPairsData from "../data/lasaPairs.json" with { type: "json" };
+import { getEffectiveLasaPairRecords } from "./cmsService.js";
 import { getUnitApplicableTallManTerms } from "./curriculumCoverageService.js";
 
 /**
@@ -156,103 +156,88 @@ export function generateLasaPairRecognitionQuestion(lasaRecord, { promptSide = "
 }
 
 /**
- * Generates a Type C: Pair Memorization & Interactive Tap-to-Match question.
- * Connects 3–4 confusable pairs for active memory consolidation.
-/**
- * Normalizes an array of matching pairs to ensure:
- * 1. Each PRIMARY medication represents exactly ONE medication.
- * 2. If a pair was provided with compound names (e.g. "A / B" or "A ↔ B"), it is split into single medication items.
- * 3. No duplicate medication names appear in the left column.
- *
- * @param {Array} rawPairs - Array of raw pair items
- * @returns {Array} Clean array of { left, right } pairs
+ * Normalize matching items into single medication pairs with no repeated drug
+ * on either side of the board. Preserve authored orientation and LASA IDs.
  */
 export function normalizeMatchingPairs(rawPairs) {
     if (!Array.isArray(rawPairs)) return [];
-
     const normalized = [];
-    const usedLeft = new Set();
-    const usedRight = new Set();
-
+    const usedDrugNames = new Set();
+    const addPair = (left, right, item) => {
+        const leftStr = String(left || "").trim(), rightStr = String(right || "").trim();
+        const leftName = leftStr.toLowerCase(), rightName = rightStr.toLowerCase();
+        if (!leftName || !rightName || leftName === rightName || usedDrugNames.has(leftName) || usedDrugNames.has(rightName)) return;
+        usedDrugNames.add(leftName);
+        usedDrugNames.add(rightName);
+        normalized.push({ left: leftStr, right: rightStr, lasaId: item.lasaId || item.id });
+    };
+    const split = value => typeof value === "string" ? value.split(/ \/ | ↔ /).map(part => part.trim()).filter(Boolean) : [];
     for (const item of rawPairs) {
         if (!item) continue;
-
-        let left = item.left || item.primary || (item.drugA ? (item.drugA.tallManName || item.drugA.genericName) : "");
-        let right = item.right || item.counterpart || (item.drugB ? (item.drugB.tallManName || item.drugB.genericName) : "");
-
-        if (!left && typeof item === "string") {
-            left = item;
-        }
-
-        // If left contains a compound delimiter like " / ", " ↔ ", or " - " (when separating two drugs)
-        if (typeof left === "string" && (left.includes(" / ") || left.includes(" ↔ "))) {
-            const separator = left.includes(" / ") ? " / " : " ↔ ";
-            const parts = left.split(separator).map((s) => s.trim()).filter(Boolean);
-
-            if (parts.length >= 2) {
-                // If right is not provided, the compound string contained both medications of the pair
-                if (!right) {
-                    left = parts[0];
-                    right = parts[1];
-                } else if (typeof right === "string" && (right.includes(" / ") || right.includes(" ↔ "))) {
-                    // Both left and right are compound: split 1-to-1
-                    const rParts = right.split(right.includes(" / ") ? " / " : " ↔ ").map((s) => s.trim()).filter(Boolean);
-                    parts.forEach((p, idx) => {
-                        const r = rParts[idx] || rParts[0];
-                        const pLower = p.toLowerCase();
-                        if (!usedLeft.has(pLower)) {
-                            usedLeft.add(pLower);
-                            normalized.push({ left: p, right: r });
-                        }
-                    });
-                    continue;
-                } else {
-                    // Left contains multiple medications matching to a shared information/counterpart item
-                    parts.forEach((p) => {
-                        const pLower = p.toLowerCase();
-                        if (!usedLeft.has(pLower)) {
-                            usedLeft.add(pLower);
-                            normalized.push({ left: p, right });
-                        }
-                    });
-                    continue;
-                }
-            }
-        }
-
-        if (left && right) {
-            let leftStr = String(left).trim();
-            let rightStr = String(right).trim();
-            let leftLower = leftStr.toLowerCase();
-            let rightLower = rightStr.toLowerCase();
-
-            // If left drug is already in left column, but right is not, swap sides to prevent duplicate
-            if (usedLeft.has(leftLower) && !usedLeft.has(rightLower) && !usedRight.has(leftLower)) {
-                [leftStr, rightStr] = [rightStr, leftStr];
-                [leftLower, rightLower] = [rightLower, leftLower];
-            } else if (usedRight.has(rightLower) && !usedLeft.has(rightLower) && !usedRight.has(leftLower)) {
-                // If right drug is already in right column, swap sides if left is free on right and right is free on left
-                [leftStr, rightStr] = [rightStr, leftStr];
-                [leftLower, rightLower] = [rightLower, leftLower];
-            }
-
-            if (!usedLeft.has(leftLower) && !usedRight.has(rightLower)) {
-                usedLeft.add(leftLower);
-                usedRight.add(rightLower);
-                normalized.push({ left: leftStr, right: rightStr, lasaId: item.lasaId || item.id });
-            }
-        }
+        const left = item.left || item.primary || item.drugA?.tallManName || item.drugA?.genericName || (typeof item === "string" ? item : "");
+        const right = item.right || item.counterpart || item.drugB?.tallManName || item.drugB?.genericName || "";
+        const parts = split(left), counterparts = split(right);
+        if (parts.length >= 2) {
+            if (!right) addPair(parts[0], parts[1], item);
+            else parts.forEach((part, index) => addPair(part, counterparts.length > 1 ? counterparts[index] || counterparts[0] : right, item));
+        } else addPair(left, right, item);
     }
-
     return normalized;
+}
+
+function shuffleMatchingItems(items) {
+    const shuffled = [...items];
+    for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+    return shuffled;
+}
+function matchingColumn(items, expected) {
+    return Array.isArray(items) && items.length === expected.length && new Set(items).size === expected.length && items.every(item => expected.includes(item)) ? items : shuffleMatchingItems(expected);
+}
+function matchingSelection(question, answer) {
+    try { if (typeof answer === "string") answer = JSON.parse(answer); } catch { answer = null; }
+    return { pairs: normalizeMatchingPairs(question?.pairs), entries: answer && typeof answer === "object" && !Array.isArray(answer) ? Object.entries(answer) : [] };
+}
+export function isMatchingSelectionComplete(question, answer) {
+    const { pairs, entries } = matchingSelection(question, answer);
+    return pairs.length > 0 && entries.length === pairs.length && new Set(entries.map(([, right]) => right)).size === pairs.length && entries.every(([left, right]) => pairs.some(pair => pair.left === left) && pairs.some(pair => pair.right === right));
+}
+export function gradeMatchingSelection(question, answer) {
+    const { pairs, entries } = matchingSelection(question, answer);
+    return { isCorrect: isMatchingSelectionComplete(question, answer) && entries.every(([left, right]) => pairs.some(pair => pair.left === left && pair.right === right)) };
+}
+/** Keep legacy authored boards and their grading payload aligned after deduplication. */
+export function synchronizeMatchingQuestion(question) {
+    if (!question || question.type !== "matching") return question;
+    const pairs = normalizeMatchingPairs(question.pairs).slice(0, 4);
+    return { ...question, pairs, explanation: `All ${pairs.length} LASA ${pairs.length === 1 ? "pair" : "pairs"} matched accurately.`, leftItems: matchingColumn(question.leftItems, pairs.map(pair => pair.left)), rightItems: matchingColumn(question.rightItems, pairs.map(pair => pair.right)),
+        correctAnswer: JSON.stringify(Object.fromEntries(pairs.map(pair => [pair.left, pair.right]))) };
+}
+
+/** Feedback follows the displayed board instead of an authored pair dump. */
+export function getMatchingFeedback(question, selectedAnswer, isCorrect) {
+    const pairs = normalizeMatchingPairs(question?.pairs);
+    let answer = selectedAnswer;
+    try { if (typeof answer === "string") answer = JSON.parse(answer); } catch { answer = null; }
+    const normalize = value => String(value || "").trim().toLowerCase();
+    const submitted = answer && typeof answer === "object" && !Array.isArray(answer) ? Object.entries(answer) : [];
+    const missedPairs = pairs.filter(pair => !submitted.some(([left, right]) => normalize(left) === normalize(pair.left) && normalize(right) === normalize(pair.right)));
+    const record = getEffectiveLasaPairRecords().find(record => pairs.some(pair =>
+        normalize(record.drugA.tallManName) === normalize(pair.left) && normalize(record.drugB.tallManName) === normalize(pair.right)));
+    return {
+        message: isCorrect ? `All ${pairs.length} LASA ${pairs.length === 1 ? "pair" : "pairs"} matched accurately.` : "Review these matches:",
+        missedPairs,
+        pearl: isCorrect ? record?.riskSummary || "Check the full medication name and its counterpart before accepting a match." : "",
+        sourceUrl: record?.sourceUrl || "",
+        sourceCitation: record?.sourceCitation || ""
+    };
 }
 
 /**
  * Generates a Type C: Pair Memorization & Interactive Tap-to-Match question.
  * Connects 3–4 confusable pairs for active memory consolidation.
  */
-export function generateMatchingQuestion(lasaRecords, { id = "q_match_001" } = {}) {
-    const rawPairs = (lasaRecords || []).map((record) => {
+export function generateMatchingQuestion(lasaRecords, { id = "q_match_001", pool = [] } = {}) {
+    const rawPairs = [...(lasaRecords || []), ...pool].map((record) => {
         const left = record.drugA?.tallManName || record.drugA?.genericName || record.left || "";
         const right = record.drugB?.tallManName || record.drugB?.genericName || record.right || "";
         return { left, right, lasaId: record.id };
@@ -260,8 +245,7 @@ export function generateMatchingQuestion(lasaRecords, { id = "q_match_001" } = {
 
     const pairs = normalizeMatchingPairs(rawPairs).slice(0, 4);
 
-    const explanation = pairs.map((p) => `${p.left} ↔ ${p.right}`).join("; ");
-    const firstRecord = (lasaRecords && lasaRecords[0]) || {};
+    const firstRecord = [...(lasaRecords || []), ...pool].find(record => record.id === pairs[0]?.lasaId) || {};
     const pairDisplay = pairs.map((p) => `${p.left} ↔ ${p.right}`).join(", ");
 
     return {
@@ -271,7 +255,10 @@ export function generateMatchingQuestion(lasaRecords, { id = "q_match_001" } = {
         learningObjective: "Match each medication with its documented confusable counterpart.",
         prompt: "Match each medication with its documented confusable counterpart:",
         pairs,
-        explanation: `Documented ISMP LASA pairs: ${explanation}.`,
+        leftItems: shuffleMatchingItems(pairs.map(pair => pair.left)),
+        rightItems: shuffleMatchingItems(pairs.map(pair => pair.right)),
+        correctAnswer: JSON.stringify(Object.fromEntries(pairs.map(pair => [pair.left, pair.right]))),
+        explanation: `All ${pairs.length} LASA ${pairs.length === 1 ? "pair" : "pairs"} matched accurately.`,
         relatedDrug: pairs[0]?.left || "",
         // Tier B: Feedback metadata
         riskSummary: firstRecord.riskSummary || firstRecord.distinguishingFeature || "",
@@ -403,21 +390,13 @@ export function generateTallManMasteryQuestion(lasaRecord, { drugSide = "A", idS
     };
 }
 
-const pairIndex = new Map();
-lasaPairsData.pairs.forEach((p) => {
-    pairIndex.set(p.id, p);
-    if (p.numericId !== undefined) {
-        pairIndex.set(String(p.numericId), p);
-        pairIndex.set(Number(p.numericId), p);
-    }
-});
 
 /**
  * Retrieves all canonical LASA pairs.
  * @returns {Object[]}
  */
 export function getAllLasaPairs() {
-    return lasaPairsData.pairs;
+    return getEffectiveLasaPairRecords();
 }
 
 /**
@@ -427,7 +406,7 @@ export function getAllLasaPairs() {
  */
 export function getLasaPairById(id) {
     if (id === null || id === undefined) return null;
-    return pairIndex.get(id) || pairIndex.get(String(id)) || null;
+    return getEffectiveLasaPairRecords().find(pair => pair.id === id || (pair.numericId !== undefined && String(pair.numericId) === String(id))) || null;
 }
 
 /**
@@ -593,7 +572,7 @@ export function generateLevelContent(level, pairRecords) {
         for (let i = 0; i < pairRecords.length; i += 4) {
             const chunk = pairRecords.slice(i, i + 4);
             if (chunk.length >= 2) {
-                matchQuestions.push(generateMatchingQuestion(chunk, { id: `q_match_${level.id}_${i}` }));
+                matchQuestions.push(generateMatchingQuestion(chunk, { id: `q_match_${level.id}_${i}`, pool: pairRecords }));
             }
         }
 
@@ -754,7 +733,7 @@ export function generateSoundAlikeQuestion(lasaRecord, { drugSide = "A", subtype
         distractors.push(counterpartName);
     }
 
-    const allPairs = Array.isArray(lasaPairsData.pairs) ? lasaPairsData.pairs : (Array.isArray(lasaPairsData) ? lasaPairsData : []);
+    const allPairs = getEffectiveLasaPairRecords();
     for (const otherPair of allPairs) {
         if (otherPair.id !== lasaRecord.id) {
             const nameA = otherPair.drugA?.tallManName || otherPair.drugA?.genericName;

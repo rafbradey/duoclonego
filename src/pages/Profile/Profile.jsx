@@ -1,3 +1,4 @@
+import { setUserRole } from "../../services/userService.js";
 import AppIcon from "../../components/icons/AppIcon.jsx";
 import { playEquipWhooshSound } from "../../utils/uiSfx.js";
 import useTransientFeedback from "../../hooks/useTransientFeedback.js";
@@ -49,6 +50,10 @@ function BadgeIcon({ iconName, size = 24 }) {
 function Profile() {
     const guideModalOpen = useGuideModalOpen();
     const { user, signOut } = useAuth();
+    const [roleChange, setRoleChange] = useState(null);
+    const workspaceRole = roleChange?.owner === user ? roleChange.role : user?.role;
+    const [roleError, setRoleError] = useState("");
+    const switchRole = async (role) => { try { const updated = await setUserRole(role); setRoleChange({ owner: user, role: updated.role }); setRoleError(""); } catch (error) { setRoleError(error.message); } };
     const [wardrobeBusy, setWardrobeBusy] = useState(false);
     const [wardrobeNotice, setWardrobeNotice] = useState("");
     const leveling = getLevelProgress(user?.xp);
@@ -225,6 +230,9 @@ function Profile() {
 
 
                 <div className="profile-header-actions" style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    <div className="workspace-role-switcher" role="group" aria-label="Workspace role">{[["student", "Pharmacy Intern"], ["admin", "Clinical Admin"]].map(([role, label]) => <button type="button" key={role} aria-pressed={(workspaceRole || "student") === role} onClick={() => switchRole(role)}>{label}</button>)}</div>
+                    {workspaceRole === "admin" && <Link className="duo-button duo-button-secondary" to="/admin">Open Admin Console →</Link>}
+                    {roleError && <p role="alert">{roleError}</p>}
                     <button
                         type="button"
                         className="duo-button duo-button-secondary profile-signout-btn"

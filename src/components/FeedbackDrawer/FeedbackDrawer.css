@@ -42,6 +42,7 @@
     align-items: flex-start;
     gap: 1.25rem;
     flex: 1;
+    min-width: 0;
 }
 
 .feedback-icon-wrapper {
@@ -61,6 +62,10 @@
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
+    min-width: 0;
+    flex: 1;
+    word-break: break-word;
+    overflow-wrap: anywhere;
 }
 
 .feedback-correct .feedback-heading {
@@ -86,6 +91,10 @@
 .feedback-action-block {
     flex-shrink: 0;
 }
+
+.feedback-action-block .duo-button { flex-shrink: 0; max-width: 100%; box-sizing: border-box; }
+.feedback-drawer, .feedback-drawer-container { min-width: 0; box-sizing: border-box; }
+.feedback-solution, .feedback-explanation, .feedback-insight-box { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
 
 .feedback-continue-btn-danger {
     background-color: var(--color-danger);

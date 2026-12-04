@@ -93,13 +93,82 @@
 .vn-embedded-footer .duo-button-primary:hover:not(:disabled) { background: var(--vn-theme-hover); color: var(--vn-theme-on-hover); }
 .vn-embedded-footer .duo-button-primary:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
 .vn-bare-top-slot { width: 100%; flex: 0 0 auto; }
-@media (max-width: 680px) { .is-decision-embedded .vn-choices { grid-template-columns: minmax(0, 1fr); } .vn-embedded-footer .duo-button { width: 100%; min-width: 0; box-sizing: border-box; } .pilly-dialogue-box.has-header-actions .vn-header-controls { position: static; display: flex; justify-content: flex-end; margin-bottom: .5rem; } .pilly-dialogue-box.has-header-actions .pilly-nameplate { position: static; max-width: 100%; width: fit-content; margin-bottom: .5rem; } .pilly-dialogue-box.has-header-actions .pilly-dialogue-content { padding-top: 0; } }
+@media (max-width: 680px) {
+    .is-decision-embedded .vn-choices { grid-template-columns: minmax(0, 1fr); }
+    .vn-embedded-footer .duo-button { width: 100%; min-width: 0; box-sizing: border-box; }
+}
 @media (prefers-reduced-motion: reduce) { .is-decision-embedded .vn-choice { transition: none; } }
 
-/* Mobile viewport clearance and compact layout. */
+/* Mobile viewport clearance and vertical NPC dialogue card stack (<= 768px). */
 @media (max-width: 480px) {
     .vn-header-controls { top: .35rem; right: .5rem; gap: .25rem; }
     .pilly-nameplate { max-width: calc(100% - 10.5rem); overflow-wrap: anywhere; }
-    .pilly-dialogue-box.has-header-actions .pilly-nameplate { max-width: 100%; }
+}
+@media (max-width: 768px) {
+    .vn-scene-stage .pilly-dialogue-box {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: .5rem .6rem;
+        padding: .85rem .9rem;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .vn-scene-stage .pilly-dialogue-box .pilly-nameplate {
+        position: static;
+        order: 1;
+        flex: 0 1 auto;
+        flex-direction: row;
+        align-items: baseline;
+        gap: .35rem;
+        max-width: 100%;
+        width: fit-content;
+        margin: 0;
+        border-radius: 10px;
+    }
+    .vn-scene-stage .pilly-dialogue-box .vn-header-controls {
+        position: static;
+        order: 2;
+        margin-left: auto;
+        margin-bottom: 0;
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: .35rem;
+    }
+    .vn-scene-stage .pilly-dialogue-box .pilly-dialogue-content {
+        order: 3;
+        flex: 1 0 100%;
+        width: 100%;
+        padding-top: .15rem;
+    }
+    .vn-scene-stage .pilly-dialogue-box .pilly-context-badge {
+        display: block;
+        margin-bottom: .3rem;
+        line-height: 1.35;
+    }
+    .vn-scene-stage .pilly-dialogue-box .pilly-dialogue-text {
+        width: 100%;
+        min-height: 0;
+        font-size: .88rem;
+        line-height: 1.5;
+        overflow-wrap: break-word;
+        word-break: normal;
+    }
+    .vn-scene-stage .pilly-dialogue-box .vn-embedded-footer {
+        width: 100%;
+        margin-top: .7rem;
+        padding-top: .6rem;
+    }
+    .vn-scene-stage .pilly-dialogue-box .vn-embedded-footer .duo-button,
+    .vn-scene-stage .pilly-dialogue-box .vn-embedded-footer .duo-button-primary {
+        width: 100%;
+        min-width: 0;
+        min-height: 46px;
+        box-sizing: border-box;
+        font-size: .82rem;
+    }
 }
 @media (max-width: 768px) and (max-height: 660px) { .vn-scene-overlay { overflow-y: auto; -webkit-overflow-scrolling: touch; } .vn-scene-stage { flex-shrink: 0; max-height: none; } }

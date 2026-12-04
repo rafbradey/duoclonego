@@ -1,3 +1,5 @@
+import { applyStageQuestionOverridesToLevel } from "./cmsService.js";
+import { isAdminZonePreviewEnabled } from "./adminPreviewService.js";
 import { getPreMasteryNpcPin } from "../data/pharmacyZones.js";
 import { allLevels, allLessons, allUnits } from "../data/levels/index.js";
 
@@ -20,12 +22,12 @@ export async function getLevelById(levelId) {
 
     // First direct match
     const directMatch = allLevels.find((l) => l.id === levelId);
-    if (directMatch) return directMatch;
+    if (directMatch) return applyStageQuestionOverridesToLevel(directMatch);
 
     // Legacy fallback (e.g. lesson_001 -> level_001)
     const normalizedId = levelId.replace(/^lesson_/, "level_");
     const fallbackMatch = allLevels.find((l) => l.id === normalizedId);
-    return fallbackMatch || null;
+    return fallbackMatch ? applyStageQuestionOverridesToLevel(fallbackMatch) : null;
 }
 
 /**
@@ -80,6 +82,8 @@ export function isLevelUnlocked(levelOrId, user) {
     const rawId = typeof levelOrId === "string" ? levelOrId : levelOrId.id;
     const levelId = typeof rawId === "string" ? rawId.replace(/^lesson_/, "level_") : null;
     if (!levelId) return false;
+    if (!allLevels.some(level => level.id === levelId)) return false;
+    if (isAdminZonePreviewEnabled(user)) return true;
     const completed = Array.isArray(user?.completed_lessons) ? user.completed_lessons : [];
 
     const isCompleted = (id) => {

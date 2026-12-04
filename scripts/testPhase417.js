@@ -49,13 +49,13 @@ try {
     for (const compact of [false, true]) {
         const html = render(TallMan, { question, selectedAnswer: "alaz", compact });
         for (const token of ["tm-guided-frame", "tm-prefix", "tm-suffix", "--tm-seg-len:4", "ALAZ", "tm-preview-value"]) assert.ok(html.includes(token), token);
-        assert.equal(html.includes('class="tm-header"'), !compact);
+        assert.ok(html.includes("tm-focal-card") && html.includes("tm-guided-frame"));
         assert.equal(html.includes('size="15"'), false);
     }
     for (const [i, zone] of PHARMACY_ZONES.entries()) {
         const portrait = render(Portrait, { npcId: zone.npcPins[2].id, alt: zone.npcPin.name });
         if (i === 0) assert.ok(portrait.includes("npc-pharmacy-assistant") && portrait.includes("<img"));
-        else { assert.ok(portrait.includes('<svg') && portrait.includes("vn-fallback-portrait") && portrait.includes("viewBox=\"0 0 200 200\"")); assert.ok((portrait.match(/<path/g) || []).length >= 6); }
+        else assert.ok(portrait.includes("<img") && portrait.includes(["", "npc-nurse", "npc-fellow-pharmacist", "npc-patient"][i]));
         const unit = allUnits[i];
         const scene = buildStageIntroScene({ lesson: unit.levels[0], unit, zone });
         for (const speaker of ["Pilly", scene.stageCast.right.speakerName]) {
@@ -79,6 +79,8 @@ try {
             assert.ok(render(Completion, { lesson: level, session: { totalQuestions: 5, correctCount: 5, answers: [] } }).includes("CONTINUE TO NEXT LEVEL"));
         }
     }
+    const fallback = render(Portrait, { npcId: "unknown_npc", alt: "Unknown mentor" });
+    assert.ok(fallback.includes("<svg") && fallback.includes("vn-fallback-portrait") && fallback.includes("Unknown mentor"));
     const legacy = render(VN, { lines: [{ text: "Hello!" }] });
     assert.ok(legacy.includes('class="pilly-portrait') && !legacy.includes("vn-dual-stage"));
 } finally { await vite.close(); delete globalThis.phase417User; }

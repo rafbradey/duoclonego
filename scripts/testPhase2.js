@@ -70,7 +70,7 @@ try {
         const activeProgressionQuests = getProgressionQuests(null).filter((quest) => zone.progressionQuestIds.includes(quest.id));
         assert.ok(activeProgressionQuests.length > 0);
         const fresh = render(PharmacyMap, { ...props, user: null, activeProgressionQuests, unitMastery: getUnitMasteryStatus(unit, null), isUnitUnlocked: index === 0 });
-        assert.ok(fresh.includes('href="/quests"'));
+        assert.equal(fresh.includes('href="/quests"'), false, "The duplicate map-toolbar Quest pill stays removed; node Compass badges remain below.");
         assert.ok(fresh.includes('class="pharmacy-node-quest"'));
         assert.ok(fresh.includes('class="pharmacy-npc-node locked"'));
         for (const stage of [2, 4, 5]) assert.ok(fresh.includes(index === 0 ? `Unlocks after Stage ${stage}` : "Zone Locked"));

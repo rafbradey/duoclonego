@@ -995,3 +995,7 @@
 }
 @media (max-width: 600px) { .analytics-stage-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; } .analytics-stage-grid > * { min-width: 0; } }
 @media (max-width: 420px) { .profile-header-actions { flex-wrap: wrap; width: 100%; } .profile-header-actions > * { width: 100%; min-width: 0; box-sizing: border-box; } }
+
+.workspace-role-switcher { display: flex; flex-wrap: wrap; gap: .3rem; padding: .3rem; border: 1px solid var(--border-color); border-radius: 12px; max-width: 100%; }
+.workspace-role-switcher button { flex: 1; min-width: 0; padding: .6rem; border-radius: 8px; color: var(--ui-muted); background: var(--bg-surface); cursor: pointer; }
+.workspace-role-switcher button[aria-pressed="true"] { color: var(--ui-accent-ink); background: color-mix(in srgb, var(--color-primary) 12%, var(--bg-surface)); }

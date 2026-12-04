@@ -1,20 +1,22 @@
 import { getZoneByUnitId } from "../data/pharmacyZones.js";
-import { NPC_CASES, LEGACY_NPC_ALIASES } from "../data/npcCases.js";
+import { getEffectiveNpcCaseById } from "./cmsService.js";
+import { isAdminZonePreviewEnabled } from "./adminPreviewService.js";
 
 export function getNpcCaseById(npcId) {
-    return Object.hasOwn(NPC_CASES, npcId) ? NPC_CASES[npcId] : Object.hasOwn(LEGACY_NPC_ALIASES, npcId) ? NPC_CASES[LEGACY_NPC_ALIASES[npcId]] : null;
+    return getEffectiveNpcCaseById(npcId, { preserveSeedIdentity: true });
 }
 
 export function isNpcAvailable(npcPin, unit, user, isUnitUnlocked) {
     const levels = unit?.normalLevels || unit?.levels || [];
     const required = Math.max(1, Math.trunc(Number(npcPin?.unlockAfterLevelIndex) || 2));
     const completed = Array.isArray(user?.completed_lessons) ? user.completed_lessons : [];
-    const ready = Boolean(npcPin && unit && isUnitUnlocked && levels.length >= required && levels.slice(0, required).every((level) =>
-        completed.includes(level.id) || completed.includes(level.id.replace(/^level_/, "lesson_"))));
+    const preview = isAdminZonePreviewEnabled(user);
+    const ready = Boolean(npcPin && unit && (preview || (isUnitUnlocked && levels.length >= required && levels.slice(0, required).every((level) =>
+        completed.includes(level.id) || completed.includes(level.id.replace(/^level_/, "lesson_"))))));
     return { available: ready, requiredStageNumber: required, prerequisiteLevelId: levels[required - 1]?.id || null,
         nextLevelId: required === 5 ? (unit?.masteryLevel?.id || unit?.levels?.[5]?.id || null) : unit?.levels?.[required]?.id || null,
         nextLevelLabel: required === 5 ? "Unit Mastery" : `Stage ${required + 1}`,
-        statusLabel: !isUnitUnlocked ? "Zone Locked" : ready ? (npcPin.gatesMastery ? "Pre-Mastery Sign-Off" : npcPin.checkpointLabel || "NPC Checkpoint") : `Unlocks after Stage ${required}`,
+        statusLabel: preview && ready ? "Educator Preview" : !isUnitUnlocked ? "Zone Locked" : ready ? (npcPin.gatesMastery ? "Pre-Mastery Sign-Off" : npcPin.checkpointLabel || "NPC Checkpoint") : `Unlocks after Stage ${required}`,
         reason: ready ? null : `Clear Stages 1–${required} in this zone to assist ${npcPin?.name || "this NPC"}.` };
 }
 

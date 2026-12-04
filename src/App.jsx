@@ -1,3 +1,5 @@
+import AdminRoute from "./components/AdminRoute/AdminRoute.jsx";
+import AdminConsole from "./pages/Admin/AdminConsole.jsx";
 import { useEffect } from "react";
 import { Routes, Route } from "react-router";
 import { AuthProvider } from "./context/AuthContext.jsx";
@@ -46,6 +48,7 @@ function App() {
                 <Route element={<ProtectedRoute />}>
                     {/* Focused lesson session & Unit Mastery routes (no sidebar) */}
                     <Route path="/lesson/:lessonId" element={<LessonSession />} />
+                    <Route path="/class/:classCode/stage/:stageId" element={<LessonSession />} />
                     <Route path="/unit/:unitId/mastery" element={<LessonSession />} />
 
                     {/* Application routes wrapped in global AppLayout (Sidebar + MobileNav) */}
@@ -55,6 +58,7 @@ function App() {
                         <Route path="/quests" element={<Quests />} />
                         <Route path="/shop" element={<Shop />} />
                         <Route path="/profile" element={<Profile />} />
+                        <Route element={<AdminRoute />}><Route path="/admin" element={<AdminConsole />} /><Route path="/admin/content" element={<AdminConsole initialTab="content" />} /><Route path="/admin/pairs" element={<AdminConsole initialTab="pairs" />} /><Route path="/admin/accounts" element={<AdminConsole initialTab="accounts" />} /></Route>
                         <Route path="/test-tts" element={<TtsTestPage />} />
                         <Route path="*" element={<NotFound />} />
                     </Route>

@@ -76,7 +76,7 @@
         osc.start(now);
         osc.stop(now + 0.07);
       }
-    } catch (_) {}
+    } catch { /* Audio is optional when the browser blocks playback. */ }
   };
 
   window.playDrugAudio = function (slug, evt) {
@@ -84,7 +84,7 @@
     try {
       const audio = new Audio(`../../public/audio/lasa/${slug}.mp3`);
       audio.play().catch(() => window.playLfChime("step"));
-    } catch (_) {
+    } catch {
       window.playLfChime("step");
     }
   };
@@ -788,7 +788,7 @@
     const expr = DATA.expressions[state.currentExpression] || DATA.expressions.greeting;
     const isFeedback = state.phase === "station_feedback";
 
-    let stageContentHtml = "";
+    let stageContentHtml;
 
     if (state.phase === "complete") {
       stageContentHtml = renderCompletionStage();

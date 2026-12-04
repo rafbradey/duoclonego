@@ -405,20 +405,7 @@
         -webkit-overflow-scrolling: touch;
         display: flex;
         flex-direction: column;
-    }
-
-    /* Inside mobile drawer, show sidebar, hide duplicate logo and let sidebar fill width */
-    .mobile-drawer-body .sidebar {
-        display: flex !important;
-        width: 100%;
-        border-right: none;
-        height: auto;
-        min-height: 100%;
-        padding: 1rem 0.85rem 2.5rem;
-    }
-
-    .mobile-drawer-body .sidebar-header {
-        display: none;
+        padding-bottom: 1.5rem;
     }
 }
 
@@ -441,14 +428,13 @@
 }
 
 @media (max-width: 768px) {
-    .app-mobile-header { flex-shrink: 0; gap: 0.35rem; padding-inline: 0.65rem; }
-    .mobile-header-stats { gap: 0.45rem; min-width: 0; }
-    .mobile-stat-value { max-width: 5ch; overflow: hidden; text-overflow: ellipsis; }
+    .app-mobile-header { flex-shrink: 0; justify-content: flex-start; gap: 0.45rem; padding: 0 0.75rem 0 0.4rem; }
+    .mobile-menu-btn { flex-shrink: 0; width: 42px; height: 42px; margin-left: 0; }
+    .mobile-header-stats { flex: 1 1 auto; min-width: 0; justify-content: space-between; gap: 0.35rem; flex-wrap: nowrap; }
+    .mobile-stat-item { gap: 0.3rem; font-size: 0.96rem; min-height: 36px; flex-shrink: 0; }
+    .mobile-stat-value { max-width: 6ch; overflow: hidden; text-overflow: ellipsis; }
+    .mobile-quests-toggle-btn { width: 36px; height: 36px; flex-shrink: 0; }
     .mobile-quests-popover { position: relative; top: auto; }
-}
-@media (max-width: 480px) {
-    .mobile-brand-title { display: none; }
-    .mobile-brand-link { margin-right: auto; }
 }
 
 /* Every hub shares the compact floating HUD and quest drawer. */
@@ -472,6 +458,7 @@
 .desktop-drawer-quests { display: flex; flex-direction: column; gap: 1rem; min-height: 0; flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--ui-scrollbar) transparent; }
 .desktop-drawer-quest { padding: .85rem; border-radius: 12px; background: var(--bg-page); }
 .desktop-drawer-quest > div:not(.desktop-quest-progress) { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .75rem; }
+.desktop-drawer-quest > div:last-child { min-height: 32px; }
 .desktop-drawer-quest strong { min-width: 0; }
 .desktop-drawer-quest > div > span { flex-shrink: 0; color: var(--ui-gold); font-size: .7rem; }
 .desktop-drawer-quest small { color: var(--ui-muted); }
@@ -514,25 +501,55 @@
 .hud-xp-copy { font-size: .5rem; color: var(--ui-muted); }
 .hud-xp-track { grid-column: 1 / -1; height: 3px; width: 100%; min-width: 40px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--ui-ink) 8%, transparent); }
 .hud-xp-track > span { display: block; height: 100%; background: linear-gradient(90deg, var(--color-primary), var(--color-primary)); }
-.mobile-level-pill { padding: .2rem .35rem; color: var(--ui-accent-ink); background: color-mix(in srgb, var(--color-primary) 8%, transparent); border-radius: 99px; font-size: .6rem; font-weight: 900; white-space: nowrap; text-decoration: none; }
+.mobile-level-pill { display: inline-flex; align-items: center; min-height: 32px; padding: .26rem .55rem; color: var(--ui-accent-ink); background: color-mix(in srgb, var(--color-primary) 12%, transparent); border: 1px solid color-mix(in srgb, var(--color-primary) 28%, transparent); border-radius: 99px; font-size: .78rem; font-weight: 900; white-space: nowrap; text-decoration: none; flex-shrink: 0; }
 @media (min-width: 769px) and (max-width: 1200px) { .hud-xp-copy { display: none; } }
-@media (max-width: 380px) { .app-mobile-header .mobile-brand-link { display: none; } .mobile-header-stats { gap: .3rem; } .mobile-stat-item { gap: .15rem; } }
 
 .desktop-hud-sfx-btn, .mobile-sfx-toggle-btn { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border: 1px solid var(--vn-theme-border); border-radius: 50%; color: var(--vn-theme-ink); background: var(--vn-theme-surface); cursor: pointer; }
-.mobile-sfx-toggle-btn { width: 28px; height: 28px; }
+.mobile-sfx-toggle-btn { width: 34px; height: 34px; }
 .desktop-hud-sfx-btn[aria-pressed="true"], .mobile-sfx-toggle-btn[aria-pressed="true"] { color: var(--vn-theme-muted); }
 .desktop-hud-sfx-btn:focus-visible, .mobile-sfx-toggle-btn:focus-visible { outline: 2px solid var(--vn-theme-primary); outline-offset: 2px; }
 .is-just-claimed .mobile-hud-quest-done, .is-just-claimed .desktop-quest-progress { animation: rewardBadgePop 450ms ease-out; }
-@media (max-width: 390px) { .mobile-header-stats { gap: 4px; } .mobile-brand-title { display: none; } .mobile-stat-item { gap: 2px; } }
 
-/* Claim feedback participates in scroll layout: no negative offsets or escaping badges. */
+/* Quest cards remain stable in scroll layout without inline claim banners. */
 .desktop-drawer-quest > div:not(.desktop-quest-progress), .mobile-hud-quest-top { flex-wrap: wrap; gap: .35rem .5rem; min-width: 0; }
 .desktop-drawer-quest, .mobile-hud-quest-row, .mobile-hud-quest-info { min-width: 0; }
 .desktop-drawer-quest strong, .mobile-hud-quest-title { min-width: 0; overflow-wrap: anywhere; }
-.drawer-claim-pop { flex-basis: auto; width: fit-content; max-width: 100%; margin-block: .3rem; }
-.hud-quest-notice { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; padding: .55rem .75rem; border-radius: 10px; overflow-wrap: anywhere; max-width: 100%; box-sizing: border-box; color: var(--ui-ink); background: var(--ui-soft); border: 1px solid var(--border-color); margin-block: .5rem; }
 .mobile-hud-quest-top .mobile-hud-quest-title, .desktop-drawer-quest > div > strong { flex: 1 1 9rem; }
-.desktop-quest-claim-feedback { display: flex; flex-wrap: wrap; max-width: 100%; }
 
-/* Mobile viewport clearance and compact layout. */
-@media (max-width: 420px) { .app-mobile-header { padding: 0 .5rem; gap: .3rem; } .mobile-header-stats { min-width: 0; gap: .3rem; } }
+/* Narrow mobile viewport compact fit (360px safe, zero wrapping/overflow). */
+@media (max-width: 380px) {
+    .app-mobile-header { padding: 0 .5rem 0 .25rem; gap: .3rem; }
+    .mobile-header-stats { gap: .25rem; }
+    .mobile-level-pill { padding: .22rem .45rem; font-size: .72rem; min-height: 30px; }
+    .mobile-stat-item { gap: .2rem; font-size: .88rem; }
+    .mobile-sfx-toggle-btn { width: 32px; height: 32px; }
+    .mobile-quests-toggle-btn { width: 34px; height: 34px; }
+}
+
+.admin-mode-badge { display: inline-flex; align-items: center; flex-shrink: 0; padding: .3rem .5rem; color: var(--ui-accent-ink); background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 99px; font-size: .6rem; font-weight: 800; text-decoration: none; }
+
+.admin-shell .app-main-viewport > .ui-route-enter { padding-top: 0; }
+@media (max-width: 768px) { .admin-shell .mobile-brand-link { display: flex; min-width: 0; } .admin-shell .mobile-brand-title { display: inline; font-size: .95rem; } }
+
+@media (max-width: 768px) {
+    .mobile-drawer-panel { background: var(--bg-surface); }
+    .mobile-drawer-body { min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; }
+    .mobile-drawer-pilly { width: 44px; height: 44px; object-fit: contain; flex-shrink: 0; border-radius: 50%; background: var(--bg-page); border: 1px solid var(--border-color); }
+    .mobile-drawer-intern { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+    .mobile-drawer-intern .mobile-drawer-title { font-size: 1.1rem; }
+    .mobile-drawer-intern small { color: var(--ui-muted); font-size: .7rem; overflow-wrap: anywhere; }
+    .mobile-drawer-section-label { margin: 1rem .85rem .5rem; color: var(--ui-muted); font-size: .65rem; font-weight: 800; letter-spacing: .1em; }
+    .mobile-drawer-tools { padding: 0 .65rem; }
+    .mobile-drawer-tools .mobile-drawer-section-label { margin-left: .2rem; }
+    .mobile-drawer-educator { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--border-color); }
+    .mobile-map-tool-btn { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 44px; padding: .65rem .75rem; margin-block: .25rem; text-align: left; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-page); color: var(--text-white); font-weight: 700; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+    .mobile-map-tool-btn:hover { background: var(--bg-surface-hover); color: var(--ui-accent-ink); }
+    .mobile-map-tool-btn.is-educator { border-color: color-mix(in srgb, var(--color-primary) 55%, var(--border-color)); color: var(--ui-accent-ink); }
+    .mobile-map-tool-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+    .mobile-drawer-emblem { width: 22px; height: 22px; object-fit: cover; border-radius: 50%; flex-shrink: 0; }
+}
+
+@media (max-width: 768px) {
+    .admin-shell .app-mobile-header .mobile-brand-link { display: flex; flex: 1; min-width: 0; }
+    .admin-shell .app-mobile-header .mobile-brand-title { display: block; min-width: 0; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

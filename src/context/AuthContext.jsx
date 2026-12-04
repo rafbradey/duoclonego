@@ -1,167 +1,73 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useEffect, useState, useMemo } from "react";
-import { supabase, isSupabaseConfigured } from "../services/supabaseClient.js";
-import { getCurrentUser } from "../services/userService.js";
+import { createContext, useContext, useEffect, useState } from "react";
+import { supabase, isSupabaseConfigured, IS_DEMO_MODE } from "../services/supabaseClient.js";
+import { getCurrentUser, setUserProfileCache } from "../services/userService.js";
+import { findDemoAccountByEmail } from "../services/accountService.js";
+import { setAdminZonePreviewEnabled } from "../services/adminPreviewService.js";
 import { signIn as apiSignIn, signUp as apiSignUp, signOut as apiSignOut } from "../services/authService.js";
-
-const AuthContext = createContext(null);
-
 import { AUTH_STATUS } from "./authConstants.js";
 export { AUTH_STATUS };
+const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
     const [status, setStatus] = useState(AUTH_STATUS.INITIALIZING);
     const [authUser, setAuthUser] = useState(null);
     const [profile, setProfile] = useState(null);
-
-    // Initial session discovery & Supabase event subscription
     useEffect(() => {
-        let isMounted = true;
-
-        async function initAuth() {
-            if (!isSupabaseConfigured || !supabase) {
-                if (isMounted) {
-                    const demoUser = await getCurrentUser();
-                    setProfile(demoUser);
-                    setAuthUser({
-                        id: demoUser.id,
-                        email: demoUser.email,
-                        user_metadata: {
-                            username: demoUser.username,
-                            display_name: demoUser.display_name
-                        }
-                    });
-                    setStatus(AUTH_STATUS.AUTHENTICATED);
-                }
-                return;
-            }
-
+        let mounted = true, generation = 0;
+        const refresh = async session => {
+            const token = ++generation;
             try {
-                const { data: { session }, error } = await supabase.auth.getSession();
-                if (!error && session?.user) {
-                    if (isMounted) {
-                        setAuthUser(session.user);
-                        const userProfile = await getCurrentUser();
-                        setProfile(userProfile);
-                        setStatus(AUTH_STATUS.AUTHENTICATED);
-                    }
+                let next = await getCurrentUser();
+                if (isSupabaseConfigured) {
+                    if (!session?.user) { if (mounted && token === generation) { setAuthUser(null); setProfile(null); setStatus(AUTH_STATUS.UNAUTHENTICATED); } return; }
+                    const { data, error } = await supabase.from("profiles").select("id, role, is_active, display_name, username, email").eq("id", session.user.id).maybeSingle();
+                    if (error || !data) throw error || new Error("Account profile unavailable.");
+                    if (!mounted || token !== generation) return;
+                    next = setUserProfileCache(data);
                 } else {
-                    if (isMounted) {
-                        setAuthUser(null);
-                        const guest = await getCurrentUser();
-                        setProfile(guest);
-                        setStatus(AUTH_STATUS.UNAUTHENTICATED);
-                    }
+                    const account = findDemoAccountByEmail(next?.email);
+                    if (account && (next.role !== account.role || next.is_active !== account.is_active)) next = setUserProfileCache({ role: account.role, is_active: account.is_active });
                 }
-            } catch (err) {
-                console.warn("Auth initialization notice:", err);
-                if (isMounted) {
-                    setAuthUser(null);
-                    const guest = await getCurrentUser();
-                    setProfile(guest);
-                    setStatus(AUTH_STATUS.UNAUTHENTICATED);
-                }
-            }
-        }
-
-        initAuth();
-
-        // Listen to Supabase Auth state changes
-        const { data: { subscription } } = supabase
-            ? supabase.auth.onAuthStateChange(async (event, session) => {
-                if (!isMounted) return;
-
-                if (session?.user && (
-                    event === "SIGNED_IN" ||
-                    event === "INITIAL_SESSION" ||
-                    event === "USER_UPDATED"
-                )) {
-                    setAuthUser(session.user);
-                    const userProfile = await getCurrentUser();
-                    setProfile(userProfile);
-                    setStatus(AUTH_STATUS.AUTHENTICATED);
-                } else if (event === "TOKEN_REFRESHED" && session?.user) {
-                    // Token refreshed — don't re-fetch profile, just update auth user ref
-                    setAuthUser(session.user);
-                } else if (event === "SIGNED_OUT" || !session?.user) {
-                    setAuthUser(null);
-                    const guest = await getCurrentUser();
-                    setProfile(guest);
-                    setStatus(AUTH_STATUS.UNAUTHENTICATED);
-                }
-            })
-            : { data: { subscription: { unsubscribe: () => {} } } };
-
-        // Listen to domain progress updates (e.g., XP earned, level completed)
-        const handleUserUpdated = (e) => {
-            if (isMounted && e.detail?.user) {
-                setProfile(e.detail.user);
+                if (mounted && token === generation) { setAuthUser(session?.user || (IS_DEMO_MODE ? { id: next.id, email: next.email } : null)); setProfile(next); setStatus(AUTH_STATUS.AUTHENTICATED); }
+            } catch {
+                if (mounted && token === generation) { setAuthUser(null); setProfile(null); setStatus(AUTH_STATUS.UNAUTHENTICATED); }
             }
         };
-        window.addEventListener("duoclongo:user-updated", handleUserUpdated);
-
-        return () => {
-            isMounted = false;
-            subscription?.unsubscribe();
-            window.removeEventListener("duoclongo:user-updated", handleUserUpdated);
+        const discover = async () => {
+            try { const result = isSupabaseConfigured ? await supabase.auth.getSession() : null; await refresh(result?.data?.session); }
+            catch { if (mounted) { setProfile(null); setStatus(AUTH_STATUS.UNAUTHENTICATED); } }
         };
+        discover();
+        let timer;
+        const subscription = isSupabaseConfigured ? supabase.auth.onAuthStateChange((_event, session) => { if (!session?.user) setAdminZonePreviewEnabled(false); clearTimeout(timer); timer = setTimeout(() => refresh(session), 0); }).data.subscription : null;
+        const userUpdated = event => { if (mounted) setProfile(event.detail?.user || null); };
+        const directoryUpdated = () => discover();
+        const storageUpdated = event => { if (event.key === "lasa_quest_admin_accounts_v1") discover(); };
+        window.addEventListener("duoclongo:user-updated", userUpdated);
+        window.addEventListener("duoclongo:accounts-updated", directoryUpdated);
+        window.addEventListener("storage", storageUpdated);
+        window.addEventListener("focus", directoryUpdated);
+        return () => { mounted = false; generation++; clearTimeout(timer); subscription?.unsubscribe(); window.removeEventListener("duoclongo:user-updated", userUpdated); window.removeEventListener("duoclongo:accounts-updated", directoryUpdated); window.removeEventListener("storage", storageUpdated); window.removeEventListener("focus", directoryUpdated); };
     }, []);
-
-    const signIn = async ({ email, password }) => {
-        const result = await apiSignIn({ email, password });
+    const authenticate = async (api, params) => {
+        const result = await api(params);
         if (result.error) throw result.error;
-        if (!isSupabaseConfigured) {
-            setAuthUser(result.user);
-            const userProfile = await getCurrentUser();
-            setProfile(userProfile);
-            setStatus(AUTH_STATUS.AUTHENTICATED);
-        }
+        if (IS_DEMO_MODE) { setAuthUser(result.user); setProfile(await getCurrentUser()); setStatus(AUTH_STATUS.AUTHENTICATED); }
         return result;
     };
-
-    const signUp = async ({ email, password, username, displayName }) => {
-        const result = await apiSignUp({ email, password, username, displayName });
-        if (result.error) throw result.error;
-        if (!isSupabaseConfigured) {
-            setAuthUser(result.user);
-            const userProfile = await getCurrentUser();
-            setProfile(userProfile);
-            setStatus(AUTH_STATUS.AUTHENTICATED);
-        }
-        return result;
-    };
-
     const signOut = async () => {
-        await apiSignOut();
-        setAuthUser(null);
-        const guest = await getCurrentUser();
-        setProfile(guest);
-        setStatus(isSupabaseConfigured ? AUTH_STATUS.UNAUTHENTICATED : AUTH_STATUS.AUTHENTICATED);
+        setAdminZonePreviewEnabled(false);
+        const result = await apiSignOut();
+        if (result.error) throw result.error;
+        setAuthUser(null); setProfile(IS_DEMO_MODE ? await getCurrentUser() : null);
+        setStatus(IS_DEMO_MODE ? AUTH_STATUS.AUTHENTICATED : AUTH_STATUS.UNAUTHENTICATED);
     };
-
-    const value = useMemo(() => ({
-        status,
-        isLoading: status === AUTH_STATUS.INITIALIZING,
-        isAuthenticated: status === AUTH_STATUS.AUTHENTICATED,
-        authUser,
-        profile,
-        user: profile,
-        signIn,
-        signUp,
-        signOut
-    }), [status, authUser, profile]);
-
-    return (
-        <AuthContext.Provider value={value}>
-            {children}
-        </AuthContext.Provider>
-    );
+    const value = { status, isLoading: status === AUTH_STATUS.INITIALIZING, isAuthenticated: status === AUTH_STATUS.AUTHENTICATED, isDeactivated: Boolean(profile && profile.is_active === false), isDemoMode: IS_DEMO_MODE, authUser, profile, user: profile, signIn: params => authenticate(apiSignIn, params), signUp: params => authenticate(apiSignUp, params), signOut };
+    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
 export function useAuth() {
     const context = useContext(AuthContext);
-    if (!context) {
-        throw new Error("useAuth must be used within an AuthProvider");
-    }
+    if (!context) throw new Error("useAuth must be used within an AuthProvider");
     return context;
 }

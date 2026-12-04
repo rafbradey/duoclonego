@@ -40,7 +40,8 @@ function SoundAlikeQuestion({
             canonicalDrugId = `${match[1].toLowerCase()}_${match[2].toLowerCase()}`;
         }
     }
-    const targetAudioKey = canonicalDrugId || question?.drugToPronounce || medicationName || "";
+    const targetAudioKey = question?.audioPlaybackKey || canonicalDrugId || question?.drugToPronounce || medicationName || "";
+    const allowSpeechFallback = Boolean(question?.allowSpeechFallback);
 
     const choices = Array.isArray(question?.choices) ? question.choices : [];
     const hasAudio = Boolean(hasMedicationAudio(targetAudioKey) || hasSpeechSupport);
@@ -52,7 +53,7 @@ function SoundAlikeQuestion({
         const rate = customRate || playbackSpeed;
         playMedicationAudio(targetAudioKey, {
             rate,
-            fallback: false, // Strictly require archived static audio for medication pronunciation
+            fallback: allowSpeechFallback, // Class-authored names may explicitly opt into browser pronunciation.
             onStart: () => setIsPlaying(true),
             onEnd: () => setIsPlaying(false),
             onError: (err) => {
@@ -60,7 +61,7 @@ function SoundAlikeQuestion({
                 console.warn("[SoundAlikeQuestion] Audio playback failed:", err?.message || err);
             }
         });
-    }, [targetAudioKey, playbackSpeed]);
+    }, [targetAudioKey, playbackSpeed, allowSpeechFallback]);
 
     useEffect(() => {
         let isCurrent = true;

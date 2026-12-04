@@ -1,3 +1,4 @@
+import { isAdminZonePreviewEnabled } from "../../services/adminPreviewService.js";
 import AppIcon from "../icons/AppIcon.jsx";
 import NodePreviewPopover, { buildStagePreviewModel, buildNpcPreviewModel } from "./NodePreviewPopover.jsx";
 import { playNodePopSound, playLockThudSound, playHotspotChimeSound, playNavTapSound } from "../../utils/uiSfx.js";
@@ -12,6 +13,7 @@ import { getPillyAsset } from "../../config/pillyAssets.js";
 import { buildSmoothFloorSegmentPath, getCurrentZoneObjective } from "../../services/mapObjectiveService.js";
 import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import PharmacyZoneBackdrop from "./PharmacyZoneBackdrop.jsx";
+import { CLASS_MODES, getClassZoneMapState } from "../../services/classZoneService.js";
 import "./PharmacyMap.css";
 
 function isCompleted(user, id) {
@@ -29,10 +31,13 @@ function StarBadge({ stars }) {
     );
 }
 
-export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked, unitMastery, prevUnitMastery, activeProgressionQuests = [], onAttemptLevel, onOpenOverview, onOpenGuidebook, onOpenBriefing, onSelectNpc, zoneSelectorSlot = null, hotspotsDisabled = false, onPreviewOpenChange }) {
+export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked: unitUnlocked, prevUnitMastery, activeProgressionQuests = [], onAttemptLevel, onSelectNpc, hotspotsDisabled = false, onPreviewOpenChange, bottomSlot = null, classZone = null }) {
+    const [, refreshPreview] = useState(0);
+    const isUnitUnlocked = unitUnlocked || (!classZone && isAdminZonePreviewEnabled(user));
     const [observation, setObservation] = useState(null);
     const observationRef = useRef(null);
     const [selectedNode, setSelectedNode] = useState(null);
+    useEffect(() => { const update = () => { refreshPreview(n => n + 1); setSelectedNode(null); }; window.addEventListener("duoclongo:admin-preview-updated", update); return () => window.removeEventListener("duoclongo:admin-preview-updated", update); }, []);
     const [shakingId, setShakingId] = useState(null);
     const [dismissPreview] = useState(() => () => setSelectedNode(null));
     useEffect(() => { onPreviewOpenChange?.(Boolean(selectedNode)); }, [selectedNode, onPreviewOpenChange]);
@@ -60,7 +65,7 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked,
     }, [observation]);
     useEffect(() => {
         if (!observation || suppressHotspots) return;
-        const objectiveBar = document.querySelector(".learn-objective-bar");
+        const objectiveBar = document.querySelector(".learn-bottom-dock") || document.querySelector(".learn-objective-bar");
         const updateClearance = () => {
             const rect = objectiveBar?.getBoundingClientRect();
             if (rect?.height) observationRef.current?.style.setProperty("--hotspot-callout-bottom", `${window.innerHeight - rect.top + 12}px`);
@@ -71,14 +76,20 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked,
         window.addEventListener("resize", updateClearance);
         return () => { observer?.disconnect(); window.removeEventListener("resize", updateClearance); };
     }, [observation, suppressHotspots]);
-    const levels = unit.levels || [];
-    const completed = levels.map((level) => isCompleted(user, level.id));
-    const pins = getZoneNpcPins(zone);
+    const classState = classZone ? getClassZoneMapState(classZone) : null;
+    const levels = classState?.stages || unit.levels || [];
+    const completed = levels.map((level) => classZone ? level.completed : isCompleted(user, level.id));
+    const pins = classZone ? [] : getZoneNpcPins(zone);
+    // Spread the shorter class route across existing room anchors, including portrait anchors.
+    const roomIndex = index => classZone && levels.length > 1 ? Math.round(index * (zone.nodePositions.length - 2) / (levels.length - 1)) : index;
+    const nodePositions = levels.map((_, index) => zone.nodePositions[roomIndex(index)]);
+    const mobileNodePositions = levels.map((_, index) => (zone.mobileNodePositions || zone.nodePositions)[roomIndex(index)]);
     const isNpcCompleted = (pin) => (user?.completed_npcs || []).includes(pin.id);
-    const pathPoints = zone.nodePositions.flatMap((point, index) => [{ ...point, levelIndex: index }, ...pins.filter((pin) => pin.pathInsertAfterIndex === index).map((pin) => ({ x: pin.x, y: pin.y, pin }))]);
-    const mobilePathPoints = (zone.mobileNodePositions || zone.nodePositions).flatMap((point, index) => [{ ...point, levelIndex: index }, ...pins.filter((pin) => pin.pathInsertAfterIndex === index).map((pin) => ({ ...(pin.mobilePos || pin), pin }))]);
-    const objective = getCurrentZoneObjective({ unit, unitIdx, zone, user, isUnitUnlocked });
+    const pathPoints = nodePositions.flatMap((point, index) => [{ ...point, levelIndex: index }, ...pins.filter((pin) => pin.pathInsertAfterIndex === index).map((pin) => ({ x: pin.x, y: pin.y, pin }))]);
+    const mobilePathPoints = mobileNodePositions.flatMap((point, index) => [{ ...point, levelIndex: index }, ...pins.filter((pin) => pin.pathInsertAfterIndex === index).map((pin) => ({ ...(pin.mobilePos || pin), pin }))]);
+    const objective = classState ? { kind: "stage", level: classState.currentStage } : getCurrentZoneObjective({ unit, unitIdx, zone, user, isUnitUnlocked });
     const segmentState = (position, next) => {
+        if (classZone) return completed[position.levelIndex] && completed[next.levelIndex] ? "segment-completed" : "segment-locked";
         const isTarget = objective?.kind === "npc" ? next.pin?.id === objective.pin.id : objective?.kind === "stage" && levels[next.levelIndex]?.id === objective.level.id;
         if (isUnitUnlocked && isTarget && !(next.pin ? isNpcCompleted(next.pin) : completed[next.levelIndex])) return "segment-active";
         const done = isUnitUnlocked && (next.pin ? completed[position.levelIndex] : position.pin ? (position.pin.gatesMastery ? isNpcCompleted(position.pin) : completed[position.pin.pathInsertAfterIndex] && (completed[next.levelIndex] || isNpcCompleted(position.pin))) : completed[position.levelIndex] && completed[next.levelIndex]);
@@ -87,7 +98,7 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked,
     const renderFloorPaths = (points, mobile = false) => <svg className={`pharmacy-path-overlay ${mobile ? "mobile-path" : "desktop-path"}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         {points.slice(0, -1).map((position, i) => <path key={i} className={`${segmentState(position, points[i + 1])}${mobile ? " mobile-floor-segment" : ""}`} d={buildSmoothFloorSegmentPath(position, points[i + 1], points[i - 1] || position, points[i + 2] || points[i + 1])} vectorEffect="non-scaling-stroke" />)}
     </svg>;
-    const needsSignOff = !isUnitMasterySignedOff(unit.id, user) && (unit.normalLevels || []).every((level) => isCompleted(user, level.id));
+    const needsSignOff = !classZone && !isUnitMasterySignedOff(unit.id, user) && (unit.normalLevels || []).every((level) => isCompleted(user, level.id));
     const renderNpcNode = (pin) => {
         const availability = isNpcAvailable(pin, unit, user, isUnitUnlocked);
         const npcAvailable = availability.available;
@@ -106,16 +117,7 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked,
     };
 
     return (
-        <section className="pharmacy-zone" style={{ "--zone-accent": zone.accentColor }} aria-label={`${zone.zoneName} pharmacy learning map`}>
-            <div className="learn-floating-top-left">
-                {zoneSelectorSlot || <div className={`pharmacy-mastery-pill ${unitMastery.isUnitMastered ? "platinum" : ""}`}><AppIcon name="star" size={13} tone={unitMastery.isUnitMastered ? "platinum" : "gold"} filled /><span>Zone {zone.unitNumber}: {zone.zoneName} · {unitMastery.earnedStars} / {unitMastery.maxStars} ★ Platinum</span></div>}
-                <div className="pharmacy-zone-actions" onClick={(event) => { if (event.target.closest("button,a")) playNavTapSound(); }}>
-                    {isUnitUnlocked && <button type="button" className="pharmacy-briefing-button" aria-label="Zone Briefing" onClick={onOpenBriefing}><AppIcon name="briefing" size={15} /><span>BRIEFING</span></button>}
-                    <button type="button" onClick={onOpenOverview} aria-label="Zone Overview"><AppIcon name="overview" size={15} /><span>ZONE INFO</span></button>
-                    <button type="button" onClick={onOpenGuidebook} aria-label="Zone Guidebook"><AppIcon name="guidebook" size={15} /><span>FIELD GUIDE</span></button>
-                </div>
-            </div>
-
+        <section className={`pharmacy-zone${classZone ? " pharmacy-class-zone" : ""}`} style={{ "--zone-accent": zone.accentColor }} aria-label={classZone ? `${classZone.title} Class Zone pharmacy learning map` : `${zone.zoneName} pharmacy learning map`}>
             {unitIdx > 0 && !isUnitUnlocked && prevUnitMastery && (
                 <div className="pharmacy-gate-banner" role="status">
                     <AppIcon name="lock" size={20} />
@@ -135,14 +137,14 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked,
                 })}
 
                 {levels.map((level, index) => {
-                    const pos = zone.nodePositions[index];
+                    const pos = nodePositions[index];
                     const mastery = level.type === "unit_mastery" || level.isMasteryLevel;
-                    const unlocked = isUnitUnlocked && isLevelUnlocked(level, user);
+                    const unlocked = classZone ? level.unlocked : isUnitUnlocked && isLevelUnlocked(level, user);
                     const done = completed[index];
                     const rawStars = Number(user?.level_stars?.[level.id]);
-                    const stars = Number.isFinite(rawStars) ? Math.min(4, Math.max(0, rawStars)) : 0;
-                    const targetQuests = activeProgressionQuests.filter((quest) => quest.id.endsWith("stages_1_3") ? index < 3 && !done : quest.id.endsWith("_mastery") && stars < 4);
-                    const route = mastery ? `/unit/${unit.id}/mastery` : `/lesson/${level.id}`;
+                    const stars = !classZone && Number.isFinite(rawStars) ? Math.min(4, Math.max(0, rawStars)) : 0;
+                    const targetQuests = classZone ? [] : activeProgressionQuests.filter((quest) => quest.id.endsWith("stages_1_3") ? index < 3 && !done : quest.id.endsWith("_mastery") && stars < 4);
+                    const route = classZone ? `/class/${classZone.code}/stage/${level.id}` : mastery ? `/unit/${unit.id}/mastery` : `/lesson/${level.id}`;
                     const previewData = { id: level.id, level, route, model: buildStagePreviewModel({ level, index, zone, done, stars, unlocked, isUnitUnlocked, unitIdx, needsSignOff, preMasteryNpcName: pins.find((pin) => pin.gatesMastery)?.name.split(" (")[0] }) };
                     const state = !unlocked ? "locked" : done ? "completed" : "active";
                     const nodeGlyph = done
@@ -150,10 +152,10 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked,
                         : mastery ? <AppIcon name="trophy" size={26} />
                         : <Star size={25} strokeWidth={2.2} stroke="#ffffff" fill="none" className="pharmacy-node-star-glyph" />;
                     return (
-                        <Fragment key={level.id}><div id={level.id} data-before-npc={pins.some((pin) => pin.pathInsertAfterIndex === index) || undefined} tabIndex={-1} className={`pharmacy-map-node ${state}${shakingId === level.id ? " is-shaking" : ""}${done && stars === 4 ? " platinum" : ""} ${mastery ? "capstone" : ""}`} style={{ "--node-x": `${pos.x}%`, "--node-y": `${pos.y}%`, "--mobile-x": `${zone.mobileNodePositions?.[index]?.x ?? pos.x}%`, "--mobile-y": `${zone.mobileNodePositions?.[index]?.y ?? pos.y}%`, "--node-order": pathPoints.findIndex((point) => point.levelIndex === index), "--node-column": index % 2 + 1 }} onFocus={() => window.dispatchEvent(new CustomEvent("duoclongo:active-level", { detail: { levelId: level.id } }))}>
+                        <Fragment key={level.id}><div id={classZone ? `class-${classZone.code}-${level.id}` : level.id} data-before-npc={pins.some((pin) => pin.pathInsertAfterIndex === index) || undefined} tabIndex={-1} className={`pharmacy-map-node ${state}${shakingId === level.id ? " is-shaking" : ""}${done && stars === 4 ? " platinum" : ""} ${mastery ? "capstone" : ""}`} style={{ "--node-x": `${pos.x}%`, "--node-y": `${pos.y}%`, "--mobile-x": `${mobileNodePositions[index]?.x ?? pos.x}%`, "--mobile-y": `${mobileNodePositions[index]?.y ?? pos.y}%`, "--node-order": pathPoints.findIndex((point) => point.levelIndex === index), "--node-column": index % 2 + 1 }} onFocus={() => { if (!classZone) window.dispatchEvent(new CustomEvent("duoclongo:active-level", { detail: { levelId: level.id } })); }}>
                             <span className="pharmacy-station-shadow" aria-hidden="true" /><div className="pharmacy-node-control">
                                 {unlocked ? (
-                                    <Link data-onboarding-target={level.id === "level_001" ? "first-stage-node" : undefined} to={route} className="pharmacy-node-circle" onClick={(event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); openPreview(event, previewData); } else onAttemptLevel?.(event, level); }} aria-label={`${done ? "Review" : "Start"} ${mastery ? "Unit Mastery" : `Stage ${index + 1}`}: ${level.title}`}>
+                                    <Link data-onboarding-target={level.id === "level_001" ? "first-stage-node" : undefined} to={route} className="pharmacy-node-circle" onClick={(event) => { if (classZone) { onAttemptLevel?.(event, level); return; } if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); openPreview(event, previewData); } else onAttemptLevel?.(event, level); }} aria-label={`${done ? "Review" : "Start"} ${mastery ? "Unit Mastery" : `Stage ${index + 1}`}: ${level.title}`}>
                                         {nodeGlyph}
                                     </Link>
                                 ) : (
@@ -162,13 +164,14 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked,
                                 {targetQuests.length > 0 && <span className="pharmacy-node-quest" role="img" aria-label={`Quest: ${targetQuests.map((quest) => quest.title).join(", ")}`} title={targetQuests.map((quest) => quest.title).join(" · ")}><Compass size={13} /></span>}
                             </div>
                             <span className="pharmacy-stage-label">{mastery ? "UNIT MASTERY" : `STAGE ${index + 1}`}</span>
-                            {done ? <StarBadge stars={stars} /> : unlocked ? <span className="pharmacy-xp-tag">+{level.xp} XP</span> : <span className="pharmacy-locked-label">{mastery && needsSignOff ? "Sign-Off Needed" : "Locked"}</span>}
+                            {classZone ? <><span className="pharmacy-class-stage-caption">{CLASS_MODES[classZone.drillMode]}</span><span className={done || unlocked ? "pharmacy-xp-tag" : "pharmacy-locked-label"}>{done ? `Completed · ${classState.progress[level.id].bestAccuracy}%` : unlocked ? "Ready to play" : "Locked"}</span></> : done ? <StarBadge stars={stars} /> : unlocked ? <span className="pharmacy-xp-tag">+{level.xp} XP</span> : <span className="pharmacy-locked-label">{mastery && needsSignOff ? "Sign-Off Needed" : "Locked"}</span>}
                         </div>{pins.filter((pin) => pin.pathInsertAfterIndex === index).map(renderNpcNode)}</Fragment>
                     );
                 })}
 
 
             </div>
+            {bottomSlot && <div className="pharmacy-mobile-zone-footer">{bottomSlot}</div>}
             {selectedNode && <NodePreviewPopover key={selectedNode.id} model={selectedNode.model} anchorElement={selectedNode.anchorElement} anchorRect={selectedNode.anchorRect} route={selectedNode.route} firstStage={selectedNode.level?.id === "level_001"} onDismiss={dismissPreview} onStart={(event) => {
                 playNavTapSound(); setSelectedNode(null);
                 if (selectedNode.level) { const level = selectedNode.level; onAttemptLevel?.(event, level); }

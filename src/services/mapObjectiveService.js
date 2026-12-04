@@ -30,7 +30,8 @@ export function getCurrentZoneObjective({ unit, unitIdx = 0, zone, user, isUnitU
         if (!level || !isLevelUnlocked(level, user)) return null;
         const raw = Number(user?.level_stars?.[level.id]);
         const stars = Number.isFinite(raw) ? Math.max(0, Math.min(4, raw)) : 0;
-        return { kind: "stage", badge: `STAGE ${index + 1} · ${stars}/4 ★`, title: `${level.title} · Replay for 4★ Platinum`,
+        const displayStars = Math.min(3, stars);
+        return { kind: "stage", badge: `STAGE ${index + 1} · ${displayStars}/3 ★`, title: `${level.title} · Replay for 3★ Platinum`,
             ctaLabel: `Continue: Stage ${index + 1}`, route: routeFor(unit, level), level, stars };
     }
     if (unitIdx + 1 < allUnits.length) {

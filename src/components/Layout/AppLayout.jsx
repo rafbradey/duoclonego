@@ -1,5 +1,6 @@
-import RewardChips from "../icons/RewardChips.jsx";
-import IconText from "../icons/IconText.jsx";
+import emblemClassPortal from "../../assets/ui/emblem-class-portal.png";
+import emblemWorkshopCrest from "../../assets/ui/emblem-workshop-crest.png";
+import { getPillyAsset } from "../../config/pillyAssets.js";
 import AppIcon from "../icons/AppIcon.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { resetActiveZone, getActiveZoneSnapshot } from "../../services/zoneRouteService.js";
@@ -10,11 +11,10 @@ import { getLevelProgress } from "../../services/levelingService.js";
 import LevelUpToast from "../LevelUpToast/LevelUpToast.jsx";
 import { useLocalToday } from "../../hooks/useLocalToday.js";
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Outlet, Link, useLocation } from "react-router";
+import { Outlet, Link, useLocation, useNavigate } from "react-router";
 import { Menu, X, ArrowRight } from "lucide-react";
 import Sidebar from "../Sidebar/Sidebar.jsx";
 import MobileNav from "../MobileNav/MobileNav.jsx";
-import Mascot from "../Mascot/Mascot.jsx";
 import { getCurrentUser, claimQuestReward } from "../../services/userService.js";
 import { getAllQuests, getHudActiveQuests } from "../../services/questService.js";
 import "./AppLayout.css";
@@ -39,18 +39,24 @@ function AppLayout() {
         return () => { window.removeEventListener("duoclongo:sfx-mute-changed", sync); window.removeEventListener("storage", sync); };
     }, []);
     const toggleSfx = () => { const muted = !isSfxMuted(); setSfxMuted(muted); if (!muted) playNavTapSound({ forceUnmuted: true }); };
-    const sfxToggle = (mobile) => <button type="button" className={mobile ? "mobile-sfx-toggle-btn" : "desktop-hud-sfx-btn"} aria-pressed={sfxMuted} aria-label={sfxMuted ? "Unmute sound effects" : "Mute sound effects"} title={sfxMuted ? "SFX Muted — Click to unmute" : "SFX On — Click to mute"} onClick={toggleSfx}>{sfxMuted ? <AppIcon name="sound-off" size={15} /> : <AppIcon name="sound-on" size={15} />}</button>;
+    const sfxToggle = (mobile) => <button type="button" className={mobile ? "mobile-sfx-toggle-btn" : "desktop-hud-sfx-btn"} aria-pressed={sfxMuted} aria-label={sfxMuted ? "Unmute sound effects" : "Mute sound effects"} title={sfxMuted ? "SFX Muted — Click to unmute" : "SFX On — Click to mute"} onClick={toggleSfx}>{sfxMuted ? <AppIcon name="sound-off" size={mobile ? 17 : 15} /> : <AppIcon name="sound-on" size={mobile ? 17 : 15} />}</button>;
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isMobileQuestsOpen, setIsMobileQuestsOpen] = useState(false);
     const [isDesktopQuestsOpen, setIsDesktopQuestsOpen] = useState(false);
     const desktopDrawerRef = useRef(null);
     const [claimingKey, setClaimingKey] = useState(null);
-    const [questNotice, setQuestNotice] = useState("");
     const [user, setUser] = useState(null);
     const today = useLocalToday();
     const leveling = getLevelProgress(user?.xp);
     const location = useLocation();
+    const navigate = useNavigate();
+    const openMapTool = (tool) => {
+        playNavTapSound(); setIsDrawerOpen(false);
+        if (location.pathname === "/learn") window.dispatchEvent(new CustomEvent("duoclongo:map-tool", { detail: { tool } }));
+        else navigate("/learn", { state: { openMapTool: tool } });
+    };
     const isLearnMap = location.pathname === "/learn";
+    const isAdminRoute = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
 
     const [prevPath, setPrevPath] = useState(location.pathname);
     if (prevPath !== location.pathname) {
@@ -165,17 +171,16 @@ function AppLayout() {
                 diamondsReward: quest.diamondsReward,
                 questTitle: quest.title
             });
-            setQuestNotice(result.message);
             if (result.success !== false) { playQuestClaimSound(); launchMiniConfetti(origin, { count: 30 }); pulseClaimed(quest.rewardKey); }
         } catch (err) {
-            setQuestNotice(err.message || "Could not claim reward.");
+            console.error("Could not claim quest reward:", err);
         } finally {
             setClaimingKey(null);
         }
     };
 
     return (
-        <div className={`app-layout-root ${isLearnMap ? "learn-map-shell" : ""}`}>
+        <div className={`app-layout-root ${isLearnMap ? "learn-map-shell" : ""} ${isAdminRoute ? "admin-shell" : ""}`}>
             <LevelUpToast user={user} />
             {/* Desktop Sidebar Column */}
             <div className="app-sidebar-column">
@@ -197,23 +202,24 @@ function AppLayout() {
                     <Menu size={24} />
                 </button>
 
-                <Link to="/learn" className="mobile-brand-link" aria-label="LASA-Quest Home">
-                    <Mascot mascotType="shadow" size={26} flipped={false} animationType="none" />
-                    <span className="mobile-brand-title">LASA-Quest</span>
-                </Link>
+                {isAdminRoute && (
+                    <Link to="/admin" className="mobile-brand-link" aria-label="Educator Workshop">
+                        <span className="mobile-brand-title">Educator Workshop</span>
+                    </Link>
+                )}
 
-                <div data-onboarding-target="mobile-hud-stats" className="mobile-header-stats">
+                {!isAdminRoute && <div data-onboarding-target="mobile-hud-stats" className="mobile-header-stats">
                     <Link to="/profile" className="mobile-level-pill" title={`Lv. ${leveling.level} · ${leveling.title}`}>Lv. {leveling.level}</Link>
                     <div className="mobile-stat-item streak" title="Current Day Streak">
-                        <AppIcon name="streak" size={16} className="mobile-stat-icon-streak" />
+                        <AppIcon name="streak" size={18} className="mobile-stat-icon-streak" />
                         <span className="mobile-stat-value">{user?.streak ?? 0}</span>
                     </div>
                     <Link to="/shop" className="mobile-stat-item hearts" title="Hearts Remaining — Tap to Visit Shop">
-                        <AppIcon name="heart" size={16} className="mobile-stat-icon-heart" />
+                        <AppIcon name="heart" size={18} className="mobile-stat-icon-heart" />
                         <span className="mobile-stat-value">{user?.hearts ?? 5}</span>
                     </Link>
                     <Link to="/shop" className="mobile-stat-item diamonds" title="Diamonds Available — Tap to Visit Shop">
-                        <AppIcon name="diamond" size={16} className="mobile-stat-icon-diamond" />
+                        <AppIcon name="diamond" size={18} className="mobile-stat-icon-diamond" />
                         <span className="mobile-stat-value">{user?.diamonds ?? 0}</span>
                     </Link>
                     {sfxToggle(true)}
@@ -225,16 +231,16 @@ function AppLayout() {
                         aria-expanded={isMobileQuestsOpen}
                         title="Active Quests"
                     >
-                        <AppIcon name="quests" size={17} />
+                        <AppIcon name="quests" size={19} />
                         {mobileQuestSummary.claimableCount > 0 && (
                             <span className="mobile-quests-badge-dot" aria-label={`${mobileQuestSummary.claimableCount} rewards ready`} />
                         )}
                     </button>
-                </div>
+                </div>}
             </header>
 
             {/* Collapsible Mobile Active Quests Popover */}
-            {isMobileQuestsOpen && (
+            {!isAdminRoute && isMobileQuestsOpen && (
                 <div className="mobile-quests-popover" role="region" aria-label="Active Quests HUD">
                     <div className="mobile-quests-popover-header">
                         <div className="mobile-quests-popover-title">
@@ -251,7 +257,6 @@ function AppLayout() {
                         </button>
                     </div>
 
-                    {questNotice && <div className="hud-quest-notice" role="status"><IconText rewards>{questNotice}</IconText></div>}
                     <div className="mobile-quests-popover-list">
                         {mobileActiveQuests.map((quest) => (
                             <div key={quest.id} className={`mobile-hud-quest-row ${recentlyClaimedKey === quest.rewardKey ? "is-just-claimed" : ""} ${quest.canClaim ? "claimable" : ""}`}>
@@ -260,7 +265,6 @@ function AppLayout() {
                                         <span className="mobile-hud-quest-title">{quest.title}</span>
                                         <span className="mobile-hud-quest-reward quest-reward-chip">+{quest.diamondsReward}<AppIcon name="diamond" size={13} /></span>
                                     </div>
-                                    {recentlyClaimedKey === quest.rewardKey && <RewardChips className="drawer-claim-pop ui-floating-reward" diamonds={quest.diamondsReward} xp={quest.xpReward} />}
                                     <div className="mobile-hud-quest-progress">
                                         <div className="mobile-hud-quest-track">
                                             <div
@@ -312,7 +316,7 @@ function AppLayout() {
                         className="mobile-drawer-panel"
                         role="dialog"
                         aria-modal="true"
-                        aria-label="Learning Path"
+                        aria-label="Map tools and navigation"
                     >
                         <div className="mobile-drawer-top">
                             <Link
@@ -320,8 +324,8 @@ function AppLayout() {
                                 className="mobile-drawer-brand"
                                 onClick={() => { playNavTapSound(); setIsDrawerOpen(false); }}
                             >
-                                <Mascot mascotType="shadow" size={28} flipped={false} animationType="none" />
-                                <span className="mobile-drawer-title">Learning Path</span>
+                                <img src={getPillyAsset("happy")} alt="Pilly" className="mobile-drawer-pilly" />
+                                <span className="mobile-drawer-intern"><strong className="mobile-drawer-title">LASA-Quest</strong><small>{user?.role === "admin" ? "Educator Mode" : `Lv. ${leveling.level} · ${leveling.title}`}</small></span>
                             </Link>
 
                             <button
@@ -335,7 +339,24 @@ function AppLayout() {
                         </div>
 
                         <div className="mobile-drawer-body">
-                            <Sidebar onNavigate={() => setIsDrawerOpen(false)} isMobileDrawer={true} />
+                            <section className="mobile-drawer-tools" aria-labelledby="mobile-map-tools-label">
+                                <h2 id="mobile-map-tools-label" className="mobile-drawer-section-label">MAP &amp; STUDY TOOLS</h2>
+                                {[["briefing", "Briefing", "briefing"], ["overview", "Zone Info", "overview"], ["guidebook", "Field Guide", "guidebook"], ["class-code", "Class Code", null]].map(([tool, label, icon]) => (
+                                    <button key={tool} type="button" className="mobile-map-tool-btn" onClick={() => openMapTool(tool)}>
+                                        {icon ? <AppIcon name={icon} size={18} /> : <img src={emblemClassPortal} alt="" aria-hidden="true" className="mobile-drawer-emblem" />}
+                                        <span>{label}</span>
+                                    </button>
+                                ))}
+                            </section>
+                            {user?.role === "admin" && (
+                                <section className="mobile-drawer-tools mobile-drawer-educator" aria-labelledby="mobile-educator-tools-label">
+                                    <h2 id="mobile-educator-tools-label" className="mobile-drawer-section-label">EDUCATOR TOOLS</h2>
+                                    <Link to="/admin" className="mobile-map-tool-btn is-educator" onClick={() => { playNavTapSound(); setIsDrawerOpen(false); }}>
+                                        <img src={emblemWorkshopCrest} alt="" aria-hidden="true" className="mobile-drawer-emblem" />
+                                        <span>Educator Workshop</span>
+                                    </Link>
+                                </section>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -343,7 +364,8 @@ function AppLayout() {
 
             {/* Main Application Content */}
             <main className={`app-main-viewport ${isLearnMap ? "is-learn-map" : ""}`}>
-                <header className="desktop-learn-hud-bar">
+                {!isAdminRoute && <header className="desktop-learn-hud-bar">
+                    {user?.role === "admin" && <Link className="admin-mode-badge" to="/admin">ADMIN MODE</Link>}
                     <div className="desktop-learn-map-label"><AppIcon name="learn" size={16} /><span>PHARMACY LEARNING MAP</span></div>
                     <div className="desktop-hud-cluster" data-onboarding-target="hud-stats-bar">
                         <Link to="/profile" className="desktop-hud-level-pill" title={`Lv. ${leveling.level} · ${leveling.title} — ${leveling.xpIntoLevel} / ${leveling.xpRequiredForNext} XP`}><strong>Lv. {leveling.level}</strong><span className="hud-xp-copy">{leveling.xpIntoLevel}/{leveling.xpRequiredForNext} XP</span><span className="hud-xp-track" role="progressbar" aria-label="Player level XP" aria-valuemin={0} aria-valuemax={leveling.xpRequiredForNext} aria-valuenow={leveling.xpIntoLevel}><span style={{ width: `${leveling.progressPct}%` }} /></span></Link>
@@ -353,18 +375,16 @@ function AppLayout() {
                         {sfxToggle(false)}
                         <button type="button" className={`desktop-quests-trigger ${mobileQuestSummary.claimableCount > 0 ? "ready" : ""}`} aria-expanded={isDesktopQuestsOpen} aria-controls="desktop-quests-drawer" onClick={() => { playNavTapSound(); setIsDesktopQuestsOpen((open) => !open); }}><AppIcon name="quests" size={15} /><span>Quests</span><span className="desktop-quest-count">{mobileQuestSummary.claimableCount > 0 ? `${mobileQuestSummary.claimableCount} ready` : activeUnclaimedCount}</span></button>
                     </div>
-                </header>
+                </header>}
                 <div key={location.pathname} className="ui-route-enter"><Outlet /></div>
             </main>
 
-            {isDesktopQuestsOpen && <div className="desktop-quests-overlay">
+            {!isAdminRoute && isDesktopQuestsOpen && <div className="desktop-quests-overlay">
                 <div className="desktop-quests-backdrop" onClick={() => { playNavTapSound(); setIsDesktopQuestsOpen(false); }} aria-hidden="true" />
                 <section ref={desktopDrawerRef} id="desktop-quests-drawer" className="desktop-quests-drawer" role="dialog" aria-modal="true" aria-label="Active Quests" tabIndex={-1}>
                     <header><h2><AppIcon name="quests" size={18} /> Active Quests</h2><button type="button" onClick={() => { playNavTapSound(); setIsDesktopQuestsOpen(false); }} aria-label="Close Active Quests"><X size={22} /></button></header>
-                    {questNotice && <div className="hud-quest-notice" role="status"><IconText rewards>{questNotice}</IconText></div>}
                     <div className="desktop-drawer-quests">{mobileActiveQuests.map((quest) => <article key={quest.id} className={`desktop-drawer-quest ${recentlyClaimedKey === quest.rewardKey ? "is-just-claimed" : ""}`}>
                         <div><strong>{quest.title}</strong><span className="quest-reward-chip">+{quest.diamondsReward}<AppIcon name="diamond" size={13} /></span></div>
-                        {recentlyClaimedKey === quest.rewardKey && <div className="desktop-quest-claim-feedback"><RewardChips className="drawer-claim-pop ui-floating-reward" diamonds={quest.diamondsReward} xp={quest.xpReward} /></div>}
                         <div className="desktop-quest-progress" role="progressbar" aria-label={quest.title} aria-valuenow={quest.current} aria-valuemin={0} aria-valuemax={quest.target}><span style={{ width: `${quest.percentage}%` }} /></div>
                         <div><small>{quest.current}/{quest.target}</small>{quest.isClaimed ? <AppIcon name="check-seal" size={16} /> : quest.canClaim && <button type="button" disabled={Boolean(claimingKey)} onClick={(event) => { lastClaimRectRef.current = event.currentTarget.getBoundingClientRect(); handleMobileQuestClaim(quest); }}>{claimingKey === quest.rewardKey ? "Claiming…" : "Claim"}</button>}</div>
                     </article>)}</div>

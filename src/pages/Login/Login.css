@@ -243,3 +243,5 @@
         padding: 1rem 1.25rem;
     }
 }
+.login-forgot-button { margin: .75rem auto; display: block; min-height: 36px; color: var(--ui-accent-ink); cursor: pointer; }
+.login-forgot-button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }

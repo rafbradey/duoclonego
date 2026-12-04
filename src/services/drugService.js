@@ -1,3 +1,4 @@
+import { getEffectiveLasaDataEntries } from "./cmsService.js";
 import lasaData from "../data/lasaData.json" with { type: "json" };
 
 /**
@@ -5,7 +6,7 @@ import lasaData from "../data/lasaData.json" with { type: "json" };
  * @returns {Promise<Array>} Array of LASA relationship entries
  */
 export async function getAllLasaEntries() {
-    return lasaData.entries;
+    return getEffectiveLasaDataEntries();
 }
 
 /**
@@ -16,7 +17,7 @@ export async function getAllLasaEntries() {
 export async function getLasaById(id) {
     if (!id) return null;
     const normalizedId = String(id).replace("-", "_");
-    const entry = lasaData.entries.find((e) => e.id === id || e.id === normalizedId || e.id === String(id).replace("_", "-"));
+    const entry = getEffectiveLasaDataEntries().find((e) => e.id === id || e.id === normalizedId || e.id === String(id).replace("_", "-"));
     return entry || null;
 }
 
@@ -38,7 +39,7 @@ export async function getLevelById(levelId) {
     const level = lasaData.levels.find((l) => l.id === numericId);
     if (!level) return null;
 
-    const entries = lasaData.entries.filter((e) => e.level === numericId);
+    const entries = getEffectiveLasaDataEntries().filter((e) => e.level === numericId);
     return {
         ...level,
         entries
@@ -52,7 +53,7 @@ export async function getLevelById(levelId) {
  */
 export async function getLasaEntriesByLevel(levelId) {
     const numericId = Number(levelId);
-    return lasaData.entries.filter((e) => e.level === numericId);
+    return getEffectiveLasaDataEntries().filter((e) => e.level === numericId);
 }
 
 /**
@@ -73,7 +74,7 @@ export function filterLasaEntries(entries, query = "", level = "all") {
 
 export async function searchLasaEntries(query) {
     if (!query || typeof query !== "string") return [];
-    return filterLasaEntries(lasaData.entries, query);
+    return filterLasaEntries(getEffectiveLasaDataEntries(), query);
 }
 
 /**

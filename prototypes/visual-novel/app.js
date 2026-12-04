@@ -79,7 +79,7 @@
         osc.start(now);
         osc.stop(now + 0.07);
       }
-    } catch (_) {}
+    } catch { /* Audio is optional when the browser blocks playback. */ }
   };
 
   window.playDrugPronunciation = function (drugSlug, evt) {
@@ -87,7 +87,7 @@
     try {
       const audio = new Audio(`../../public/audio/lasa/${drugSlug}.mp3`);
       audio.play().catch(() => window.playVnChime("step"));
-    } catch (_) {
+    } catch {
       window.playVnChime("step");
     }
   };
@@ -605,7 +605,6 @@
   function renderPharmacyWorkbench(sc) {
     const isActivityScene = sc.number === 4;
     const isFeedbackScene = sc.number === 5;
-    const rxProp = DATA.stageProps[0];
     const bottleA = DATA.stageProps[1];
     const bottleB = DATA.stageProps[2];
 

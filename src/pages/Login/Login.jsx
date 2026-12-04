@@ -1,3 +1,5 @@
+import { IS_DEMO_MODE } from "../../services/supabaseClient.js";
+import { sendPasswordResetEmail } from "../../services/authService.js";
 import AppIcon from "../../components/icons/AppIcon.jsx";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router";
@@ -9,7 +11,7 @@ import "./Login.css";
 export default function Login() {
     const navigate = useNavigate();
     const location = useLocation();
-    const { status, signIn, signUp } = useAuth();
+    const { status, isDeactivated, signIn, signUp } = useAuth();
 
     const [mode, setMode] = useState("signin"); // "signin" | "signup"
     const [email, setEmail] = useState("");
@@ -25,10 +27,10 @@ export default function Login() {
 
     // If already authenticated, redirect to destination
     useEffect(() => {
-        if (status === AUTH_STATUS.AUTHENTICATED) {
+        if (!IS_DEMO_MODE && !isDeactivated && status === AUTH_STATUS.AUTHENTICATED) {
             navigate(destination, { replace: true });
         }
-    }, [status, navigate, destination]);
+    }, [status, isDeactivated, navigate, destination]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -39,15 +41,15 @@ export default function Login() {
         try {
             if (mode === "signup") {
                 await signUp({
-                    email: email.trim() || "demo@duoclongo.local",
-                    password: password || "demo123456",
+                    email: email.trim(),
+                    password: password,
                     username: username.trim() || undefined,
                     displayName: displayName.trim() || undefined
                 });
             } else {
                 await signIn({
-                    email: email.trim() || "demo@duoclongo.local",
-                    password: password || "demo123456"
+                    email: email.trim(),
+                    password: password
                 });
             }
 
@@ -56,11 +58,7 @@ export default function Login() {
                 navigate(destination, { replace: true });
             }, 300);
         } catch (err) {
-            console.warn("Auth note:", err);
-            setSuccessMessage("Demo mode ready! Taking you to learning...");
-            setTimeout(() => {
-                navigate(destination, { replace: true });
-            }, 300);
+            setErrorMessage(err?.message || "Could not sign in. Please check your credentials and try again.");
         } finally {
             setIsLoading(false);
         }
@@ -234,8 +232,9 @@ export default function Login() {
                             )}
                         </button>
                     </form>
+                    {mode === "signin" && <button type="button" className="login-forgot-button" disabled={isLoading} onClick={async () => { setErrorMessage(""); setSuccessMessage(""); setIsLoading(true); try { const r = await sendPasswordResetEmail(email); if (!r.ok) throw new Error(r.error); setSuccessMessage(r.demo ? r.message || "Demo Mode: password reset recorded locally; no email is sent." : `Password reset instructions sent to ${email.trim()}.`); } catch (err) { setErrorMessage(err.message); } finally { setIsLoading(false); } }}>Forgot password?</button>}
 
-                    <div style={{ marginTop: "1rem" }}>
+                    {IS_DEMO_MODE && <div style={{ marginTop: "1rem" }}>
                         <button
                             type="button"
                             className="duo-button duo-button-secondary"
@@ -245,7 +244,7 @@ export default function Login() {
                             <AppIcon name="xp" size={18} />
                             <span>LAUNCH DEMO (NO LOGIN NEEDED)</span>
                         </button>
-                    </div>
+                    </div>}
 
                     <div className="login-footer-info">
                         <span>Instant access for presentation and clinical demonstration.</span>

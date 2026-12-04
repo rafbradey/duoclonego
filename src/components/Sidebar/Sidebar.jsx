@@ -132,6 +132,7 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
                     <SidebarNav iconName="quests" iconSize={22} link="/quests" text="QUESTS" onClick={onNavigate} />
                     <SidebarNav iconName="shop" iconSize={22} link="/shop" text="SHOP" onClick={onNavigate} />
                     <SidebarNav iconName="profile" iconSize={22} link="/profile" text="PROFILE" onClick={onNavigate} />
+                    {liveUser?.role === "admin" && <SidebarNav iconName="overview" iconSize={22} link="/admin" text="ADMIN" onClick={onNavigate} />}
                 </ul>
             </nav>
 

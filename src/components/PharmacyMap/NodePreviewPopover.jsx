@@ -17,7 +17,7 @@ export function computePopoverPlacement({ anchorRect = {}, containerRect = {}, p
     const below = (anchorRect.bottom ?? ((anchorRect.top || 0) + (anchorRect.height || 0))) + 12;
     const side = below + height > maxBottom ? "above" : "below";
     const top = Math.max(topClearance, Math.min(side === "below" ? below : (anchorRect.top || 0) - height - 12, maxBottom - height));
-    return { left, top, width, side, caretX: Math.max(Math.min(22, width / 2), Math.min(center - left, width - 22)), maxHeight: Math.max(0, maxBottom - 24) };
+    return { left, top, width, side, caretX: Math.max(Math.min(22, width / 2), Math.min(center - left, width - 22)), maxHeight: Math.max(0, maxBottom - topClearance - 12) };
 }
 export function buildStagePreviewModel({ level = {}, index = 0, zone, done = false, stars = 0, unlocked = false, isUnitUnlocked = true, unitIdx = 0, needsSignOff = false, preMasteryNpcName = "the checkpoint NPC" } = {}) {
     const mastery = level.type === "unit_mastery" || level.isMasteryLevel;
@@ -43,7 +43,7 @@ export default function NodePreviewPopover({ model, anchorElement, anchorRect, r
         if (!model) return;
         const update = () => {
             const rect = anchorElement?.getBoundingClientRect() || anchorRect;
-            const objective = document.querySelector(".learn-objective-bar")?.getBoundingClientRect();
+            const objective = (document.querySelector(".learn-bottom-dock") || document.querySelector(".learn-objective-bar"))?.getBoundingClientRect();
             const mobileNav = document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect();
             const reserved = [objective, mobileNav].filter((r) => r && r.width > 0 && r.height > 0 && r.top > 0).map((r) => window.innerHeight - r.top + 12);
             setPlacement(computePopoverPlacement({ anchorRect: rect, popoverWidth: model.kind === "locked" ? 240 : 290, popoverHeight: ref.current?.offsetHeight || 230, viewportWidth: window.innerWidth, viewportHeight: window.innerHeight, bottomClearance: Math.max(window.innerWidth <= 768 ? 150 : 100, ...reserved) }));
@@ -54,6 +54,8 @@ export default function NodePreviewPopover({ model, anchorElement, anchorRect, r
         const escape = (event) => { if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); onDismiss?.(); anchorElement?.focus({ preventScroll: true }); } };
         document.addEventListener("pointerdown", outside); window.addEventListener("keydown", escape); window.addEventListener("resize", update); window.addEventListener("scroll", update, true);
         const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null; if (ref.current) observer?.observe(ref.current);
+        const dock = document.querySelector(".learn-bottom-dock") || document.querySelector(".learn-objective-bar");
+        if (dock) observer?.observe(dock);
         const timer = model.kind === "locked" ? setTimeout(() => onDismiss?.(), 3500) : null;
         return () => { cancelAnimationFrame(frame); clearTimeout(timer); observer?.disconnect(); document.removeEventListener("pointerdown", outside); window.removeEventListener("keydown", escape); window.removeEventListener("resize", update); window.removeEventListener("scroll", update, true); };
     }, [anchorElement, anchorRect, model, onDismiss]);

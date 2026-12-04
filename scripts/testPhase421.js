@@ -1,3 +1,4 @@
+import { normalizeMatchingPairs, generateMatchingQuestion, generateLevelContent, getAllLasaPairs } from "../src/services/questionGenerator.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createElement, isValidElement } from "react";
@@ -15,6 +16,42 @@ import { auditThemeSurfaces } from "./auditThemeSurfaces.js";
 import * as sfx from "../src/utils/uiSfx.js";
 import userData from "../src/data/user.json" with { type: "json" };
 const read = (file) => readFile(new URL(`../${file}`, import.meta.url), "utf8");
+// Matching boards must be disjoint across both columns, including overlapping LASA chains.
+const assertDisjointBoard = question => {
+    const left = question.pairs.map(pair => pair.left.trim().toLowerCase());
+    const right = question.pairs.map(pair => pair.right.trim().toLowerCase());
+    assert.equal(new Set([...left, ...right]).size, left.length + right.length, question.id || "Normalized matching board");
+    assert.ok(question.pairs.length <= 4);
+};
+const overlappingPairs = [
+    { id: "chain_a", left: "clonazePAM", right: "LORazepam" },
+    { id: "chain_b", left: "cloZAPine", right: "CLONAZEPAM" },
+    { id: "same", left: "predniSONE", right: "PREDNISONE" },
+    { id: "reverse", left: "lorazepam", right: "clonazepam" }
+];
+const narrowBoard = generateMatchingQuestion(overlappingPairs);
+assertDisjointBoard(narrowBoard);
+assert.deepEqual(narrowBoard.pairs, [{ left: "clonazePAM", right: "LORazepam", lasaId: "chain_a" }]);
+assertDisjointBoard({ pairs: normalizeMatchingPairs([
+    { left: "drugA / drugB", right: "drugC ↔ drugD" },
+    { left: "drugC / drugE", right: "drugF" },
+    "drugG / drugH",
+    { left: " drugH ", right: "drugI" }
+]) });
+const curriculumPairs = getAllLasaPairs();
+const expandedBoard = generateMatchingQuestion(overlappingPairs, { pool: curriculumPairs });
+assertDisjointBoard(expandedBoard);
+assert.equal(expandedBoard.pairs.length, 4, "Broader pool fills overlapping chunks with disjoint pairs");
+assert.deepEqual(generateMatchingQuestion([]).pairs, []);
+for (let i = 0; i < curriculumPairs.length; i++) {
+    assertDisjointBoard(generateMatchingQuestion(curriculumPairs.slice(i, i + 4)));
+    assertDisjointBoard(generateMatchingQuestion(curriculumPairs.slice(i, i + 4), { pool: curriculumPairs }));
+}
+for (const pool of [curriculumPairs, overlappingPairs, ...Array.from({ length: 5 }, (_, index) => curriculumPairs.slice(index * 10, index * 10 + 10))]) {
+    const generated = generateLevelContent({ id: "matching-regression", levelNumber: 5 }, pool);
+    for (const question of generated.questions.filter(question => question.type === "matching")) assertDisjointBoard(question);
+}
+
 const rawEmoji = /💎|💡|🏆|🎨|❤️|❤|🔥/u;
 assert.doesNotThrow(() => sfx.playMatchCompleteFlourish());
 let made = 0, disconnected = 0; const notes = [];
@@ -158,14 +195,14 @@ try {
     for (const token of ['pharmacy-node-check-glyph', 'stroke-width="2.75"', 'stroke="#ffffff"']) assert.ok(completedCircle.includes(token));
     assert.ok(!completedCircle.includes('data-app-icon="check-seal"'));
     const badge = (html) => html.match(/class="pharmacy-star-badge[^>]*>[\s\S]*?<\/span>/)[0];
-    assert.equal((badge(completedMap).match(/data-star-tier="platinum"/g) || []).length, 4);
+    assert.equal((badge(completedMap).match(/data-star-tier="platinum"/g) || []).length, 3);
     const partialUser = { ...fullUser, level_stars: { ...fullUser.level_stars, [unit.levels[0].id]: 3 } };
     const partialBadge = badge(render(PharmacyMap, mapProps(partialUser)));
     assert.equal((partialBadge.match(/data-star-tier="gold"/g) || []).length, 3); assert.ok(!partialBadge.includes('data-star-tier="platinum"'));
     const readyUser = { ...fullUser, completed_lessons: fullUser.completed_lessons.filter((id) => id !== unit.levels[5].id), level_stars: { ...fullUser.level_stars, [unit.levels[5].id]: 0 } };
     assert.ok(circle(render(PharmacyMap, mapProps(readyUser)), unit.levels[5].id).includes('data-app-icon="trophy"'));
     const { default: Completion } = await vite.ssrLoadModule("/src/components/LessonCompletion/LessonCompletion.jsx");
-    for (const [correctCount, tier, count] of [[6, "platinum", 4], [4, "gold", 2]]) {
+    for (const [correctCount, tier, count] of [[6, "platinum", 3], [4, "gold", 2]]) {
         const html = render(Completion, { lesson: unit.levels[0], session: { correctCount, totalQuestions: 6, answers: [], startedAt: 1000, completedAt: 12000 } });
         assert.equal((html.match(new RegExp(`data-star-tier="${tier}"`, "g")) || []).length, count);
         if (tier === "gold") assert.ok(!html.includes('data-star-tier="platinum"'));

@@ -1,3 +1,4 @@
+import { applyStageQuestionOverridesToLevel } from "./cmsService.js";
 import { allUnits } from "../data/levels/index.js";
 
 /**
@@ -36,5 +37,6 @@ export async function getUnitById(unitId) {
 export async function getMasteryLevelByUnitId(unitId) {
     const unit = await getUnitById(unitId);
     if (!unit) return null;
-    return unit.masteryLevel || unit.levels.find((l) => l.type === "unit_mastery") || null;
+    const mastery = unit.masteryLevel || unit.levels.find((l) => l.type === "unit_mastery");
+    return mastery ? applyStageQuestionOverridesToLevel(mastery) : null;
 }

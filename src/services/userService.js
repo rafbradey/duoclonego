@@ -6,6 +6,7 @@ import { getNpcCaseById } from "./npcService.js";
 import { getUserBadges } from "./badgeService.js";
 import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
 import { onAuthStateChange } from "./authService.js";
+import { setAdminZonePreviewEnabled } from "./adminPreviewService.js";
 import {
     evaluateStreakOnLogin,
     calculateStreakOnActivity,
@@ -1054,6 +1055,7 @@ export async function resetUserProgress() {
  */
 export function setUserProfileCache(partialOrFullUser, { syncCloud = false } = {}) {
     if (!partialOrFullUser) return currentUser;
+    if (currentUser?.role === "admin" && partialOrFullUser.role === "student") setAdminZonePreviewEnabled(false);
 
     currentUser = normalizeUserData({
         ...(currentUser || DEFAULT_GUEST_PROFILE),
@@ -1610,4 +1612,42 @@ async function updateCompatibleProfile(payload, authId) {
         } else return result;
     }
     return { error: { message: "Profile migration compatibility retry failed." } };
+}
+
+export async function setUserRole(role) {
+    const current = currentUser || await getCurrentUser();
+    if (isSupabaseConfigured && role === "admin" && current.role !== "admin") throw new Error("Educator roles are managed by an Educator in Accounts.");
+    if (role !== "admin") setAdminZonePreviewEnabled(false);
+    const nextRole = role === "admin" ? "admin" : "student";
+    const accounts = await import("./accountService.js");
+    if (isSupabaseConfigured) {
+        if (current.role === nextRole) return current;
+        const result = await accounts.updateAccount(current.id, { role: nextRole }, current);
+        if (!result.ok) throw new Error(result.error || Object.values(result.errors || {}).join(" "));
+        return getCurrentUser();
+    }
+    const directory = await accounts.listAccounts(current);
+    if (!directory.ok) throw new Error(directory.error);
+    const guard = accounts.accountChangeGuard(current, { role: nextRole }, directory.accounts, current);
+    if (guard) throw new Error(guard);
+    const updated = setUserProfileCache({ ...current, role: nextRole });
+    await accounts.listAccounts(updated);
+    return updated;
+}
+
+const demoProfiles = new Map();
+export function activateDemoAccount(account) {
+    if (isSupabaseConfigured) throw new Error("Demo accounts are unavailable in Live Mode.");
+    const key = "lasa_quest_demo_profiles_v1";
+    let saved = {};
+    try { saved = typeof window !== "undefined" ? JSON.parse(window.localStorage.getItem(key) || "{}") : Object.fromEntries(demoProfiles); } catch { /* Keep the in-memory profiles. */ }
+    if (currentUser?.id) saved[currentUser.id] = { ...currentUser };
+    const identity = account || { ...DEFAULT_GUEST_PROFILE, id: "demo_guest", email: "guest@lasa-demo.edu", role: "student", is_active: true };
+    const profile = saved[identity.id] || { ...DEFAULT_GUEST_PROFILE, xp: 0, level_stars: {}, completed_lessons: [], completed_npcs: [] };
+    setAdminZonePreviewEnabled(false);
+    const result = setUserProfileCache({ ...profile, id: identity.id, email: identity.email, display_name: identity.display_name, username: identity.username, role: identity.role, is_active: identity.is_active !== false, is_cloud: false });
+    saved[identity.id] = result;
+    for (const [id, value] of Object.entries(saved)) demoProfiles.set(id, value);
+    if (typeof window !== "undefined") window.localStorage.setItem(key, JSON.stringify(saved));
+    return result;
 }

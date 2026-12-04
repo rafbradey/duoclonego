@@ -23,6 +23,7 @@ const vite = await createServer({ server: { middlewareMode: true, hmr: false }, 
     transform(source, id) {
         const path = id.replaceAll("\\", "/");
         if (path.endsWith("/PharmacyMap/NpcEncounterModal.jsx")) return source.replace('useState("intro")', 'useState("decision")')
+            .replace('useState("inspect")', 'useState(globalThis.phase418Decision || "inspect")')
             .replace('useState(() => selectRandomNpcQuestion(npcPin.id))','useState(() => globalThis.phase418Question)');
         if (["/Practice/Practice.jsx", "/Shop/Shop.jsx"].some((suffix) => path.endsWith(suffix))) return source
             .replace('const [loading, setLoading] = useState(true);','const [loading, setLoading] = useState(false);')
@@ -57,11 +58,15 @@ try {
         const unit = allUnits[zoneIndex];
         for (const pin of zone.npcPins) for (const question of getNpcCaseById(pin.id).questions) {
             globalThis.phase418Question = question;
-            const html = render(Modal, { npcPin: pin, zoneName: zone.zoneName, zoneAccent: zone.accentColor, unit, user: { ...globalThis.phase418User, completed_lessons: unit.normalLevels.map((level) => level.id) }, isUnitUnlocked: true, onClose: () => {} });
-            for (const token of ["clinical-prop-card",`clinical-prop-${mapping[question.type]}`,"vn-dual-stage", "vn-scene-footer"]) assert.ok(html.includes(token),token);
-            if (question.type === "tall_man") assert.ok(html.includes("tm-guided-frame") && html.includes("Medication handoff context"));
+            globalThis.phase418Decision = "inspect";
+            const inspectHtml = render(Modal, { npcPin: pin, zoneName: zone.zoneName, zoneAccent: zone.accentColor, unit, user: { ...globalThis.phase418User, completed_lessons: unit.normalLevels.map((level) => level.id) }, isUnitUnlocked: true, onClose: () => {} });
+            for (const token of ["clinical-prop-card",`clinical-prop-${mapping[question.type]}`,"vn-dual-stage", "vn-inspect-button"]) assert.ok(inspectHtml.includes(token),token);
+            globalThis.phase418Decision = "decide";
+            const html = render(Modal, { npcPin: pin, zoneName: zone.zoneName, zoneAccent: zone.accentColor, unit, user: { ...globalThis.phase418User, completed_lessons: unit.normalLevels.map(level => level.id) }, isUnitUnlocked: true, onClose() {} });
+            assert.ok(html.includes("vn-dual-stage") && html.includes("vn-inspect-button"));
+            if (question.type === "tall_man") assert.ok(html.includes("tm-guided-frame") && inspectHtml.includes("npc-evidence-grid"));
             else assert.equal((html.match(/role="radio"/g)||[]).length,4);
-            if (question.type === "sound_alike") assert.ok(html.includes("Spoken medication read-back"));
+            if (question.type === "sound_alike") assert.ok(inspectHtml.includes("is-audio") && inspectHtml.includes("audio-pronounce"));
             if (question.type === "dispensing_defense") {
                 const defense = render(Defense,{ question, selectedAnswer: question.choices[0], onSelect: () => {} });
                 for (const token of ["clinical-prop-card","clinical-prop-rx_pad","Simulated Prescription Order","Patient","Prescriber","Indication","Ordered medication","Dosage / formulation","Quantity",question.rxOrder.alertNote]) assert.ok(defense.includes(token),token);
@@ -71,11 +76,11 @@ try {
         }
     }
     const practice = render(Practice,{});
-    for (const token of ["prop-memory-vial.png","prop-quarantine-tray.png",'data-guide-target="practice-modes"','data-guide-target="practice-reference-search"',"icon-energy.png"]) assert.ok(practice.includes(token),token);
+    for (const token of ["prop-memory-vial.png","prop-quarantine-tray.png",'data-guide-target="practice-modes"','data-guide-target="practice-reference-search"',"app-icon"]) assert.ok(practice.includes(token),token);
     const shop = render(Shop,{});
     for (const token of ["prop-shop-pedestal.png","shop-costume-stage",'data-guide-target="shop-powerups"','data-guide-target="shop-balances"','data-guide-target="shop-customizations"',"Profile Avatars","Profile Emblems","Pilly Costumes","Requires Lv.","Milestone Exclusive"]) assert.ok(shop.includes(token),token);
     assert.equal((shop.match(/class="shop-pedestal-img"/g)||[]).length,5);
-} finally { await vite.close(); delete globalThis.phase418User; delete globalThis.phase418Question; }
+} finally { await vite.close(); delete globalThis.phase418User; delete globalThis.phase418Question; delete globalThis.phase418Decision; }
 const css = await read("src/components/ClinicalPropCard/ClinicalPropCard.css");
 for (const token of ["#241f1c","#534b45","#166d46","#1e5a9c","#5d3ea8","#f8f6f0","#1e293b","#f9fafb","#8c6239","#6b4423","#f1f5f9","#f0fdf4","aspect-ratio: 1","aspect-ratio: 3","repeating-linear-gradient","max-width: 680px","padding: 12px","max-width: 768px","max-width: 480px","prefers-reduced-motion"]) assert.ok(css.includes(token),token);
 for (const token of ["border-image", "--clinical-prop-frame", "url(", "background-size: 100% 100%"]) assert.ok(!css.includes(token), `No raster frame: ${token}`);

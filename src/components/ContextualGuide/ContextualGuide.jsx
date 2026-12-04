@@ -10,6 +10,10 @@ export default function ContextualGuide({ guideId, steps = [], onComplete, onSte
     const [index, setIndex] = useState(0);
     const [spotlight, setSpotlight] = useState(null);
     const finishing = useRef(false);
+    const onCompleteRef = useRef(onComplete);
+    const onStepChangeRef = useRef(onStepChange);
+    useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
+    useEffect(() => { onStepChangeRef.current = onStepChange; }, [onStepChange]);
     const [completed, setCompleted] = useState(false);
     const [floating, setFloating] = useState(false);
     const [transitioning, setTransitioning] = useState(false);
@@ -21,11 +25,11 @@ export default function ContextualGuide({ guideId, steps = [], onComplete, onSte
         // Release the spotlight immediately so the final target can open its preview.
         setCompleted(true);
         Promise.resolve(persistOnFinish ? markGuideSeen(guideId) : null).then(() => {
-            onComplete?.();
+            onCompleteRef.current?.();
         }).catch((error) => { finishing.current = false; setCompleted(false); console.error("Could not save guide:", error); });
-    }, [guideId, onComplete, persistOnFinish]);
+    }, [guideId, persistOnFinish]);
 
-    useEffect(() => { if (step && !modalOpen && !completed) onStepChange?.(index, step); }, [index, step, onStepChange, modalOpen, completed]);
+    useEffect(() => { if (step && !modalOpen && !completed) onStepChangeRef.current?.(index, step); }, [index, step, modalOpen, completed]);
 
     useEffect(() => {
         if (!step || modalOpen || completed) return;
@@ -78,6 +82,17 @@ export default function ContextualGuide({ guideId, steps = [], onComplete, onSte
             const visualRect = candidateRect ? { left: Math.max(0, Math.min(window.innerWidth, candidateRect.left)), right: Math.max(0, Math.min(window.innerWidth, candidateRect.right)), top: Math.max(0, Math.min(window.innerHeight, candidateRect.top)), bottom: Math.max(0, Math.min(window.innerHeight, candidateRect.bottom)) } : null;
             if (visualRect) { visualRect.width = visualRect.right - visualRect.left; visualRect.height = visualRect.bottom - visualRect.top; }
             const geometry = visualRect ? getSpotlightGeometry(visualRect, window.innerWidth, window.innerHeight) : null;
+            if (geometry) {
+                const footerRect = document.querySelector(".lesson-runner-footer")?.getBoundingClientRect();
+                const footerClearance = footerRect && footerRect.height > 0 ? Math.ceil(footerRect.height) + 12 : 0;
+                geometry.footerClearance = footerClearance;
+                if (footerClearance > 0 && geometry.dialoguePosition === "bottom") {
+                    const roomBetweenTargetAndFooter = window.innerHeight - geometry.bottom - footerClearance - 16;
+                    if (roomBetweenTargetAndFooter < 165 && geometry.top > roomBetweenTargetAndFooter) {
+                        geometry.dialoguePosition = "top";
+                    }
+                }
+            }
             const snapshot = JSON.stringify(geometry);
             if (snapshot !== lastSnapshot) {
                 lastSnapshot = snapshot;
@@ -139,8 +154,13 @@ export default function ContextualGuide({ guideId, steps = [], onComplete, onSte
         return typeof document === "undefined" ? fallback : createPortal(fallback, document.body);
     }
     if (!spotlight) return null;
-    const { left, right, top, bottom, width, height, dialoguePosition } = spotlight;
-    const available = dialoguePosition === "top" ? top - 20 : window.innerHeight - bottom - 90;
+    const { left, right, top, bottom, width, height, dialoguePosition, footerClearance = 0 } = spotlight;
+    const bottomInset = footerClearance > 0 ? footerClearance : 20;
+    const available = dialoguePosition === "top" ? top - 20 : window.innerHeight - bottom - (footerClearance > 0 ? bottomInset + 16 : 90);
+    const dialogueStyle = {
+        maxHeight: `${Math.max(48, available)}px`,
+        ...(dialoguePosition === "bottom" && footerClearance > 0 ? { bottom: `${bottomInset}px` } : {})
+    };
     const content = <div data-contextual-guide={guideId} className={transitioning ? "spotlight-transitioning" : ""}>
         <div className="onboarding-scrim" style={{ top: 0, left: 0, right: 0, height: top }} />
         <div className="onboarding-scrim" style={{ top: bottom, bottom: 0, left: 0, right: 0 }} />
@@ -149,7 +169,7 @@ export default function ContextualGuide({ guideId, steps = [], onComplete, onSte
         {!step.requireTargetClick && <div className="onboarding-cutout-blocker" style={{ top, left, width, height }} />}
         <div className="onboarding-highlight" style={{ top, left, width, height }} />
         <div className={`onboarding-arrow ${top > 64 ? "points-down" : "points-up"}`} style={{ left: left + width / 2, top: top > 64 ? top - 48 : bottom + 4 }} aria-hidden="true">{top > 64 ? "↓" : "↑"}</div>
-        {spotlight.stepId === step.id && <PillyDialogueBox allowSkip={allowSkip} onSkip={finish} key={step.id} lines={step.lines} badgeText={`${badgePrefix} ${index + 1} of ${steps.length}`} actionPrompt={step.actionPrompt} hideContinueButton={step.requireTargetClick} position={dialoguePosition} style={{ maxHeight: `${Math.max(48, available)}px` }} onComplete={() => index === steps.length - 1 ? finish() : setIndex((previous) => previous + 1)} />}
+        {spotlight.stepId === step.id && <PillyDialogueBox allowSkip={allowSkip} onSkip={finish} key={step.id} lines={step.lines} badgeText={`${badgePrefix} ${index + 1} of ${steps.length}`} actionPrompt={step.actionPrompt} hideContinueButton={step.requireTargetClick} position={dialoguePosition} style={dialogueStyle} onComplete={() => index === steps.length - 1 ? finish() : setIndex((previous) => previous + 1)} />}
     </div>;
     return createPortal(content, document.body);
 }

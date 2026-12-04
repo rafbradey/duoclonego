@@ -1,166 +1,84 @@
 import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
+import { findDemoAccountByEmail, listAccounts, requestPasswordReset } from "./accountService.js";
+import { setAdminZonePreviewEnabled } from "./adminPreviewService.js";
 
-/**
- * Signs up a new learner account.
- * Metadata passed in `options.data` is picked up by the PostgreSQL trigger to populate public.profiles.
- *
- * @param {Object} params
- * @param {string} params.email
- * @param {string} params.password
- * @param {string} [params.username]
- * @param {string} [params.displayName]
- * @returns {Promise<{ user: Object|null, session: Object|null, error: Error|null }>}
- */
-export async function signUp({ email, password, username, displayName }) {
-    const cleanUsername = (username || email?.split("@")[0] || "demo_learner").trim().toLowerCase();
-    const cleanDisplayName = (displayName || username || email?.split("@")[0] || "Demo Learner").trim();
-
-    if (isSupabaseConfigured && supabase) {
-        try {
-            const { data, error } = await supabase.auth.signUp({
-                email: (email || "demo@duoclongo.local").trim(),
-                password: password || "demo123456",
-                options: {
-                    data: {
-                        username: cleanUsername,
-                        display_name: cleanDisplayName,
-                        avatar: "default_male"
-                    }
-                }
-            });
-
-            if (!error && data?.user && data?.session) {
-                return { user: data.user, session: data.session, error: null };
-            }
-        } catch (error) {
-            console.warn("Supabase signUp falling back to demo session:", error);
-        }
-    }
-
-    // Instant demo session - zero verification required
-    const demoUser = {
-        id: "demo_" + Date.now(),
-        email: email || "demo@duoclongo.local",
-        user_metadata: {
-            username: cleanUsername,
-            display_name: cleanDisplayName,
-            avatar: "default_male"
-        }
-    };
-    return { user: demoUser, session: { user: demoUser }, error: null };
+const failed = error => ({ user: null, session: null, error: error instanceof Error ? error : new Error(error?.message || "Could not sign in. Please try again.") });
+const paused = () => failed(new Error("This account has been deactivated by an Educator. Contact your instructor to reactivate it."));
+async function acceptLive(data, error) {
+    if (error) return failed(error);
+    if (!data?.user || !data?.session) return failed(new Error("Check your email to confirm your account before signing in."));
+    const { data: profile, error: profileError } = await supabase.from("profiles").select("is_active").eq("id", data.user.id).maybeSingle();
+    if (profileError || !profile) { await supabase.auth.signOut(); return failed(profileError || new Error("Your account profile is not ready. Please contact your instructor.")); }
+    if (profile.is_active === false) { await supabase.auth.signOut(); return paused(); }
+    return { user: data.user, session: data.session, error: null };
 }
-
-/**
- * Signs in an existing learner using email and password.
- * Falls back to demo session if offline or unconfirmed.
- *
- * @param {Object} params
- * @param {string} params.email
- * @param {string} params.password
- * @returns {Promise<{ user: Object|null, session: Object|null, error: Error|null }>}
- */
+async function acceptDemo(account) {
+    setAdminZonePreviewEnabled(false);
+    const service = await import("./userService.js");
+    service.activateDemoAccount(account);
+    const user = { id: account.id, email: account.email, user_metadata: { username: account.username, display_name: account.display_name, avatar: "default_male" } };
+    return { user, session: { user }, error: null };
+}
 export async function signIn({ email, password }) {
-    if (isSupabaseConfigured && supabase) {
-        try {
-            const { data, error } = await supabase.auth.signInWithPassword({
-                email: (email || "demo@duoclongo.local").trim(),
-                password: password || "demo123456"
-            });
-
-            if (!error && data?.user && data?.session) {
-                return { user: data.user, session: data.session, error: null };
-            }
-        } catch (error) {
-            console.warn("Supabase signIn falling back to demo session:", error);
-        }
-    }
-
-    // Instant demo session - zero verification required
-    const cleanName = email ? email.split("@")[0] : "Demo Learner";
-    const demoUser = {
-        id: "demo_" + Date.now(),
-        email: email || "demo@duoclongo.local",
-        user_metadata: {
-            username: cleanName.toLowerCase(),
-            display_name: cleanName,
-            avatar: "default_male"
-        }
-    };
-    return { user: demoUser, session: { user: demoUser }, error: null };
-}
-
-/**
- * Signs out the currently authenticated user.
- *
- * @returns {Promise<{ error: Error|null }>}
- */
-export async function signOut() {
-    if (!isSupabaseConfigured || !supabase) {
-        return { error: null };
-    }
-
+    const cleanEmail = (email || "").trim().toLowerCase();
     try {
-        const { error } = await supabase.auth.signOut();
-        if (error) throw error;
-        return { error: null };
-    } catch (error) {
-        console.error("Supabase signOut error:", error);
-        return { error };
-    }
+        if (isSupabaseConfigured && supabase) {
+            const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+            return await acceptLive(data, error);
+        }
+        const matching = findDemoAccountByEmail(cleanEmail);
+        if (matching?.is_active === false) return paused();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return failed(new Error("Enter a valid email address."));
+        const account = matching || { id: `demo_${globalThis.crypto?.randomUUID?.() || Date.now()}`, email: cleanEmail, username: cleanEmail.split("@")[0], display_name: cleanEmail.split("@")[0], role: "student", is_active: true };
+        const result = await acceptDemo(account);
+        await listAccounts(await (await import("./userService.js")).getCurrentUser());
+        return result;
+    } catch (error) { return failed(error); }
 }
-
-/**
- * Retrieves the current active Supabase session.
- *
- * @returns {Promise<Object|null>}
- */
+export async function signUp({ email, password, username, displayName }) {
+    const cleanEmail = (email || "").trim().toLowerCase();
+    const cleanUsername = (username || cleanEmail.split("@")[0] || "learner").trim().toLowerCase();
+    const cleanName = (displayName || username || cleanEmail.split("@")[0] || "Learner").trim();
+    try {
+        if (isSupabaseConfigured && supabase) {
+            const { data, error } = await supabase.auth.signUp({ email: cleanEmail, password, options: { data: { username: cleanUsername, display_name: cleanName, avatar: "default_male" } } });
+            return await acceptLive(data, error);
+        }
+        if (findDemoAccountByEmail(cleanEmail)) return failed(new Error("This email already has an account. Please sign in."));
+        const result = await signIn({ email: cleanEmail, password });
+        if (result.error) return result;
+        const service = await import("./userService.js");
+        service.setUserProfileCache({ username: cleanUsername, display_name: cleanName });
+        await listAccounts(await service.getCurrentUser());
+        return { ...result, user: { ...result.user, user_metadata: { ...result.user.user_metadata, username: cleanUsername, display_name: cleanName } } };
+    } catch (error) { return failed(error); }
+}
+export async function sendPasswordResetEmail(email) {
+    const cleanEmail = (email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return { ok: false, error: "Enter a valid email address." };
+    if (!isSupabaseConfigured || !supabase) {
+        const account = findDemoAccountByEmail(cleanEmail);
+        return account ? requestPasswordReset(cleanEmail) : { ok: true, demo: true, error: null, message: "Demo Mode: no email is sent; known accounts record a reset request locally." };
+    }
+    try {
+        const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, { redirectTo: typeof window !== "undefined" ? `${window.location.origin}/login` : undefined });
+        return error ? { ok: false, error: error.message } : { ok: true, error: null };
+    } catch (error) { return { ok: false, error: error.message }; }
+}
+export async function signOut() {
+    setAdminZonePreviewEnabled(false);
+    if (!isSupabaseConfigured || !supabase) { (await import("./userService.js")).activateDemoAccount(null); return { error: null }; }
+    try { return await supabase.auth.signOut(); } catch (error) { return { error }; }
+}
 export async function getCurrentSession() {
     if (!isSupabaseConfigured || !supabase) return null;
-
-    try {
-        const { data, error } = await supabase.auth.getSession();
-        if (error || !data.session) return null;
-        return data.session;
-    } catch (err) {
-        console.warn("Failed to get Supabase session:", err);
-        return null;
-    }
+    try { const { data, error } = await supabase.auth.getSession(); return error ? null : data.session; } catch { return null; }
 }
-
-/**
- * Retrieves the currently authenticated Supabase user.
- *
- * @returns {Promise<Object|null>}
- */
 export async function getCurrentAuthUser() {
     if (!isSupabaseConfigured || !supabase) return null;
-
-    try {
-        const { data, error } = await supabase.auth.getUser();
-        if (error || !data.user) return null;
-        return data.user;
-    } catch (err) {
-        console.warn("Failed to get current auth user:", err);
-        return null;
-    }
+    try { const { data, error } = await supabase.auth.getUser(); return error ? null : data.user; } catch { return null; }
 }
-
-/**
- * Subscribes to Supabase authentication state changes (SIGNED_IN, SIGNED_OUT, TOKEN_REFRESHED).
- *
- * @param {Function} callback - Function receiving (event, session)
- * @returns {{ unsubscribe: Function }}
- */
 export function onAuthStateChange(callback) {
-    if (!isSupabaseConfigured || !supabase) {
-        return { unsubscribe: () => {} };
-    }
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-        if (typeof callback === "function") {
-            callback(event, session);
-        }
-    });
-
-    return subscription;
+    if (!isSupabaseConfigured || !supabase) return { unsubscribe() {} };
+    return supabase.auth.onAuthStateChange((event, session) => { callback?.(event, session); }).data.subscription;
 }
