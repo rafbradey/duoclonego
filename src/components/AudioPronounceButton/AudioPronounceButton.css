@@ -5,9 +5,9 @@
     width: 38px;
     height: 38px;
     border-radius: 10px;
-    background: rgba(73, 192, 248, 0.12);
-    border: 2px solid rgba(73, 192, 248, 0.32);
-    color: #49c0f8;
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    border: 2px solid color-mix(in srgb, var(--color-primary) 32%, transparent);
+    color: var(--ui-accent-ink);
     cursor: pointer;
     flex-shrink: 0;
     transition: all 0.15s ease;
@@ -16,10 +16,10 @@
 }
 
 .audio-pronounce-btn:hover:not(:disabled) {
-    background: rgba(73, 192, 248, 0.22);
-    border-color: #49c0f8;
+    background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+    border-color: var(--color-primary);
     transform: scale(1.06);
-    box-shadow: 0 0 10px rgba(73, 192, 248, 0.35);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .audio-pronounce-btn:active:not(:disabled) {
@@ -27,15 +27,15 @@
 }
 
 .audio-pronounce-btn:focus-visible {
-    outline: 2px solid #49c0f8;
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
 }
 
 .audio-pronounce-btn.playing {
-    background: #49c0f8;
-    border-color: #49c0f8;
-    color: #ffffff;
-    box-shadow: 0 0 14px rgba(73, 192, 248, 0.6);
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--ui-on-primary);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--color-primary) 60%, transparent);
     animation: audioPronouncePulse 1s infinite alternate ease-in-out;
 }
 

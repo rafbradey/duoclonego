@@ -1,5 +1,6 @@
+import AppIcon from "../../components/icons/AppIcon.jsx";
 import { useState, useEffect, useRef } from "react";
-import { Volume2, VolumeX, ShieldCheck, AlertTriangle, Sparkles, ArrowLeft, Cloud, CheckCircle2, Loader2 } from "lucide-react";
+import { ArrowLeft, Cloud, Loader2 } from "lucide-react";
 import { Link } from "react-router";
 import { speakDrugName, stopSpeech, isSpeechSupported, playMedicationAudio } from "../../services/audioService.js";
 import testPairs from "../../data/rawLasaSource_PRONUNCIATION_VERIFIED_SOURCES_FIXED.json" with { type: "json" };
@@ -158,7 +159,7 @@ function TtsTestPage() {
 
             <header className="tts-test-header">
                 <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
-                    <Sparkles size={24} style={{ color: "var(--color-primary)" }} />
+                    <AppIcon name="xp" size={24} style={{ color: "var(--color-primary)" }} />
                     <h1 className="tts-test-title">TTS Engine Comparison: Browser vs. Azure AI Speech</h1>
                 </div>
                 <p className="tts-test-subtitle">
@@ -168,7 +169,7 @@ function TtsTestPage() {
                 {/* Azure Connectivity Banner */}
                 {azureStatus.checked && (
                     <div className={`tts-azure-status-bar ${azureStatus.configured ? "connected" : "disconnected"}`}>
-                        {azureStatus.configured ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+                        {azureStatus.configured ? <AppIcon name="check-seal" size={16} /> : <AppIcon name="alert-seal" size={16} />}
                         <span>
                             {azureStatus.configured
                                 ? `Azure AI Speech Connected: Region "${azureStatus.region}" (Credentials active via .env.local)`
@@ -179,7 +180,7 @@ function TtsTestPage() {
 
                 {azureError && (
                     <div className="tts-azure-status-bar disconnected" style={{ marginTop: "0.5rem" }}>
-                        <AlertTriangle size={16} />
+                        <AppIcon name="alert-seal" size={16} />
                         <span>Azure Error: {azureError}</span>
                     </div>
                 )}
@@ -187,7 +188,7 @@ function TtsTestPage() {
                 <div className="tts-global-controls">
                     {/* Azure Voice Selector */}
                     <div className="tts-control-group">
-                        <label htmlFor="azure-voice-select" style={{ color: "#4da6ff" }}>
+                        <label htmlFor="azure-voice-select" style={{ color: "var(--ui-accent-ink)" }}>
                             <Cloud size={14} style={{ display: "inline", verticalAlign: "middle", marginRight: "3px" }} />
                             Azure Voice:
                         </label>
@@ -243,7 +244,7 @@ function TtsTestPage() {
                         className="duo-button duo-button-secondary tts-stop-btn"
                         onClick={stopAllAudio}
                     >
-                        <VolumeX size={15} />
+                        <AppIcon name="sound-off" size={15} />
                         <span>Stop Audio</span>
                     </button>
                 </div>
@@ -260,7 +261,7 @@ function TtsTestPage() {
                                     Pair #{pair.id}: {pair.drug_1} / {pair.drug_2}
                                 </div>
                                 <span className={`tts-verification-badge ${isVerified ? "tts-badge-verified" : "tts-badge-unverified"}`} style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-                                    {isVerified ? <ShieldCheck size={14} /> : <AlertTriangle size={14} />}
+                                    {isVerified ? <AppIcon name="citation" size={14} /> : <AppIcon name="alert-seal" size={14} />}
                                     <span>{isVerified ? "VERIFIED: YES" : "VERIFIED: NO (UNVERIFIED / MANUAL REVIEW)"}</span>
                                 </span>
                             </div>
@@ -292,7 +293,7 @@ function TtsTestPage() {
                                     {/* Browser Web Speech API Section */}
                                     <div className="tts-engine-section">
                                         <span className="tts-engine-label label-browser">
-                                            <Volume2 size={13} />
+                                            <AppIcon name="sound-on" size={13} />
                                             Current Browser Engine (Web Speech API)
                                         </span>
 
@@ -301,7 +302,7 @@ function TtsTestPage() {
                                             className={`tts-btn tts-btn-current ${activePlayingKey === `${pair.id}-1-raw` ? "is-active" : ""}`}
                                             onClick={() => handlePlayBrowserSpeech(pair.drug_1, `${pair.id}-1-raw`)}
                                         >
-                                            <Volume2 size={15} />
+                                            <AppIcon name="sound-on" size={15} />
                                             <span>Play Browser (Raw: "{pair.drug_1}")</span>
                                         </button>
 
@@ -311,7 +312,7 @@ function TtsTestPage() {
                                                 className={`tts-btn tts-btn-guided ${activePlayingKey === `${pair.id}-1-guided` ? "is-active" : ""}`}
                                                 onClick={() => handlePlayBrowserSpeech(pair.pronunciation_1, `${pair.id}-1-guided`)}
                                             >
-                                                <Volume2 size={15} />
+                                                <AppIcon name="sound-on" size={15} />
                                                 <span>Play Browser (Phonetic: "{pair.pronunciation_1}")</span>
                                             </button>
                                         )}
@@ -330,7 +331,7 @@ function TtsTestPage() {
                                             className={`tts-btn tts-btn-azure ${activePlayingKey === `${pair.id}-1-azure-raw` ? "is-active" : ""}`}
                                             onClick={() => handlePlayAzure(pair.drug_1, `${pair.id}-1-azure-raw`)}
                                         >
-                                            {activePlayingKey === `${pair.id}-1-azure-raw` ? <Loader2 size={15} className="animate-spin" /> : <Volume2 size={15} />}
+                                            {activePlayingKey === `${pair.id}-1-azure-raw` ? <Loader2 size={15} className="animate-spin" /> : <AppIcon name="sound-on" size={15} />}
                                             <span>Play Azure (Raw: "{pair.drug_1}")</span>
                                         </button>
 
@@ -341,7 +342,7 @@ function TtsTestPage() {
                                                 className={`tts-btn tts-btn-azure-alt ${activePlayingKey === `${pair.id}-1-azure-phonetic` ? "is-active" : ""}`}
                                                 onClick={() => handlePlayAzure(pair.pronunciation_1, `${pair.id}-1-azure-phonetic`)}
                                             >
-                                                {activePlayingKey === `${pair.id}-1-azure-phonetic` ? <Loader2 size={15} className="animate-spin" /> : <Volume2 size={15} />}
+                                                {activePlayingKey === `${pair.id}-1-azure-phonetic` ? <Loader2 size={15} className="animate-spin" /> : <AppIcon name="sound-on" size={15} />}
                                                 <span>Play Azure (Phonetic: "{pair.pronunciation_1}")</span>
                                             </button>
                                         )}
@@ -349,8 +350,8 @@ function TtsTestPage() {
 
                                     {/* Static Pre-Generated Audio Section */}
                                     <div className="tts-engine-section">
-                                        <span className="tts-engine-label" style={{ color: "#22c55e" }}>
-                                            <CheckCircle2 size={13} />
+                                        <span className="tts-engine-label" style={{ color: "var(--ui-accent-ink)" }}>
+                                            <AppIcon name="check-seal" size={13} />
                                             Archived Static Audio (Local Asset)
                                         </span>
                                         <button
@@ -358,7 +359,7 @@ function TtsTestPage() {
                                             className={`tts-btn tts-btn-static ${activePlayingKey === `${pair.id}-1-static` ? "is-active" : ""}`}
                                             onClick={() => handlePlayStaticAudio(pair.drug_1, `${pair.id}-1-static`)}
                                         >
-                                            <Volume2 size={15} />
+                                            <AppIcon name="sound-on" size={15} />
                                             <span>Play Static Audio: "{pair.drug_1}"</span>
                                         </button>
                                     </div>
@@ -390,7 +391,7 @@ function TtsTestPage() {
                                     {/* Browser Web Speech API Section */}
                                     <div className="tts-engine-section">
                                         <span className="tts-engine-label label-browser">
-                                            <Volume2 size={13} />
+                                            <AppIcon name="sound-on" size={13} />
                                             Current Browser Engine (Web Speech API)
                                         </span>
 
@@ -399,7 +400,7 @@ function TtsTestPage() {
                                             className={`tts-btn tts-btn-current ${activePlayingKey === `${pair.id}-2-raw` ? "is-active" : ""}`}
                                             onClick={() => handlePlayBrowserSpeech(pair.drug_2, `${pair.id}-2-raw`)}
                                         >
-                                            <Volume2 size={15} />
+                                            <AppIcon name="sound-on" size={15} />
                                             <span>Play Browser (Raw: "{pair.drug_2}")</span>
                                         </button>
 
@@ -409,7 +410,7 @@ function TtsTestPage() {
                                                 className={`tts-btn tts-btn-guided ${activePlayingKey === `${pair.id}-2-guided` ? "is-active" : ""}`}
                                                 onClick={() => handlePlayBrowserSpeech(pair.pronunciation_2, `${pair.id}-2-guided`)}
                                             >
-                                                <Volume2 size={15} />
+                                                <AppIcon name="sound-on" size={15} />
                                                 <span>Play Browser (Phonetic: "{pair.pronunciation_2}")</span>
                                             </button>
                                         )}
@@ -428,7 +429,7 @@ function TtsTestPage() {
                                             className={`tts-btn tts-btn-azure ${activePlayingKey === `${pair.id}-2-azure-raw` ? "is-active" : ""}`}
                                             onClick={() => handlePlayAzure(pair.drug_2, `${pair.id}-2-azure-raw`)}
                                         >
-                                            {activePlayingKey === `${pair.id}-2-azure-raw` ? <Loader2 size={15} className="animate-spin" /> : <Volume2 size={15} />}
+                                            {activePlayingKey === `${pair.id}-2-azure-raw` ? <Loader2 size={15} className="animate-spin" /> : <AppIcon name="sound-on" size={15} />}
                                             <span>Play Azure (Raw: "{pair.drug_2}")</span>
                                         </button>
 
@@ -439,7 +440,7 @@ function TtsTestPage() {
                                                 className={`tts-btn tts-btn-azure-alt ${activePlayingKey === `${pair.id}-2-azure-phonetic` ? "is-active" : ""}`}
                                                 onClick={() => handlePlayAzure(pair.pronunciation_2, `${pair.id}-2-azure-phonetic`)}
                                             >
-                                                {activePlayingKey === `${pair.id}-2-azure-phonetic` ? <Loader2 size={15} className="animate-spin" /> : <Volume2 size={15} />}
+                                                {activePlayingKey === `${pair.id}-2-azure-phonetic` ? <Loader2 size={15} className="animate-spin" /> : <AppIcon name="sound-on" size={15} />}
                                                 <span>Play Azure (Phonetic: "{pair.pronunciation_2}")</span>
                                             </button>
                                         )}
@@ -447,8 +448,8 @@ function TtsTestPage() {
 
                                     {/* Static Pre-Generated Audio Section */}
                                     <div className="tts-engine-section">
-                                        <span className="tts-engine-label" style={{ color: "#22c55e" }}>
-                                            <CheckCircle2 size={13} />
+                                        <span className="tts-engine-label" style={{ color: "var(--ui-accent-ink)" }}>
+                                            <AppIcon name="check-seal" size={13} />
                                             Archived Static Audio (Local Asset)
                                         </span>
                                         <button
@@ -456,7 +457,7 @@ function TtsTestPage() {
                                             className={`tts-btn tts-btn-static ${activePlayingKey === `${pair.id}-2-static` ? "is-active" : ""}`}
                                             onClick={() => handlePlayStaticAudio(pair.drug_2, `${pair.id}-2-static`)}
                                         >
-                                            <Volume2 size={15} />
+                                            <AppIcon name="sound-on" size={15} />
                                             <span>Play Static Audio: "{pair.drug_2}"</span>
                                         </button>
                                     </div>

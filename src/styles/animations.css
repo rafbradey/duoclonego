@@ -16,3 +16,21 @@
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+@keyframes rewardBadgePop { 0% { opacity: 0; transform: translateY(5px) scale(.84); } 65% { opacity: 1; transform: translateY(-3px) scale(1.08); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes wardrobeShimmer { 0% { filter: brightness(1); transform: scale(1); } 45% { filter: brightness(1.18); transform: scale(1.02); } 100% { filter: brightness(1); transform: scale(1); } }
+@keyframes lockedNodeShake { 0%,100% { translate: 0; } 20% { translate: -5px; } 40% { translate: 5px; } 60% { translate: -3px; } 80% { translate: 3px; } }
+@keyframes nodePopoverEnter { from { opacity: 0; scale: .94; translate: 0 6px; } to { opacity: 1; scale: 1; translate: 0; } }
+.is-just-purchased { animation: rewardBadgePop 500ms ease-out; } .is-just-equipped { animation: wardrobeShimmer 700ms ease-out; }
+.quest-card, .mobile-hud-quest-row, .desktop-drawer-quest { position: relative; }
+.ui-floating-reward, .drawer-claim-pop { display: inline-flex; position: static; flex-wrap: wrap; align-items: center; gap: .3rem; max-width: 100%; padding: .3rem .55rem; border-radius: 99px; background: var(--vn-theme-primary); color: var(--vn-theme-on-primary); font-size: .7rem; font-weight: 900; pointer-events: none; transform-origin: center; animation: claimPillPop 340ms ease-out; }
+.drawer-claim-pop.ui-floating-reward { color: var(--vn-theme-on-primary); }
+.reward-chips { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .3rem; max-width: 100%; }
+.quest-reward-chip { display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; flex-shrink: 0; }
+@keyframes claimPillPop { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .drawer-claim-pop, .ui-floating-reward { animation: none; transform: none; } }
+
+
+.is-just-equipped { position: relative; }
+.is-just-equipped::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--vn-theme-primary); background: linear-gradient(110deg, transparent, color-mix(in srgb, var(--vn-theme-primary) 18%, transparent), color-mix(in srgb, var(--color-accent, #ffd166) 16%, transparent)); pointer-events: none; }
+.user-avatar.is-just-equipped::after { border-radius: 50%; }

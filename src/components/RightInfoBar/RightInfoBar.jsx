@@ -1,14 +1,11 @@
+import AppIcon from "../icons/AppIcon.jsx";
 import { useLocalToday } from "../../hooks/useLocalToday.js";
 import "./RightInfoBar.css";
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router";
-import { Trophy, CheckCircle2, Gem, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { getCurrentUser, claimQuestReward, MAX_HEARTS } from "../../services/userService.js";
 import { getHudActiveQuests } from "../../services/questService.js";
-
-import streakIcon from "../../assets/items/fire_streak.png";
-import heartIcon from "../../assets/items/heart.png";
-import diamondIcon from "../../assets/items/diamond.png";
 
 function RightInfoBar() {
     const [user, setUser] = useState(null);
@@ -78,17 +75,17 @@ function RightInfoBar() {
         <aside className="right-info-main" aria-label="Persistent Learner HUD">
             <div data-onboarding-target="hud-stats-bar" className="user-stats-bar">
                 <div className="user-stat" title="Current Day Streak">
-                    <img src={streakIcon} alt="Streak" className="user-stat-icon" />
+                    <AppIcon name="streak" tone="gold" className="user-stat-icon" />
                     <span className="user-stat-value">{user.streak}</span>
                 </div>
 
                 <Link to="/shop" className="user-stat user-stat-link" title={`Hearts Remaining (${user.hearts}/${MAX_HEARTS}) — Click to visit Shop`}>
-                    <img src={heartIcon} alt="Hearts" className="user-stat-icon" />
+                    <AppIcon name="heart" tone="danger" className="user-stat-icon" />
                     <span className="user-stat-value">{user.hearts}/{MAX_HEARTS}</span>
                 </Link>
 
                 <Link to="/shop" className="user-stat user-stat-link" title="Accumulated Diamonds — Click to visit Shop">
-                    <img src={diamondIcon} alt="Diamonds" className="user-stat-icon" />
+                    <AppIcon name="diamond" tone="secondary" className="user-stat-icon" />
                     <span className="user-stat-value">{user.diamonds}</span>
                 </Link>
             </div>
@@ -97,7 +94,7 @@ function RightInfoBar() {
             <section className="hud-quests-card" aria-label="Active Quests">
                 <div className="hud-quests-header">
                     <div className="hud-quests-title-wrap">
-                        <Trophy size={16} className="hud-quests-icon" />
+                        <AppIcon name="quests" size={16} className="hud-quests-icon" />
                         <h2 className="hud-quests-title">Active Quests</h2>
                     </div>
                     <Link to="/quests" className="hud-quests-view-all">
@@ -121,7 +118,7 @@ function RightInfoBar() {
                             <div className="hud-quest-top">
                                 <span className="hud-quest-name" title={quest.desc}>{quest.title}</span>
                                 <span className="hud-quest-reward">
-                                    <Gem size={11} />
+                                    <AppIcon name="diamond" size={11} />
                                     <span>+{quest.diamondsReward}</span>
                                 </span>
                             </div>
@@ -141,7 +138,7 @@ function RightInfoBar() {
 
                                 {quest.isClaimed ? (
                                     <span className="hud-quest-done" title="Reward Claimed">
-                                        <CheckCircle2 size={15} />
+                                        <AppIcon name="check-seal" size={15} />
                                     </span>
                                 ) : quest.canClaim ? (
                                     <button

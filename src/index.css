@@ -153,7 +153,7 @@ a {
     font-size: 0.95rem;
     font-weight: 600;
     line-height: 1.4;
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 .body-text-sm {
@@ -187,7 +187,7 @@ a {
 
 .duo-button-primary {
     background-color: var(--color-primary);
-    color: var(--text-white);
+    color: var(--ui-on-primary);
     border: 1px solid var(--color-primary-shadow);
     box-shadow: 0 4px var(--color-primary-shadow);
 }
@@ -202,7 +202,7 @@ a {
 
 .duo-button-secondary {
     background-color: var(--bg-surface);
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
     border: 2px solid var(--border-color);
     box-shadow: 0 4px var(--border-color);
 }
@@ -217,7 +217,7 @@ a {
 
 .duo-button-outline {
     background-color: transparent;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     border: 2px solid var(--border-color);
 }
 
@@ -258,7 +258,7 @@ a {
 }
 
 .subpage-badge-icon {
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
 }
 
 .subpage-content {
@@ -284,10 +284,15 @@ a {
     gap: 0.4rem;
     background-color: var(--bg-page);
     border: 1px solid var(--color-accent);
-    color: var(--color-accent);
+    color: var(--ui-gold);
     padding: 0.35rem 0.75rem;
     border-radius: 20px;
     font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.05em;
 }
+/* Shared controls use a tested foreground independently of page text color. */
+.duo-button.duo-button-primary { color: var(--ui-on-primary); }
+.duo-button.duo-button-primary:hover:not(:disabled) { color: var(--ui-on-hover); }
+:where(button, a, input, select, textarea):focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 3px; }
+:where(.duo-card, [role="dialog"], .completion-breakdown-drawer) { scrollbar-color: var(--ui-scrollbar) transparent; scrollbar-width: thin; }

@@ -28,14 +28,14 @@
 .lasa-id-badge {
     font-size: 0.75rem;
     font-weight: 800;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     letter-spacing: 0.05em;
 }
 
 .lasa-level-tag {
     font-size: 0.75rem;
     font-weight: 800;
-    color: var(--color-accent);
+    color: var(--ui-gold);
     background-color: var(--bg-page);
     padding: 0.2rem 0.6rem;
     border-radius: 12px;
@@ -52,21 +52,21 @@
 }
 
 .lasa-srs-tag.srs-mastered {
-    background-color: rgba(45, 171, 105, 0.15);
-    color: #2dab69;
-    border: 1px solid rgba(45, 171, 105, 0.35);
+    background-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .lasa-srs-tag.srs-due {
     background-color: rgba(255, 150, 0, 0.15);
-    color: #ff9600;
+    color: var(--ui-warning-ink);
     border: 1px solid rgba(255, 150, 0, 0.35);
 }
 
 .lasa-srs-tag.srs-learning {
-    background-color: rgba(73, 192, 248, 0.15);
-    color: #49c0f8;
-    border: 1px solid rgba(73, 192, 248, 0.35);
+    background-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .lasa-comparison-stack {
@@ -89,8 +89,8 @@
 }
 
 .lasa-drug-row:hover {
-    border-color: rgba(73, 192, 248, 0.4);
-    background-color: rgba(73, 192, 248, 0.04);
+    border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+    background-color: color-mix(in srgb, var(--color-primary) 4%, transparent);
 }
 
 .lasa-drug-meta {
@@ -104,7 +104,7 @@
 .lasa-drug-label {
     font-size: 0.7rem;
     font-weight: 800;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     text-transform: uppercase;
     letter-spacing: 0.06em;
 }
@@ -138,14 +138,14 @@
     align-items: center;
     gap: 0.35rem;
     padding: 0.2rem 0.65rem;
-    background-color: rgba(73, 192, 248, 0.08);
-    border: 1px solid rgba(73, 192, 248, 0.25);
+    background-color: color-mix(in srgb, var(--color-primary) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
     border-radius: 9999px;
     font-size: 0.68rem;
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
     user-select: none;
     white-space: nowrap;
 }
@@ -163,23 +163,23 @@
     border-radius: 50%;
     background-color: var(--bg-surface);
     border: 1px solid var(--border-color);
-    color: var(--text-muted);
+    color: var(--ui-muted);
     cursor: pointer;
     flex-shrink: 0;
     transition: all 0.15s ease;
 }
 
 .lasa-pronounce-btn:hover {
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
     border-color: var(--color-secondary);
-    background-color: rgba(28, 176, 246, 0.1);
+    background-color: color-mix(in srgb, var(--color-primary) 10%, transparent);
     transform: scale(1.1);
 }
 
 .lasa-pronounce-btn.speaking {
-    color: #58cc02;
-    border-color: #58cc02;
-    background-color: rgba(88, 204, 2, 0.15);
+    color: var(--ui-accent-ink);
+    border-color: var(--color-primary);
+    background-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
 }
 
 .lasa-card-footer {
@@ -189,10 +189,10 @@
     padding-top: 0.5rem;
     border-top: 1px solid var(--border-light);
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 .lasa-alert-icon {
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
     flex-shrink: 0;
 }

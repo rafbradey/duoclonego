@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { getCelebrationTier, playVictorySound, launchCelebration, isCelebrationMuted, setCelebrationMuted, STAR_INTERVAL_MS } from "../src/utils/celebrationEffects.js";
+import { getCelebrationTier, playVictorySound, launchCelebration, isCelebrationMuted, setCelebrationMuted, STAR_INTERVAL_MS, getStarRevealDelayMs } from "../src/utils/celebrationEffects.js";
 
 assert.equal(STAR_INTERVAL_MS, 180);
+assert.deepEqual([0, 1, 2, 3].map(getStarRevealDelayMs), [160, 340, 520, 700]);
 assert.deepEqual([0, 1, 2, 3, 4].map((stars) => getCelebrationTier(stars).particles), [0, 0, 40, 100, 220]);
 assert.deepEqual([0, 1, 2, 3, 4].map((stars) => getCelebrationTier(stars).expression), ["warning", "thinking", "neutral", "happy", "happy"]);
 assert.deepEqual(getCelebrationTier(4).notes, [523.25, 659.25, 783.99, 1046.5]);

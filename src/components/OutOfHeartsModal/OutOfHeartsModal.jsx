@@ -1,22 +1,25 @@
+import AppIcon from "../icons/AppIcon.jsx";
+import { useCallback } from "react";
+import { playNavTapSound } from "../../utils/uiSfx.js";
 import { Link } from "react-router";
-import { Sparkles, ShoppingBag, ArrowLeft } from "lucide-react";
-import heartIcon from "../../assets/items/heart.png";
+import { ArrowLeft } from "lucide-react";
 import "./OutOfHeartsModal.css";
 
-function OutOfHeartsModal({ isOpen = true, onClose, levelTitle = "" }) {
+function OutOfHeartsModal({ isOpen = true, onClose: closeModal, levelTitle = "" }) {
+    const onClose = useCallback(() => { playNavTapSound(); closeModal?.(); }, [closeModal]);
     if (!isOpen) return null;
 
     return (
         <div className="out-of-hearts-overlay" role="dialog" aria-modal="true" aria-labelledby="out-of-hearts-title">
             <div className="out-of-hearts-card duo-card">
                 <div className="out-of-hearts-badge-wrap">
-                    <img src={heartIcon} alt="Empty Heart" className="out-of-hearts-icon" />
+                    <AppIcon name="heart" tone="danger" className="out-of-hearts-icon" />
                     <span className="out-of-hearts-zero-pill">0</span>
                 </div>
 
                 <div className="remediation-badge-pill">
-                    <Sparkles size={12} />
-                    <span>MASTERY REMEDIATION REQUIRED</span>
+                    <AppIcon name="xp" size={12} />
+                    <span>OUT OF HEARTS</span>
                 </div>
 
                 <h2 id="out-of-hearts-title" className="out-of-hearts-title heading-md">
@@ -24,18 +27,18 @@ function OutOfHeartsModal({ isOpen = true, onClose, levelTitle = "" }) {
                 </h2>
 
                 <p className="out-of-hearts-desc body-text-muted">
-                    You need at least <strong>1 heart</strong> to attempt new curriculum levels. Remediate your missed Look-Alike & Sound-Alike medications in the Practice Hub to earn hearts without penalties!
+                    You need at least <strong>1 heart</strong> to start a new map stage. Finish a quick Practice Hub drill to restore a heart for free!
                 </p>
 
                 <div className="out-of-hearts-actions">
                     <Link to="/practice?mode=mistakes" className="duo-button duo-button-primary out-of-hearts-btn">
-                        <Sparkles size={18} />
-                        <span>REMEDIATE IN PRACTICE HUB (+1 ❤️, +10 💎)</span>
+                        <AppIcon name="xp" size={18} />
+                        <span>REMEDIATE IN PRACTICE HUB (<span className="quest-reward-chip">+1 <AppIcon name="heart" size={14} tone="danger" /></span>, <span className="quest-reward-chip">+10 <AppIcon name="diamond" size={14} /></span>)</span>
                     </Link>
 
                     <Link to="/shop" className="duo-button duo-button-secondary out-of-hearts-btn">
-                        <ShoppingBag size={18} />
-                        <span>REFILL IN SHOP (350 💎)</span>
+                        <AppIcon name="shop" size={18} />
+                        <span>REFILL IN SHOP (<span className="quest-reward-chip">350 <AppIcon name="diamond" size={14} /></span>)</span>
                     </Link>
 
                     <button
@@ -44,7 +47,7 @@ function OutOfHeartsModal({ isOpen = true, onClose, levelTitle = "" }) {
                         className="out-of-hearts-dismiss-btn"
                     >
                         <ArrowLeft size={16} />
-                        <span>Review Completed Levels (Free Replay)</span>
+                        <span>Replay Completed Stages (Free)</span>
                     </button>
                 </div>
             </div>

@@ -1,3 +1,4 @@
+import { isCelebrationMuted } from "../utils/celebrationEffects.js";
 import audioMapping from "../data/audioMapping.json" with { type: "json" };
 
 /**
@@ -35,9 +36,10 @@ function getAudioContext() {
  * Plays an affirmative, pleasant two-tone confirmation chime.
  */
 export function playCorrectSound() {
+    if (isCelebrationMuted()) return;
     try {
         const ctx = getAudioContext();
-        if (!ctx) return;
+        if (!ctx || ctx.state !== "running") return;
 
         const now = ctx.currentTime;
 
@@ -53,6 +55,7 @@ export function playCorrectSound() {
         osc1.connect(gain1);
         gain1.connect(ctx.destination);
 
+        osc1.onended = () => { try { osc1.disconnect(); gain1.disconnect(); } catch { /* Released. */ } };
         osc1.start(now);
         osc1.stop(now + 0.12);
 
@@ -68,6 +71,7 @@ export function playCorrectSound() {
         osc2.connect(gain2);
         gain2.connect(ctx.destination);
 
+        osc2.onended = () => { try { osc2.disconnect(); gain2.disconnect(); } catch { /* Released. */ } };
         osc2.start(now + 0.1);
         osc2.stop(now + 0.35);
     } catch {
@@ -80,9 +84,10 @@ export function playCorrectSound() {
  * Strictly sounds like a mistake / error, NOT an achievement fanfare.
  */
 export function playIncorrectSound() {
+    if (isCelebrationMuted()) return;
     try {
         const ctx = getAudioContext();
-        if (!ctx) return;
+        if (!ctx || ctx.state !== "running") return;
 
         const now = ctx.currentTime;
 
@@ -99,6 +104,7 @@ export function playIncorrectSound() {
         osc1.connect(gain1);
         gain1.connect(ctx.destination);
 
+        osc1.onended = () => { try { osc1.disconnect(); gain1.disconnect(); } catch { /* Released. */ } };
         osc1.start(now);
         osc1.stop(now + 0.3);
 
@@ -115,6 +121,7 @@ export function playIncorrectSound() {
         osc2.connect(gain2);
         gain2.connect(ctx.destination);
 
+        osc2.onended = () => { try { osc2.disconnect(); gain2.disconnect(); } catch { /* Released. */ } };
         osc2.start(now);
         osc2.stop(now + 0.28);
     } catch {

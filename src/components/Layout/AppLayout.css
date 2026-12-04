@@ -100,7 +100,7 @@
         font-family: var(--font-heading);
         font-size: 1.35rem;
         font-weight: 900;
-        color: var(--color-primary);
+        color: var(--ui-accent-ink);
         letter-spacing: -0.02em;
     }
 
@@ -120,29 +120,29 @@
     }
 
     .mobile-stat-item.streak {
-        color: var(--color-accent);
+        color: var(--ui-gold);
     }
 
     .mobile-stat-icon-streak {
-        color: var(--color-accent);
+        color: var(--ui-gold);
     }
 
     .mobile-stat-item.hearts {
-        color: var(--color-danger);
+        color: var(--ui-danger-ink);
     }
 
     .mobile-stat-icon-heart {
-        color: var(--color-danger);
+        color: var(--ui-danger-ink);
         fill: currentColor;
     }
 
     .mobile-stat-item.diamonds {
-        color: #1cb0f6;
+        color: var(--ui-accent-ink);
         text-decoration: none;
     }
 
     .mobile-stat-icon-diamond {
-        color: #1cb0f6;
+        color: var(--ui-accent-ink);
     }
 
     .mobile-quests-toggle-btn {
@@ -155,13 +155,13 @@
         border-radius: 10px;
         border: 1.5px solid var(--border-color);
         background: var(--bg-surface);
-        color: #ffd700;
+        color: var(--ui-gold);
         cursor: pointer;
     }
 
     .mobile-quests-toggle-btn.active {
         border-color: var(--color-primary);
-        background: rgba(88, 204, 2, 0.14);
+        background: color-mix(in srgb, var(--color-primary) 14%, transparent);
     }
 
     .mobile-quests-badge-dot {
@@ -202,7 +202,7 @@
         gap: 0.4rem;
         font-size: 0.86rem;
         font-weight: 800;
-        color: #ffd700;
+        color: var(--ui-gold);
     }
 
     .mobile-quests-close-btn {
@@ -213,7 +213,7 @@
         height: 28px;
         border: none;
         background: transparent;
-        color: var(--text-muted);
+        color: var(--ui-muted);
         border-radius: 8px;
         cursor: pointer;
     }
@@ -236,7 +236,7 @@
     }
 
     .mobile-hud-quest-row.claimable {
-        border-color: rgba(88, 204, 2, 0.55);
+        border-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
     }
 
     .mobile-hud-quest-info {
@@ -266,7 +266,7 @@
     .mobile-hud-quest-reward {
         font-size: 0.72rem;
         font-weight: 800;
-        color: #ffd700;
+        color: var(--ui-gold);
         flex-shrink: 0;
     }
 
@@ -279,7 +279,7 @@
     .mobile-hud-quest-track {
         flex: 1;
         height: 5px;
-        background: rgba(255, 255, 255, 0.1);
+        background: color-mix(in srgb, var(--ui-ink) 10%, transparent);
         border-radius: 4px;
         overflow: hidden;
     }
@@ -293,7 +293,7 @@
     .mobile-hud-quest-count {
         font-size: 0.7rem;
         font-weight: 700;
-        color: var(--text-muted);
+        color: var(--ui-muted);
     }
 
     .mobile-hud-claim-btn {
@@ -303,12 +303,12 @@
         font-size: 0.72rem;
         font-weight: 800;
         background: var(--color-primary);
-        color: #ffffff;
+        color: var(--ui-on-primary);
         cursor: pointer;
     }
 
     .mobile-hud-quest-done {
-        color: var(--color-primary);
+        color: var(--ui-accent-ink);
         flex-shrink: 0;
     }
 
@@ -321,7 +321,7 @@
         border-top: 1px solid var(--border-color);
         font-size: 0.78rem;
         font-weight: 800;
-        color: var(--color-secondary);
+        color: var(--ui-secondary-ink);
         text-decoration: none;
     }
 
@@ -379,7 +379,7 @@
         font-family: var(--font-heading);
         font-size: 1.35rem;
         font-weight: 900;
-        color: var(--color-primary);
+        color: var(--ui-accent-ink);
     }
 
     .mobile-drawer-close-btn {
@@ -389,7 +389,7 @@
         width: 44px;
         height: 44px;
         margin-right: -0.5rem;
-        color: var(--text-muted);
+        color: var(--ui-muted);
         border-radius: 10px;
         transition: background-color 0.15s ease, color 0.15s ease;
     }
@@ -453,33 +453,33 @@
 
 /* Every hub shares the compact floating HUD and quest drawer. */
 .desktop-learn-hud-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; max-width: 1280px; margin: 0 auto; padding: .65rem 1.25rem; min-height: 50px; }
-.desktop-learn-map-label { display: inline-flex; align-items: center; gap: .4rem; font-size: .65rem; font-weight: 900; letter-spacing: .08em; color: var(--text-muted); }
+.desktop-learn-map-label { display: inline-flex; align-items: center; gap: .4rem; font-size: .65rem; font-weight: 900; letter-spacing: .08em; color: var(--ui-muted); }
 .desktop-hud-cluster { display: flex; align-items: center; gap: .4rem; flex-shrink: 0; }
 .desktop-hud-pill, .desktop-quests-trigger { display: inline-flex; align-items: center; gap: .35rem; min-height: 32px; padding: .3rem .55rem; border-radius: 20px; background: var(--bg-surface); color: var(--text-white); text-decoration: none; font-size: .75rem; font-weight: 800; }
-.desktop-hud-pill.streak { color: var(--color-accent); }
-.desktop-hud-pill.hearts { color: var(--color-danger); }
-.desktop-hud-pill.diamonds { color: var(--color-secondary); }
+.desktop-hud-pill.streak { color: var(--ui-gold); }
+.desktop-hud-pill.hearts { color: var(--ui-danger-ink); }
+.desktop-hud-pill.diamonds { color: var(--ui-secondary-ink); }
 .desktop-quests-trigger { cursor: pointer; border: 1px solid var(--border-color); }
-.desktop-quests-trigger.ready { color: #e8c86d; border-color: var(--color-primary); }
+.desktop-quests-trigger.ready { color: var(--ui-gold); border-color: var(--color-primary); }
 .desktop-quest-count { padding: .1rem .35rem; border-radius: 12px; font-size: .6rem; background: var(--bg-page); }
-.desktop-quests-trigger.ready .desktop-quest-count { background: color-mix(in srgb, var(--color-primary) 16%, var(--bg-page)); color: var(--color-primary); }
+.desktop-quests-trigger.ready .desktop-quest-count { background: color-mix(in srgb, var(--color-primary) 16%, var(--bg-page)); color: var(--ui-accent-ink); }
 .desktop-quests-overlay { position: fixed; inset: 0; z-index: 410; }
 .desktop-quests-backdrop { position: absolute; inset: 0; background: #0007; }
 .desktop-quests-drawer { position: absolute; right: 0; top: 0; width: min(360px, 92vw); height: 100dvh; display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; border-left: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-white); box-shadow: -12px 0 40px #0003; animation: desktopQuestsEnter 220ms ease-out; }
 .desktop-quests-drawer > header, .desktop-quests-drawer h2 { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .desktop-quests-drawer h2 { margin: 0; font-size: 1rem; }
-.desktop-quests-drawer header button { display: grid; place-items: center; width: 36px; height: 36px; color: var(--text-muted); cursor: pointer; }
-.desktop-drawer-quests { display: flex; flex-direction: column; gap: 1rem; min-height: 0; flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2bb69666 transparent; }
+.desktop-quests-drawer header button { display: grid; place-items: center; width: 36px; height: 36px; color: var(--ui-muted); cursor: pointer; }
+.desktop-drawer-quests { display: flex; flex-direction: column; gap: 1rem; min-height: 0; flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--ui-scrollbar) transparent; }
 .desktop-drawer-quest { padding: .85rem; border-radius: 12px; background: var(--bg-page); }
 .desktop-drawer-quest > div:not(.desktop-quest-progress) { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .75rem; }
 .desktop-drawer-quest strong { min-width: 0; }
-.desktop-drawer-quest > div > span { flex-shrink: 0; color: #e8c86d; font-size: .7rem; }
-.desktop-drawer-quest small { color: var(--text-muted); }
+.desktop-drawer-quest > div > span { flex-shrink: 0; color: var(--ui-gold); font-size: .7rem; }
+.desktop-drawer-quest small { color: var(--ui-muted); }
 .desktop-quest-progress { height: 5px; margin: .65rem 0; background: var(--border-color); border-radius: 4px; overflow: hidden; }
 .desktop-quest-progress > span { display: block; height: 100%; background: var(--color-primary); }
-.desktop-drawer-quest button { min-height: 32px; padding: .3rem .65rem; border-radius: 8px; color: #fff; background: var(--color-primary); cursor: pointer; font-size: .7rem; font-weight: 800; }
+.desktop-drawer-quest button { min-height: 32px; padding: .3rem .65rem; border-radius: 8px; color: var(--ui-on-primary); background: var(--color-primary); cursor: pointer; font-size: .7rem; font-weight: 800; }
 .desktop-drawer-quest button:disabled { opacity: .6; cursor: wait; }
-.desktop-quests-footer { display: flex; align-items: center; justify-content: center; gap: .4rem; padding-block: .65rem; color: var(--color-primary); font-size: .8rem; text-decoration: none; }
+.desktop-quests-footer { display: flex; align-items: center; justify-content: center; gap: .4rem; padding-block: .65rem; color: var(--ui-accent-ink); font-size: .8rem; text-decoration: none; }
 .desktop-learn-hud-bar :is(button, a):focus-visible, .desktop-quests-drawer :is(button, a):focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
 @keyframes desktopQuestsEnter { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
 @media (min-width: 769px) and (max-width: 1100px) { .desktop-learn-map-label { font-size: .58rem; letter-spacing: .04em; } .desktop-learn-hud-bar { gap: .5rem; } .desktop-hud-cluster { gap: .25rem; } .desktop-hud-pill, .desktop-quests-trigger { padding-inline: .4rem; } }
@@ -492,7 +492,7 @@
 .is-learn-map > .ui-route-enter { height: 100%; min-height: 0; animation: none; }
 .desktop-learn-hud-bar { position: absolute; top: .75rem; right: 1rem; z-index: 60; width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; pointer-events: none; background: transparent; }
 .desktop-learn-map-label { display: none; }
-.desktop-hud-cluster { pointer-events: auto; padding: .25rem; border: 1px solid #ffffff1c; border-radius: 999px; background: #0b242bdf; backdrop-filter: blur(18px); box-shadow: 0 6px 25px #0004; }
+.desktop-hud-cluster { pointer-events: auto; padding: .25rem; border: 1px solid color-mix(in srgb, var(--ui-ink) 11%, transparent); border-radius: 999px; background: var(--bg-surface); backdrop-filter: blur(18px); box-shadow: 0 6px 25px #0004; }
 .desktop-hud-pill { background: transparent; }
 @media (max-width: 768px) {
     .app-main-viewport.is-learn-map { height: calc(100dvh - 56px - var(--mobile-nav-height, 64px) - env(safe-area-inset-bottom, 0px)); padding: 0; }
@@ -510,10 +510,26 @@
 
 @media (min-width: 769px) { .app-main-viewport:not(.is-learn-map) .desktop-learn-hud-bar { position: fixed; } }
 
-.desktop-hud-level-pill { display: grid; grid-template-columns: auto auto; align-items: center; gap: .15rem .4rem; padding: .3rem .5rem; color: #a7f1df; text-decoration: none; font-size: .65rem; border-radius: 99px; }
-.hud-xp-copy { font-size: .5rem; color: var(--text-muted); }
-.hud-xp-track { grid-column: 1 / -1; height: 3px; width: 100%; min-width: 40px; border-radius: 99px; overflow: hidden; background: #ffffff15; }
-.hud-xp-track > span { display: block; height: 100%; background: linear-gradient(90deg, #2dab69, #9cf4e9); }
-.mobile-level-pill { padding: .2rem .35rem; color: #a7f1df; background: #2dab6914; border-radius: 99px; font-size: .6rem; font-weight: 900; white-space: nowrap; text-decoration: none; }
+.desktop-hud-level-pill { display: grid; grid-template-columns: auto auto; align-items: center; gap: .15rem .4rem; padding: .3rem .5rem; color: var(--ui-accent-ink); text-decoration: none; font-size: .65rem; border-radius: 99px; }
+.hud-xp-copy { font-size: .5rem; color: var(--ui-muted); }
+.hud-xp-track { grid-column: 1 / -1; height: 3px; width: 100%; min-width: 40px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--ui-ink) 8%, transparent); }
+.hud-xp-track > span { display: block; height: 100%; background: linear-gradient(90deg, var(--color-primary), var(--color-primary)); }
+.mobile-level-pill { padding: .2rem .35rem; color: var(--ui-accent-ink); background: color-mix(in srgb, var(--color-primary) 8%, transparent); border-radius: 99px; font-size: .6rem; font-weight: 900; white-space: nowrap; text-decoration: none; }
 @media (min-width: 769px) and (max-width: 1200px) { .hud-xp-copy { display: none; } }
 @media (max-width: 380px) { .app-mobile-header .mobile-brand-link { display: none; } .mobile-header-stats { gap: .3rem; } .mobile-stat-item { gap: .15rem; } }
+
+.desktop-hud-sfx-btn, .mobile-sfx-toggle-btn { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border: 1px solid var(--vn-theme-border); border-radius: 50%; color: var(--vn-theme-ink); background: var(--vn-theme-surface); cursor: pointer; }
+.mobile-sfx-toggle-btn { width: 28px; height: 28px; }
+.desktop-hud-sfx-btn[aria-pressed="true"], .mobile-sfx-toggle-btn[aria-pressed="true"] { color: var(--vn-theme-muted); }
+.desktop-hud-sfx-btn:focus-visible, .mobile-sfx-toggle-btn:focus-visible { outline: 2px solid var(--vn-theme-primary); outline-offset: 2px; }
+.is-just-claimed .mobile-hud-quest-done, .is-just-claimed .desktop-quest-progress { animation: rewardBadgePop 450ms ease-out; }
+@media (max-width: 390px) { .mobile-header-stats { gap: 4px; } .mobile-brand-title { display: none; } .mobile-stat-item { gap: 2px; } }
+
+/* Claim feedback participates in scroll layout: no negative offsets or escaping badges. */
+.desktop-drawer-quest > div:not(.desktop-quest-progress), .mobile-hud-quest-top { flex-wrap: wrap; gap: .35rem .5rem; min-width: 0; }
+.desktop-drawer-quest, .mobile-hud-quest-row, .mobile-hud-quest-info { min-width: 0; }
+.desktop-drawer-quest strong, .mobile-hud-quest-title { min-width: 0; overflow-wrap: anywhere; }
+.drawer-claim-pop { flex-basis: auto; width: fit-content; max-width: 100%; margin-block: .3rem; }
+.hud-quest-notice { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; padding: .55rem .75rem; border-radius: 10px; overflow-wrap: anywhere; max-width: 100%; box-sizing: border-box; color: var(--ui-ink); background: var(--ui-soft); border: 1px solid var(--border-color); margin-block: .5rem; }
+.mobile-hud-quest-top .mobile-hud-quest-title, .desktop-drawer-quest > div > strong { flex: 1 1 9rem; }
+.desktop-quest-claim-feedback { display: flex; flex-wrap: wrap; max-width: 100%; }

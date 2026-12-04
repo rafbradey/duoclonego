@@ -18,10 +18,11 @@ export default function ContextualGuide({ guideId, steps = [], onComplete, onSte
     const finish = useCallback(() => {
         if (finishing.current) return;
         finishing.current = true;
+        // Release the spotlight immediately so the final target can open its preview.
+        setCompleted(true);
         Promise.resolve(persistOnFinish ? markGuideSeen(guideId) : null).then(() => {
-            setCompleted(true);
             onComplete?.();
-        }).catch((error) => { finishing.current = false; console.error("Could not save guide:", error); });
+        }).catch((error) => { finishing.current = false; setCompleted(false); console.error("Could not save guide:", error); });
     }, [guideId, onComplete, persistOnFinish]);
 
     useEffect(() => { if (step && !modalOpen && !completed) onStepChange?.(index, step); }, [index, step, onStepChange, modalOpen, completed]);

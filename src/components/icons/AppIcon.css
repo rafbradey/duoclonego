@@ -1,0 +1,36 @@
+.app-icon {
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+    overflow: visible;
+    color: currentColor;
+    shape-rendering: geometricPrecision;
+}
+
+.app-icon--primary {
+    color: var(--ui-accent-ink);
+}
+
+.app-icon--secondary {
+    color: var(--ui-secondary-ink);
+}
+
+.app-icon--gold {
+    color: var(--ui-gold);
+}
+
+.app-icon--danger {
+    color: var(--ui-danger-ink);
+}
+
+.app-icon--warning {
+    color: var(--ui-warning-ink);
+}
+
+.app-icon--platinum {
+    color: var(--ui-platinum);
+}
+
+.app-icon--muted {
+    color: var(--ui-muted);
+}

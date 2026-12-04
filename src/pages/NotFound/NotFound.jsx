@@ -1,5 +1,6 @@
+import AppIcon from "../../components/icons/AppIcon.jsx";
 import { Link } from "react-router";
-import { BookOpen } from "lucide-react";
+
 import Mascot from "../../components/Mascot/Mascot.jsx";
 import "./NotFound.css";
 
@@ -14,7 +15,7 @@ function NotFound() {
                     We couldn&apos;t find the medication or lesson you were looking for.
                 </p>
                 <Link to="/learn" className="duo-button duo-button-primary">
-                    <BookOpen size={18} />
+                    <AppIcon name="guidebook" size={18} />
                     BACK TO LEARNING
                 </Link>
             </div>

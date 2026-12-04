@@ -1,5 +1,8 @@
+import AppIcon from "../icons/AppIcon.jsx";
+import ClinicalPropCard from "../ClinicalPropCard/ClinicalPropCard.jsx";
+import { getPropKeyForQuestionType } from "../../config/propAssets.js";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, ExternalLink, Gem, Sparkles } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import VNDialogueBox, { buildDialogueTranscript } from "../VNDialogue/VNDialogueBox.jsx";
 import AudioPronounceButton from "../AudioPronounceButton/AudioPronounceButton.jsx";
 import QuestionRenderer from "../QuestionCard/QuestionRenderer.jsx";
@@ -104,12 +107,15 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
     </div>;
     const submitLabels = { multiple_choice: "Confirm Label", tall_man: "Confirm Tall Man Label", dispensing_defense: "Verify Prescription", sound_alike: "Confirm Spoken Name" };
     const choices = stage === "decision" ? (activeQuestion.choices || []).map((value) => ({ value, label: value, renderLabel: <TallManText name={value} />, selected: selectedAnswer === value })) : [];
-    const artifact = <>
+    const propDetails = { multiple_choice: ["Stockroom Intake Sheet", "Stockroom intake verification"], tall_man: ["Shelf & IV Handoff Tag", "Medication handoff tag"], dispensing_defense: ["Simulated Prescription Order", "Simulated Prescription Order"], sound_alike: ["Patient Read-Back Guide", "Patient counseling read-back guide"] };
+    const [propTitle, propLabel] = propDetails[activeQuestion.type] || propDetails.multiple_choice;
+    const artifact = <ClinicalPropCard compact propKey={getPropKeyForQuestionType(activeQuestion.type)} headerTitle={propTitle} ariaLabel={propLabel}>
+        {activeQuestion.type === "multiple_choice" && <p className="npc-stock-scenario">{activeQuestion.scenario}</p>}
         {activeQuestion.orderContext && <dl className="npc-order-context" aria-label="Medication handoff context">{Object.entries(activeQuestion.orderContext).map(([key, value]) => <div key={key}><dt>{key === "quantity" ? "Qty" : key}</dt><dd>{value}</dd></div>)}</dl>}
-        {activeQuestion.rxOrder && <section className="npc-rx-order" aria-label="Simulated Prescription Order"><h3>Simulated Prescription Order</h3><dl>{Object.entries(activeQuestion.rxOrder).map(([key, value]) => <div key={key} className={`npc-rx-field npc-rx-${key}`}><dt>{key === "quantity" ? "Qty" : key === "alertNote" ? "Alert" : key.replace(/([A-Z])/g, " $1")}</dt><dd>{value}</dd></div>)}</dl></section>}
+        {activeQuestion.rxOrder && <section className="npc-rx-order" aria-label="Simulated Prescription Order"><dl>{Object.entries(activeQuestion.rxOrder).map(([key, value]) => <div key={key} className={`npc-rx-field npc-rx-${key}`}><dt>{key === "quantity" ? "Qty" : key === "alertNote" ? "Alert" : key.replace(/([A-Z])/g, " $1")}</dt><dd>{value}</dd></div>)}</dl></section>}
         {activeQuestion.type === "sound_alike" && <section className="npc-spoken-order"><p>Spoken medication read-back · Play and replay before choosing.</p><AudioPronounceButton drug={activeQuestion} canonicalId={activeQuestion.audioDrugId} /></section>}
         {activeQuestion.type === "tall_man" && <QuestionRenderer compact question={activeQuestion} selectedAnswer={selectedAnswer} onSelect={setSelectedAnswer} onSubmit={handleSubmit} isSubmitted={false} />}
-    </>;
+    </ClinicalPropCard>;
     const challengeLabel = { multiple_choice: "Clinical Verification", tall_man: "Tall Man Construction", dispensing_defense: "Prescription Verification", sound_alike: "Medication Read-Back" }[activeQuestion.type] || "Clinical Verification";
     const briefingCard = ({ lineIndex, totalLines }) => <section className="npc-briefing-card" aria-label="Checkpoint briefing and stakes">
         {statusBar}
@@ -117,7 +123,7 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
         <h2>{npcPin.sceneTitle || npcPin.challengeMode}</h2>
         <p className="npc-briefing-scenario">{activeQuestion.scenario || definition.introDialogue}</p>
         <div className="npc-briefing-stakes"><span className="npc-challenge-badge">{challengeLabel}</span>
-            {completed ? <span className="npc-reward-chip is-replay">Practice Replay · Claimed</span> : <><span className="npc-reward-chip is-gems"><Gem size={13} /> +{definition.diamondsReward}</span><span className="npc-reward-chip is-xp"><Sparkles size={13} /> +{definition.xpReward} XP</span></>}
+            {completed ? <span className="npc-reward-chip is-replay">Practice Replay · Claimed</span> : <><span className="npc-reward-chip is-gems"><AppIcon name="diamond" size={13} /> +{definition.diamondsReward}</span><span className="npc-reward-chip is-xp"><AppIcon name="xp" size={13} /> +{definition.xpReward} XP</span></>}
         </div>
         <div className="npc-briefing-beats" role="status" aria-live="polite" aria-label={`Beat ${lineIndex + 1} of ${totalLines}`}>
             <span className="npc-beat-dots" aria-hidden="true">{Array.from({ length: totalLines }, (_, index) => <span key={index} className={`npc-beat-dot${index === lineIndex ? " is-current" : index < lineIndex ? " is-read" : ""}`} />)}</span>
@@ -134,10 +140,10 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
     } else if (stage === "debrief" && evaluation) {
         lines = scene.buildDebriefLines(evaluation, reward);
         topSlot = <>{statusBar}<section className="npc-debrief-card" role="status">
-            <div className="npc-debrief-header"><span className={`npc-status-pill ${evaluation.isCorrect ? "is-correct" : "is-review"}`}>{evaluation.isCorrect ? <CheckCircle2 size={15} /> : <AlertTriangle size={15} />}{evaluation.isCorrect ? "Medication Verified" : "Double-Check Needed"}</span>
+            <div className="npc-debrief-header"><span className={`npc-status-pill ${evaluation.isCorrect ? "is-correct" : "is-review"}`}>{evaluation.isCorrect ? <AppIcon name="check-seal" size={15} /> : <AppIcon name="alert-seal" size={15} />}{evaluation.isCorrect ? "Medication Verified" : "Double-Check Needed"}</span>
                 <a className="npc-source-chip" href={activeQuestion.sourceUrl} target="_blank" rel="noreferrer"><ExternalLink size={12} /><span>FDA / ISMP</span></a></div>
             <div className="npc-debrief-chips"><span className="npc-drug-pill"><span>Verified</span><TallManText name={evaluation.correctAnswer} /></span>
-                {evaluation.isCorrect && reward && (reward.alreadyCompleted ? <span className="npc-reward-chip is-replay">Practice Replay · Claimed</span> : <><span className="npc-reward-chip is-gems"><Gem size={13} /> +{reward.diamondsAwarded}</span><span className="npc-reward-chip is-xp"><Sparkles size={13} /> +{reward.xpAwarded} XP</span></>)}
+                {evaluation.isCorrect && reward && (reward.alreadyCompleted ? <span className="npc-reward-chip is-replay">Practice Replay · Claimed</span> : <><span className="npc-reward-chip is-gems"><AppIcon name="diamond" size={13} /> +{reward.diamondsAwarded}</span><span className="npc-reward-chip is-xp"><AppIcon name="xp" size={13} /> +{reward.xpAwarded} XP</span></>)}
                 {!evaluation.isCorrect && <span className="npc-no-hearts-chip">No hearts lost</span>}</div>
             <div className="npc-clinical-note"><strong>Clinical takeaway</strong><p>{evaluation.explanation}</p></div>
             {saving && <p className="npc-save-status" role="status">Saving encounter reward…</p>}
@@ -147,7 +153,7 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
             ? <button type="button" className="duo-button duo-button-primary" disabled={!reward || saving} onClick={closeScene}>{availability.nextLevelId ? `Continue to ${availability.nextLevelLabel}` : "Return to Pharmacy Map"}</button>
             : <><button type="button" className="duo-button duo-button-primary" onClick={tryAnotherCase}>Try Another Case</button><button type="button" className="npc-return-map" onClick={onClose}>Return to Map</button></>;
     }
-    return <VNDialogueBox key={`${activeQuestion.id}:${stage}`} sceneMode sceneClassName={`npc-encounter-overlay npc-encounter-${stage}`} stageCast={{ left: { speakerName: "Pilly", speakerRole: "Pharmacy Mentor", accentColor: "#2ecc71" }, right: { speakerName: npcPin.name.split(" (")[0], speakerRole: npcPin.role, npcId: npcPin.id, portraitAlt: npcPin.name, accentColor: zoneAccent } }} lines={lines} transcript={sceneTranscript} badgeText={`${zoneName} · ${npcPin.checkpointLabel || npcPin.challengeMode} · ${npcPin.sceneTitle || ""}`} topSlot={topSlot} choices={choices} onSelectChoice={setSelectedAnswer}
+    return <VNDialogueBox key={`${activeQuestion.id}:${stage}`} sceneMode sceneClassName={`npc-encounter-overlay npc-encounter-${stage}`} stageCast={{ left: { speakerName: "Pilly", speakerRole: "Pharmacy Mentor", accentColor: "var(--color-primary)" }, right: { speakerName: npcPin.name.split(" (")[0], speakerRole: npcPin.role, npcId: npcPin.id, portraitAlt: npcPin.name, accentColor: zoneAccent } }} lines={lines} transcript={sceneTranscript} badgeText={`${zoneName} · ${npcPin.checkpointLabel || npcPin.challengeMode} · ${npcPin.sceneTitle || ""}`} topSlot={topSlot} choices={choices} onSelectChoice={setSelectedAnswer}
         hideContinueButton={stage === "decision"} allowSkip={stage === "intro"} actionPrompt="Choose your clinical decision above."
         footerSlot={footerSlot} onClose={closeScene} onSkip={advanceToDecision} onComplete={() => { if (stage === "intro") advanceToDecision(); else if (stage === "debrief" && reward) closeScene(); }} />;
 }

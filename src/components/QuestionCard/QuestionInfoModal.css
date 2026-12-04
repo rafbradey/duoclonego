@@ -66,9 +66,9 @@
     width: 38px;
     height: 38px;
     border-radius: 12px;
-    background-color: rgba(45, 171, 105, 0.15);
-    color: var(--color-primary);
-    border: 1.5px solid rgba(45, 171, 105, 0.35);
+    background-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
+    border: 1.5px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -92,7 +92,7 @@
 
 .info-modal-subtitle {
     font-size: 0.78rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     font-weight: 700;
     letter-spacing: 0.02em;
 }
@@ -103,7 +103,7 @@
     border-radius: 10px;
     background: transparent;
     border: none;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -161,15 +161,15 @@
     font-size: 0.72rem;
     font-weight: 800;
     letter-spacing: 0.06em;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     text-transform: uppercase;
 }
 
 /* Medication / Pair Badge */
 .info-pair-badge {
-    background-color: rgba(45, 171, 105, 0.14);
-    color: #3be28a;
-    border: 1.5px solid rgba(45, 171, 105, 0.4);
+    background-color: color-mix(in srgb, var(--color-primary) 14%, transparent);
+    color: var(--ui-accent-ink);
+    border: 1.5px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
     padding: 0.5rem 0.9rem;
     border-radius: 10px;
     font-weight: 800;
@@ -193,7 +193,7 @@
 }
 
 .info-inline-icon {
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
     flex-shrink: 0;
 }
 
@@ -224,11 +224,11 @@
     display: flex;
     align-items: center;
     gap: 0.45rem;
-    color: var(--color-accent);
+    color: var(--ui-gold);
 }
 
 .info-risk-icon {
-    color: var(--color-accent);
+    color: var(--ui-gold);
     flex-shrink: 0;
 }
 
@@ -237,7 +237,7 @@
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: var(--color-accent);
+    color: var(--ui-gold);
 }
 
 .info-risk-text {
@@ -269,7 +269,7 @@
     text-decoration: none;
     padding: 0.65rem 1.1rem;
     border-radius: 12px;
-    background-color: var(--color-secondary);
+    background-color: var(--bg-surface);
     color: var(--text-white);
     border: 1px solid var(--color-secondary-shadow);
     box-shadow: 0 3px var(--color-secondary-shadow);
@@ -292,7 +292,7 @@
     padding: 0.65rem 1.35rem;
     border-radius: 12px;
     background-color: var(--color-primary);
-    color: var(--text-white);
+    color: var(--ui-on-primary);
     border: 1px solid var(--color-primary-shadow);
     box-shadow: 0 3px var(--color-primary-shadow);
     transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease;

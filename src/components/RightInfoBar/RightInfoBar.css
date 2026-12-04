@@ -84,7 +84,7 @@
 }
 
 .hud-quests-icon {
-    color: #ffd700;
+    color: var(--ui-gold);
 }
 
 .hud-quests-title {
@@ -100,7 +100,7 @@
     gap: 0.25rem;
     font-size: 0.75rem;
     font-weight: 800;
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
     text-decoration: none;
 }
 
@@ -111,9 +111,9 @@
 .hud-quest-notice {
     font-size: 0.76rem;
     font-weight: 700;
-    color: var(--color-primary);
-    background: rgba(88, 204, 2, 0.12);
-    border: 1px solid rgba(88, 204, 2, 0.3);
+    color: var(--ui-accent-ink);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 30%, transparent);
     border-radius: 8px;
     padding: 0.4rem 0.6rem;
 }
@@ -135,8 +135,8 @@
 }
 
 .hud-quest-item.claimable {
-    border-color: rgba(88, 204, 2, 0.55);
-    background: rgba(88, 204, 2, 0.06);
+    border-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
+    background: color-mix(in srgb, var(--color-primary) 6%, transparent);
 }
 
 .hud-quest-item.claimed {
@@ -165,7 +165,7 @@
     gap: 0.2rem;
     font-size: 0.72rem;
     font-weight: 800;
-    color: #ffd700;
+    color: var(--ui-gold);
     background: rgba(255, 200, 0, 0.12);
     padding: 0.15rem 0.45rem;
     border-radius: 6px;
@@ -191,7 +191,7 @@
     flex: 1;
     height: 6px;
     border-radius: 4px;
-    background: rgba(255, 255, 255, 0.1);
+    background: color-mix(in srgb, var(--ui-ink) 10%, transparent);
     overflow: hidden;
 }
 
@@ -203,21 +203,21 @@
 }
 
 .hud-quest-bar-fill.color-blue {
-    background: #1cb0f6;
+    background: var(--color-primary);
 }
 
 .hud-quest-bar-fill.color-yellow {
-    background: #ffc800;
+    background: var(--color-primary);
 }
 
 .hud-quest-bar-fill.color-mint {
-    background: #2bb696;
+    background: var(--color-primary);
 }
 
 .hud-quest-progress-label {
     font-size: 0.72rem;
     font-weight: 700;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     white-space: nowrap;
 }
 
@@ -228,7 +228,7 @@
     font-size: 0.72rem;
     font-weight: 800;
     background: var(--color-primary);
-    color: #ffffff;
+    color: var(--ui-on-primary);
     cursor: pointer;
     flex-shrink: 0;
     box-shadow: 0 2px var(--color-primary-shadow);
@@ -249,7 +249,7 @@
 }
 
 .hud-quest-done {
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
@@ -263,7 +263,7 @@
     padding-top: 0.25rem;
     font-size: 0.78rem;
     font-weight: 800;
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
     text-decoration: none;
     border-top: 1px solid var(--border-color);
 }

@@ -87,7 +87,7 @@ try {
         assert.ok(assisted.includes("Assisted · Replay"));
         assert.equal((assisted.match(/class="segment-completed"/g) || []).length, 3);
         const locked = render(Map, { ...props, user: {} });
-        assert.match(locked, /pharmacy-npc-node locked[\s\S]*?disabled=""/);
+        assert.match(locked, /pharmacy-npc-node locked[\s\S]*?aria-disabled="true"/);
         assert.ok(locked.includes("Unlocks after Stage 2"));
         const modalProps = { npcPin: zone.npcPin, zoneName: zone.zoneName, zoneAccent: zone.accentColor, unit, user, isUnitUnlocked: true, onClose: () => {} };
         globalThis.phase49Stage = "intro";

@@ -1,6 +1,7 @@
+import AppIcon from "../icons/AppIcon.jsx";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { X, LogIn, UserPlus, Cloud, Check, AlertCircle, Sparkles, Loader2, LogOut, User } from "lucide-react";
+import { X, LogIn, UserPlus, Cloud, Check, Loader2, LogOut } from "lucide-react";
 import Mascot from "../Mascot/Mascot.jsx";
 import { signIn, signUp, signOut } from "../../services/authService.js";
 import { syncLocalProgressToCloud, getCurrentUser } from "../../services/userService.js";
@@ -134,7 +135,7 @@ function AuthModal({ isOpen, onClose, initialMode = "signin" }) {
                                         onClose();
                                     }}
                                 >
-                                    <User size={18} />
+                                    <AppIcon name="profile" size={18} />
                                     <span>View My Profile</span>
                                 </button>
                                 <button
@@ -191,7 +192,7 @@ function AuthModal({ isOpen, onClose, initialMode = "signin" }) {
 
                     {errorMessage && (
                         <div className="auth-alert error">
-                            <AlertCircle size={18} />
+                            <AppIcon name="alert-seal" size={18} />
                             <span>{errorMessage}</span>
                         </div>
                     )}
@@ -278,7 +279,7 @@ function AuthModal({ isOpen, onClose, initialMode = "signin" }) {
                                 disabled={isLoading}
                             />
                             <span>
-                                <Sparkles size={14} style={{ color: "var(--color-primary)", marginRight: "0.25rem", verticalAlign: "middle" }} />
+                                <AppIcon name="xp" size={14} style={{ color: "var(--color-primary)", marginRight: "0.25rem", verticalAlign: "middle" }} />
                                 Automatically merge current local guest progress &amp; SRS records to cloud
                             </span>
                         </label>

@@ -9,13 +9,13 @@
 
 .mc-scenario-card {
     background-color: var(--bg-surface);
-    border: 2px solid rgba(88, 204, 2, 0.35);
+    border: 2px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
     border-radius: 16px;
     padding: 1.15rem 1.25rem;
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
-    box-shadow: 0 4px rgba(88, 204, 2, 0.12);
+    box-shadow: 0 4px color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 
 .mc-scenario-badge {
@@ -26,7 +26,7 @@
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 .mc-scenario-dot {
@@ -40,7 +40,7 @@
 .mc-scenario-text {
     font-size: 0.98rem;
     line-height: 1.5;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     margin: 0;
 }
 
@@ -67,24 +67,24 @@
     width: 42px;
     height: 42px;
     border-radius: 12px;
-    background: rgba(73, 192, 248, 0.12);
-    border: 2px solid rgba(73, 192, 248, 0.3);
-    color: #49c0f8;
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    border: 2px solid color-mix(in srgb, var(--color-primary) 30%, transparent);
+    color: var(--ui-accent-ink);
     cursor: pointer;
     flex-shrink: 0;
     transition: all 0.15s ease;
 }
 
 .mc-audio-btn:hover {
-    background: rgba(73, 192, 248, 0.22);
-    border-color: #49c0f8;
+    background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+    border-color: var(--color-primary);
     transform: scale(1.05);
 }
 
 .mc-audio-btn.playing {
-    background: #49c0f8;
-    color: #fff;
-    box-shadow: 0 0 12px rgba(73, 192, 248, 0.5);
+    background: var(--color-primary);
+    color: var(--ui-on-primary);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--color-primary) 50%, transparent);
     animation: mcAudioPulse 1s infinite alternate;
 }
 
@@ -122,7 +122,7 @@
 
 .mc-choice-btn:hover:not(:disabled) {
     background-color: var(--bg-surface-hover);
-    border-color: rgba(73, 192, 248, 0.4);
+    border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
 }
 
 .mc-choice-btn:active:not(:disabled) {
@@ -131,10 +131,10 @@
 }
 
 .mc-choice-btn.selected {
-    background-color: rgba(73, 192, 248, 0.12);
+    background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
     border-color: var(--color-secondary);
     box-shadow: 0 4px var(--color-secondary-shadow);
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
 }
 
 .mc-choice-index {
@@ -148,7 +148,7 @@
     border: 1px solid var(--border-color);
     font-size: 0.85rem;
     font-weight: 800;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     flex-shrink: 0;
 }
 

@@ -1,5 +1,6 @@
+import AppIcon from "../icons/AppIcon.jsx";
 import { useEffect, useRef } from "react";
-import { Sparkles, Edit3, Award } from "lucide-react";
+
 import TallManText from "../TallManText/TallManText.jsx";
 import AudioPronounceButton from "../AudioPronounceButton/AudioPronounceButton.jsx";
 import "./TallManQuestion.css";
@@ -75,12 +76,12 @@ function TallManQuestion({
                 <span className={`tm-badge ${isMastery ? "tm-badge-mastery" : "tm-badge-guided"}`}>
                     {isMastery ? (
                         <>
-                            <Award size={14} className="tm-badge-icon" />
+                            <AppIcon name="xp" size={14} className="tm-badge-icon" />
                             <span>UNIT MASTERY · TALL MAN RETRIEVAL</span>
                         </>
                     ) : (
                         <>
-                            <Sparkles size={14} className="tm-badge-icon" />
+                            <AppIcon name="xp" size={14} className="tm-badge-icon" />
                             <span>GUIDED PRACTICE · TALL MAN CONSTRUCTION</span>
                         </>
                     )}
@@ -123,7 +124,7 @@ function TallManQuestion({
                             autoCorrect="off"
                             spellCheck="false"
                         />
-                        <Edit3 size={18} className="tm-input-icon" />
+                        <AppIcon name="overview" size={18} className="tm-input-icon" />
                     </div>
                     <p className="tm-hint-note">
                         Case-sensitive. Enter distinguishing uppercase letters.

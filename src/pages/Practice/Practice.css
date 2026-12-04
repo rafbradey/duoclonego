@@ -30,7 +30,7 @@
 }
 
 .practice-badge-icon {
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 .practice-header-mascot {
@@ -82,28 +82,28 @@
 }
 
 .practice-stat-icon-wrapper.xp {
-    background: rgba(255, 200, 0, 0.15);
+    background: var(--ui-soft);
     color: var(--color-warning);
 }
 
 .practice-stat-icon-wrapper.due {
     background: rgba(255, 150, 0, 0.15);
-    color: #ff9600;
+    color: var(--ui-warning-ink);
 }
 
 .practice-stat-icon-wrapper.mistakes {
     background: rgba(255, 75, 75, 0.15);
-    color: var(--color-danger);
+    color: var(--ui-danger-ink);
 }
 
 .practice-stat-icon-wrapper.mastered {
-    background: rgba(88, 204, 2, 0.15);
-    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
 }
 
 .practice-stat-icon-wrapper.safe {
-    background: rgba(88, 204, 2, 0.15);
-    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
 }
 
 .practice-stat-info {
@@ -127,7 +127,7 @@
 .practice-stat-label {
     font-size: 0.8rem;
     font-weight: 700;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     line-height: 1.2;
@@ -194,13 +194,13 @@
 }
 
 .practice-mode-card.quick-mode {
-    border-color: rgba(73, 192, 248, 0.4);
-    box-shadow: 0 4px 0 rgba(73, 192, 248, 0.25);
+    border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--color-primary) 25%, transparent);
 }
 
 .practice-mode-card.quick-mode:hover {
-    border-color: #49c0f8;
-    box-shadow: 0 6px 0 rgba(73, 192, 248, 0.35);
+    border-color: var(--color-primary);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .practice-mode-card.mistakes-mode {
@@ -214,13 +214,13 @@
 }
 
 .practice-mode-card.audio-mode {
-    border-color: rgba(168, 85, 247, 0.4);
-    box-shadow: 0 4px 0 rgba(168, 85, 247, 0.25);
+    border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--color-primary) 25%, transparent);
 }
 
 .practice-mode-card.audio-mode:hover {
-    border-color: #a855f7;
-    box-shadow: 0 6px 0 rgba(168, 85, 247, 0.4);
+    border-color: var(--color-primary);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--color-primary) 40%, transparent);
 }
 
 .practice-card-top {
@@ -247,22 +247,22 @@
 
 .due-mode .practice-mode-icon-pill {
     background: rgba(255, 150, 0, 0.15);
-    color: #ff9600;
+    color: var(--ui-warning-ink);
 }
 
 .quick-mode .practice-mode-icon-pill {
-    background: rgba(73, 192, 248, 0.15);
-    color: #49c0f8;
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
 }
 
 .mistakes-mode .practice-mode-icon-pill {
     background: rgba(255, 75, 75, 0.15);
-    color: var(--color-danger);
+    color: var(--ui-danger-ink);
 }
 
 .audio-mode .practice-mode-icon-pill {
-    background: rgba(168, 85, 247, 0.15);
-    color: #a855f7;
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
 }
 
 .practice-mode-badge {
@@ -276,39 +276,39 @@
 
 .due-mode .practice-mode-badge {
     background: rgba(255, 150, 0, 0.12);
-    color: #ff9600;
+    color: var(--ui-warning-ink);
     border: 1px solid rgba(255, 150, 0, 0.35);
 }
 
 .due-mode .practice-mode-badge.badge-clean {
-    background: rgba(88, 204, 2, 0.12);
-    color: var(--color-primary);
-    border: 1px solid rgba(88, 204, 2, 0.35);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--ui-accent-ink);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .quick-mode .practice-mode-badge {
-    background: rgba(73, 192, 248, 0.12);
-    color: #49c0f8;
-    border: 1px solid rgba(73, 192, 248, 0.3);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--ui-accent-ink);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 30%, transparent);
 }
 
 .mistakes-mode .practice-mode-badge {
     background: rgba(255, 75, 75, 0.12);
-    color: var(--color-danger);
+    color: var(--ui-danger-ink);
     border: 1px solid rgba(255, 75, 75, 0.3);
 }
 
 .mistakes-mode .practice-mode-badge.badge-clean {
-    background: rgba(88, 204, 2, 0.12);
-    color: var(--color-primary);
-    border: 1px solid rgba(88, 204, 2, 0.35);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--ui-accent-ink);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .audio-mode .practice-mode-badge,
 .practice-mode-badge.badge-audio {
-    background: rgba(168, 85, 247, 0.12);
-    color: #a855f7;
-    border: 1px solid rgba(168, 85, 247, 0.35);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--ui-accent-ink);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .practice-mode-info {
@@ -326,7 +326,7 @@
 .practice-mode-desc {
     font-size: 0.95rem;
     line-height: 1.45;
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 .practice-mode-action-btn {
@@ -371,7 +371,7 @@
     font-weight: 700;
     background-color: var(--bg-surface);
     border: 2px solid var(--border-color);
-    color: var(--text-muted);
+    color: var(--ui-muted);
     cursor: pointer;
     transition: all 0.15s ease;
 }
@@ -384,7 +384,7 @@
 .practice-ref-tab.active {
     background-color: var(--color-primary);
     border-color: var(--color-primary);
-    color: #ffffff;
+    color: var(--ui-on-primary);
 }
 
 .practice-pairs-grid {
@@ -487,7 +487,7 @@
     height: 48px;
     border-radius: 14px;
     background: rgba(234, 43, 43, 0.2);
-    color: #ff4b4b;
+    color: var(--ui-danger-ink);
     flex-shrink: 0;
 }
 
@@ -501,13 +501,13 @@
 .remediation-alert-title {
     font-size: 1.12rem;
     font-weight: 800;
-    color: #ff6b6b;
+    color: var(--ui-danger-ink);
     margin: 0;
 }
 
 .remediation-alert-desc {
     font-size: 0.9rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     margin: 0;
     line-height: 1.4;
 }
@@ -555,17 +555,22 @@
     }
 }
 
-.practice-reference-search { display: flex; align-items: center; gap: 0.6rem; border: 2px solid var(--border-color); border-radius: 12px; background: var(--bg-surface); padding: 0.6rem 0.8rem; color: var(--text-muted); }
+.practice-reference-search { display: flex; align-items: center; gap: 0.6rem; border: 2px solid var(--border-color); border-radius: 12px; background: var(--bg-surface); padding: 0.6rem 0.8rem; color: var(--ui-muted); }
 .practice-reference-search input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--text-white); padding: 0.3rem; font: inherit; }
-.practice-reference-search button { display: grid; place-items: center; min-width: 36px; min-height: 36px; color: var(--text-muted); cursor: pointer; }
-.practice-search-count { color: var(--text-muted); font-size: 0.8rem; margin: 0.75rem 0; }
-.practice-search-empty { padding: 1.5rem; text-align: center; color: var(--text-muted); }
+.practice-reference-search button { display: grid; place-items: center; min-width: 36px; min-height: 36px; color: var(--ui-muted); cursor: pointer; }
+.practice-search-count { color: var(--ui-muted); font-size: 0.8rem; margin: 0.75rem 0; }
+.practice-search-empty { padding: 1.5rem; text-align: center; color: var(--ui-muted); }
 .practice-ref-filter-tabs { flex-wrap: wrap; }
 
 /* Shared adventure-hub surfaces; functional layouts and guide targets are retained. */
 
-.practice-mode-card { background: color-mix(in srgb, var(--bg-surface) 88%, transparent); border: 1px solid #ffffff14; border-radius: 18px; box-shadow: 0 8px 26px #0002; backdrop-filter: blur(12px); }
-.practice-mode-card:hover { border-color: #4bc88b66; box-shadow: 0 12px 30px #0003; }
-.practice-reference-search, .practice-ref-filter-tabs { background: #ffffff05; border: 1px solid #ffffff14; border-radius: 14px; backdrop-filter: blur(12px); }
+.practice-mode-card { background: color-mix(in srgb, var(--bg-surface) 88%, transparent); border: 1px solid color-mix(in srgb, var(--ui-ink) 8%, transparent); border-radius: 18px; box-shadow: 0 8px 26px #0002; backdrop-filter: blur(12px); }
+.practice-mode-card:hover { border-color: color-mix(in srgb, var(--color-primary) 40%, transparent); box-shadow: 0 12px 30px #0003; }
+.practice-reference-search, .practice-ref-filter-tabs { background: color-mix(in srgb, var(--ui-ink) 2%, transparent); border: 1px solid color-mix(in srgb, var(--ui-ink) 8%, transparent); border-radius: 14px; backdrop-filter: blur(12px); }
 .practice-modes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 640px) { .practice-modes-grid { grid-template-columns: minmax(0, 1fr); } .practice-ref-header-row { align-items: stretch; } .practice-ref-filter-tabs { flex-wrap: wrap; } }
+
+.practice-prop-icon { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; transition: transform 200ms ease-out; }
+.practice-mode-icon-pill:has(.practice-prop-icon) { width: 56px; height: 56px; padding: 0; background: transparent; border: 0; }
+@media (hover: hover) { .practice-mode-card:hover .practice-prop-icon { transform: translateY(-3px) rotate(-3deg); } }
+@media (prefers-reduced-motion: reduce) { .practice-prop-icon { transition: none; } .practice-mode-card:hover .practice-prop-icon { transform: none; } }

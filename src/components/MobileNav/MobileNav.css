@@ -20,7 +20,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.15rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     text-decoration: none;
     padding: 0.35rem 0.25rem;
     border-radius: 10px;

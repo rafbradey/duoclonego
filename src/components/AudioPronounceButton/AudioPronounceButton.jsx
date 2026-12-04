@@ -1,5 +1,6 @@
+import AppIcon from "../icons/AppIcon.jsx";
 import { useState, useEffect, useCallback } from "react";
-import { Volume2 } from "lucide-react";
+
 import {
     playMedicationAudio,
     stopSpeech,
@@ -92,7 +93,7 @@ function AudioPronounceButton({
             title="Listen to medication pronunciation"
             aria-label="Listen to medication pronunciation"
         >
-            <Volume2 size={size} />
+            <AppIcon name="sound-on" size={size} />
         </button>
     );
 }

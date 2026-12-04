@@ -25,8 +25,8 @@ export const ONBOARDING_STEPS = [
     },
     {
         id: "onb_launch_stage_1", targetSelector: '[data-onboarding-target="first-stage-node"]', requireTargetClick: true, expression: "proud",
-        actionPrompt: "Click Stage 1 to start your first LASA drill!",
-        lines: [{ text: "You’re cleared for your first Storage drill. Click Stage 1 and give those medication labels a careful second look!", expression: "proud" }]
+        actionPrompt: "Click Stage 1 to open its preview, then press START!",
+        lines: [{ text: "You’re cleared for your first Storage drill! Click Stage 1 to preview it, then press Start.", expression: "proud" }]
     }
 ];
 

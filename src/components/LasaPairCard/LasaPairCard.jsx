@@ -1,6 +1,7 @@
+import AppIcon from "../icons/AppIcon.jsx";
 import { useState } from "react";
 import TallManText from "../TallManText/TallManText.jsx";
-import { AlertCircle, ArrowLeftRight, Volume2 } from "lucide-react";
+import { ArrowLeftRight } from "lucide-react";
 import { playMedicationAudio } from "../../services/audioService.js";
 import "./LasaPairCard.css";
 
@@ -59,7 +60,7 @@ function LasaPairCard({ pair, srsRecord = null, isDue = false, className = "" })
                         title={`Pronounce ${pair.drugName}`}
                         aria-label={`Pronounce ${pair.drugName}`}
                     >
-                        <Volume2 size={16} />
+                        <AppIcon name="sound-on" size={16} />
                     </button>
                 </div>
 
@@ -86,13 +87,13 @@ function LasaPairCard({ pair, srsRecord = null, isDue = false, className = "" })
                         title={`Pronounce ${pair.confusedDrugName}`}
                         aria-label={`Pronounce ${pair.confusedDrugName}`}
                     >
-                        <Volume2 size={16} />
+                        <AppIcon name="sound-on" size={16} />
                     </button>
                 </div>
             </div>
 
             <div className="lasa-card-footer">
-                <AlertCircle size={14} className="lasa-alert-icon" />
+                <AppIcon name="alert-seal" size={14} className="lasa-alert-icon" />
                 <span className="lasa-footer-note">
                     {pair.sourceCitation || pair.source || "ISMP List of Confused Drug Names"}
                 </span>

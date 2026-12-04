@@ -23,7 +23,7 @@
 .matching-prompt-hint {
     font-size: 0.9rem;
     font-weight: 600;
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 .matching-columns-grid {
@@ -43,7 +43,7 @@
     font-size: 0.8rem;
     font-weight: 800;
     letter-spacing: 0.05em;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     text-transform: uppercase;
     padding-left: 0.25rem;
 }
@@ -93,18 +93,18 @@
 /* Active Selected State */
 .matching-tile-btn.selected {
     border-color: var(--color-primary);
-    background-color: rgba(88, 204, 2, 0.15);
+    background-color: var(--ui-soft);
     box-shadow: 0 4px 0 var(--color-primary-dark);
     color: var(--text-white);
 }
 
 /* Matched / Solved State */
 .matching-tile-btn.matched {
-    border-color: rgba(88, 204, 2, 0.45);
-    background-color: rgba(88, 204, 2, 0.1);
-    box-shadow: 0 2px 0 rgba(88, 204, 2, 0.25);
+    border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
+    background-color: var(--ui-soft);
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--color-primary) 25%, transparent);
     cursor: default;
-    opacity: 0.8;
+    opacity: 1;
 }
 
 .matching-tile-btn.matched.just-matched {
@@ -112,6 +112,7 @@
 }
 
 /* Wrong Shake State */
+.matching-tile-btn.animate-shake { animation: errorShake .45s cubic-bezier(.36, .07, .19, .97); }
 .matching-tile-btn.wrong {
     border-color: var(--color-danger);
     background-color: rgba(255, 75, 75, 0.2);
@@ -127,11 +128,11 @@
 }
 
 .tile-icon-matched {
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 .tile-icon-wrong {
-    color: var(--color-danger);
+    color: var(--ui-danger-ink);
 }
 
 .matching-progress-bar {
@@ -144,11 +145,11 @@
     border-radius: 12px;
     font-size: 0.85rem;
     font-weight: 700;
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 .matching-progress-count {
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     font-weight: 800;
 }
 
@@ -223,3 +224,8 @@
         font-size: 0.7rem;
     }
 }
+
+.matching-tile-btn.selected { outline: 2px solid var(--ui-focus); outline-offset: 2px; box-shadow: 0 0 14px color-mix(in srgb, var(--color-primary) 25%, transparent), 0 4px 0 var(--color-primary-dark); }
+.matching-tile-btn.just-matched .tile-icon-matched { filter: drop-shadow(0 0 5px var(--color-primary)); }
+@media (prefers-reduced-motion: reduce) { .matching-tile-btn, .matching-tile-btn.matched.just-matched, .matching-tile-btn.animate-shake { animation: errorShake .45s cubic-bezier(.36, .07, .19, .97); }
+.matching-tile-btn.wrong { animation: none; transition: none; transform: none; } }

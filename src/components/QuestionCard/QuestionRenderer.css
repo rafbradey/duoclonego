@@ -36,13 +36,13 @@
     font-size: 0.78rem;
     font-weight: 800;
     letter-spacing: 0.05em;
-    color: #ff9600;
+    color: var(--ui-warning-ink);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
     user-select: none;
 }
 
 .question-retry-icon {
-    color: #ff9600;
+    color: var(--ui-warning-ink);
     flex-shrink: 0;
 }
 

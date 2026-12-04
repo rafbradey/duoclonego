@@ -5,9 +5,9 @@
 }
 
 .tallman-highlight {
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
     font-weight: 900;
     text-decoration: underline;
-    text-decoration-color: rgba(73, 192, 248, 0.4);
+    text-decoration-color: var(--ui-accent-ink);
     text-underline-offset: 3px;
 }

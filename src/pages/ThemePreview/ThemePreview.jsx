@@ -1,28 +1,7 @@
+import AppIcon from "../../components/icons/AppIcon.jsx";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import {
-
-    Palette,
-    Monitor,
-    Tablet,
-    Smartphone,
-    Layout,
-    MapPin,
-    HelpCircle,
-    ShoppingBag,
-    Award,
-    Sparkles,
-    Check,
-    Lock,
-    Heart,
-    Flame,
-    ArrowRight,
-    Trophy,
-    Shield,
-    BookOpen,
-    Eye,
-    CheckCircle2
-} from "lucide-react";
+import { Monitor, Tablet, Smartphone, Layout, HelpCircle, Check, ArrowRight, Eye } from "lucide-react";
 import Mascot from "../../components/Mascot/Mascot.jsx";
 import { THEMES_CATALOG, THEME_RARITIES } from "../../data/themes.js";
 import diamondIcon from "../../assets/items/diamond.png";
@@ -58,7 +37,7 @@ export default function ThemePreview() {
                 <div className="theme-lab-toolbar-inner">
                     <div className="theme-lab-brand-row">
                         <div className="theme-lab-brand-badge">
-                            <Palette size={16} />
+                            <AppIcon name="theme-palette" size={16} />
                             <span>THEME TEST LAB</span>
                         </div>
                         <h1 className="theme-lab-title">Item Shop Themes & Customization System</h1>
@@ -83,7 +62,7 @@ export default function ThemePreview() {
                                 className={`theme-tab-btn ${activeTab === "path" ? "active" : ""}`}
                                 onClick={() => setActiveTab("path")}
                             >
-                                <MapPin size={14} />
+                                <AppIcon name="learn" size={14} />
                                 <span>Learning Path</span>
                             </button>
                             <button
@@ -99,7 +78,7 @@ export default function ThemePreview() {
                                 className={`theme-tab-btn ${activeTab === "shop" ? "active" : ""}`}
                                 onClick={() => setActiveTab("shop")}
                             >
-                                <ShoppingBag size={14} />
+                                <AppIcon name="shop" size={14} />
                                 <span>Item Shop</span>
                             </button>
                             <button
@@ -107,7 +86,7 @@ export default function ThemePreview() {
                                 className={`theme-tab-btn ${activeTab === "rewards" ? "active" : ""}`}
                                 onClick={() => setActiveTab("rewards")}
                             >
-                                <Award size={14} />
+                                <AppIcon name="xp" size={14} />
                                 <span>Badges & Level End</span>
                             </button>
                         </div>
@@ -322,26 +301,26 @@ function PreviewAppShell({ theme, isMobile }) {
 
                     <nav className="mock-sidebar-nav">
                         <div className="mock-nav-item active">
-                            <BookOpen size={18} />
+                            <AppIcon name="guidebook" size={18} />
                             <span>LEARN</span>
                         </div>
                         <div className="mock-nav-item">
-                            <MapPin size={18} />
+                            <AppIcon name="learn" size={18} />
                             <span>PRACTICE</span>
                         </div>
                         <div className="mock-nav-item">
-                            <Award size={18} />
+                            <AppIcon name="xp" size={18} />
                             <span>QUESTS</span>
                         </div>
                         <div className="mock-nav-item">
-                            <ShoppingBag size={18} />
+                            <AppIcon name="shop" size={18} />
                             <span>SHOP</span>
                         </div>
                     </nav>
 
                     <div className="mock-sidebar-footer">
                         <div className="mock-theme-indicator">
-                            <Palette size={14} />
+                            <AppIcon name="theme-palette" size={14} />
                             <span>{theme.name}</span>
                         </div>
                     </div>
@@ -357,7 +336,7 @@ function PreviewAppShell({ theme, isMobile }) {
                     </div>
                     <div className="mock-stats-group">
                         <div className="mock-stat-pill streak">
-                            <Flame size={16} className="flame-icon" />
+                            <AppIcon name="streak" size={16} className="flame-icon" />
                             <span>7</span>
                         </div>
                         <div className="mock-stat-pill gems">
@@ -365,7 +344,7 @@ function PreviewAppShell({ theme, isMobile }) {
                             <span>1,450</span>
                         </div>
                         <div className="mock-stat-pill hearts">
-                            <Heart size={16} className="heart-icon" />
+                            <AppIcon name="heart" size={16} className="heart-icon" />
                             <span>5 / 5</span>
                         </div>
                     </div>
@@ -376,7 +355,7 @@ function PreviewAppShell({ theme, isMobile }) {
                     <div className="preview-welcome-card duo-card">
                         <div className="welcome-card-content">
                             <div className="welcome-badge">
-                                <Sparkles size={14} />
+                                <AppIcon name="xp" size={14} />
                                 <span>{theme.name.toUpperCase()} THEME ACTIVE</span>
                             </div>
                             <h2 className="welcome-title">Ready for your retrieval practice?</h2>
@@ -439,7 +418,7 @@ function PreviewLearningPath() {
                 </div>
                 <div className="unit-guidebook-btn-box">
                     <button type="button" className="duo-button duo-button-outline">
-                        <BookOpen size={16} />
+                        <AppIcon name="guidebook" size={16} />
                         <span>GUIDEBOOK</span>
                     </button>
                 </div>
@@ -460,7 +439,7 @@ function PreviewLearningPath() {
                 {/* Node 2: Active / Current */}
                 <div className="mock-path-node-wrap node-current-wrap">
                     <button type="button" className="mock-node-circle node-current" title="Level 2: Start Now">
-                        <Sparkles size={28} />
+                        <AppIcon name="xp" size={28} />
                     </button>
                     <div className="node-current-speech-bubble">
                         <span>START HERE!</span>
@@ -473,7 +452,7 @@ function PreviewLearningPath() {
                 {/* Node 3: Locked */}
                 <div className="mock-path-node-wrap">
                     <button type="button" className="mock-node-circle node-locked" title="Level 3: Locked">
-                        <Lock size={22} />
+                        <AppIcon name="lock" size={22} />
                     </button>
                     <span className="mock-node-label text-muted">Level 3: Chemotherapy</span>
                 </div>
@@ -483,7 +462,7 @@ function PreviewLearningPath() {
                 {/* Node 4: Unit Mastery Trophy */}
                 <div className="mock-path-node-wrap">
                     <button type="button" className="mock-node-circle node-mastery" title="Unit Mastery Challenge">
-                        <Trophy size={26} />
+                        <AppIcon name="trophy" size={26} />
                     </button>
                     <span className="mock-node-label text-gold">Unit 1 Capstone</span>
                 </div>
@@ -553,7 +532,7 @@ function PreviewQuestionUI({
                                     <span className="choice-drug-meta">{opt.label}</span>
                                 </div>
                                 {isQuestionChecked && isSelected && isCorrect && (
-                                    <CheckCircle2 size={20} className="choice-feedback-icon correct" />
+                                    <AppIcon name="check-seal" size={20} className="choice-feedback-icon correct" />
                                 )}
                             </button>
                         );
@@ -565,7 +544,7 @@ function PreviewQuestionUI({
                     <div className="question-feedback-drawer drawer-correct">
                         <div className="feedback-drawer-inner">
                             <div className="feedback-icon-title">
-                                <CheckCircle2 size={24} className="feedback-check-icon" />
+                                <AppIcon name="check-seal" size={24} className="feedback-check-icon" />
                                 <div className="feedback-text-block">
                                     <span className="feedback-heading">Excellent Clinical Precision!</span>
                                     <p className="feedback-body">
@@ -634,7 +613,7 @@ function PreviewItemShop({
             <div className="shop-shelf-section">
                 <div className="shelf-header">
                     <div className="shelf-title-box">
-                        <Palette size={20} className="shelf-icon" />
+                        <AppIcon name="theme-palette" size={20} className="shelf-icon" />
                         <h3 className="shelf-heading">Customizations → Site Themes</h3>
                     </div>
                     <span className="shelf-count-tag">15 Collectible Themes</span>
@@ -721,7 +700,7 @@ function PreviewItemShop({
             <div className="shop-shelf-section">
                 <div className="shelf-header">
                     <div className="shelf-title-box">
-                        <ShoppingBag size={20} className="shelf-icon" />
+                        <AppIcon name="shop" size={20} className="shelf-icon" />
                         <h3 className="shelf-heading">Power-Ups & Boosts</h3>
                     </div>
                 </div>
@@ -779,7 +758,7 @@ function PreviewBadgesAndRewards() {
                 </div>
                 <div className="rewards-completion-text">
                     <div className="rewards-badge-tag">
-                        <Sparkles size={14} />
+                        <AppIcon name="xp" size={14} />
                         <span>LEVEL COMPLETED • PERFECT RECALL</span>
                     </div>
                     <h2 className="rewards-title">Flawless 100% Accuracy!</h2>
@@ -790,7 +769,7 @@ function PreviewBadgesAndRewards() {
                 <div className="rewards-stats-ribbon">
                     <div className="rewards-stat-item xp">
                         <div className="rewards-icon-bubble">
-                            <Award size={18} />
+                            <AppIcon name="xp" size={18} />
                         </div>
                         <div className="rewards-meta">
                             <span className="rewards-val">+50 XP</span>
@@ -810,7 +789,7 @@ function PreviewBadgesAndRewards() {
                     <div className="rewards-stat-divider" />
                     <div className="rewards-stat-item acc">
                         <div className="rewards-icon-bubble">
-                            <Shield size={18} />
+                            <AppIcon name="profile" size={18} />
                         </div>
                         <div className="rewards-meta">
                             <span className="rewards-val">100%</span>
@@ -830,14 +809,14 @@ function PreviewBadgesAndRewards() {
             {/* Achievement Badges Showcase */}
             <div className="rewards-badges-shelf duo-card">
                 <div className="badges-shelf-header">
-                    <Trophy size={20} className="trophy-gold" />
+                    <AppIcon name="trophy" size={20} className="trophy-gold" />
                     <h3 className="badges-shelf-title">Unlocked Achievement Badges</h3>
                 </div>
 
                 <div className="badges-grid">
                     <div className="badge-showcase-item">
                         <div className="badge-emblem-circle gold">
-                            <Trophy size={22} />
+                            <AppIcon name="trophy" size={22} />
                         </div>
                         <div className="badge-showcase-text">
                             <span className="badge-name">Unit 1 Master Champion</span>
@@ -847,7 +826,7 @@ function PreviewBadgesAndRewards() {
 
                     <div className="badge-showcase-item">
                         <div className="badge-emblem-circle green">
-                            <Sparkles size={22} />
+                            <AppIcon name="xp" size={22} />
                         </div>
                         <div className="badge-showcase-text">
                             <span className="badge-name">Sentinel Defender</span>
@@ -857,7 +836,7 @@ function PreviewBadgesAndRewards() {
 
                     <div className="badge-showcase-item">
                         <div className="badge-emblem-circle blue">
-                            <Shield size={22} />
+                            <AppIcon name="profile" size={22} />
                         </div>
                         <div className="badge-showcase-text">
                             <span className="badge-name">7-Day Study Streak</span>

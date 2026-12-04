@@ -19,7 +19,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     font-size: 0.95rem;
     font-weight: 700;
     text-decoration: none;
@@ -27,7 +27,7 @@
 }
 
 .login-back-link:hover {
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 .login-header-brand {
@@ -39,13 +39,13 @@
 }
 
 .login-header-brand .mascot-image {
-    filter: drop-shadow(0 2px 8px rgba(43, 182, 150, 0.28));
+    filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--color-primary) 28%, transparent));
 }
 
 .login-brand-title {
     font-size: 1.4rem;
     font-weight: 900;
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     letter-spacing: -0.03em;
     white-space: nowrap;
 }
@@ -91,7 +91,7 @@
 
 .login-subtitle {
     font-size: 0.9rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     margin: 0;
     line-height: 1.4;
 }
@@ -118,7 +118,7 @@
     font-size: 0.82rem;
     font-weight: 800;
     letter-spacing: 0.04em;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     cursor: pointer;
     transition: all 0.15s ease;
 }
@@ -129,7 +129,7 @@
 
 .login-tab-btn.active {
     background-color: var(--bg-surface);
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     border: 1px solid var(--border-color);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
@@ -147,14 +147,14 @@
 
 .login-alert.error {
     background-color: rgba(234, 43, 43, 0.15);
-    color: #ff6b6b;
+    color: var(--ui-danger-ink);
     border: 1px solid rgba(234, 43, 43, 0.35);
 }
 
 .login-alert.success {
-    background-color: rgba(45, 171, 105, 0.15);
-    color: #4ade80;
-    border: 1px solid rgba(45, 171, 105, 0.35);
+    background-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .login-form {
@@ -172,7 +172,7 @@
 .login-label {
     font-size: 0.75rem;
     font-weight: 800;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }
@@ -198,7 +198,7 @@
 }
 
 .login-input::placeholder {
-    color: var(--text-muted);
+    color: var(--ui-muted);
     opacity: 0.7;
 }
 
@@ -226,7 +226,7 @@
 .login-footer-info {
     text-align: center;
     font-size: 0.8rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     line-height: 1.35;
     margin-top: 0.25rem;
 }

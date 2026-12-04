@@ -1,5 +1,7 @@
+import AppIcon from "../icons/AppIcon.jsx";
+import { playNavTapSound } from "../../utils/uiSfx.js";
 import { useState } from "react";
-import { CheckCircle2, XCircle, ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import TallManText from "../TallManText/TallManText.jsx";
 import QuestionInfoModal from "../QuestionCard/QuestionInfoModal.jsx";
 import "./FeedbackDrawer.css";
@@ -29,9 +31,9 @@ function FeedbackDrawer({ evaluation, question, onContinue }) {
                 <div className="feedback-message-block">
                     <div className="feedback-icon-wrapper">
                         {isCorrect ? (
-                            <CheckCircle2 size={36} className="feedback-icon-correct" />
+                            <AppIcon name="check-seal" size={20} className="feedback-icon-correct" />
                         ) : (
-                            <XCircle size={36} className="feedback-icon-incorrect" />
+                            <AppIcon name="alert-seal" size={36} className="feedback-icon-incorrect" />
                         )}
                     </div>
 
@@ -61,7 +63,7 @@ function FeedbackDrawer({ evaluation, question, onContinue }) {
                         {evaluation.riskSummary && (
                             <div className="feedback-insight-box" role="note">
                                 <span className="feedback-insight-title">
-                                    <span className="feedback-insight-icon" aria-hidden="true">💡</span>
+                                    <span className="feedback-insight-icon" aria-hidden="true"><AppIcon name="insight" size={18} tone="gold" /></span>
                                     <span>{isCorrect ? "Did you know?" : "Why does this matter?"}</span>
                                 </span>
                                 <p className="feedback-insight-text">
@@ -74,11 +76,11 @@ function FeedbackDrawer({ evaluation, question, onContinue }) {
                             <div className="feedback-citation-row">
                                 <button
                                     type="button"
-                                    onClick={() => setShowInfoModal(true)}
+                                    onClick={() => { playNavTapSound(); setShowInfoModal(true); }}
                                     className="feedback-citation-btn"
                                     aria-label="View official citation and source verification"
                                 >
-                                    <ShieldCheck size={15} className="feedback-citation-icon" />
+                                    <AppIcon name="citation" size={15} className="feedback-citation-icon" />
                                     <span>Official Reference & Citation</span>
                                 </button>
                             </div>

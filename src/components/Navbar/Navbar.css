@@ -31,14 +31,14 @@
 }
 
 .navbar-logo-icon .mascot-image {
-    filter: drop-shadow(0 2px 8px rgba(43, 182, 150, 0.28));
+    filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--color-primary) 28%, transparent));
 }
 
 .navbar-logo-text {
     font-size: 1.75rem;
     font-weight: 900;
     letter-spacing: -0.03em;
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     white-space: nowrap;
 }
 
@@ -50,7 +50,7 @@
 
 .navbar-badge {
     font-size: 0.85rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     font-weight: 800;
     letter-spacing: 0.05em;
 }

@@ -1,0 +1,51 @@
+.clinical-prop-card {
+    --prop-ink: #241f1c; --prop-muted: #534b45; --prop-accent: #166d46; --prop-paper: #f8f6f0;
+    --text-white: var(--prop-ink); --text-primary: var(--prop-ink); --text-muted: var(--prop-muted); --color-primary: var(--prop-accent); --color-primary-hover: var(--prop-accent); --color-secondary: var(--prop-accent);
+    --bg-page: var(--prop-paper); --bg-surface: var(--prop-paper); --bg-card: var(--prop-paper); --border-color: rgba(36,31,28,.12);
+    position: relative; isolation: isolate; width: 100%; max-width: 680px; min-width: 0; max-height: none; margin: 0 auto;
+    padding: 18px; border: 1px solid #d3d0c7; border-radius: 12px; background: var(--prop-paper); color: var(--prop-ink); color-scheme: light; overflow-wrap: anywhere; box-shadow: 0 5px 16px #00000016;
+}
+.clinical-prop-content { position: relative; min-width: 0; }
+.clinical-prop-heading { display: flex; align-items: center; gap: .6rem; padding-bottom: .6rem; margin-bottom: .65rem; border-bottom: 1px solid #166d4630; }
+.clinical-prop-titles { flex: 1; min-width: 0; }
+.clinical-prop-heading h3 { color: var(--prop-ink); margin: .15rem 0 0; font-size: .95rem; line-height: 1.3; }
+.clinical-prop-caption { display: block; color: var(--prop-accent); font-size: .6rem; line-height: 1.3; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+.clinical-prop-emblem { width: 36px; height: 36px; aspect-ratio: 1; flex: 0 0 36px; color: var(--prop-accent); }
+.clinical-prop-stamp { flex-shrink: 0; color: var(--prop-accent); padding: .2rem .4rem; border: 1px solid currentColor; border-radius: 4px; text-transform: uppercase; font-size: .6rem; font-weight: 900; letter-spacing: .04em; }
+.clinical-prop-rx_pad { --prop-ink: #1e293b; border-left: 5px solid #166d46; }
+.clinical-prop-signature { display: flex; align-items: end; justify-content: flex-end; gap: .5rem; margin-top: .7rem; color: var(--prop-muted); font-size: .6rem; }
+.clinical-prop-signature > span:last-child { width: 28%; min-height: 1em; border-bottom: 1px solid #534b4560; }
+.clinical-prop-inventory_clipboard { --prop-paper: #f9fafb; padding: 12px 10px 10px; border: 2px solid #6b4423; background: #8c6239; }
+.clinical-prop-inventory_clipboard .clinical-prop-content { padding: 14px; border: 1px solid #d1d5db; border-radius: 5px; background: var(--prop-paper); }
+.clinical-prop-clip { position: absolute; z-index: 1; top: -8px; left: 50%; translate: -50% 0; width: 72px; height: 24px; aspect-ratio: 3; pointer-events: none; }
+.clinical-prop-inventory_clipboard .clinical-prop-heading { padding-top: 4px; }
+.clinical-prop-shelf_bin_label { --prop-paper: #f1f5f9; --prop-accent: #1e5a9c; padding-left: 24px; border-color: #a9c4d7; }
+.clinical-prop-shelf_bin_label::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 8px; border-radius: 11px 0 0 11px; background: repeating-linear-gradient(135deg, #f3bb4b 0 6px, #287b77 6px 12px); pointer-events: none; }
+.clinical-prop-grommet { width: 20px; height: 20px; aspect-ratio: 1; flex: 0 0 20px; border: 4px solid #9aa8b1; border-radius: 50%; background: #e2e8f0; box-shadow: inset 0 0 0 1px #64748b, 0 0 0 1px #cbd5e1; }
+.clinical-prop-counseling_sheet { --prop-paper: #fff; --prop-accent: #5d3ea8; border-color: #b8d7c4; background: linear-gradient(#f0fdf4 0 65px, #fff 65px); }
+.clinical-prop-card dt, .clinical-prop-card small { color: var(--prop-muted); }
+.clinical-prop-card dd, .clinical-prop-card p, .clinical-prop-card .tallman-text { color: var(--prop-ink); }
+.clinical-prop-card .tallman-highlight, .clinical-prop-card a { color: var(--prop-accent); text-decoration-color: currentColor; }
+.clinical-prop-card input { color: var(--prop-ink); caret-color: var(--prop-accent); }
+.clinical-prop-card button:focus-visible, .clinical-prop-card input:focus-visible, .clinical-prop-card a:focus-visible { outline: 3px solid var(--prop-accent); outline-offset: 2px; }
+.clinical-prop-card.is-compact .clinical-prop-heading { margin-bottom: .4rem; }
+.clinical-prop-card.is-compact .clinical-prop-heading h3 { font-size: .82rem; }
+.clinical-prop-card .audio-pronounce-btn { color: var(--prop-accent); background: rgba(36,31,28,.05); border-color: var(--prop-accent); box-shadow: none; }
+.clinical-prop-card .audio-pronounce-btn.playing { background: var(--prop-accent); color: #fff; }
+.clinical-prop-card input::placeholder, .clinical-prop-card .tm-preview-placeholder { color: var(--prop-muted); opacity: 1; }
+
+@media (max-width: 768px) { .clinical-prop-card { padding: 12px; } .clinical-prop-inventory_clipboard { padding: 12px 8px 8px; } .clinical-prop-inventory_clipboard .clinical-prop-content { padding: 12px; } .clinical-prop-shelf_bin_label { padding-left: 18px; } }
+@media (max-width: 480px) { .clinical-prop-heading { gap: .4rem; } .clinical-prop-heading h3 { font-size: .85rem; } .clinical-prop-emblem { width: 30px; height: 30px; flex-basis: 30px; } .clinical-prop-stamp { max-width: 72px; white-space: normal; } }
+@media (prefers-reduced-motion: reduce) { .clinical-prop-card { animation: none; transition: none; } }
+
+/* Root-captured theme accents survive this component's dark-on-paper token scope. */
+.clinical-prop-card { border-color: color-mix(in srgb, var(--vn-theme-primary, #166d46) 45%, #d3d0c7); }
+.clinical-prop-heading { border-bottom-color: color-mix(in srgb, var(--vn-theme-primary, #166d46) 35%, transparent); background: color-mix(in srgb, var(--vn-theme-primary, #166d46) 8%, transparent); }
+.clinical-prop-emblem { color: var(--vn-theme-primary, var(--prop-accent)); }
+.clinical-prop-rx_pad { border-left-color: var(--vn-theme-primary, #166d46); }
+.clinical-prop-inventory_clipboard { box-shadow: inset 0 0 0 2px var(--vn-theme-primary, #166d46), 0 5px 16px #00000016; }
+.clinical-prop-shelf_bin_label::before { background: repeating-linear-gradient(135deg, #f3bb4b 0 6px, var(--vn-theme-primary, #287b77) 6px 12px); }
+.clinical-prop-counseling_sheet { background: linear-gradient(color-mix(in srgb, var(--vn-theme-primary, #166d46) 8%, #f0fdf4) 0 65px, #fff 65px); }
+
+/* Local ink aliases keep descendant theme-aware widgets readable on paper. */
+.clinical-prop-card { --ui-ink: var(--prop-ink); --ui-muted: var(--prop-muted); --ui-accent-ink: var(--prop-accent); --ui-secondary-ink: var(--prop-accent); --ui-soft: color-mix(in srgb, var(--prop-accent) 10%, var(--prop-paper)); --ui-focus: var(--prop-accent); --ui-gold: #805b00; --ui-warning-ink: #754816; --ui-danger-ink: #b91c1c; }

@@ -1,4 +1,6 @@
-import { Compass, RotateCcw } from "lucide-react";
+import AppIcon from "../icons/AppIcon.jsx";
+import { playNavTapSound } from "../../utils/uiSfx.js";
+import { RotateCcw } from "lucide-react";
 import DispensingDefenseQuestion from "./DispensingDefenseQuestion.jsx";
 import MultipleChoiceQuestion from "./MultipleChoiceQuestion.jsx";
 import MatchingQuestion from "./MatchingQuestion.jsx";
@@ -45,11 +47,17 @@ function QuestionRenderer({
     const questionOrigin = isReviewQuestion ? getQuestionOrigin(question) : null;
     const originText = questionOrigin ? formatQuestionOrigin(questionOrigin) : "";
 
+    const selectChoice = (answer) => {
+        if (isSubmitted || answer === selectedAnswer) return;
+        playNavTapSound();
+        onSelect(answer);
+    };
+
     let content;
 
     switch (question.type) {
         case "dispensing_defense":
-            content = <DispensingDefenseQuestion question={question} selectedAnswer={selectedAnswer} onSelect={onSelect} isSubmitted={isSubmitted} />;
+            content = <DispensingDefenseQuestion question={question} selectedAnswer={selectedAnswer} onSelect={selectChoice} isSubmitted={isSubmitted} />;
             break;
 
         case "sound_alike":
@@ -58,7 +66,7 @@ function QuestionRenderer({
                     key={question.id}
                     question={question}
                     selectedAnswer={selectedAnswer}
-                    onSelect={onSelect}
+                    onSelect={selectChoice}
                     isSubmitted={isSubmitted}
                 />
             );
@@ -95,7 +103,7 @@ function QuestionRenderer({
                 <MultipleChoiceQuestion
                     question={question}
                     selectedAnswer={selectedAnswer}
-                    onSelect={onSelect}
+                    onSelect={selectChoice}
                     isSubmitted={isSubmitted}
                 />
             );
@@ -107,7 +115,7 @@ function QuestionRenderer({
                     <MultipleChoiceQuestion
                         question={question}
                         selectedAnswer={selectedAnswer}
-                        onSelect={onSelect}
+                        onSelect={selectChoice}
                         isSubmitted={isSubmitted}
                     />
                 );
@@ -139,7 +147,7 @@ function QuestionRenderer({
                     )}
                     {originText && (
                         <div className="question-origin-badge" aria-label={`Question origin: ${originText}`}>
-                            <Compass size={13} className="question-origin-icon" />
+                            <AppIcon name="quests" size={13} className="question-origin-icon" />
                             <span className="question-origin-text">{originText}</span>
                         </div>
                     )}

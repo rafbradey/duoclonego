@@ -1,40 +1,40 @@
 .npc-order-context, .npc-rx-order dl { display: flex; flex-wrap: wrap; gap: .5rem; margin: .3rem 0; }
 .npc-order-context > div, .npc-rx-order dl > div { flex: 1 1 140px; padding: .5rem; background: var(--bg-page); border-radius: 8px; }
-.npc-order-context dt, .npc-rx-order dt { text-transform: capitalize; font-size: .65rem; color: var(--text-muted); }
+.npc-order-context dt, .npc-rx-order dt { text-transform: capitalize; font-size: .65rem; color: var(--ui-muted); }
 .npc-order-context dd, .npc-rx-order dd { margin: .25rem 0 0; font-size: .75rem; color: var(--text-white); overflow-wrap: anywhere; }
 .npc-rx-order h3 { margin: .4rem 0; font-size: .9rem; }
 .npc-spoken-order { color: var(--text-white); font-size: .8rem; line-height: 1.5; }
-.npc-return-map { color: var(--text-muted); font-size: .8rem; min-height: 40px; cursor: pointer; }
+.npc-return-map { color: var(--ui-muted); font-size: .8rem; min-height: 40px; cursor: pointer; }
 .npc-scene-status-bar { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; }
-.npc-checkpoint-chip { padding: .2rem .5rem; border-radius: 999px; background: #ffffff08; min-width: 0; flex: 1; color: var(--text-muted); font-size: .68rem; font-weight: 700; line-height: 1.5; }
+.npc-checkpoint-chip { padding: .2rem .5rem; border-radius: 999px; background: var(--vn-theme-soft); min-width: 0; flex: 1; color: var(--ui-muted); font-size: .68rem; font-weight: 700; line-height: 1.5; }
 .npc-phase-dots { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
 .npc-phase-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); opacity: .3; }
-.npc-phase-dot.is-active { opacity: 1; background: var(--color-primary); box-shadow: 0 0 8px #2ecc7155; }
+.npc-phase-dot.is-active { opacity: 1; background: var(--color-primary); box-shadow: 0 0 8px var(--vn-theme-focus); }
 .npc-phase-dot.is-complete { opacity: .75; background: var(--color-primary); }
-.npc-reward-preview { padding: .2rem .55rem; border-radius: 99px; background: #ffffff08; color: var(--text-muted); font-size: .68rem; font-weight: 700; }
+.npc-reward-preview { padding: .2rem .55rem; border-radius: 99px; background: var(--vn-theme-soft); color: var(--ui-muted); font-size: .68rem; font-weight: 700; }
 .npc-debrief-card { padding: 1rem; border-radius: 14px; background: color-mix(in srgb, var(--color-primary) 4%, var(--bg-page)); color: var(--text-white); }
 .npc-debrief-header, .npc-debrief-chips { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .npc-debrief-header { justify-content: space-between; margin-bottom: .75rem; }
 .npc-status-pill, .npc-source-chip, .npc-drug-pill, .npc-reward-chip, .npc-no-hearts-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .6rem; border-radius: 99px; font-size: .72rem; font-weight: 800; max-width: 100%; overflow-wrap: anywhere; }
-.npc-status-pill.is-correct { color: #7ce6b5; background: #2ecc7118; }
-.npc-status-pill.is-review { color: #f4cf82; background: #f4cf8214; }
-.npc-source-chip { color: var(--text-muted); font-size: .65rem; text-decoration: none; }
-.npc-source-chip:hover { color: var(--text-white); background: #ffffff08; }
-.npc-drug-pill { background: #ffffff0a; border-radius: 10px; padding: .5rem .7rem; }
-.npc-drug-pill > span:first-child { font-size: .6rem; color: var(--text-muted); text-transform: uppercase; }
-.npc-reward-chip { background: #2ecc7118; color: #8cf1cf; animation: npcChipPop 320ms cubic-bezier(.2,.9,.3,1.3) both; box-shadow: 0 0 12px #2ecc7112; }
-.npc-reward-chip.is-xp { color: #f4cf82; background: #f4cf8214; animation-delay: 90ms; }
-.npc-reward-chip.is-replay, .npc-no-hearts-chip { background: #ffffff08; color: var(--text-muted); box-shadow: none; animation: none; }
+.npc-status-pill.is-correct { color: var(--vn-theme-ink); background: var(--vn-theme-soft); }
+.npc-status-pill.is-review { color: var(--vn-theme-ink); background: var(--vn-theme-soft); }
+.npc-source-chip { color: var(--ui-muted); font-size: .65rem; text-decoration: none; }
+.npc-source-chip:hover { color: var(--text-white); background: var(--vn-theme-soft); }
+.npc-drug-pill { background: var(--vn-theme-soft); border-radius: 10px; padding: .5rem .7rem; }
+.npc-drug-pill > span:first-child { font-size: .6rem; color: var(--ui-muted); text-transform: uppercase; }
+.npc-reward-chip { background: var(--vn-theme-soft); color: var(--vn-theme-ink); animation: npcChipPop 320ms cubic-bezier(.2,.9,.3,1.3) both; box-shadow: 0 0 12px var(--vn-theme-focus); }
+.npc-reward-chip.is-xp { color: var(--vn-theme-ink); background: var(--vn-theme-soft); animation-delay: 90ms; }
+.npc-reward-chip.is-replay, .npc-no-hearts-chip { background: var(--vn-theme-soft); color: var(--ui-muted); box-shadow: none; animation: none; }
 .npc-clinical-note { margin-top: .85rem; font-size: .78rem; line-height: 1.65; }
-.npc-clinical-note strong { color: var(--text-muted); font-size: .65rem; text-transform: uppercase; letter-spacing: .05em; }
+.npc-clinical-note strong { color: var(--ui-muted); font-size: .65rem; text-transform: uppercase; letter-spacing: .05em; }
 .npc-clinical-note p { margin: .25rem 0 0; }
 .npc-save-status, .npc-save-error { font-size: .75rem; line-height: 1.5; margin-top: .65rem; }
-.npc-save-error { color: #f4cf82; }
+.npc-save-error { color: var(--vn-theme-ink); }
 @keyframes npcChipPop { from { opacity: 0; transform: translateY(4px) scale(.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (max-width: 768px) { .npc-debrief-card { padding: .75rem; } .npc-scene-status-bar { gap: .4rem; } .vn-scene-overlay { padding-bottom: calc(.85rem + env(safe-area-inset-bottom, 0px)); } }
 @media (prefers-reduced-motion: reduce) { .npc-reward-chip { animation: none; } }
 
-.npc-order-context > div, .npc-rx-order, .npc-spoken-order { background: linear-gradient(135deg,rgba(17,60,48,.88),rgba(8,34,31,.94)); border: 1px solid rgba(46,204,113,.2); backdrop-filter: blur(14px); }
+.npc-order-context > div, .npc-rx-order, .npc-spoken-order { background: linear-gradient(135deg,var(--vn-theme-surface),var(--vn-theme-page)); border: 1px solid var(--vn-theme-border); backdrop-filter: blur(14px); }
 
 /* Flat, readable handoff metadata; every order value remains available. */
 .npc-order-context, .npc-rx-order dl { gap: .2rem .65rem; }
@@ -42,11 +42,11 @@
 .npc-order-context dt, .npc-rx-order dt { flex-shrink: 0; }
 .npc-order-context dt::after, .npc-rx-order dt::after { content: ":"; }
 .npc-order-context dd, .npc-rx-order dd { margin: 0; }
-.npc-order-context > div + div::before, .npc-rx-order dl > div + div::before { content: "•"; color: var(--text-muted); margin-right: .25rem; }
-.npc-order-context, .npc-rx-order { padding: .5rem .7rem; border-radius: 10px; background: rgba(46,204,113,.06); border: 1px solid rgba(46,204,113,.15); }
+.npc-order-context > div + div::before, .npc-rx-order dl > div + div::before { content: "•"; color: var(--ui-muted); margin-right: .25rem; }
+.npc-order-context, .npc-rx-order { padding: .5rem .7rem; border-radius: 10px; background: var(--vn-theme-soft); border: 1px solid var(--vn-theme-border); }
 .npc-rx-order h3 { font-size: .75rem; margin: 0 0 .3rem; }
 /* The complete order stays readable rather than being ellipsized into a tooltip. */
-.npc-rx-order dl > .npc-rx-orderedText { flex-basis: 100%; color: #a3f5d4; }
+.npc-rx-order dl > .npc-rx-orderedText { flex-basis: 100%; color: var(--vn-theme-primary); }
 
 @media (min-width: 769px) {
     .npc-encounter-overlay { height: 100dvh; max-height: 100dvh; overflow: hidden; box-sizing: border-box; padding: 12px 20px; justify-content: space-between; gap: 10px; }
@@ -77,22 +77,22 @@
 .npc-encounter-overlay .vn-clinical-slot { width: 100%; max-width: 680px; margin-inline: auto; animation: npcSceneCardEnter 200ms ease-out both; }
 .npc-briefing-card { display: flex; flex-direction: column; gap: .65rem; color: var(--text-white); }
 .npc-briefing-card .npc-scene-status-bar { margin: 0; }
-.npc-briefing-tag { color: #8ce5cc; font-size: .65rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+.npc-briefing-tag { color: var(--vn-theme-ink); font-size: .65rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
 .npc-briefing-card h2 { margin: 0; font-size: clamp(1.15rem,2vw,1.5rem); line-height: 1.2; }
-.npc-briefing-scenario { margin: 0; font-size: .88rem; line-height: 1.5; color: var(--text-muted); text-wrap: pretty; }
+.npc-briefing-scenario { margin: 0; font-size: .88rem; line-height: 1.5; color: var(--ui-muted); text-wrap: pretty; }
 .npc-briefing-stakes { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
-.npc-challenge-badge { padding: .35rem .6rem; border-radius: 99px; font-size: .68rem; font-weight: 800; background: #2bb69618; color: #96e6d1; }
-.npc-briefing-beats { display: flex; align-items: center; gap: .5rem; color: var(--text-muted); font-size: .65rem; margin-top: .15rem; }
+.npc-challenge-badge { padding: .35rem .6rem; border-radius: 99px; font-size: .68rem; font-weight: 800; background: var(--vn-theme-soft); color: var(--vn-theme-ink); }
+.npc-briefing-beats { display: flex; align-items: center; gap: .5rem; color: var(--ui-muted); font-size: .65rem; margin-top: .15rem; }
 .npc-beat-dots { display: inline-flex; align-items: center; gap: 5px; }
-.npc-beat-dot { width: 6px; height: 6px; border-radius: 50%; background: #ffffff24; transition: background-color 200ms ease-out, transform 200ms ease-out; }
-.npc-beat-dot.is-read { background: #2bb69680; }
-.npc-beat-dot.is-current { background: #8ce5cc; transform: scale(1.2); animation: npcBeatPulse 1.6s ease-in-out infinite; }
+.npc-beat-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--vn-theme-border); transition: background-color 200ms ease-out, transform 200ms ease-out; }
+.npc-beat-dot.is-read { background: var(--vn-theme-primary); }
+.npc-beat-dot.is-current { background: var(--vn-theme-ink); transform: scale(1.2); animation: npcBeatPulse 1.6s ease-in-out infinite; }
 @keyframes npcSceneCardEnter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes npcBeatPulse { 50% { box-shadow: 0 0 0 4px #2bb69618; } }
+@keyframes npcBeatPulse { 50% { box-shadow: 0 0 0 4px var(--vn-theme-soft); } }
 @media (min-width: 769px) {
     .npc-encounter-overlay .vn-scene-stage { max-height: min(100%, 820px); margin-block: auto; }
     .npc-encounter-intro .vn-scene-stage { justify-content: flex-start; }
-    .npc-encounter-intro .vn-clinical-slot { min-height: clamp(210px, 31dvh, 285px); display: flex; align-items: center; padding: 18px 24px; background: linear-gradient(135deg,rgba(20,63,52,.95),rgba(8,31,29,.96)); }
+    .npc-encounter-intro .vn-clinical-slot { min-height: clamp(210px, 31dvh, 285px); display: flex; align-items: center; padding: 18px 24px; background: linear-gradient(135deg,var(--vn-theme-soft),var(--vn-theme-surface)); }
     .npc-encounter-intro .npc-briefing-card { width: 100%; }
     .npc-encounter-intro .vn-dual-stage { margin-top: auto; flex-basis: 175px; max-height: 175px; }
     .npc-encounter-intro .vn-cast-slot { max-height: 175px; }
@@ -109,3 +109,14 @@
     .npc-encounter-overlay .vn-clinical-slot, .npc-beat-dot.is-current, .npc-encounter-decision .vn-cast-slot { animation: none; }
     .npc-beat-dot { transition: none; }
 }
+
+/* Illustrated Act 2 documents own their local light-surface contrast. */
+.clinical-prop-card .npc-order-context, .clinical-prop-card .npc-rx-order, .clinical-prop-card .npc-spoken-order { color: var(--prop-ink); background: rgba(36,31,28,.05); border: 1px solid rgba(36,31,28,.12); backdrop-filter: none; border-radius: 8px; }
+.clinical-prop-card .npc-rx-order dl > .npc-rx-orderedText { color: var(--prop-accent); }
+.clinical-prop-card .npc-order-context > div, .clinical-prop-card .npc-rx-order dl > div { background: transparent; color: var(--prop-ink); }
+.clinical-prop-card .npc-stock-scenario { font-size: .83rem; line-height: 1.5; margin: 0; }
+.clinical-prop-card .npc-spoken-order { padding: .5rem; }
+.npc-encounter-decision .vn-clinical-slot { min-height: 0; flex: 0 1 auto; overflow-y: auto; overscroll-behavior: contain; }
+@media (min-width: 769px) { .npc-encounter-decision .vn-clinical-slot { max-height: calc(100dvh - 330px); } }
+
+.npc-checkpoint-chip, .npc-reward-preview, .npc-source-chip, .npc-no-hearts-chip, .npc-return-map, .npc-clinical-note strong, .npc-briefing-scenario, .npc-briefing-beats { color: var(--vn-theme-muted, var(--ui-muted)); }

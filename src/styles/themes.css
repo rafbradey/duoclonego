@@ -682,3 +682,55 @@ body[data-theme="default"],
     background: radial-gradient(circle at 50% 15%, rgba(245, 158, 11, 0.1) 0%, transparent 55%),
                 radial-gradient(circle at 80% 85%, rgba(255, 215, 0, 0.06) 0%, transparent 50%);
 }
+
+/* Shared VN tokens follow the existing root/body theme attribute, including previews. */
+:root, [data-theme] {
+    --vn-theme-primary: var(--color-primary, #2bb696);
+    --vn-theme-secondary: var(--color-secondary, #4f8ebc);
+    --vn-theme-hover: var(--color-primary-hover, #34c7a6);
+    --vn-theme-shadow: var(--color-primary-shadow, #1d8d74);
+    --vn-theme-surface: var(--bg-surface, #18243c);
+    --vn-theme-page: var(--bg-page, #0f172a);
+    --vn-theme-border: var(--border-color, #243656);
+    --vn-theme-ink: var(--text-white, #f8fafc);
+    --vn-theme-muted: color-mix(in srgb, var(--text-white, #f8fafc) 75%, var(--bg-surface, #18243c));
+    --vn-theme-soft: color-mix(in srgb, var(--color-primary, #2bb696) 12%, var(--bg-surface, #18243c));
+    --vn-theme-focus: color-mix(in srgb, var(--color-primary, #2bb696) 40%, transparent);
+    --vn-theme-on-primary: #000000;
+    --vn-theme-primary-ink: var(--vn-theme-on-primary, #000000);
+    --vn-theme-on-hover: #000000;
+}
+[data-theme="cloud_nine"] { --vn-theme-on-hover: #ffffff; }
+
+/* Phase 4.20: inherited UI tokens also work inside local theme previews. */
+:root, [data-theme] {
+    --ui-ink: var(--text-white);
+    --ui-muted: color-mix(in srgb, var(--text-white) 75%, var(--bg-surface));
+    --ui-accent-ink: color-mix(in srgb, var(--color-primary) 20%, var(--text-white));
+    --ui-soft: color-mix(in srgb, var(--color-primary) 12%, var(--bg-surface));
+    --ui-focus: var(--ui-accent-ink);
+    --ui-scrollbar: color-mix(in srgb, var(--color-primary) 45%, var(--bg-surface));
+    --ui-on-primary: var(--vn-theme-on-primary, #000000);
+    --ui-on-hover: var(--vn-theme-on-hover, #000000);
+    --ui-on-danger: #ffffff;
+}
+
+:root, [data-theme] {
+    --ui-danger-ink: #ff9999;
+    --ui-warning-ink: #fcd34d;
+    --ui-platinum: #b6f4e0;
+    --ui-gold: #ffd166;
+    --ui-danger-fill: #ba1e1e;
+}
+[data-theme="cloud_nine"] {
+    --ui-danger-ink: #b91c1c;
+    --ui-warning-ink: #854d0e;
+    --ui-platinum: #14695a;
+    --ui-gold: #805b00;
+}
+
+:root, [data-theme] {
+    --ui-secondary-ink: color-mix(in srgb, var(--color-secondary) 20%, var(--text-white));
+    --ui-bronze: #e8b383;
+}
+[data-theme="cloud_nine"] { --ui-bronze: #754015; }

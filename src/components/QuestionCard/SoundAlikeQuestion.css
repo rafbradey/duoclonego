@@ -22,15 +22,15 @@
 }
 
 .badge-acoustic {
-    background-color: rgba(28, 176, 246, 0.12);
-    border: 1px solid rgba(28, 176, 246, 0.35);
-    color: var(--color-secondary);
+    background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
+    color: var(--ui-secondary-ink);
 }
 
 .badge-read-back {
     background-color: rgba(255, 170, 0, 0.12);
     border: 1px solid rgba(255, 170, 0, 0.35);
-    color: #ffaa00;
+    color: var(--ui-warning-ink);
 }
 
 .badge-icon-pulse {
@@ -71,7 +71,7 @@
 
 .sound-audio-deck.sound-deck-playing {
     border-color: var(--color-secondary);
-    box-shadow: 0 0 16px rgba(28, 176, 246, 0.25), 0 4px var(--border-color);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--color-primary) 25%, transparent), 0 4px var(--border-color);
 }
 
 .sound-deck-header {
@@ -85,7 +85,7 @@
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 .sound-speed-btn {
@@ -94,7 +94,7 @@
     gap: 0.35rem;
     background: var(--bg-page);
     border: 1px solid var(--border-color);
-    color: var(--text-muted);
+    color: var(--ui-muted);
     font-size: 0.72rem;
     font-weight: 800;
     padding: 0.25rem 0.65rem;
@@ -109,9 +109,9 @@
 }
 
 .sound-speed-btn.speed-slow {
-    border-color: rgba(28, 176, 246, 0.5);
-    background-color: rgba(28, 176, 246, 0.15);
-    color: var(--color-secondary);
+    border-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
+    background-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-secondary-ink);
 }
 
 /* Oral Order Medication Display */
@@ -151,18 +151,18 @@
     align-items: center;
     justify-content: center;
     gap: 0.85rem;
-    background: linear-gradient(180deg, rgba(28, 176, 246, 0.15) 0%, rgba(28, 176, 246, 0.08) 100%);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 15%, transparent) 0%, color-mix(in srgb, var(--color-primary) 8%, transparent) 100%);
     border: 2px solid var(--color-secondary);
     border-radius: 14px;
     padding: 0.95rem 1.35rem;
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
     cursor: pointer;
     box-shadow: 0 4px var(--border-color);
     transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
 }
 
 .sound-play-button:hover {
-    background-color: rgba(28, 176, 246, 0.22);
+    background-color: color-mix(in srgb, var(--color-primary) 22%, transparent);
     transform: translateY(-2px);
     box-shadow: 0 6px var(--border-color);
 }
@@ -173,9 +173,9 @@
 }
 
 .sound-play-button.playing {
-    background-color: rgba(28, 176, 246, 0.25);
-    border-color: #58cc02;
-    color: #58cc02;
+    background-color: color-mix(in srgb, var(--color-primary) 25%, transparent);
+    border-color: var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 .sound-play-text {
@@ -227,7 +227,7 @@
     border: 1px solid rgba(255, 170, 0, 0.25);
     border-radius: 10px;
     padding: 0.5rem 0.75rem;
-    color: #ffc107;
+    color: var(--ui-warning-ink);
 }
 
 /* Choice Buttons */
@@ -240,7 +240,7 @@
 .sound-selected-icon {
     position: absolute;
     right: 1.25rem;
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 @media (max-width: 500px) {

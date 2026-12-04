@@ -14,8 +14,8 @@
     justify-content: space-between;
     gap: 1.5rem;
     padding: 1.75rem 2rem;
-    background: linear-gradient(135deg, rgba(88, 204, 2, 0.12) 0%, rgba(30, 41, 59, 0.4) 100%);
-    border: 1.5px solid rgba(88, 204, 2, 0.3);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--color-primary) 12%, transparent) 0%, var(--bg-surface) 100%);
+    border: 1.5px solid color-mix(in srgb, var(--color-primary) 30%, transparent);
     border-radius: 16px;
 }
 
@@ -33,13 +33,13 @@
 }
 
 .quests-header-icon {
-    color: #e6b800;
+    color: var(--ui-gold);
 }
 
 .quests-header-subtitle {
     font-size: 0.95rem;
     line-height: 1.4;
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 .quests-mascot-wrap {
@@ -78,8 +78,8 @@
     gap: 0.4rem;
     font-size: 0.8rem;
     font-weight: 700;
-    color: var(--text-muted);
-    background: rgba(255, 255, 255, 0.05);
+    color: var(--ui-muted);
+    background: color-mix(in srgb, var(--ui-ink) 5%, transparent);
     padding: 0.25rem 0.65rem;
     border-radius: 12px;
 }
@@ -91,7 +91,7 @@
 }
 
 .quest-card {
-    background: var(--bg-card);
+    background: var(--bg-surface);
     border: 1.5px solid var(--border-color);
     border-radius: 14px;
     padding: 1.25rem 1.5rem;
@@ -107,8 +107,8 @@
 }
 
 .quest-card.completed {
-    border-color: rgba(88, 204, 2, 0.4);
-    background: linear-gradient(135deg, var(--bg-card) 0%, rgba(88, 204, 2, 0.04) 100%);
+    border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+    background: linear-gradient(135deg, var(--bg-surface) 0%, color-mix(in srgb, var(--color-primary) 4%, transparent) 100%);
 }
 
 .quest-left {
@@ -130,23 +130,23 @@
 }
 
 .quest-icon-wrap.color-green {
-    background: rgba(88, 204, 2, 0.15);
-    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
 }
 
 .quest-icon-wrap.color-blue {
-    background: rgba(28, 176, 246, 0.15);
-    color: #1cb0f6;
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
 }
 
 .quest-icon-wrap.color-yellow {
-    background: rgba(255, 200, 0, 0.15);
-    color: #ffc800;
+    background: var(--ui-soft);
+    color: var(--ui-gold);
 }
 
 .quest-icon-wrap.color-mint {
-    background: rgba(43, 182, 150, 0.18);
-    color: #2bb696;
+    background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+    color: var(--ui-accent-ink);
 }
 
 .quest-energy-icon {
@@ -180,19 +180,19 @@
 .quest-progress-text {
     font-size: 0.8rem;
     font-weight: 700;
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 .quest-desc {
     font-size: 0.82rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     margin: 0;
     line-height: 1.35;
 }
 
 .quest-progress-track {
     height: 6px;
-    background: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
     border-radius: 4px;
     overflow: hidden;
     margin-top: 0.2rem;
@@ -209,15 +209,15 @@
 }
 
 .quest-progress-fill.color-blue {
-    background: #1cb0f6;
+    background: var(--color-primary);
 }
 
 .quest-progress-fill.color-yellow {
-    background: #ffc800;
+    background: var(--color-primary);
 }
 
 .quest-progress-fill.color-mint {
-    background: #2bb696;
+    background: var(--color-primary);
 }
 
 .quest-right {
@@ -237,7 +237,7 @@
     padding: 0.25rem 0.65rem;
     border-radius: 8px;
     background: rgba(255, 200, 0, 0.12);
-    color: #ffd700;
+    color: var(--ui-gold);
     border: 1px solid rgba(255, 200, 0, 0.3);
 }
 
@@ -250,11 +250,11 @@
 }
 
 .quest-status-badge.done {
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 .quest-status-badge.in-progress {
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 /* Milestones Grid */
@@ -265,7 +265,7 @@
 }
 
 .milestone-card {
-    background: var(--bg-card);
+    background: var(--bg-surface);
     border: 1.5px solid var(--border-color);
     border-radius: 14px;
     padding: 1.15rem;
@@ -279,12 +279,12 @@
 
 .milestone-card:hover {
     transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, 0.2);
+    border-color: color-mix(in srgb, var(--ui-ink) 20%, transparent);
 }
 
 .milestone-card.unlocked {
-    border-color: rgba(88, 204, 2, 0.4);
-    background: linear-gradient(135deg, var(--bg-card) 0%, rgba(88, 204, 2, 0.03) 100%);
+    border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+    background: linear-gradient(135deg, var(--bg-surface) 0%, color-mix(in srgb, var(--color-primary) 3%, transparent) 100%);
 }
 
 .milestone-icon-wrap {
@@ -332,13 +332,13 @@
 .milestone-desc {
     font-size: 0.78rem;
     line-height: 1.35;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     margin: 0;
 }
 
 .milestone-progress-track {
     height: 5px;
-    background: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
     border-radius: 4px;
     overflow: hidden;
     margin-top: 0.35rem;
@@ -377,7 +377,7 @@
         align-items: center;
         justify-content: space-between;
         padding-top: 0.5rem;
-        border-top: 1px solid rgba(255, 255, 255, 0.05);
+        border-top: 1px solid color-mix(in srgb, var(--ui-ink) 5%, transparent);
     }
 }
 
@@ -416,7 +416,7 @@
     gap: 0.75rem;
     padding: 0.85rem 1.25rem;
     border-radius: 12px;
-    background: #1a2c35;
+    background: var(--bg-surface);
     border: 2px solid var(--color-border);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     z-index: 1000;
@@ -427,18 +427,18 @@
 
 .quests-toast.success {
     border-color: var(--color-primary);
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 .quests-toast.error {
     border-color: #ea2b2b;
-    color: #ea2b2b;
+    color: var(--ui-danger-ink);
 }
 
 .toast-close-btn {
     background: none;
     border: none;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -466,10 +466,19 @@
 
 /* Shared adventure-hub surfaces; functional layouts and guide targets are retained. */
 
-.quest-card, .milestone-card { background: color-mix(in srgb, var(--bg-surface) 90%, transparent); border: 1px solid #ffffff14; border-radius: 16px; box-shadow: 0 6px 24px #0002; backdrop-filter: blur(12px); }
-.quest-card.completed { border-color: #73dcc433; }
-.quest-progress-track { height: 5px; background: #ffffff09; }
-.quest-progress-fill { background: linear-gradient(90deg, #2dab69, #85e5d8); }
-.quests-section-header { padding-bottom: .6rem; border-bottom: 1px solid #ffffff0b; }
+.quest-card, .milestone-card { background: color-mix(in srgb, var(--bg-surface) 90%, transparent); border: 1px solid color-mix(in srgb, var(--ui-ink) 8%, transparent); border-radius: 16px; box-shadow: 0 6px 24px #0002; backdrop-filter: blur(12px); }
+.quest-card.completed { border-color: color-mix(in srgb, var(--color-primary) 20%, transparent); }
+.quest-progress-track { height: 5px; background: color-mix(in srgb, var(--ui-ink) 4%, transparent); }
+.quest-progress-fill { background: linear-gradient(90deg, var(--color-primary), var(--color-primary)); }
+.quests-section-header { padding-bottom: .6rem; border-bottom: 1px solid color-mix(in srgb, var(--ui-ink) 4%, transparent); }
 .quest-claim-btn { box-shadow: 0 3px 0 var(--color-primary-shadow); }
 @media (max-width: 640px) { .quest-card { flex-wrap: wrap; gap: .75rem; padding: .9rem; } .quest-left, .quest-details { min-width: 0; } .quest-right { width: 100%; flex-direction: row; justify-content: space-between; } }
+
+.quest-card.is-just-claimed .quest-status-badge { animation: rewardBadgePop 450ms ease-out; }
+
+/* Reward pills stay inside their card at narrow widths and during pop-in. */
+.quest-right { min-width: 0; max-width: 100%; flex-wrap: wrap; gap: .5rem; }
+.quest-right .drawer-claim-pop { align-self: flex-start; }
+.quest-reward-pill { display: inline-flex; flex-wrap: wrap; align-items: center; max-width: 100%; gap: .3rem; }
+.quests-toast { max-width: calc(100vw - 2rem); flex-wrap: wrap; }
+.quests-toast > span { min-width: 0; overflow-wrap: anywhere; }

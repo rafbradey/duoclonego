@@ -35,7 +35,7 @@ export const BADGES_REGISTRY = [
         tier: "bronze",
         category: "curriculum",
         iconName: "Layers",
-        description: "Master Unit 1: Look-Alike Stems & Generic Confusions (buPROPion, hydrALAZINE, predniSONE).",
+        description: "Master Zone 1: Storage and spot look-alike generic stems.",
         targetValue: 4,
         calculateProgress: (user) => {
             const unit1 = allUnits.find((u) => u.id === "unit_001") || allUnits[0];
@@ -60,7 +60,7 @@ export const BADGES_REGISTRY = [
         tier: "silver",
         category: "curriculum",
         iconName: "ShieldAlert",
-        description: "Master Unit 2: High-Alert & Oncology/Critical Care Pairs (CARBOplatin, vinBLAStine, epiNEPHrine).",
+        description: "Master Zone 2: Shelving and protect high-alert oncology bins.",
         targetValue: 4,
         calculateProgress: (user) => {
             const unit2 = allUnits.find((u) => u.id === "unit_002") || allUnits[1];
@@ -85,7 +85,7 @@ export const BADGES_REGISTRY = [
         tier: "silver",
         category: "curriculum",
         iconName: "Sparkles",
-        description: "Master Unit 3: Suffix Distinctions & Antimicrobial/CNS Look-Alikes (ceFAZolin, fentaNYL).",
+        description: "Master Zone 3: Prescription Counter and catch tricky suffixes.",
         targetValue: 4,
         calculateProgress: (user) => {
             const unit3 = allUnits.find((u) => u.id === "unit_003") || allUnits[2];
@@ -110,7 +110,7 @@ export const BADGES_REGISTRY = [
         tier: "gold",
         category: "curriculum",
         iconName: "Award",
-        description: "Master Unit 4: High-Risk Brand Name Look-Alikes & Formulations (Humalog, ZyPREXA, TopAMAX).",
+        description: "Master Zone 4: Counseling Booth and verify sound-alike brands.",
         targetValue: 4,
         calculateProgress: (user) => {
             const unit4 = allUnits.find((u) => u.id === "unit_004") || allUnits[3];
@@ -135,7 +135,7 @@ export const BADGES_REGISTRY = [
         tier: "gold",
         category: "mastery",
         iconName: "Trophy",
-        description: "Successfully complete a Unit Mastery Challenge with 100% unassisted Tall Man construction.",
+        description: "Conquer your first Zone Mastery Challenge with zero hints.",
         targetValue: 1,
         calculateProgress: (user) => {
             const completedLessons = user?.completed_lessons || [];
@@ -156,7 +156,7 @@ export const BADGES_REGISTRY = [
         tier: "silver",
         category: "retention",
         iconName: "Brain",
-        description: "Retain and master 5 verified LASA pairs to Stage 3 in Spaced Repetition (SRS).",
+        description: "Master 5 confusable drug pairs in Spaced Review.",
         targetValue: 5,
         calculateProgress: (user) => {
             const masteredCount = getMasteredCount(user);
@@ -175,7 +175,7 @@ export const BADGES_REGISTRY = [
         tier: "gold",
         category: "retention",
         iconName: "Flame",
-        description: "Retain and master 15 verified LASA pairs to Stage 3 in Spaced Repetition (SRS).",
+        description: "Master 15 confusable drug pairs in Spaced Review.",
         targetValue: 15,
         calculateProgress: (user) => {
             const masteredCount = getMasteredCount(user);
@@ -214,7 +214,7 @@ export const BADGES_REGISTRY = [
         tier: "platinum",
         category: "mastery",
         iconName: "Crown",
-        description: "Complete all 4 curriculum units and master at least 25 canonical LASA pairs.",
+        description: "Master all 4 pharmacy zones and 25 confusable drug pairs.",
         targetValue: 4,
         calculateProgress: (user) => {
             const completedLessons = user?.completed_lessons || [];

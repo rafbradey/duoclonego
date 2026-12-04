@@ -26,7 +26,7 @@
 }
 
 .session-error-icon {
-    color: var(--color-danger);
+    color: var(--ui-danger-ink);
 }
 
 .lesson-runner-header {
@@ -43,7 +43,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     padding: 0.4rem;
     border-radius: 10px;
     transition: background-color 0.15s ease, color 0.15s ease;
@@ -82,9 +82,9 @@
     align-items: center;
     gap: 0.35rem;
     padding: 0.25rem 0.65rem;
-    background: rgba(88, 204, 2, 0.15);
-    color: var(--color-primary);
-    border: 1px solid rgba(88, 204, 2, 0.3);
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 30%, transparent);
     border-radius: 9999px;
     font-size: 0.75rem;
     font-weight: 800;
@@ -98,7 +98,7 @@
     gap: 0.35rem;
     padding: 0.25rem 0.65rem;
     background: rgba(255, 199, 0, 0.15);
-    color: #ffc700;
+    color: var(--ui-gold);
     border: 1px solid rgba(255, 199, 0, 0.4);
     border-radius: 9999px;
     font-size: 0.75rem;
@@ -113,7 +113,7 @@
     gap: 0.45rem;
     font-size: 1.05rem;
     font-weight: 800;
-    color: #ff4b4b;
+    color: var(--ui-danger-ink);
     user-select: none;
 }
 
@@ -157,7 +157,7 @@
 
 .lesson-check-btn:disabled {
     background-color: var(--bg-surface);
-    color: var(--text-muted);
+    color: var(--ui-muted);
     border: 2px solid var(--border-color);
     box-shadow: none;
     cursor: not-allowed;
@@ -222,8 +222,8 @@
     top: 5rem;
     z-index: 95;
     padding: 0.85rem 1rem;
-    background-color: rgba(22, 33, 46, 0.95);
-    border: 2px dashed rgba(255, 200, 0, 0.45);
+    background-color: var(--bg-surface);
+    border: 2px dashed var(--border-color);
     border-radius: 16px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     backdrop-filter: blur(8px);
@@ -238,8 +238,8 @@
     align-items: center;
     gap: 0.45rem;
     padding-bottom: 0.45rem;
-    border-bottom: 1px solid rgba(255, 200, 0, 0.25);
-    color: #ffc800;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--ui-gold);
 }
 
 .dev-controls-icon {
@@ -280,41 +280,41 @@
 }
 
 .dev-btn-correct {
-    background-color: rgba(88, 204, 2, 0.15);
+    background-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
     border: 2px solid var(--color-primary);
-    color: var(--color-primary);
-    box-shadow: 0 3px 0 rgba(88, 204, 2, 0.35);
+    color: var(--ui-accent-ink);
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .dev-btn-correct:hover:not(:disabled) {
     background-color: var(--color-primary);
-    color: #ffffff;
+    color: var(--ui-on-primary);
     transform: translateY(-2px);
 }
 
 .dev-btn-incorrect {
     background-color: rgba(255, 75, 75, 0.15);
     border: 2px solid var(--color-danger);
-    color: var(--color-danger);
+    color: var(--ui-danger-ink);
     box-shadow: 0 3px 0 rgba(255, 75, 75, 0.35);
 }
 
 .dev-btn-incorrect:hover:not(:disabled) {
     background-color: var(--color-danger);
-    color: #ffffff;
+    color: var(--ui-ink);
     transform: translateY(-2px);
 }
 
 .dev-btn-preview {
-    background-color: rgba(43, 155, 237, 0.15);
-    border: 1px solid rgba(43, 155, 237, 0.4);
-    color: #2b9bed;
+    background-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
+    color: var(--ui-accent-ink);
     text-decoration: none;
 }
 
 .dev-btn-preview:hover {
-    background-color: #2b9bed;
-    color: #ffffff;
+    background-color: var(--color-primary);
+    color: var(--ui-on-primary);
     transform: translateY(-2px);
 }
 

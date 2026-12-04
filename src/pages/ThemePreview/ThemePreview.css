@@ -6,8 +6,8 @@
 
 .theme-lab-root {
     min-height: 100vh;
-    background-color: #0b1114;
-    color: #ffffff;
+    background-color: var(--bg-page);
+    color: var(--ui-ink);
     display: flex;
     flex-direction: column;
 }
@@ -16,8 +16,8 @@
    Top Lab Toolbar & Selectors
    -------------------------------------------------------------------------- */
 .theme-lab-toolbar {
-    background-color: #141c22;
-    border-bottom: 2px solid #23313a;
+    background-color: var(--bg-page);
+    border-bottom: 2px solid var(--color-primary);
     padding: 1rem 1.5rem;
     position: sticky;
     top: 0;
@@ -44,9 +44,9 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    background: rgba(168, 85, 247, 0.15);
-    border: 1px solid rgba(168, 85, 247, 0.45);
-    color: #c084fc;
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 45%, transparent);
+    color: var(--ui-accent-ink);
     font-size: 0.72rem;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -58,14 +58,14 @@
 .theme-lab-title {
     font-size: 1.15rem;
     font-weight: 900;
-    color: #ffffff;
+    color: var(--ui-ink);
     margin: 0;
     letter-spacing: -0.01em;
 }
 
 .theme-lab-subtitle {
     font-size: 0.82rem;
-    color: #778f9b;
+    color: var(--ui-accent-ink);
 }
 
 /* Control Groups */
@@ -80,16 +80,16 @@
     display: flex;
     align-items: center;
     gap: 0.35rem;
-    background: rgba(0, 0, 0, 0.35);
+    background: var(--bg-page);
     padding: 0.3rem 0.45rem;
     border-radius: 12px;
-    border: 1px solid #24343d;
+    border: 1px solid var(--color-primary);
 }
 
 .theme-control-label {
     font-size: 0.74rem;
     font-weight: 800;
-    color: #778f9b;
+    color: var(--ui-accent-ink);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     padding: 0 0.35rem;
@@ -101,7 +101,7 @@
     gap: 0.4rem;
     background: transparent;
     border: 1px solid transparent;
-    color: #778f9b;
+    color: var(--ui-accent-ink);
     font-size: 0.8rem;
     font-weight: 700;
     padding: 0.35rem 0.75rem;
@@ -112,15 +112,15 @@
 }
 
 .theme-tab-btn:hover {
-    color: #ffffff;
-    background: #1f2c34;
+    color: var(--ui-ink);
+    background: var(--bg-page);
 }
 
 .theme-tab-btn.active {
-    background: #58cc02;
-    color: #ffffff;
-    border-color: #58cc02;
-    box-shadow: 0 2px 8px rgba(88, 204, 2, 0.3);
+    background: var(--color-primary);
+    color: var(--ui-on-primary);
+    border-color: var(--color-primary);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-primary) 30%, transparent);
 }
 
 /* Rarity & Theme Scroller */
@@ -128,7 +128,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
-    border-top: 1px solid #1f2c34;
+    border-top: 1px solid var(--border-color);
     padding-top: 0.75rem;
 }
 
@@ -143,9 +143,9 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    background: rgba(0, 0, 0, 0.25);
-    border: 1px solid #23313a;
-    color: #778f9b;
+    background: var(--bg-page);
+    border: 1px solid var(--color-primary);
+    color: var(--ui-accent-ink);
     font-size: 0.75rem;
     font-weight: 700;
     padding: 0.25rem 0.65rem;
@@ -155,14 +155,14 @@
 }
 
 .rarity-filter-btn:hover {
-    color: #ffffff;
-    border-color: #384a56;
+    color: var(--ui-ink);
+    border-color: var(--color-primary);
 }
 
 .rarity-filter-btn.active {
-    background: #23343f;
-    color: #ffffff;
-    border-color: #58cc02;
+    background: var(--bg-surface);
+    color: var(--ui-ink);
+    border-color: var(--color-primary);
 }
 
 .rarity-dot {
@@ -179,33 +179,33 @@
     overflow-x: auto;
     padding-bottom: 0.35rem;
     scrollbar-width: thin;
-    scrollbar-color: #23343f transparent;
+    scrollbar-color: var(--ui-scrollbar) transparent;
 }
 
 .theme-chip {
     display: inline-flex;
     align-items: center;
     gap: 0.65rem;
-    background: #18232a;
-    border: 1.5px solid #24343d;
+    background: var(--bg-page);
+    border: 1.5px solid var(--color-primary);
     border-radius: 12px;
     padding: 0.45rem 0.75rem;
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
-    color: #ffffff;
+    color: var(--ui-ink);
     flex-shrink: 0;
 }
 
 .theme-chip:hover {
-    border-color: #384d5b;
+    border-color: var(--color-primary);
     transform: translateY(-1px);
 }
 
 .theme-chip.selected {
-    border-color: #58cc02;
-    background: #1c2b33;
-    box-shadow: 0 0 0 1px #58cc02, 0 4px 12px rgba(88, 204, 2, 0.2);
+    border-color: var(--color-primary);
+    background: var(--bg-surface);
+    box-shadow: 0 0 0 1px var(--color-primary), 0 4px 12px color-mix(in srgb, var(--color-primary) 20%, transparent);
 }
 
 .theme-chip-swatches {
@@ -236,12 +236,12 @@
     align-items: center;
     gap: 0.25rem;
     font-size: 0.72rem;
-    color: #2b9bed;
+    color: var(--ui-accent-ink);
     font-weight: 700;
 }
 
 .theme-chip-check {
-    color: #58cc02;
+    color: var(--ui-accent-ink);
 }
 
 .diamond-icon-tiny {
@@ -266,8 +266,8 @@
    Active Theme Meta Banner
    -------------------------------------------------------------------------- */
 .theme-meta-bar {
-    background-color: #10171c;
-    border-bottom: 1.5px solid #1f2c34;
+    background-color: var(--bg-page);
+    border-bottom: 1.5px solid var(--border-color);
     padding: 0.95rem 1.5rem;
 }
 
@@ -298,7 +298,7 @@
 .theme-active-title {
     font-size: 1.45rem;
     font-weight: 900;
-    color: #ffffff;
+    color: var(--ui-ink);
     margin: 0;
     letter-spacing: -0.01em;
 }
@@ -313,26 +313,26 @@
 }
 
 .rarity-common {
-    background: rgba(88, 204, 2, 0.15);
-    color: #58cc02;
-    border: 1px solid rgba(88, 204, 2, 0.4);
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
 }
 
 .rarity-rare {
-    background: rgba(43, 155, 237, 0.15);
-    color: #2b9bed;
-    border: 1px solid rgba(43, 155, 237, 0.4);
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
 }
 
 .rarity-epic {
-    background: rgba(168, 85, 247, 0.15);
-    color: #c084fc;
-    border: 1px solid rgba(168, 85, 247, 0.4);
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
 }
 
 .rarity-legendary {
     background: rgba(255, 199, 0, 0.15);
-    color: #ffc700;
+    color: var(--ui-gold);
     border: 1px solid rgba(255, 199, 0, 0.4);
 }
 
@@ -341,13 +341,13 @@
     align-items: center;
     gap: 0.35rem;
     font-size: 0.85rem;
-    color: #2b9bed;
+    color: var(--ui-accent-ink);
     font-weight: 700;
 }
 
 .theme-active-desc {
     font-size: 0.86rem;
-    color: #9eabb2;
+    color: var(--ui-muted);
     margin: 0;
     line-height: 1.4;
 }
@@ -356,8 +356,8 @@
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid #23343f;
+    background: var(--bg-page);
+    border: 1px solid var(--color-primary);
     border-radius: 12px;
     padding: 0.55rem 0.85rem;
 }
@@ -365,7 +365,7 @@
 .palette-label {
     font-size: 0.7rem;
     font-weight: 800;
-    color: #778f9b;
+    color: var(--ui-accent-ink);
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
@@ -387,14 +387,14 @@
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    border: 1.5px solid rgba(255, 255, 255, 0.2);
+    border: 1.5px solid color-mix(in srgb, var(--ui-ink) 20%, transparent);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
 .swatch-name {
     font-size: 0.65rem;
     font-weight: 700;
-    color: #778f9b;
+    color: var(--ui-accent-ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -406,7 +406,7 @@
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    background: #080c0e;
+    background: var(--bg-page);
     overflow-x: hidden;
 }
 
@@ -436,12 +436,12 @@
 
 .theme-stage-frame.device-tablet {
     max-width: 768px;
-    border: 2px dashed rgba(255, 255, 255, 0.2);
+    border: 2px dashed color-mix(in srgb, var(--ui-ink) 20%, transparent);
 }
 
 .theme-stage-frame.device-mobile {
     max-width: 390px;
-    border: 3px solid rgba(255, 255, 255, 0.25);
+    border: 3px solid color-mix(in srgb, var(--ui-ink) 25%, transparent);
     border-radius: 38px;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
 }
@@ -478,7 +478,7 @@
 .mock-brand-text {
     font-size: 1.25rem;
     font-weight: 900;
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     letter-spacing: -0.02em;
 }
 
@@ -498,13 +498,13 @@
     font-size: 0.85rem;
     font-weight: 800;
     letter-spacing: 0.04em;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     transition: all 0.15s ease;
 }
 
 .mock-nav-item.active {
     background: var(--bg-surface-hover);
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     border: 1.5px solid var(--color-primary);
 }
 
@@ -519,7 +519,7 @@
     gap: 0.45rem;
     font-size: 0.75rem;
     font-weight: 700;
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 .preview-shell-main {
@@ -564,11 +564,11 @@
 }
 
 .flame-icon {
-    color: #ff9600;
+    color: var(--ui-warning-ink);
 }
 
 .heart-icon {
-    color: #ff4b4b;
+    color: var(--ui-danger-ink);
 }
 
 .preview-mock-body {
@@ -601,9 +601,9 @@
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    background: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
     border: 1px solid var(--border-color);
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     padding: 0.2rem 0.65rem;
     border-radius: 9999px;
     font-size: 0.72rem;
@@ -621,7 +621,7 @@
 
 .welcome-sub {
     font-size: 0.9rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     margin: 0;
     line-height: 1.4;
 }
@@ -657,7 +657,7 @@
 .stat-card-label {
     font-size: 0.75rem;
     font-weight: 700;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     text-transform: uppercase;
 }
 
@@ -670,7 +670,7 @@
 .stat-card-trend {
     font-size: 0.75rem;
     font-weight: 700;
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -708,7 +708,7 @@
 .unit-number-tag {
     font-size: 0.75rem;
     font-weight: 800;
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     letter-spacing: 0.06em;
 }
 
@@ -721,7 +721,7 @@
 
 .unit-desc {
     font-size: 0.85rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     margin: 0;
     line-height: 1.4;
 }
@@ -761,14 +761,14 @@
     background-color: var(--color-primary);
     border: 3px solid var(--color-primary-hover);
     box-shadow: 0 6px 0 var(--color-primary-shadow);
-    color: #ffffff;
+    color: var(--ui-on-primary);
 }
 
 .node-current {
     background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
-    border: 3px solid #ffffff;
+    border: 3px solid color-mix(in srgb, var(--ui-ink) 100%, transparent);
     box-shadow: 0 8px 0 var(--color-primary-shadow), 0 0 20px var(--theme-glow);
-    color: #ffffff;
+    color: var(--ui-ink);
 }
 
 .node-current-wrap {
@@ -780,7 +780,7 @@
     top: -2.25rem;
     background: var(--bg-surface);
     border: 1.5px solid var(--color-primary);
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     padding: 0.2rem 0.65rem;
     border-radius: 8px;
     font-size: 0.72rem;
@@ -797,14 +797,14 @@
 .node-locked {
     background-color: var(--bg-surface);
     border: 3px solid var(--border-color);
-    color: var(--text-muted);
+    color: var(--ui-muted);
     box-shadow: 0 6px 0 var(--border-color);
 }
 
 .node-mastery {
     background: linear-gradient(135deg, #ffd700 0%, #ff9600 100%);
-    border: 3px solid #ffffff;
-    color: #000000;
+    border: 3px solid color-mix(in srgb, var(--ui-ink) 100%, transparent);
+    color: var(--ui-ink);
     box-shadow: 0 6px 0 #b37400;
 }
 
@@ -826,8 +826,8 @@
 }
 
 .font-bold { font-weight: 900; }
-.text-muted { color: var(--text-muted); }
-.text-gold { color: #ffd700; font-weight: 900; }
+.text-muted { color: var(--ui-muted); }
+.text-gold { color: var(--ui-gold); font-weight: 900; }
 
 /* --------------------------------------------------------------------------
    Surface 3: Question & Tall Man UI Preview
@@ -878,9 +878,9 @@
 .question-category-pill {
     display: inline-flex;
     align-items: center;
-    background: rgba(255, 255, 255, 0.06);
+    background: color-mix(in srgb, var(--ui-ink) 6%, transparent);
     border: 1px solid var(--border-color);
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     padding: 0.2rem 0.6rem;
     border-radius: 9999px;
     font-size: 0.72rem;
@@ -899,7 +899,7 @@
 
 .question-sub {
     font-size: 0.88rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     margin: 0;
 }
 
@@ -931,12 +931,12 @@
 
 .question-choice-btn.selected {
     border-color: var(--color-primary);
-    background: rgba(88, 204, 2, 0.08);
+    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
 }
 
 .question-choice-btn.verified-correct {
-    border-color: #58cc02;
-    background: rgba(88, 204, 2, 0.14);
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
 }
 
 .choice-indicator-circle {
@@ -977,11 +977,11 @@
 
 .choice-drug-meta {
     font-size: 0.78rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 .choice-feedback-icon.correct {
-    color: #58cc02;
+    color: var(--ui-accent-ink);
 }
 
 .question-feedback-drawer {
@@ -996,8 +996,8 @@
 }
 
 .drawer-correct {
-    background: rgba(88, 204, 2, 0.12);
-    border: 1.5px solid rgba(88, 204, 2, 0.35);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .feedback-drawer-inner {
@@ -1017,7 +1017,7 @@
 }
 
 .feedback-check-icon {
-    color: #58cc02;
+    color: var(--ui-accent-ink);
     flex-shrink: 0;
     margin-top: 2px;
 }
@@ -1031,7 +1031,7 @@
 .feedback-heading {
     font-size: 0.95rem;
     font-weight: 900;
-    color: #58cc02;
+    color: var(--ui-accent-ink);
 }
 
 .feedback-body {
@@ -1086,7 +1086,7 @@
 
 .shop-preview-sub {
     font-size: 0.88rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     margin: 0.25rem 0 0 0;
 }
 
@@ -1109,14 +1109,14 @@
 .gem-num {
     font-size: 1.25rem;
     font-weight: 900;
-    color: #2b9bed;
+    color: var(--ui-accent-ink);
     line-height: 1.1;
 }
 
 .gem-label {
     font-size: 0.68rem;
     font-weight: 700;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     text-transform: uppercase;
 }
 
@@ -1141,7 +1141,7 @@
 }
 
 .shelf-icon {
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 .shelf-heading {
@@ -1154,8 +1154,8 @@
 .shelf-count-tag {
     font-size: 0.75rem;
     font-weight: 800;
-    color: var(--color-primary);
-    background: rgba(255, 255, 255, 0.08);
+    color: var(--ui-accent-ink);
+    background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
     border: 1px solid var(--border-color);
     padding: 0.2rem 0.65rem;
     border-radius: 9999px;
@@ -1206,7 +1206,7 @@
     width: 14px;
     height: 28px;
     border-radius: 4px;
-    border: 1px solid rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border-color);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
@@ -1247,12 +1247,12 @@
     gap: 0.3rem;
     font-size: 0.88rem;
     font-weight: 900;
-    color: #2b9bed;
+    color: var(--ui-accent-ink);
 }
 
 .theme-card-tagline {
     font-size: 0.82rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     margin: 0;
     line-height: 1.35;
     flex: 1;
@@ -1279,8 +1279,8 @@
 
 .theme-preview-btn.previewing {
     border-color: var(--color-primary);
-    color: var(--color-primary);
-    background: rgba(88, 204, 2, 0.1);
+    color: var(--ui-accent-ink);
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
 }
 
 .shop-powerups-list {
@@ -1328,7 +1328,7 @@
 
 .powerup-desc {
     font-size: 0.78rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     margin: 0;
     line-height: 1.3;
 }
@@ -1405,9 +1405,9 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    background: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
     border: 1px solid var(--border-color);
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     padding: 0.2rem 0.75rem;
     border-radius: 9999px;
     font-size: 0.72rem;
@@ -1424,7 +1424,7 @@
 
 .rewards-sub {
     font-size: 0.88rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     margin: 0;
 }
 
@@ -1456,8 +1456,8 @@
     flex-shrink: 0;
 }
 
-.rewards-stat-item.xp .rewards-icon-bubble { color: #ffc700; }
-.rewards-stat-item.acc .rewards-icon-bubble { color: var(--color-primary); }
+.rewards-stat-item.xp .rewards-icon-bubble { color: var(--ui-gold); }
+.rewards-stat-item.acc .rewards-icon-bubble { color: var(--ui-accent-ink); }
 
 .rewards-meta {
     display: flex;
@@ -1475,7 +1475,7 @@
 .rewards-lbl {
     font-size: 0.7rem;
     font-weight: 700;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     text-transform: uppercase;
 }
 
@@ -1523,7 +1523,7 @@
 }
 
 .trophy-gold {
-    color: #ffd700;
+    color: var(--ui-gold);
 }
 
 .badges-shelf-title {
@@ -1562,19 +1562,19 @@
 .badge-emblem-circle.gold {
     background: rgba(255, 215, 0, 0.15);
     border: 1.5px solid #ffd700;
-    color: #ffd700;
+    color: var(--ui-gold);
 }
 
 .badge-emblem-circle.green {
-    background: rgba(88, 204, 2, 0.15);
-    border: 1.5px solid #58cc02;
-    color: #58cc02;
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    border: 1.5px solid var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 .badge-emblem-circle.blue {
-    background: rgba(43, 155, 237, 0.15);
-    border: 1.5px solid #2b9bed;
-    color: #2b9bed;
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    border: 1.5px solid var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 .badge-showcase-text {
@@ -1591,7 +1591,7 @@
 
 .badge-desc {
     font-size: 0.78rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 /* --------------------------------------------------------------------------

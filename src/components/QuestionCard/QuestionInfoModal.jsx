@@ -1,11 +1,16 @@
+import AppIcon from "../icons/AppIcon.jsx";
+import { useCallback } from "react";
+import { playNavTapSound } from "../../utils/uiSfx.js";
 import { useEffect } from "react";
-import { X, ExternalLink, ShieldCheck, BookOpen, AlertTriangle } from "lucide-react";
+import { X, ExternalLink } from "lucide-react";
 import "./QuestionInfoModal.css";
 
-function QuestionInfoModal({ question, onClose }) {
+function QuestionInfoModal({ question, onClose: closeModal }) {
+    const onClose = useCallback(() => { playNavTapSound(); closeModal?.(); }, [closeModal]);
     useEffect(() => {
         const handleKeyDown = (e) => {
-            if (e.key === "Escape") {
+            if (e.key === "Escape" && !e.defaultPrevented) {
+                e.preventDefault();
                 onClose();
             }
         };
@@ -26,13 +31,13 @@ function QuestionInfoModal({ question, onClose }) {
             <div className="info-modal-card duo-card" onClick={(e) => e.stopPropagation()}>
                 <header className="info-modal-header">
                     <div className="info-modal-header-icon">
-                        <ShieldCheck size={20} className="info-icon-shield" />
+                        <AppIcon name="citation" size={18} className="info-icon-shield" />
                     </div>
                     <div className="info-modal-header-text">
                         <h2 id="info-modal-title" className="heading-md info-modal-title">
                             Source Verification
                         </h2>
-                        <span className="info-modal-subtitle">Official Reference & Transparency</span>
+                        <span className="info-modal-subtitle">Verified Clinical Source</span>
                     </div>
                     <button
                         type="button"
@@ -57,7 +62,7 @@ function QuestionInfoModal({ question, onClose }) {
                     <div className="info-section-card">
                         <span className="info-section-label">Authoritative Source</span>
                         <div className="info-source-value">
-                            <BookOpen size={16} className="info-inline-icon" />
+                            <AppIcon name="guidebook" size={17} className="info-inline-icon" />
                             <span className="info-source-name">{sourceName}</span>
                         </div>
                     </div>
@@ -70,12 +75,12 @@ function QuestionInfoModal({ question, onClose }) {
                         </div>
                     </div>
 
-                    {/* Documented Risk Context Card */}
+                    {/* Patient Safety Takeaway Card */}
                     {riskSummary && (
                         <div className="info-section-card info-risk-card">
                             <div className="info-risk-header">
-                                <AlertTriangle size={16} className="info-risk-icon" />
-                                <span className="info-risk-label">Documented Risk Context</span>
+                                <AppIcon name="alert-seal" size={17} className="info-risk-icon" />
+                                <span className="info-risk-label">Patient Safety Takeaway</span>
                             </div>
                             <p className="info-risk-text">
                                 {riskSummary}

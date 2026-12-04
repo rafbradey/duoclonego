@@ -1,3 +1,9 @@
+import RewardChips from "../../components/icons/RewardChips.jsx";
+import IconText from "../../components/icons/IconText.jsx";
+import AppIcon from "../../components/icons/AppIcon.jsx";
+import { playQuestClaimSound } from "../../utils/uiSfx.js";
+import { launchMiniConfetti } from "../../utils/celebrationEffects.js";
+import useTransientFeedback from "../../hooks/useTransientFeedback.js";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
 import { shouldShowGuide } from "../../services/pillyService.js";
@@ -5,58 +11,36 @@ import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import { useLocalToday } from "../../hooks/useLocalToday.js";
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router";
-import {
-    Trophy,
-    Sparkles,
-    CheckCircle2,
-    Clock,
-    Flame,
-    Gem,
-    BookOpen,
-    ArrowRight,
-    Target,
-    Layers,
-    ShieldAlert,
-    Pencil,
-    Medal,
-    Crown,
-    X,
-    AlertCircle,
-    Star,
-    Users,
-    Brain,
-    Compass
-} from "lucide-react";
+import { Clock, ArrowRight, X, Users } from "lucide-react";
 import HubHero from "../../components/HubHero/HubHero.jsx";
 import { getCurrentUser, claimQuestReward } from "../../services/userService.js";
 import { getAllQuests } from "../../services/questService.js";
 import { getUserBadges } from "../../services/badgeService.js";
-import energyIcon from "../../assets/ui/icon-energy.png";
 import "./Quests.css";
 
 function QuestIcon({ iconName, size = 20 }) {
     switch (iconName) {
         case "Energy":
-            return <img src={energyIcon} alt="XP Power Energy" className="quest-energy-icon" />;
-        case "Pencil": return <Pencil size={size} />;
-        case "Layers": return <Layers size={size} />;
-        case "ShieldAlert": return <ShieldAlert size={size} />;
-        case "Sparkles": return <Sparkles size={size} />;
-        case "Flame": return <Flame size={size} />;
-        case "Crown": return <Crown size={size} />;
-        case "BookOpen": return <BookOpen size={size} />;
-        case "Target": return <Target size={size} />;
-        case "Trophy": return <Trophy size={size} />;
-        case "Star": return <Star size={size} />;
+            return <AppIcon name="xp" size={size} />;
+        case "Pencil": return <AppIcon name="overview" size={size} />;
+        case "Layers": return <AppIcon name="overview" size={size} />;
+        case "ShieldAlert": return <AppIcon name="alert-seal" size={size} />;
+        case "Sparkles": return <AppIcon name="xp" size={size} />;
+        case "Flame": return <AppIcon name="streak" size={size} />;
+        case "Crown": return <AppIcon name="trophy" size={size} />;
+        case "BookOpen": return <AppIcon name="guidebook" size={size} />;
+        case "Target": return <AppIcon name="practice" size={size} />;
+        case "Trophy": return <AppIcon name="trophy" size={size} />;
+        case "Star": return <AppIcon name="star" size={size} />;
         case "Users": return <Users size={size} />;
-        case "Brain": return <Brain size={size} />;
-        default: return <Medal size={size} />;
+        case "Brain": return <AppIcon name="practice" size={size} />;
+        default: return <AppIcon name="trophy" size={size} />;
     }
 }
 
-function QuestRowCard({ quest, claimingId, onClaim }) {
+function QuestRowCard({ quest, claimingId, onClaim, recentlyClaimedKey }) {
     return (
-        <div className={`quest-card ${quest.isCompleted ? "completed" : ""}`}>
+        <div className={`quest-card ${recentlyClaimedKey === quest.rewardKey ? "is-just-claimed" : ""} ${quest.isCompleted ? "completed" : ""}`}>
             <div className="quest-left">
                 <div className={`quest-icon-wrap ${quest.colorClass}`}>
                     <QuestIcon iconName={quest.iconName} size={22} />
@@ -79,25 +63,17 @@ function QuestRowCard({ quest, claimingId, onClaim }) {
             </div>
 
             <div className="quest-right">
-                <div className="quest-reward-pill">
-                    <Gem size={13} />
-                    <span>+{quest.diamondsReward}</span>
-                    {quest.xpReward > 0 && (
-                        <>
-                            <span>&bull;</span>
-                            <span>+{quest.xpReward} XP</span>
-                        </>
-                    )}
-                </div>
+                {recentlyClaimedKey === quest.rewardKey && <RewardChips className="drawer-claim-pop ui-floating-reward" diamonds={quest.diamondsReward} xp={quest.xpReward} />}
+                <RewardChips className="quest-reward-pill" diamonds={quest.diamondsReward} xp={quest.xpReward} />
                 {quest.isClaimed ? (
                     <span className="quest-status-badge done">
-                        <CheckCircle2 size={16} /> Claimed
+                        <AppIcon name="check-seal" size={16} /> Claimed
                     </span>
                 ) : quest.canClaim ? (
                     <button
                         type="button"
                         className="duo-button duo-button-primary quest-claim-btn"
-                        onClick={() => onClaim(quest)}
+                        onClick={(event) => onClaim(quest, event)}
                         disabled={Boolean(claimingId)}
                     >
                         {claimingId === quest.rewardKey ? "Claiming..." : "Claim"}
@@ -113,6 +89,7 @@ function QuestRowCard({ quest, claimingId, onClaim }) {
 }
 
 function Quests() {
+    const [recentlyClaimedKey, pulseClaimed] = useTransientFeedback(1400);
     const guideModalOpen = useGuideModalOpen();
     const [user, setUser] = useState(null);
     const today = useLocalToday();
@@ -147,7 +124,8 @@ function Quests() {
         };
     }, []);
 
-    const handleClaim = async (quest) => {
+    const handleClaim = async (quest, event) => {
+        const rect = event?.currentTarget?.getBoundingClientRect();
         if (claimingId) return;
         setClaimingId(quest.rewardKey);
         setToast(null);
@@ -160,6 +138,7 @@ function Quests() {
                 diamondsReward: quest.diamondsReward,
                 questTitle: quest.title
             });
+            if (result.success !== false) { playQuestClaimSound(); launchMiniConfetti(rect, { count: 30 }); pulseClaimed(quest.rewardKey); }
             setToast({
                 type: "success",
                 message: result.message
@@ -181,7 +160,7 @@ function Quests() {
         <div className="quests-container">
             {shouldShowGuide({ user, guideId: "quests_board", modalOpen: guideModalOpen }) && <ContextualGuide key={user.id} guideId="quests_board" steps={CONTEXTUAL_GUIDES.quests_board} />}
             {/* Header Card */}
-            <HubHero zoneKey="prescription_counter" eyebrow="ROTATION MISSIONS" title="Quests & Achievements" subtitle="Complete zone milestones, daily safety checks, and global achievements to earn diamonds and XP." icon={Trophy} pillyExpression="happy" accentColor="#ba8451">
+            <HubHero zoneKey="prescription_counter" eyebrow="ROTATION MISSIONS" title="Quests & Achievements" subtitle="Clear zone milestones, daily checks, and career goals to earn Diamonds and XP." iconName="quests" pillyExpression="happy" accentColor="#ba8451">
                 <span className="hub-kpi-chip">Claimable Rewards <strong>{questTiers.claimableCount}</strong></span>
                 <span className="hub-kpi-chip">Completed Quests <strong>{questTiers.all.filter((quest) => quest.isCompleted).length}</strong></span>
                 <span className="hub-kpi-chip">Diamonds <strong>{user?.diamonds ?? 0}</strong></span>
@@ -191,11 +170,11 @@ function Quests() {
             <section data-guide-target="quests-progression" className="quests-section" aria-labelledby="progression-quests-title">
                 <div className="quests-section-header">
                     <div className="quests-section-title-wrap">
-                        <Compass size={20} style={{ color: "var(--color-primary)" }} />
+                        <AppIcon name="quests" size={20} style={{ color: "var(--color-primary)" }} />
                         <h2 id="progression-quests-title">Progression Quests</h2>
                     </div>
                     <div className="quests-reset-timer">
-                        <span>Curriculum Map Milestones</span>
+                        <span>Pharmacy Map Milestones</span>
                     </div>
                 </div>
 
@@ -205,7 +184,7 @@ function Quests() {
                             key={quest.id}
                             quest={quest}
                             claimingId={claimingId}
-                            onClaim={handleClaim}
+                            onClaim={handleClaim} recentlyClaimedKey={recentlyClaimedKey}
                         />
                     ))}
                 </div>
@@ -215,7 +194,7 @@ function Quests() {
             <section data-guide-target="quests-daily" className="quests-section" aria-labelledby="daily-quests-title">
                 <div className="quests-section-header">
                     <div className="quests-section-title-wrap">
-                        <Flame size={20} style={{ color: "var(--color-secondary)" }} />
+                        <AppIcon name="streak" size={20} style={{ color: "var(--color-secondary)" }} />
                         <h2 id="daily-quests-title">Daily Quests</h2>
                     </div>
                     <div className="quests-reset-timer">
@@ -230,7 +209,7 @@ function Quests() {
                             key={quest.id}
                             quest={quest}
                             claimingId={claimingId}
-                            onClaim={handleClaim}
+                            onClaim={handleClaim} recentlyClaimedKey={recentlyClaimedKey}
                         />
                     ))}
                 </div>
@@ -240,7 +219,7 @@ function Quests() {
             <section className="quests-section" aria-labelledby="global-quests-title">
                 <div className="quests-section-header">
                     <div className="quests-section-title-wrap">
-                        <Crown size={20} style={{ color: "#ffd700" }} />
+                        <AppIcon name="trophy" size={20} tone="gold" />
                         <h2 id="global-quests-title">Global One-Time Achievements</h2>
                     </div>
                     <div className="quests-reset-timer">
@@ -254,7 +233,7 @@ function Quests() {
                             key={quest.id}
                             quest={quest}
                             claimingId={claimingId}
-                            onClaim={handleClaim}
+                            onClaim={handleClaim} recentlyClaimedKey={recentlyClaimedKey}
                         />
                     ))}
                 </div>
@@ -264,7 +243,7 @@ function Quests() {
             <section className="quests-section" aria-labelledby="milestones-title">
                 <div className="quests-section-header">
                     <div className="quests-section-title-wrap">
-                        <Sparkles size={20} style={{ color: "#ffd700" }} />
+                        <AppIcon name="xp" size={20} tone="gold" />
                         <h2 id="milestones-title">LASA Mastery Badges</h2>
                     </div>
                     <Link to="/profile" className="profile-learn-link">
@@ -290,7 +269,7 @@ function Quests() {
                                     </span>
                                     {badge.isUnlocked ? (
                                         <span className="badge-status-pill unlocked">
-                                            <CheckCircle2 size={12} /> Done
+                                            <AppIcon name="check-seal" size={12} /> Done
                                         </span>
                                     ) : (
                                         <span className="badge-status-pill locked">
@@ -317,8 +296,8 @@ function Quests() {
             {/* Claim Reward Toast Feedback */}
             {toast && (
                 <div className={`quests-toast ${toast.type}`} role="alert">
-                    {toast.type === "success" ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}
-                    <span>{toast.message}</span>
+                    {toast.type === "success" ? <AppIcon name="check-seal" size={20} /> : <AppIcon name="alert-seal" size={20} />}
+                    <span><IconText rewards>{toast.message}</IconText></span>
                     <button
                         type="button"
                         className="toast-close-btn"

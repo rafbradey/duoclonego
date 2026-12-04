@@ -41,6 +41,6 @@
 
 .auth-loading-subtitle {
     font-size: 0.95rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     margin: 0;
 }

@@ -72,7 +72,7 @@
     font-size: 0.8rem;
     font-weight: 800;
     letter-spacing: 0.08em;
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 .features-ticker {
@@ -94,7 +94,7 @@
 }
 
 .lasa-ticker-pill strong {
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
 }
 
 /* Responsive Media Queries */

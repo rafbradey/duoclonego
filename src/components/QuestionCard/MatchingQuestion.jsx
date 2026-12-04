@@ -1,5 +1,7 @@
-import { useState, useMemo } from "react";
-import { Check, X, Sparkles } from "lucide-react";
+import AppIcon from "../icons/AppIcon.jsx";
+import { playMatchSelectSound, playMatchSuccessSound, playMatchMismatchSound, playMatchCompleteFlourish } from "../../utils/uiSfx.js";
+import { useState, useMemo, useRef, useEffect } from "react";
+import { X } from "lucide-react";
 import TallManText from "../TallManText/TallManText.jsx";
 import { normalizeMatchingPairs } from "../../services/questionGenerator.js";
 import "./MatchingQuestion.css";
@@ -16,7 +18,7 @@ function shuffle(array) {
     return copy;
 }
 
-function MatchingQuestion({
+function MatchingQuestionRound({
     question,
     onSelect,
     isSubmitted = false
@@ -50,68 +52,54 @@ function MatchingQuestion({
         );
     };
 
-    const handleLeftClick = (leftItem) => {
-        if (isSubmitted || matchedMap[leftItem]) return;
+    const mismatchTimer = useRef(null);
+    const pulseTimer = useRef(null);
+    const busy = useRef(false);
+    const completed = useRef(false);
+    const latestMap = useRef({});
+    useEffect(() => {
+        busy.current = isSubmitted;
+        if (isSubmitted) { clearTimeout(mismatchTimer.current); clearTimeout(pulseTimer.current); }
+        return () => { clearTimeout(mismatchTimer.current); clearTimeout(pulseTimer.current); };
+    }, [isSubmitted]);
 
-        if (selectedRight) {
-            if (isPairMatch(leftItem, selectedRight)) {
-                const nextMap = { ...matchedMap, [leftItem]: selectedRight };
-                setMatchedMap(nextMap);
-                setJustMatchedPair({ left: leftItem, right: selectedRight });
-                setSelectedLeft(null);
-                setSelectedRight(null);
-
-                setTimeout(() => setJustMatchedPair(null), 500);
-
-                if (Object.keys(nextMap).length === rawPairs.length) {
-                    onSelect(JSON.stringify(nextMap));
-                }
-            } else {
-                setShakingLeft(leftItem);
-                setShakingRight(selectedRight);
-                setTimeout(() => {
-                    setShakingLeft(null);
-                    setShakingRight(null);
-                    setSelectedLeft(null);
-                    setSelectedRight(null);
-                }, 450);
-            }
+    const choose = (side, item) => {
+        const map = latestMap.current;
+        if (isSubmitted || busy.current || completed.current || (side === "left" ? map[item] : Object.values(map).includes(item))) return;
+        const same = side === "left" ? selectedLeft : selectedRight;
+        if (same === item) return;
+        const left = side === "left" ? item : selectedLeft;
+        const right = side === "right" ? item : selectedRight;
+        if (!left || !right) {
+            playMatchSelectSound();
+            if (side === "left") setSelectedLeft(item); else setSelectedRight(item);
+            return;
+        }
+        if (isPairMatch(left, right)) {
+            const nextMap = { ...map, [left]: right };
+            latestMap.current = nextMap;
+            const count = Object.keys(nextMap).length;
+            if (count === rawPairs.length) playMatchCompleteFlourish();
+            else playMatchSuccessSound({ matchedCount: count, totalPairs: rawPairs.length });
+            setMatchedMap(nextMap);
+            setJustMatchedPair({ left, right });
+            setSelectedLeft(null); setSelectedRight(null);
+            clearTimeout(pulseTimer.current);
+            pulseTimer.current = setTimeout(() => setJustMatchedPair(null), 500);
+            if (count === rawPairs.length) { completed.current = true; onSelect(JSON.stringify(nextMap)); }
         } else {
-            setSelectedLeft((prev) => (prev === leftItem ? null : leftItem));
+            busy.current = true;
+            playMatchMismatchSound();
+            setShakingLeft(left); setShakingRight(right);
+            mismatchTimer.current = setTimeout(() => {
+                setShakingLeft(null); setShakingRight(null);
+                setSelectedLeft(null); setSelectedRight(null);
+                busy.current = false;
+            }, 450);
         }
     };
-
-    const handleRightClick = (rightItem) => {
-        const isMatched = Object.values(matchedMap).includes(rightItem);
-        if (isSubmitted || isMatched) return;
-
-        if (selectedLeft) {
-            if (isPairMatch(selectedLeft, rightItem)) {
-                const nextMap = { ...matchedMap, [selectedLeft]: rightItem };
-                setMatchedMap(nextMap);
-                setJustMatchedPair({ left: selectedLeft, right: rightItem });
-                setSelectedLeft(null);
-                setSelectedRight(null);
-
-                setTimeout(() => setJustMatchedPair(null), 500);
-
-                if (Object.keys(nextMap).length === rawPairs.length) {
-                    onSelect(JSON.stringify(nextMap));
-                }
-            } else {
-                setShakingLeft(selectedLeft);
-                setShakingRight(rightItem);
-                setTimeout(() => {
-                    setShakingLeft(null);
-                    setShakingRight(null);
-                    setSelectedLeft(null);
-                    setSelectedRight(null);
-                }, 450);
-            }
-        } else {
-            setSelectedRight((prev) => (prev === rightItem ? null : rightItem));
-        }
-    };
+    const handleLeftClick = (item) => choose("left", item);
+    const handleRightClick = (item) => choose("right", item);
 
     const matchedCount = Object.keys(matchedMap).length;
     const totalPairs = rawPairs.length;
@@ -147,7 +135,7 @@ function MatchingQuestion({
                         let btnClass = "matching-tile-btn";
                         if (isMatched) btnClass += " matched";
                         if (isSelected) btnClass += " selected";
-                        if (isShaking) btnClass += " wrong";
+                        if (isShaking) btnClass += " wrong animate-shake";
                         if (isJustMatched) btnClass += " just-matched";
 
                         return (
@@ -164,9 +152,9 @@ function MatchingQuestion({
                                     <TallManText name={item} />
                                 </span>
                                 <span className="matching-tile-icon" aria-hidden="true">
-                                    {isMatched && <Check size={18} className="tile-icon-matched" />}
+                                    {isMatched && <AppIcon name="check-seal" size={17} className="tile-icon-matched" />}
                                     {isShaking && <X size={18} className="tile-icon-wrong" />}
-                                    {!isMatched && !isShaking && isSelected && <Sparkles size={16} />}
+                                    {!isMatched && !isShaking && isSelected && <AppIcon name="xp" size={15} />}
                                 </span>
                             </button>
                         );
@@ -185,7 +173,7 @@ function MatchingQuestion({
                         let btnClass = "matching-tile-btn";
                         if (isMatched) btnClass += " matched";
                         if (isSelected) btnClass += " selected";
-                        if (isShaking) btnClass += " wrong";
+                        if (isShaking) btnClass += " wrong animate-shake";
                         if (isJustMatched) btnClass += " just-matched";
 
                         return (
@@ -202,9 +190,9 @@ function MatchingQuestion({
                                     <TallManText name={item} />
                                 </span>
                                 <span className="matching-tile-icon" aria-hidden="true">
-                                    {isMatched && <Check size={18} className="tile-icon-matched" />}
+                                    {isMatched && <AppIcon name="check-seal" size={17} className="tile-icon-matched" />}
                                     {isShaking && <X size={18} className="tile-icon-wrong" />}
-                                    {!isMatched && !isShaking && isSelected && <Sparkles size={16} />}
+                                    {!isMatched && !isShaking && isSelected && <AppIcon name="xp" size={15} />}
                                 </span>
                             </button>
                         );
@@ -215,4 +203,7 @@ function MatchingQuestion({
     );
 }
 
-export default MatchingQuestion;
+export default function MatchingQuestion(props) {
+    const identity = JSON.stringify([props.question?.id, props.question?._retryInstanceId, props.question?.pairs]);
+    return <MatchingQuestionRound key={identity} {...props} />;
+}

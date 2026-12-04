@@ -1,5 +1,6 @@
+import AppIcon from "../icons/AppIcon.jsx";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Volume2, VolumeX, PhoneCall, Radio, RotateCcw, Sparkles } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import TallManText from "../TallManText/TallManText.jsx";
 import { playMedicationAudio, stopSpeech, hasMedicationAudio, isSpeechSupported } from "../../services/audioService.js";
 import "./MultipleChoiceQuestion.css";
@@ -95,12 +96,12 @@ function SoundAlikeQuestion({
             <div className={`sound-mode-badge ${isReadBack ? "badge-read-back" : "badge-acoustic"}`}>
                 {isReadBack ? (
                     <>
-                        <PhoneCall size={16} className="badge-icon-pulse" />
+                        <AppIcon name="audio-wave" size={16} className="badge-icon-pulse" />
                         <span>SIMULATED ORAL ORDER • VERIFY READ-BACK</span>
                     </>
                 ) : (
                     <>
-                        <Radio size={16} className="badge-icon-pulse" />
+                        <AppIcon name="audio-wave" size={16} className="badge-icon-pulse" />
                         <span>SOUND-ALIKE ACOUSTIC DISCRIMINATION</span>
                     </>
                 )}
@@ -154,9 +155,9 @@ function SoundAlikeQuestion({
                                 <span className="wave-bar bar-5"></span>
                             </div>
                         ) : hasAudio ? (
-                            <Volume2 size={28} />
+                            <AppIcon name="sound-on" size={28} />
                         ) : (
-                            <VolumeX size={28} />
+                            <AppIcon name="sound-off" size={28} />
                         )}
                         <span className="sound-play-text">
                             {isPlaying ? "PLAYING SPOKEN ORDER..." : "TAP TO HEAR SPOKEN DRUG"}
@@ -192,7 +193,7 @@ function SoundAlikeQuestion({
                                 <TallManText name={choice} />
                             </span>
                             {isSelected && (
-                                <Sparkles size={16} className="sound-selected-icon" />
+                                <AppIcon name="xp" size={16} className="sound-selected-icon" />
                             )}
                         </button>
                     );

@@ -52,13 +52,13 @@
 }
 
 .guidebook-header-icon {
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 .guidebook-subtitle {
     font-size: 0.8rem;
     font-weight: 700;
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
     letter-spacing: 0.04em;
 }
 
@@ -70,7 +70,7 @@
     border-radius: 10px;
     background: transparent;
     border: none;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     cursor: pointer;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
@@ -97,7 +97,7 @@
     background: transparent;
     border: none;
     border-bottom: 3px solid transparent;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     font-size: 0.85rem;
     font-weight: 800;
     cursor: pointer;
@@ -109,7 +109,7 @@
 }
 
 .guidebook-tab-btn.active {
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     border-bottom-color: var(--color-primary);
 }
 
@@ -124,7 +124,7 @@
 }
 
 .guidebook-search-icon {
-    color: var(--text-muted);
+    color: var(--ui-muted);
     flex-shrink: 0;
 }
 
@@ -140,13 +140,13 @@
 }
 
 .guidebook-search-input::placeholder {
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 .guidebook-clear-btn {
     font-size: 0.8rem;
     font-weight: 700;
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
     background: transparent;
     border: none;
     cursor: pointer;
@@ -205,23 +205,23 @@
 }
 
 .tallman-icon-box {
-    background: rgba(45, 171, 105, 0.15);
-    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
 }
 
 .lasa-icon-box {
-    background: rgba(235, 87, 87, 0.15);
-    color: #eb5757;
+    background: var(--ui-soft);
+    color: var(--ui-danger-ink);
 }
 
 .recog-icon-box {
-    background: rgba(73, 192, 248, 0.15);
-    color: var(--color-secondary);
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-secondary-ink);
 }
 
 .memorization-icon-box {
-    background: rgba(255, 199, 0, 0.15);
-    color: #ffc700;
+    background: var(--ui-soft);
+    color: var(--ui-gold);
 }
 
 .guide-module-tag {
@@ -230,7 +230,7 @@
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 .guide-module-title {
@@ -249,18 +249,18 @@
 }
 
 .guide-module-text strong {
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     font-weight: 800;
 }
 
 .guide-module-callout {
-    background: rgba(0, 0, 0, 0.2);
+    background: var(--bg-page);
     border-left: 3px solid var(--color-primary);
     padding: 0.6rem 0.85rem;
     border-radius: 6px;
     font-size: 0.82rem;
     line-height: 1.45;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
@@ -271,7 +271,7 @@
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 .guide-features-list {
@@ -281,7 +281,7 @@
     flex-direction: column;
     gap: 0.4rem;
     font-size: 0.85rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     line-height: 1.4;
 }
 
@@ -290,7 +290,7 @@
 }
 
 .guide-features-list em {
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
     font-style: normal;
     font-weight: 600;
 }
@@ -305,7 +305,7 @@
     border-top: 2px solid var(--border-color);
     background-color: var(--bg-surface);
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 .guidebook-citation {
@@ -318,7 +318,7 @@
     display: flex;
     align-items: center;
     gap: 0.3rem;
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
     font-weight: 700;
     text-decoration: none;
     flex-shrink: 0;

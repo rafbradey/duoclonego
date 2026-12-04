@@ -1,6 +1,10 @@
+import IconText from "../../components/icons/IconText.jsx";
+import AppIcon from "../../components/icons/AppIcon.jsx";
+import { publishActiveZone } from "../../services/zoneRouteService.js";
+import { playNavTapSound } from "../../utils/uiSfx.js";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { ArrowLeft, ArrowRight, CheckCircle2, Lock, ChevronDown } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { getUnits } from "../../services/unitService.js";
 import { isLevelUnlocked, getUnitMasteryStatus } from "../../services/lessonService.js";
 import { getCurrentUser, markNarrativeBeatSeen } from "../../services/userService.js";
@@ -28,6 +32,7 @@ function Learn() {
     const location = useLocation();
     const navigate = useNavigate();
     useLocalToday();
+    const [isNodePreviewOpen, setIsNodePreviewOpen] = useState(false);
     const [isZoneMenuOpen, setIsZoneMenuOpen] = useState(false);
     const consumedNpcHash = useRef("");
     const zoneMenuRef = useRef(null);
@@ -95,6 +100,9 @@ function Learn() {
     const activeZoneIdx = hashZoneIdx >= 0 ? hashZoneIdx : (selectedZoneIdx ?? defaultZoneIdx);
     const unit = units[activeZoneIdx];
     const zone = unit ? getZoneByUnitId(unit.id) : null;
+    useEffect(() => {
+        if (unit && user) publishActiveZone({ unitId: unit.id, ownerId: user.id });
+    }, [unit, user]);
     const currentLevelId = unit?.levels.find((level) => !completed(user, level.id) && isLevelUnlocked(level, user))?.id || unit?.levels[0]?.id;
 
     useEffect(() => {
@@ -167,6 +175,7 @@ function Learn() {
     }, [units, user, navigate, location.search]);
 
     const selectZone = (index) => {
+        playNavTapSound();
         setReplay(null);
         setIsZoneMenuOpen(false);
         setSelectedZoneIdx(index);
@@ -192,7 +201,7 @@ function Learn() {
     const modalOpen = Boolean(layoutOverlayOpen || selectedNpc || selectedUnitForModal || guidebookState.isOpen || remediationModal.isOpen);
     const onboardingActive = shouldStartOnboarding({ pathname: location.pathname, user, loading: loading || !unit, modalOpen });
     const narrativeUser = user ? { ...user, seen_narrative_beats: [...(user.seen_narrative_beats || []), ...(dismissed.userId === user.id ? dismissed.ids : [])] } : null;
-    const pendingBeat = getPendingNarrativeBeat({ pathname: location.pathname, user: narrativeUser, units, zone, isUnitUnlocked, loading, modalOpen, onboardingActive });
+    const pendingBeat = getPendingNarrativeBeat({ pathname: location.pathname, user: narrativeUser, units, zone, isUnitUnlocked, loading, modalOpen: Boolean(modalOpen || isNodePreviewOpen), onboardingActive });
     const canReplay = location.pathname === "/learn" && user?.has_completed_onboarding && !modalOpen && !onboardingActive && isUnitUnlocked;
     const replayBeat = canReplay && replay?.userId === user.id && replay.zoneKey === zone?.zoneKey ? replay : null;
     const narrativeBeat = replayBeat?.beat || pendingBeat;
@@ -216,8 +225,8 @@ function Learn() {
     const objective = getCurrentZoneObjective({ unit, unitIdx: activeZoneIdx, zone, user, isUnitUnlocked, allUnits: units });
     const zoneSelector = zone && <nav ref={zoneMenuRef} className="learn-zone-selector" aria-label="Pharmacy zones">
         <button type="button" className="learn-zone-step" aria-label="Previous Zone" disabled={activeZoneIdx === 0} onClick={() => selectZone(activeZoneIdx - 1)}><ArrowLeft size={13} /></button>
-        <button ref={zoneButtonRef} type="button" data-onboarding-target="zone-selector" className={`pharmacy-mastery-pill ${unitMastery.isUnitMastered ? "platinum" : ""}`} aria-expanded={zoneMenuOpen} aria-haspopup="menu" aria-controls="learn-zone-menu" onClick={() => setIsZoneMenuOpen((open) => !open)}>
-            <span>Zone {zone.unitNumber}: {zone.zoneName} · {unitMastery.earnedStars}/{unitMastery.maxStars} ★ Platinum</span><ChevronDown size={14} />
+        <button ref={zoneButtonRef} type="button" data-onboarding-target="zone-selector" className={`pharmacy-mastery-pill ${unitMastery.isUnitMastered ? "platinum" : ""}`} aria-expanded={zoneMenuOpen} aria-haspopup="menu" aria-controls="learn-zone-menu" onClick={() => { playNavTapSound(); setIsZoneMenuOpen((open) => !open); }}>
+            <span>Zone {zone.unitNumber}: {zone.zoneName} · {unitMastery.earnedStars}/{unitMastery.maxStars} <AppIcon name="star" size={12} tone={unitMastery.isUnitMastered ? "platinum" : "gold"} filled /> Platinum</span><ChevronDown size={14} />
         </button>
         <button type="button" className="learn-zone-step" aria-label="Next Zone" disabled={activeZoneIdx === PHARMACY_ZONES.length - 1} onClick={() => selectZone(activeZoneIdx + 1)}><ArrowRight size={13} /></button>
         {zoneMenuOpen && <div id="learn-zone-menu" className="learn-zone-menu" role="menu" aria-label="Choose pharmacy zone">
@@ -226,8 +235,8 @@ function Learn() {
                 const unlocked = index === 0 || getUnitMasteryStatus(units[index - 1], user).isUnitMastered;
                 return <button role="menuitem" data-onboarding-target={`zone-tab-${entry.unitNumber}`} key={entry.unitId} type="button" onClick={() => selectZone(index)} aria-current={index === activeZoneIdx ? "location" : undefined} className={`learn-zone-tab ${index === activeZoneIdx ? "selected" : ""}`} style={{ "--zone-accent": entry.accentColor }}>
                     <span className="learn-zone-color-dot" /><span className="learn-zone-tab-name">{entry.unitNumber}. {entry.zoneName}</span>
-                    {mastery.isUnitMastered ? <CheckCircle2 size={15} className="learn-zone-platinum" /> : !unlocked ? <Lock size={14} aria-label="Locked zone preview" /> : null}
-                    <span className="learn-zone-tab-stars">{mastery.earnedStars}/{mastery.maxStars || 24} ★</span>
+                    {mastery.isUnitMastered ? <AppIcon name="check-seal" size={15} className="learn-zone-platinum" /> : !unlocked ? <AppIcon name="lock" size={14} aria-label="Locked zone preview" /> : null}
+                    <span className="learn-zone-tab-stars">{mastery.earnedStars}/{mastery.maxStars || 24} <AppIcon name="star" size={12} tone={mastery.isUnitMastered ? "platinum" : "gold"} filled /></span>
                 </button>;
             })}
         </div>}
@@ -238,15 +247,15 @@ function Learn() {
             {loading ? <p className="learn-loading">Loading pharmacy map…</p> : unit && zone ? <>
                 <div key={zone.zoneKey} className="ui-zone-enter"><PharmacyMap unit={unit} unitIdx={activeZoneIdx} zone={zone} user={user} isUnitUnlocked={isUnitUnlocked} unitMastery={unitMastery} prevUnitMastery={prevUnitMastery}
                     activeProgressionQuests={progressionQuests.filter((quest) => zone.progressionQuestIds.includes(quest.id) && !quest.isClaimed)}
-                    zoneSelectorSlot={zoneSelector} hotspotsDisabled={Boolean(modalOpen || onboardingActive || narrativeBeat)}
+                    onPreviewOpenChange={setIsNodePreviewOpen} zoneSelectorSlot={zoneSelector} hotspotsDisabled={Boolean(modalOpen || onboardingActive || narrativeBeat)}
                     onAttemptLevel={handleAttemptLevel} onOpenOverview={() => setSelectedUnitForModal(unit)}
                     onOpenGuidebook={() => setGuidebookState({ isOpen: true, levelId: zone.unitNumber, levelTitle: unit.description || unit.title })}
                     onOpenBriefing={() => { if (canReplay) setReplay({ userId: user.id, zoneKey: zone.zoneKey, beat: ZONE_NARRATIVE_BEATS[zone.zoneKey], key: Date.now() }); }}
                     onSelectNpc={(pin) => setSelectedNpc({ ...pin, unitId: unit.id })} /></div>
                 {objective && <aside className="learn-objective-bar" aria-label="Current Objective">
-                    <div className="learn-objective-copy"><span className="learn-objective-label">Current Objective</span><strong>{objective.badge}</strong><p>{objective.title}</p></div>
-                    {objective.route ? <Link className="duo-button duo-button-primary" to={objective.route} onClick={(event) => { if (objective.kind === "stage") handleAttemptLevel(event, objective.level); }}>{objective.ctaLabel} <ArrowRight size={15} /></Link>
-                        : <button type="button" className="duo-button duo-button-primary" onClick={() => { if (objective.kind === "npc") setSelectedNpc({ ...objective.pin, unitId: unit.id }); else selectZone(objective.targetZoneIdx); }}>{objective.ctaLabel} <ArrowRight size={15} /></button>}
+                    <div className="learn-objective-copy"><span className="learn-objective-label">Current Objective</span><strong>{objective.badge}</strong><p><IconText>{objective.title}</IconText></p></div>
+                    {objective.route ? <Link className="duo-button duo-button-primary" to={objective.route} onClick={(event) => { playNavTapSound(); if (objective.kind === "stage") handleAttemptLevel(event, objective.level); }}>{objective.ctaLabel} <ArrowRight size={15} /></Link>
+                        : <button type="button" className="duo-button duo-button-primary" onClick={() => { if (objective.kind === "npc") { playNavTapSound(); setSelectedNpc({ ...objective.pin, unitId: unit.id }); } else selectZone(objective.targetZoneIdx); }}>{objective.ctaLabel} <ArrowRight size={15} /></button>}
                 </aside>}
             </> : <p className="learn-loading">The pharmacy map could not be loaded. Please refresh to try again.</p>}
             {onboardingActive && <OnboardingTour key={user.id} />}

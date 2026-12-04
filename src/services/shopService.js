@@ -159,8 +159,8 @@ export async function purchaseShopItem(itemId) {
                 );
 
                 const successMessage = itemId === "heart_refill"
-                    ? "❤️ Hearts restored to 5/5!"
-                    : "🔥 Streak Freeze added to your inventory!";
+                    ? "Hearts restored to 5/5!"
+                    : "Streak Freeze added to your inventory!";
 
                 return {
                     success: true,
@@ -208,8 +208,8 @@ export async function purchaseShopItem(itemId) {
     const updatedUser = setUserProfileCache(updates, { syncCloud: false });
 
     const successMessage = itemId === "heart_refill"
-        ? "❤️ Hearts restored to 5/5!"
-        : "🔥 Streak Freeze added to your inventory!";
+        ? "Hearts restored to 5/5!"
+        : "Streak Freeze added to your inventory!";
 
     return {
         success: true,
@@ -278,7 +278,7 @@ export async function purchaseTheme(themeId) {
         success: true,
         theme,
         user: updatedUser,
-        message: `🎨 Unlocked & equipped the "${theme.name}" theme!`
+        message: `Unlocked & equipped the "${theme.name}" theme!`
     };
 }
 

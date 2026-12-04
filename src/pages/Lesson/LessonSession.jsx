@@ -1,3 +1,5 @@
+import AppIcon from "../../components/icons/AppIcon.jsx";
+import { playNavTapSound, playHeartLossSound } from "../../utils/uiSfx.js";
 import VNDialogueBox from "../../components/VNDialogue/VNDialogueBox.jsx";
 import { buildStageIntroScene } from "../../data/stageIntros.js";
 import { allUnits } from "../../data/levels/index.js";
@@ -8,7 +10,7 @@ import { shouldShowGuide, getChallengeModeGuideId } from "../../services/pillySe
 import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useParams, useNavigate, Link, useSearchParams } from "react-router";
-import { X, BookOpen, AlertCircle, Sparkles, Wrench, Check } from "lucide-react";
+import { X, Wrench, Check } from "lucide-react";
 import { getLessonById, isLevelUnlocked } from "../../services/lessonService.js";
 import { getMasteryLevelByUnitId } from "../../services/unitService.js";
 import { createSession, recordSessionAnswer, prepareSessionLesson, evaluateAnswer } from "../../services/lessonEngine.js";
@@ -38,6 +40,11 @@ function LessonSession() {
     const [hearts, setHearts] = useState(5);
     const [loading, setLoading] = useState(true);
     const answerRecordedRef = useRef(false);
+    const soundSession = useRef(null);
+    useEffect(() => {
+        const token = {}; soundSession.current = token;
+        return () => { if (soundSession.current === token) soundSession.current = null; };
+    }, [lessonId, unitId]);
 
     const isPracticeMode = lessonId === "practice" || Boolean(lesson?.isPractice);
 
@@ -175,8 +182,12 @@ function LessonSession() {
             }));
 
             if (!isPracticeMode) {
+                const beforeHearts = hearts;
+                const soundToken = soundSession.current;
                 deductHeart()
                     .then((newHearts) => {
+                        if (soundToken !== soundSession.current || !soundToken) return;
+                        if (newHearts < beforeHearts) playHeartLossSound();
                         setHearts(newHearts);
                     })
                     .catch((err) => console.error("Failed to deduct heart:", err));
@@ -280,8 +291,12 @@ function LessonSession() {
             }));
 
             if (!isPracticeMode) {
+                const beforeHearts = hearts;
+                const soundToken = soundSession.current;
                 deductHeart()
                     .then((newHearts) => {
+                        if (soundToken !== soundSession.current || !soundToken) return;
+                        if (newHearts < beforeHearts) playHeartLossSound();
                         setHearts(newHearts);
                     })
                     .catch((err) => console.error("Failed to deduct heart:", err));
@@ -321,7 +336,8 @@ function LessonSession() {
     };
 
     const handleContinue = () => {
-        if (!session) return;
+        if (!session || !isSubmitted || stageIntroActive || modeGuideActive) return;
+        playNavTapSound();
 
         // If completed, keep session state and clear evaluation drawer so completion screen renders
         if (session.isCompleted) {
@@ -353,7 +369,7 @@ function LessonSession() {
         return (
             <div className="session-status-screen">
                 <div className="session-error-card duo-card">
-                    <AlertCircle size={36} className="session-error-icon" />
+                    <AppIcon name="alert-seal" size={36} className="session-error-icon" />
                     <h1 className="heading-md">
                         {unitId ? "Unit Mastery Not Found" : "Lesson Not Found"}
                     </h1>
@@ -361,7 +377,7 @@ function LessonSession() {
                         We couldn&apos;t find {isPracticeMode ? "practice questions" : unitId ? `mastery challenge for unit "${unitId}"` : `lesson "${lessonId}"`} in the learning curriculum.
                     </p>
                     <Link to={isPracticeMode ? "/practice" : "/learn"} className="duo-button duo-button-primary">
-                        <BookOpen size={18} />
+                        <AppIcon name="guidebook" size={18} />
                         <span>{isPracticeMode ? "RETURN TO PRACTICE" : "RETURN TO LEARN"}</span>
                     </Link>
                 </div>
@@ -410,12 +426,12 @@ function LessonSession() {
                 <div className="lesson-runner-header-right">
                     {isPracticeMode ? (
                         <span className="lesson-runner-practice-tag">
-                            <Sparkles size={13} />
+                            <AppIcon name="xp" size={13} />
                             <span>PRACTICE</span>
                         </span>
                     ) : lesson.isMasteryLevel ? (
                         <span className="lesson-runner-mastery-tag">
-                            <Sparkles size={13} />
+                            <AppIcon name="xp" size={13} />
                             <span>UNIT MASTERY</span>
                         </span>
                     ) : null}
@@ -464,7 +480,7 @@ function LessonSession() {
                             className="duo-button dev-override-btn dev-btn-preview"
                             title="Open Level Completion UI Preview concepts in a new tab"
                         >
-                            <Sparkles size={14} />
+                            <AppIcon name="xp" size={14} />
                             <span>COMPLETION CONCEPTS</span>
                         </Link>
                     </div>

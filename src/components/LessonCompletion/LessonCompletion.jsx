@@ -1,24 +1,9 @@
+import AppIcon from "../icons/AppIcon.jsx";
 import { getPendingPostLevelNpcPin } from "../../services/npcService.js";
 import LevelUpToast from "../LevelUpToast/LevelUpToast.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import {
-    Award,
-    Target,
-    Sparkles,
-    Trophy,
-    ArrowRight,
-    Check,
-    X,
-    ChevronRight,
-    Dumbbell,
-    Star,
-    RotateCcw,
-    Clock,
-    Volume2,
-    VolumeX,
-    RotateCw
-} from "lucide-react";
+import { ArrowRight, Check, X, ChevronRight, RotateCcw, Clock, RotateCw } from "lucide-react";
 import Mascot from "../Mascot/Mascot.jsx";
 import { getLocalTodayDate } from "../../services/streakService.js";
 import { calculateLessonXP, calculateBalancedLessonRewards } from "../../services/lessonEngine.js";
@@ -33,9 +18,7 @@ import { getNewlyUnlockedBadges } from "../../services/badgeService.js";
 import { getPreMasteryNpcPin } from "../../data/pharmacyZones.js";
 import { getNextLevel, getUnitMasteryStatus, isUnitMasterySignedOff } from "../../services/lessonService.js";
 import { allLevels, allUnits } from "../../data/levels/index.js";
-import diamondIcon from "../../assets/items/diamond.png";
-import heartIcon from "../../assets/items/heart.png";
-import { getCelebrationTier, launchCelebration, playVictorySound, isCelebrationMuted, setCelebrationMuted } from "../../utils/celebrationEffects.js";
+import { getStarRevealDelayMs, getCelebrationTier, launchCelebration, playVictorySound, isCelebrationMuted, setCelebrationMuted } from "../../utils/celebrationEffects.js";
 import useCountUp from "../../hooks/useCountUp.js";
 import { formatSessionDuration, getTriggeredQuestProgress, getPillyCompletionMood } from "../../services/completionSummaryService.js";
 import "./LessonCompletion.css";
@@ -151,6 +134,11 @@ function LessonCompletion({ session, lesson }) {
             replayStop.current?.();
         };
     }, [session, lesson, celebrationStars]);
+    useEffect(() => {
+        const sync = () => { const muted = isCelebrationMuted(); setSoundMuted(muted); if (muted) { celebrationRef.current?.stopSound(); replayStop.current?.(); } };
+        window.addEventListener("duoclongo:sfx-mute-changed", sync); window.addEventListener("storage", sync);
+        return () => { window.removeEventListener("duoclongo:sfx-mute-changed", sync); window.removeEventListener("storage", sync); };
+    }, []);
     const toggleSound = () => {
         const next = !soundMuted;
         setSoundMuted(next);
@@ -280,7 +268,7 @@ function LessonCompletion({ session, lesson }) {
             <LevelUpToast user={user} />
             <div className={`completion-card duo-card celebration-tier-${celebrationStars}`}>
                 <div className="completion-sound-controls" aria-label="Celebration sound controls">
-                    <button type="button" onClick={toggleSound} aria-label={soundMuted ? "Unmute celebration sound" : "Mute celebration sound"} aria-pressed={soundMuted} title={soundMuted ? "Unmute celebration sound" : "Mute celebration sound"}>{soundMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
+                    <button type="button" onClick={toggleSound} aria-label={soundMuted ? "Unmute celebration sound" : "Mute celebration sound"} aria-pressed={soundMuted} title={soundMuted ? "Unmute celebration sound" : "Mute celebration sound"}>{soundMuted ? <AppIcon name="sound-off" size={16} /> : <AppIcon name="sound-on" size={16} />}</button>
                     <button type="button" onClick={replaySound} disabled={soundMuted} aria-label="Replay celebration sound" title="Replay celebration sound"><RotateCw size={15} /></button>
                 </div>
                 <div className="completion-body">
@@ -293,12 +281,12 @@ function LessonCompletion({ session, lesson }) {
 
                             <div className="completion-header-text">
                                 <div className="completion-badge-tag">
-                                    <Sparkles size={14} />
+                                    <AppIcon name="xp" size={14} />
                                     <span>
                                         {isPractice
                                             ? "PRACTICE COMPLETED"
                                             : isMastery
-                                            ? "🏆 UNIT MASTERED"
+                                            ? <><AppIcon name="trophy" size={16} tone="gold" /> UNIT MASTERED</>
                                             : "LEVEL COMPLETED"}
                                     </span>
                                 </div>
@@ -309,27 +297,24 @@ function LessonCompletion({ session, lesson }) {
                                 </h1>
                                 <p className="completion-subtitle">
                                     {isPractice
-                                        ? `You completed retrieval review for ${lesson.title}`
-                                        : `You completed retrieval training for `}
+                                        ? `Practice drill finished for ${lesson.title}`
+                                        : `Stage complete: `}
                                     {!isPractice && <strong>{lesson.title}</strong>}
                                 </p>
                             </div>
                         </div>
                         <p className="completion-pilly-quip">{pillyMood.line}</p>
 
-                        {/* Four-star rating and the bounty actually awarded for this run */}
+                        {/* Three visual stars; Platinum retains its underlying mastery value. */}
                         {!isPractice && (
                             <div className="completion-stars-container">
                                 <div
                                     ref={starsRef}
                                     className={`completion-stars-row ${bountyInfo.isPlatinum ? "stars-row-platinum" : ""}`}
-                                    aria-label={`${bountyInfo.isPlatinum ? "Platinum 4-Star (0 Errors · 100% Flawless)" : `${bountyInfo.starsEarned} of 4 Stars Earned`}`}
+                                    aria-label={bountyInfo.isPlatinum ? "Platinum 3-Star (0 Errors · 100% Flawless)" : `${bountyInfo.starsEarned} of 3 Stars Earned`}
                                 >
-                                    {[1, 2, 3, 4].map((starNum) => {
-                                        const isPlatinumSlot = starNum === 4;
-                                        const isEarned = bountyInfo.isPlatinum
-                                            ? true
-                                            : (!isPlatinumSlot && bountyInfo.starsEarned >= starNum);
+                                    {[1, 2, 3].map((starNum) => {
+                                        const isEarned = bountyInfo.isPlatinum || bountyInfo.starsEarned >= starNum;
                                         return (
                                             <div
                                                 key={starNum}
@@ -338,14 +323,15 @@ function LessonCompletion({ session, lesson }) {
                                                         ? "star-platinum-earned"
                                                         : isEarned
                                                         ? "star-earned"
-                                                        : isPlatinumSlot
-                                                        ? "star-empty star-platinum-slot"
                                                         : "star-empty"
                                                 } star-slot-${starNum}`}
-                                                title={isPlatinumSlot ? "4th Star: Platinum Tier (0 Errors)" : undefined}
+                                                style={{ animationDelay: `${getStarRevealDelayMs(starNum - 1)}ms` }}
+                                                title={bountyInfo.isPlatinum ? "Platinum Tier (0 Errors)" : undefined}
                                             >
-                                                <Star
-                                                    size={isPlatinumSlot ? 38 : 42}
+                                                <AppIcon name="star"
+                                                    tone={bountyInfo.isPlatinum ? "platinum" : "gold"}
+                                                    tier={bountyInfo.isPlatinum ? "platinum" : "gold"}
+                                                    size={42}
                                                     className={`completion-star-icon ${
                                                         bountyInfo.isPlatinum
                                                             ? "star-platinum-filled"
@@ -353,7 +339,7 @@ function LessonCompletion({ session, lesson }) {
                                                             ? "star-filled"
                                                             : ""
                                                     }`}
-                                                    fill={bountyInfo.isPlatinum ? "#c7f9e9" : isEarned ? "#ffc800" : "none"}
+                                                    filled={bountyInfo.isPlatinum || isEarned}
                                                 />
                                             </div>
                                         );
@@ -362,7 +348,7 @@ function LessonCompletion({ session, lesson }) {
 
                                 <div className={`completion-star-tier-badge ${bountyInfo.isPlatinum ? "badge-platinum" : ""}`}>
                                     <span>{bountyInfo.isPlatinum ? "PLATINUM TIER" : bountyInfo.starsEarned === 3 ? "MASTERY" : bountyInfo.starsEarned > 0 ? "IN PROGRESS" : "KEEP PRACTICING"}</span>
-                                    <span aria-hidden="true">•</span><span>{bountyInfo.starsEarned} / 4 Stars</span>
+                                    <span aria-hidden="true">•</span><span>{bountyInfo.isPlatinum ? "0 Errors" : `${bountyInfo.starsEarned} / 3 Stars`}</span>
                                     {currentUnitMastery && <><span aria-hidden="true">•</span><span>Unit Mastery {currentUnitMastery.earnedStars}/{currentUnitMastery.maxStars}</span></>}
                                 </div>
                             </div>
@@ -371,9 +357,9 @@ function LessonCompletion({ session, lesson }) {
                     <div className="completion-col-details">
                         {rewardCapNote && <p className="completion-cap-note" role="status">{rewardCapNote}</p>}
                         <div className="completion-stats-ribbon" aria-label="Session metrics">
-                            <div className="stat-item xp-accent"><Award size={18} /><div className="stat-meta"><strong className="stat-val">+{animatedXp} XP</strong><span className="stat-lbl">Earned</span></div></div>
-                            <div className="stat-item gem-accent"><img src={diamondIcon} alt="" className="stat-gem-img-tiny" /><div className="stat-meta"><strong className="stat-val">+{animatedGems}</strong><span className="stat-lbl">{isPractice ? "Practice Stipend" : "Diamonds"}</span></div></div>
-                            <div className="stat-item target-accent"><Target size={18} /><div className="stat-meta"><strong className="stat-val">{animatedAccuracy}%</strong><span className="stat-lbl">Accuracy</span></div></div>
+                            <div className="stat-item xp-accent"><AppIcon name="xp" size={18} /><div className="stat-meta"><strong className="stat-val">+{animatedXp} XP</strong><span className="stat-lbl">Earned</span></div></div>
+                            <div className="stat-item gem-accent"><AppIcon name="diamond" tone="secondary" className="stat-gem-img-tiny" /><div className="stat-meta"><strong className="stat-val">+{animatedGems}</strong><span className="stat-lbl">{isPractice ? "Practice Stipend" : "Diamonds"}</span></div></div>
+                            <div className="stat-item target-accent"><AppIcon name="practice" size={18} /><div className="stat-meta"><strong className="stat-val">{animatedAccuracy}%</strong><span className="stat-lbl">Accuracy</span></div></div>
                             <div className="stat-item time-accent"><Clock size={18} /><div className="stat-meta"><strong className="stat-val">{durationInfo.elapsedLabel}</strong><span className="stat-lbl">Duration · {durationInfo.paceLabel}</span></div></div>
                         </div>
                         {triggeredQuests.length > 0 && <section className="completion-quests-card" aria-label="Quest progress">
@@ -381,13 +367,13 @@ function LessonCompletion({ session, lesson }) {
                             {triggeredQuests.map((quest) => <div key={quest.id} className="completion-quest-chip">
                                 <div><strong>{quest.title}</strong><span>+{quest.delta} · {quest.current}/{quest.target}</span></div>
                                 <div className="completion-quest-track" role="progressbar" aria-label={quest.title} aria-valuenow={quest.current} aria-valuemin={0} aria-valuemax={quest.target}><span style={{ width: `${quest.percentage}%` }} /></div>
-                                {quest.newlyClaimable && <Link to="/quests">Claim +{quest.diamondsReward} 💎</Link>}
+                                {quest.newlyClaimable && <Link to="/quests">Claim +{quest.diamondsReward} <AppIcon name="diamond" size={13} /></Link>}
                             </div>)}
                         </section>}
                         {/* Heart restored notice if practice session restored heart */}
                         {heartRestored && (
                             <div className="completion-heart-restore-pill">
-                                <img src={heartIcon} alt="Heart" className="restore-heart-icon" />
+                                <AppIcon name="heart" tone="danger" className="restore-heart-icon" />
                                 <span>+1 Heart Restored via Practice Hub!</span>
                             </div>
                         )}
@@ -395,7 +381,7 @@ function LessonCompletion({ session, lesson }) {
                         {/* Unlocked Badges celebration */}
                         {newBadges.length > 0 && (
                             <div className="completion-unlocked-banner">
-                                <Trophy size={20} className="trophy-gold" />
+                                <AppIcon name="trophy" size={20} className="trophy-gold" />
                                 <div className="unlocked-text">
                                     <strong>{newBadges[0].title}</strong>
                                     <span>{newBadges[0].description}</span>
@@ -536,7 +522,7 @@ function LessonCompletion({ session, lesson }) {
                     </div>
                     <Link to={user?.hearts === 0 && !isPractice ? "/practice?mode=mistakes" : isPractice ? "/practice" : pendingNpcPin ? `/learn#npc_${pendingNpcPin.id}` : nextLevelInfo?.isUnlocked ? nextLevelInfo.route : "/learn"} className="duo-button duo-button-primary completion-btn-large">
                         {user?.hearts === 0 && !isPractice ? <><RotateCcw size={18} /><span>RESTORE HEARTS IN PRACTICE HUB</span></>
-                            : isPractice ? <><Dumbbell size={18} /><span>RETURN TO PRACTICE HUB</span></>
+                            : isPractice ? <><AppIcon name="practice" size={18} /><span>RETURN TO PRACTICE HUB</span></>
                             : pendingNpcPin ? <><span>MEET {(pendingNpcPin.name.split(" (")[0]).toUpperCase()} ({pendingNpcPin.gatesMastery ? "SIGN-OFF" : pendingNpcPin.checkpointLabel.toUpperCase()})</span><ArrowRight size={18} /></>
                             : <><span>{nextLevelInfo?.isUnlocked ? "CONTINUE TO NEXT LEVEL" : "CONTINUE TO DASHBOARD"}</span><ArrowRight size={18} /></>}
                     </Link>

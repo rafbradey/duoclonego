@@ -1,5 +1,7 @@
 const MUTE_KEY = "duoclongo_completion_muted";
 export const STAR_INTERVAL_MS = 180;
+export const getStarRevealDelayMs = (index) => 160 + Math.min(3, Math.max(0, Math.trunc(Number(index)) || 0)) * STAR_INTERVAL_MS;
+let fallbackMuted = false;
 
 export function getCelebrationTier(value) {
     const stars = Number.isFinite(Number(value)) ? Math.min(4, Math.max(0, Math.round(Number(value)))) : 0;
@@ -14,11 +16,13 @@ export function getCelebrationTier(value) {
 }
 
 export function isCelebrationMuted() {
-    try { return typeof localStorage !== "undefined" && localStorage.getItem(MUTE_KEY) === "true"; } catch { return false; }
+    try { return typeof localStorage !== "undefined" ? localStorage.getItem(MUTE_KEY) === "true" : fallbackMuted; } catch { return fallbackMuted; }
 }
 
 export function setCelebrationMuted(muted) {
+    fallbackMuted = Boolean(muted);
     try { localStorage.setItem(MUTE_KEY, String(Boolean(muted))); } catch { /* In-memory controls still work. */ }
+    try { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("duoclongo:sfx-mute-changed", { detail: { muted: Boolean(muted) } })); } catch { /* SSR/older hosts may lack events. */ }
 }
 
 // Each playback owns its nodes/context, including suspended autoplay attempts.
@@ -26,6 +30,7 @@ export function playVictorySound(stars, { muted = isCelebrationMuted() } = {}) {
     if (muted || typeof window === "undefined") return () => {};
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return () => {};
+    const requestedAt = Date.now();
     let context, timer, stopped = false;
     const nodes = [];
     const stop = () => {
@@ -56,9 +61,10 @@ export function playVictorySound(stars, { muted = isCelebrationMuted() } = {}) {
         };
         const schedule = () => {
             if (stopped || context.state !== "running") return;
+            if (Date.now() - requestedAt > 150) { stop(); return; }
             try {
                 const now = context.currentTime + .03;
-                for (let i = 0; i < tier.stars; i++) tone(850 + i * 110, now + .42 + i * .18, .055, .025);
+                for (let i = 0; i < tier.stars; i++) tone(850 + i * 110, now + getStarRevealDelayMs(i) / 1000, .055, .025);
                 const melodyStart = now + .42 + tier.stars * .18;
                 tier.notes.forEach((frequency, index) => {
                     tone(frequency, melodyStart + index * .16, .32, tier.stars < 2 ? .055 : .08);
@@ -146,4 +152,50 @@ export function launchCelebration(stars, { origin, muted = isCelebrationMuted() 
         frame = requestAnimationFrame(draw);
     } catch { cleanup(); }
     return { dispose: cleanup, stopSound };
+}
+
+/** A short, local burst; owns and releases all rendering resources. */
+export function launchMiniConfetti(originRect = null, { count = 28, colors = ["#2dab69", "#ffd166", "#58ccff", "#ffffff"], durationMs = 820 } = {}) {
+    const empty = { dispose() {} };
+    if (typeof document === "undefined" || typeof window === "undefined" || typeof requestAnimationFrame === "undefined") return empty;
+    let canvas, frame, timer, stopped = false;
+    const dispose = () => {
+        if (stopped) return;
+        stopped = true;
+        if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame);
+        clearTimeout(timer); canvas?.remove?.();
+        window.removeEventListener("resize", dispose);
+        document.removeEventListener("visibilitychange", onVisibility);
+    };
+    const onVisibility = () => { if (document.hidden) dispose(); };
+    try {
+        if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return empty;
+        canvas = document.createElement("canvas"); canvas.className = "ui-mini-confetti-canvas";
+        canvas.setAttribute("aria-hidden", "true");
+        Object.assign(canvas.style, { position: "fixed", inset: "0", width: "100%", height: "100%", pointerEvents: "none", zIndex: "10001" });
+        const width = window.innerWidth, height = window.innerHeight, ratio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = width * ratio; canvas.height = height * ratio;
+        const ctx = canvas.getContext("2d"); if (!ctx) { dispose(); return empty; }
+        ctx.scale(ratio, ratio);
+        const x = originRect ? originRect.left + originRect.width / 2 : width / 2;
+        const y = originRect ? originRect.top + originRect.height / 2 : height / 2;
+        const palette = colors.length ? colors : ["#2dab69"];
+        const particles = Array.from({ length: Math.min(120, Math.max(0, count)) }, (_, i) => {
+            const angle = -Math.PI / 2 + (Math.random() - .5) * 2.8, speed = 100 + Math.random() * 180;
+            return { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, color: palette[i % palette.length], size: 3 + Math.random() * 3 };
+        });
+        document.body.append(canvas); window.addEventListener("resize", dispose); document.addEventListener("visibilitychange", onVisibility);
+        const started = performance.now(); let previous = started;
+        const draw = (now) => {
+            if (stopped) return;
+            const elapsed = now - started;
+            if (elapsed >= durationMs || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) { dispose(); return; }
+            const delta = Math.min(.04, Math.max(0, (now - previous) / 1000)); previous = now;
+            ctx.clearRect(0, 0, width, height); ctx.globalAlpha = Math.max(0, 1 - elapsed / durationMs);
+            particles.forEach((p) => { p.x += p.vx * delta; p.y += p.vy * delta; p.vy += 320 * delta; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size * .6); });
+            frame = requestAnimationFrame(draw);
+        };
+        frame = requestAnimationFrame(draw); timer = setTimeout(dispose, Math.max(0, durationMs) + 100);
+    } catch { dispose(); }
+    return { dispose };
 }

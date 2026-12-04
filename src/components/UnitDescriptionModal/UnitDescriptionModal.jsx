@@ -1,13 +1,18 @@
+import AppIcon from "../icons/AppIcon.jsx";
+import { useCallback } from "react";
+import { playNavTapSound } from "../../utils/uiSfx.js";
 import { useEffect } from "react";
-import { X, BookOpen, Award, CheckCircle2, Layers } from "lucide-react";
+import { X } from "lucide-react";
 import "./UnitDescriptionModal.css";
 
-function UnitDescriptionModal({ isOpen, onClose, unit }) {
+function UnitDescriptionModal({ isOpen, onClose: closeModal, unit }) {
+    const onClose = useCallback(() => { playNavTapSound(); closeModal?.(); }, [closeModal]);
     useEffect(() => {
         if (!isOpen) return;
 
         const handleKeyDown = (e) => {
-            if (e.key === "Escape") {
+            if (e.key === "Escape" && !e.defaultPrevented) {
+                e.preventDefault();
                 onClose();
             }
         };
@@ -23,9 +28,6 @@ function UnitDescriptionModal({ isOpen, onClose, unit }) {
     const totalXP = (unit.levels || []).reduce((sum, l) => sum + (l.xp || 15), 0);
     const pairsCount = (unit.lasaPairs || []).length;
 
-    // Extract section number from sectionId if possible
-    const sectionNumMatch = (unit.sectionId || "").match(/\d+/);
-    const sectionNum = sectionNumMatch ? sectionNumMatch[0] : "1";
     const unitNum = unit.unitNumber || unit.unit_number || "1";
 
     return (
@@ -40,7 +42,7 @@ function UnitDescriptionModal({ isOpen, onClose, unit }) {
                 <header className="unit-modal-header">
                     <div className="unit-modal-header-text">
                         <div className="unit-modal-badge">
-                            SECTION {sectionNum} &bull; UNIT {unitNum}
+                            ZONE {unitNum} OVERVIEW
                         </div>
                         <h2 id="unit-modal-title" className="unit-modal-title">
                             {unit.description || unit.title}
@@ -57,11 +59,11 @@ function UnitDescriptionModal({ isOpen, onClose, unit }) {
                 </header>
 
                 <div className="unit-modal-body">
-                    {/* Educational Scope */}
+                    {/* What You’ll Practice */}
                     <div className="unit-modal-section">
                         <h3 className="unit-modal-section-heading">
-                            <BookOpen size={18} className="unit-modal-icon" />
-                            Educational Scope
+                            <AppIcon name="guidebook" size={18} className="unit-modal-icon" />
+                            What You’ll Practice
                         </h3>
                         <p className="unit-modal-description">
                             {unit.subtitle || unit.description}
@@ -71,21 +73,21 @@ function UnitDescriptionModal({ isOpen, onClose, unit }) {
                     {/* Quick Stats Grid */}
                     <div className="unit-modal-stats-row">
                         <div className="unit-modal-stat-item">
-                            <Layers size={18} className="unit-stat-icon" />
+                            <AppIcon name="overview" size={18} className="unit-stat-icon" />
                             <div>
                                 <span className="unit-stat-val">{(unit.levels || []).length}</span>
-                                <span className="unit-stat-lbl">Levels</span>
+                                <span className="unit-stat-lbl">Stages</span>
                             </div>
                         </div>
                         <div className="unit-modal-stat-item">
-                            <Award size={18} className="unit-stat-icon" />
+                            <AppIcon name="xp" size={18} className="unit-stat-icon" />
                             <div>
                                 <span className="unit-stat-val">+{totalXP} XP</span>
                                 <span className="unit-stat-lbl">Available</span>
                             </div>
                         </div>
                         <div className="unit-modal-stat-item">
-                            <CheckCircle2 size={18} className="unit-stat-icon" />
+                            <AppIcon name="check-seal" size={18} className="unit-stat-icon" />
                             <div>
                                 <span className="unit-stat-val">{pairsCount}</span>
                                 <span className="unit-stat-lbl">LASA Pairs</span>
@@ -97,7 +99,7 @@ function UnitDescriptionModal({ isOpen, onClose, unit }) {
                     {unit.lasaPairs && unit.lasaPairs.length > 0 && (
                         <div className="unit-modal-section">
                             <h3 className="unit-modal-section-heading">
-                                Target ISMP LASA Pairs
+                                Featured Drug Pairs
                             </h3>
                             <div className="unit-modal-pairs-list">
                                 {unit.lasaPairs.map((pair) => (
@@ -116,15 +118,15 @@ function UnitDescriptionModal({ isOpen, onClose, unit }) {
                         </div>
                     )}
 
-                    {/* Curriculum Levels Outline */}
+                    {/* Curriculum Stages Outline */}
                     <div className="unit-modal-section">
                         <h3 className="unit-modal-section-heading">
-                            Curriculum Breakdown
+                            Zone Stages
                         </h3>
                         <div className="unit-modal-levels-list">
                             {normalLevels.map((lvl, idx) => (
                                 <div key={lvl.id} className="unit-modal-level-row">
-                                    <span className="unit-modal-lvl-number">Level {idx + 1}</span>
+                                    <span className="unit-modal-lvl-number">Stage {idx + 1}</span>
                                     <div className="unit-modal-lvl-details">
                                         <span className="unit-modal-lvl-title">{lvl.title}</span>
                                         {lvl.learningObjective && (
@@ -139,7 +141,7 @@ function UnitDescriptionModal({ isOpen, onClose, unit }) {
                                     <span className="unit-modal-lvl-number mastery-tag">Mastery</span>
                                     <div className="unit-modal-lvl-details">
                                         <span className="unit-modal-lvl-title">{masteryLevel.title}</span>
-                                        <span className="unit-modal-lvl-obj">Unassisted rapid LASA identification challenge</span>
+                                        <span className="unit-modal-lvl-obj">No hints—prove your mastery across every pair in this zone.</span>
                                     </div>
                                     <span className="unit-modal-lvl-xp">+{masteryLevel.xp || 25} XP</span>
                                 </div>

@@ -1,20 +1,13 @@
+import AppIcon from "../../components/icons/AppIcon.jsx";
+import { playNavTapSound } from "../../utils/uiSfx.js";
+import { getClinicalPropAsset } from "../../config/propAssets.js";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
 import { shouldShowGuide } from "../../services/pillyService.js";
 import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import { useState, useEffect } from "react";
 import { Link } from "react-router";
-import {
-    Dumbbell,
-    RotateCcw,
-    Sparkles,
-    BookOpen,
-    ArrowRight,
-    Calendar,
-    Search,
-    X,
-    Volume2
-} from "lucide-react";
+import { RotateCcw, ArrowRight, Search, X } from "lucide-react";
 import HubHero from "../../components/HubHero/HubHero.jsx";
 import LasaPairCard from "../../components/LasaPairCard/LasaPairCard.jsx";
 import { getCurrentUser, getDueSrsPairs, getMasteredPairsCount } from "../../services/userService.js";
@@ -81,7 +74,7 @@ function Practice() {
         <div className="practice-hub-container">
             {shouldShowGuide({ user, guideId: "practice_hub", modalOpen: guideModalOpen, loading }) && <ContextualGuide key={user.id} guideId="practice_hub" steps={CONTEXTUAL_GUIDES.practice_hub} />}
             {/* Header Section */}
-            <HubHero zoneKey="shelving" eyebrow="CLINICAL TRAINING LAB" title="Practice Hub" subtitle="Strengthen LASA recall with spaced review, mistake drills, and audio practice—zero heart penalty." icon={Dumbbell} pillyExpression="thinking" accentColor="#488bd6">
+            <HubHero zoneKey="shelving" eyebrow="CLINICAL TRAINING LAB" title="Practice Hub" subtitle="Sharpen your recall with spaced reviews, mistake drills, and audio checks—no hearts lost." iconName="practice" pillyExpression="thinking" accentColor="#488bd6">
                 <span className="hub-kpi-chip">Due Today <strong>{dueCount}</strong></span>
                 <span className="hub-kpi-chip">Mistakes <strong>{mistakesCount}</strong></span>
                 <span className="hub-kpi-chip">Mastered <strong>{masteredCount}</strong></span>
@@ -97,7 +90,7 @@ function Practice() {
                     <div className="remediation-alert-content">
                         <h3 className="remediation-alert-title">Stamina Depleted (0/5 Hearts) — Remediation Unlocks Progression</h3>
                         <p className="remediation-alert-desc">
-                            Complete any review session below to restore <strong>+1 Heart</strong> with no daily limit. Your first five daily reviews also earn a <strong>+10 Diamond stipend</strong> each. Correct past errors in Look-Alike &amp; Sound-Alike pairs to resume advancing on the Quest map!
+                            Finish any drill below to restore <strong>+1 Heart</strong> (unlimited). Your first 5 reviews each day also award <strong>+10 Diamonds!</strong>
                         </p>
                     </div>
                     <Link
@@ -123,7 +116,7 @@ function Practice() {
                         <div className="practice-card-top">
                             <div className="practice-card-header-row">
                                 <div className="practice-mode-icon-pill">
-                                    <Calendar size={24} />
+                                    <img src={getClinicalPropAsset("memory_vial")} alt="" className="practice-prop-icon" />
                                 </div>
                                 <span className={`practice-mode-badge ${dueCount > 0 ? "badge-due" : "badge-clean"}`}>
                                     {dueCount > 0 ? `${dueCount} Due Today` : "Up to Date"}
@@ -133,15 +126,15 @@ function Practice() {
                                 <h3 className="practice-mode-title">Daily Spaced Review</h3>
                                 <p className="practice-mode-desc">
                                     {dueCount > 0
-                                        ? `You have ${dueCount} LASA pair${dueCount === 1 ? "" : "s"} scheduled for spaced review today. Review them at optimal cognitive intervals to seal long-term memory.`
-                                        : "All of your encountered LASA pairs are up to date! Great job keeping your spaced retrieval schedule current."}
+                                        ? `${dueCount} drug pair${dueCount === 1 ? " is" : "s are"} ready for review today—refresh them now to lock them into memory.`
+                                        : "You’re all caught up! Check back later as your memory schedule brings pairs back."}
                                 </p>
                             </div>
                         </div>
 
                         <Link
                             to="/lesson/practice?mode=due"
-                            className="duo-button duo-button-primary practice-mode-action-btn"
+                            onClick={() => playNavTapSound()} className="duo-button duo-button-primary practice-mode-action-btn"
                         >
                             <span>START DAILY REVIEW</span>
                             <ArrowRight size={18} />
@@ -153,7 +146,7 @@ function Practice() {
                         <div className="practice-card-top">
                             <div className="practice-card-header-row">
                                 <div className="practice-mode-icon-pill">
-                                    <RotateCcw size={24} />
+                                    <img src={getClinicalPropAsset("quarantine_tray")} alt="" className="practice-prop-icon" />
                                 </div>
                                 <span className={`practice-mode-badge ${mistakesCount === 0 ? "badge-clean" : "badge-mistake"}`}>
                                     {mistakesCount > 0 ? `${mistakesCount} Flagged` : "Queue Clean"}
@@ -163,8 +156,8 @@ function Practice() {
                                 <h3 className="practice-mode-title">Targeted Mistakes Review</h3>
                                 <p className="practice-mode-desc">
                                     {mistakesCount > 0
-                                        ? `You have ${mistakesCount} flagged question${mistakesCount === 1 ? "" : "s"} waiting for redemption. Review them now to clear them from your mistake queue and restore hearts.`
-                                        : "Your mistake queue is currently clear! Any questions you miss during standard curriculum lessons will automatically be prioritized here."}
+                                        ? `${mistakesCount} missed pair${mistakesCount === 1 ? " is" : "s are"} queued up—clear them now and restore a heart.`
+                                        : "Your mistake tray is spotless! Any tricky pairs you miss on the map will show up here."}
                                 </p>
                             </div>
                         </div>
@@ -183,14 +176,14 @@ function Practice() {
                         <div className="practice-card-top">
                             <div className="practice-card-header-row">
                                 <div className="practice-mode-icon-pill">
-                                    <Sparkles size={24} />
+                                    <AppIcon name="xp" size={24} />
                                 </div>
                                 <span className="practice-mode-badge">5 Questions · Balanced XP</span>
                             </div>
                             <div className="practice-mode-info">
                                 <h3 className="practice-mode-title">Quick Practice</h3>
                                 <p className="practice-mode-desc">
-                                    Randomized retrieval questions drawn across your unlocked curriculum levels. Fast, bite-sized recall exercises designed to build rapid recognition.
+                                    A fast 5-question mix from your unlocked zones to keep your eye sharp.
                                 </p>
                             </div>
                         </div>
@@ -209,14 +202,14 @@ function Practice() {
                         <div className="practice-card-top">
                             <div className="practice-card-header-row">
                                 <div className="practice-mode-icon-pill audio-pill">
-                                    <Volume2 size={24} />
+                                    <AppIcon name="audio-wave" size={24} />
                                 </div>
                                 <span className="practice-mode-badge badge-audio">Audio • Read-Back</span>
                             </div>
                             <div className="practice-mode-info">
                                 <h3 className="practice-mode-title">Sound-Alike Audio Practice</h3>
                                 <p className="practice-mode-desc">
-                                    Train your ear to catch subtle phonetic differences. Listen to spoken medication names and simulated oral telephone prescription orders.
+                                    Train your ear on spoken drug names and phone orders so sound-alikes never slip past.
                                 </p>
                             </div>
                         </div>
@@ -236,7 +229,7 @@ function Practice() {
             <section className="practice-reference-section">
                 <div className="practice-ref-header-row">
                     <h2 className="practice-section-heading">
-                        <BookOpen size={20} className="text-accent" />
+                        <AppIcon name="guidebook" size={20} className="text-accent" />
                         <span>Confusable Medication Pairs Reference</span>
                     </h2>
 
@@ -248,7 +241,7 @@ function Practice() {
                                 role="tab"
                                 aria-selected={selectedLevel === lvl}
                                 className={`practice-ref-tab ${selectedLevel === lvl ? "active" : ""}`}
-                                onClick={() => setSelectedLevel(lvl)}
+                                onClick={() => { playNavTapSound(); setSelectedLevel(lvl); }}
                             >
                                 {lvl === "all" ? "All Levels" : `Level ${lvl}`}
                             </button>
@@ -259,10 +252,10 @@ function Practice() {
                 <div data-guide-target="practice-reference-search" className="practice-reference-search" role="search" aria-label="Search medication pairs">
                     <Search size={18} aria-hidden="true" />
                     <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} aria-label="Search LASA pairs by medication or keyword" placeholder="Medication, therapeutic keyword, or citation…" />
-                    {searchQuery && <button type="button" onClick={() => setSearchQuery("")} aria-label="Clear search"><X size={18} /></button>}
+                    {searchQuery && <button type="button" onClick={() => { playNavTapSound(); setSearchQuery(""); }} aria-label="Clear search"><X size={18} /></button>}
                 </div>
                 <p className="practice-search-count" role="status">Showing {filteredPairs.length} of {lasaPairs.length} pairs{selectedLevel !== "all" ? ` · Level ${selectedLevel}` : ""}</p>
-                {filteredPairs.length === 0 && <div className="practice-search-empty"><p>No LASA pairs match '{searchQuery}'.</p><button type="button" className="duo-button duo-button-secondary" onClick={() => { setSearchQuery(""); setSelectedLevel("all"); }}>Clear Search</button></div>}
+                {filteredPairs.length === 0 && <div className="practice-search-empty"><p>No LASA pairs match '{searchQuery}'.</p><button type="button" className="duo-button duo-button-secondary" onClick={() => { playNavTapSound(); setSearchQuery(""); setSelectedLevel("all"); }}>Clear Search</button></div>}
                 <div className="practice-pairs-grid">
                     {filteredPairs.map((pair) => {
                         const normalizedId = String(pair.id).replace("-", "_");

@@ -37,13 +37,17 @@ try {
     const { default: Hero } = await vite.ssrLoadModule("/src/components/HubHero/HubHero.jsx");
     const render = (component, props = {}, path = "/learn") => renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(component, props)));
     const tree = render(Sidebar);
-    assert.equal((tree.match(/data-sidebar-level-id=/g) || []).length, 24);
-    assert.equal((tree.match(/data-sidebar-npc-id=/g) || []).length, 12);
-    assert.equal((tree.match(/class="sidebar-unit-stars/g) || []).length, 4);
+    assert.equal((tree.match(/data-sidebar-level-id=/g) || []).length, 6);
+    assert.equal((tree.match(/data-sidebar-npc-id=/g) || []).length, 3);
+    assert.equal((tree.match(/class="sidebar-unit-stars/g) || []).length, 1);
     for (const [index, zone] of PHARMACY_ZONES.entries()) {
         const levels = allUnits[index].levels;
+        const zoneTree = render(Sidebar, {}, `/learn#${levels[0].id}`);
+        assert.equal((zoneTree.match(/data-sidebar-level-id=/g) || []).length, 6);
+        assert.equal((zoneTree.match(/data-sidebar-npc-id=/g) || []).length, 3);
+        assert.equal((zoneTree.match(/class="sidebar-unit-stars/g) || []).length, 1);
         const order = [levels[0].id, levels[1].id, zone.npcPins[0].id, levels[2].id, levels[3].id, zone.npcPins[1].id, levels[4].id, zone.npcPins[2].id, levels[5].id];
-        const positions = order.map((id) => tree.indexOf(`data-sidebar-${id.startsWith("npc_") ? "npc" : "level"}-id="${id}"`));
+        const positions = order.map((id) => zoneTree.indexOf(`data-sidebar-${id.startsWith("npc_") ? "npc" : "level"}-id="${id}"`));
         assert.ok(positions.every((position, stop) => position >= 0 && (stop === 0 || position > positions[stop - 1])), zone.zoneName);
     }
     for (const token of ["7/24 ★", 'class="sidebar-star-pill platinum">4★', 'class="sidebar-star-pill">3★', '>A</span>', '>B</span>', '>Sign-Off</span>', '>Assist</span>', 'sidebar-npc-status-pill">Sign-Off', "Pre-Mastery Sign-Off Needed"]) assert.ok(tree.includes(token), token);
@@ -52,7 +56,7 @@ try {
     assert.match(assisted, /data-sidebar-npc-id="npc_storage_assistant_a"[\s\S]*?sidebar-level-check/);
     assert.ok(assisted.includes("Assisted · Replay"));
     const fresh = render(Sidebar, {}, "/learn");
-    assert.equal((fresh.match(/data-sidebar-npc-id=/g) || []).length, 12);
+    assert.equal((fresh.match(/data-sidebar-npc-id=/g) || []).length, 3);
     globalThis.phase414User = { ...baseUser, completed_lessons: [], completed_npcs: [], level_stars: {} };
     const empty = render(Sidebar);
     assert.ok(empty.includes('sidebar-level-active-badge">Current'));
@@ -60,8 +64,8 @@ try {
     assert.ok(render(Sidebar, { isMobileDrawer: true }, "/shop").includes("data-sidebar-npc-id"));
     globalThis.phase414User = { ...baseUser, completed_lessons: allUnits.flatMap((unit) => unit.levels.map((level) => level.id)), completed_npcs: PHARMACY_ZONES.flatMap((zone) => zone.npcPins.map((pin) => pin.id)), level_stars: Object.fromEntries(allUnits.flatMap((unit) => unit.levels.map((level) => [level.id, 4]))) };
     const platinum = render(Sidebar);
-    assert.equal((platinum.match(/class="sidebar-star-pill platinum"/g) || []).length, 24);
-    assert.equal((platinum.match(/24\/24 ★/g) || []).length, 4);
+    assert.equal((platinum.match(/class="sidebar-star-pill platinum"/g) || []).length, 6);
+    assert.equal((platinum.match(/24\/24 ★/g) || []).length, 1);
     globalThis.phase414User = baseUser;
     for (const path of ["/learn", "/practice", "/quests", "/shop", "/profile"]) {
         globalThis.phase414Drawer = false;
@@ -110,4 +114,4 @@ assert.equal(layoutSource.includes("RightInfoBar"), false);
 assert.equal(layoutSource.includes("app-hud-column"), false);
 await read("src/components/RightInfoBar/RightInfoBar.jsx");
 for (const name of ["Practice", "Quests", "Shop", "Profile"]) assert.ok((await read(`src/pages/${name}/${name}.css`)).includes("max-width: 1140px"));
-console.log("Phase 4.14 passed: 36 interleaved sidebar stops, star/checkpoint states and live-update guards; app-wide HUD/drawers; four ambient HubHero pages with guide, shop, search and 24-stage analytics anchors preserved; NPC event/hash navigation guards.");
+console.log("Phase 4.14 passed: nine active-zone sidebar stops (all four zone fixtures), star/checkpoint states and live-update guards; app-wide HUD/drawers; four ambient HubHero pages with guide, shop, search and 24-stage analytics anchors preserved; NPC event/hash navigation guards.");

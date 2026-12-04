@@ -24,7 +24,7 @@
 .bar-link-icon {
     display: block;
     flex-shrink: 0;
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
 }
 
 .bar-link-text {
@@ -36,5 +36,5 @@
 .bar-link.active {
     background-color: var(--bg-surface);
     border: 2px solid var(--color-secondary);
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
 }

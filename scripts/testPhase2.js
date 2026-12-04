@@ -63,7 +63,7 @@ try {
 
         // A locked preview must block even historical completed/replayable levels.
         const locked = render(PharmacyMap, { ...props, isUnitUnlocked: false });
-        assert.equal((locked.match(/ disabled=""/g) || []).length, 9);
+        assert.equal((locked.match(/ aria-disabled="true"/g) || []).length, 9);
         assert.equal(/href="\/(lesson|unit)\//.test(locked), false);
         if (index > 0) assert.ok(locked.includes("to unlock"));
 

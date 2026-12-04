@@ -1,3 +1,6 @@
+import AppIcon from "../icons/AppIcon.jsx";
+import useActiveZoneRoute from "../../hooks/useActiveZoneRoute.js";
+import { playNavTapSound } from "../../utils/uiSfx.js";
 import UserAvatar from "../UserAvatar/UserAvatar.jsx";
 import { Fragment, useState, useEffect, useRef } from "react";
 import "./Sidebar.css";
@@ -10,17 +13,7 @@ import { isLevelUnlocked, getUnitMasteryStatus, isUnitMasterySignedOff } from ".
 import { isNpcAvailable } from "../../services/npcService.js";
 import { getZoneByUnitId, getZoneNpcPins } from "../../data/pharmacyZones.js";
 import { useAuth } from "../../context/AuthContext.jsx";
-import {
-    BookOpen,
-    Dumbbell,
-    Trophy,
-    ShoppingBag,
-    User,
-    ChevronDown,
-    ChevronRight,
-    CheckCircle2,
-    Lock
-} from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 function Sidebar({ onNavigate, isMobileDrawer = false }) {
     const location = useLocation();
@@ -38,39 +31,27 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
         window.addEventListener("duoclongo:user-updated", update);
         getCurrentUser().then((profile) => {
             if (mounted && !receivedUpdate) setProfileSnapshot({ authUser, user: profile || authUser });
-        }).catch((error) => console.error("Could not refresh curriculum progress:", error));
+        }).catch((error) => console.error("Could not refresh zone progress:", error));
         return () => { mounted = false; window.removeEventListener("duoclongo:user-updated", update); };
     }, [authUser]);
     const isLearnRoute = location.pathname === "/learn";
     const [activeLevelId, setActiveLevelId] = useState("");
     const [isPathExpanded, setIsPathExpanded] = useState(true);
+    const activeRoute = useActiveZoneRoute({ hash: isLearnRoute ? location.hash : "", ownerId: authUser?.id });
     const scrollContainerRef = useRef(null);
     const activeLevelIdRef = useRef("");
 
-    // Ensure the active level item remains within comfortable visible bounds of the curriculum container
-    const ensureLevelVisible = (levelId) => {
-        const container = scrollContainerRef.current;
-        if (!container) return;
-
-        requestAnimationFrame(() => {
-            const targetBtn = container.querySelector(`[data-sidebar-level-id="${levelId}"]`);
-            if (!targetBtn) return;
-
-            const containerRect = container.getBoundingClientRect();
-            const btnRect = targetBtn.getBoundingClientRect();
-
-            const topPadding = 32;
-            const bottomPadding = 32;
-
-            if (btnRect.top < containerRect.top + topPadding) {
-                const delta = btnRect.top - (containerRect.top + topPadding);
-                container.scrollBy({ top: delta, behavior: "smooth" });
-            } else if (btnRect.bottom > containerRect.bottom - bottomPadding) {
-                const delta = btnRect.bottom - (containerRect.bottom - bottomPadding);
-                container.scrollBy({ top: delta, behavior: "smooth" });
-            }
+    useEffect(() => {
+        const frame = requestAnimationFrame(() => {
+            const container = scrollContainerRef.current;
+            const target = container?.querySelector("[data-sidebar-level-id].active");
+            if (!container || !target) return;
+            const outer = container.getBoundingClientRect(), inner = target.getBoundingClientRect();
+            if (inner.top < outer.top + 32) container.scrollBy({ top: inner.top - outer.top - 32, behavior: "smooth" });
+            else if (inner.bottom > outer.bottom - 32) container.scrollBy({ top: inner.bottom - outer.bottom + 32, behavior: "smooth" });
         });
-    };
+        return () => cancelAnimationFrame(frame);
+    }, [activeLevelId, activeRoute?.unit.id, isPathExpanded, liveUser]);
 
     useEffect(() => {
         const handleActiveLevel = (e) => {
@@ -78,7 +59,7 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
             if (nextId && nextId !== activeLevelIdRef.current) {
                 activeLevelIdRef.current = nextId;
                 setActiveLevelId(nextId);
-                ensureLevelVisible(nextId);
+
             }
         };
 
@@ -99,6 +80,7 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
     };
 
     const handleLevelClick = (levelId) => {
+        playNavTapSound();
         activeLevelIdRef.current = levelId;
         setActiveLevelId(levelId);
 
@@ -116,6 +98,7 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
     };
 
     const handleNpcClick = (unit, pin, isAvailable) => {
+        playNavTapSound();
         if (isLearnRoute) window.dispatchEvent(new CustomEvent("duoclongo:navigate-npc", { detail: { unitId: unit.id, npcId: pin.id, openEncounter: Boolean(isAvailable) } }));
         else navigate(`/learn#npc_${pin.id}`);
         onNavigate?.();
@@ -124,6 +107,7 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
     const showLearningPath = isLearnRoute || isMobileDrawer;
 
     const handleAccountClick = () => {
+        playNavTapSound();
         navigate("/profile");
         onNavigate?.();
     };
@@ -133,7 +117,7 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
             {/* 1. Logo Header (Fixed) - only render if not in mobile drawer */}
             {!isMobileDrawer && (
                 <div className="sidebar-header">
-                    <Link to="/learn" className="sidebar-logo-link" onClick={onNavigate}>
+                    <Link to="/learn" className="sidebar-logo-link" onClick={() => { playNavTapSound(); onNavigate?.(); }}>
                         <Mascot mascotType="fill" size={44} flipped={false} animationType="none" />
                         <span className="sidebar-logo-text">LASA-Quest</span>
                     </Link>
@@ -143,31 +127,31 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
             {/* 2. Main Navigation Links (Fixed) */}
             <nav className="sidebar-main-nav">
                 <ul className="sidebar-links-list">
-                    <SidebarNav icon={BookOpen} iconSize={24} link="/learn" text="LEARN" onClick={onNavigate} />
-                    <SidebarNav icon={Dumbbell} iconSize={24} link="/practice" text="PRACTICE" onClick={onNavigate} />
-                    <SidebarNav icon={Trophy} iconSize={24} link="/quests" text="QUESTS" onClick={onNavigate} />
-                    <SidebarNav icon={ShoppingBag} iconSize={24} link="/shop" text="SHOP" onClick={onNavigate} />
-                    <SidebarNav icon={User} iconSize={24} link="/profile" text="PROFILE" onClick={onNavigate} />
+                    <SidebarNav iconName="learn" iconSize={22} link="/learn" text="LEARN" onClick={onNavigate} />
+                    <SidebarNav iconName="practice" iconSize={22} link="/practice" text="PRACTICE" onClick={onNavigate} />
+                    <SidebarNav iconName="quests" iconSize={22} link="/quests" text="QUESTS" onClick={onNavigate} />
+                    <SidebarNav iconName="shop" iconSize={22} link="/shop" text="SHOP" onClick={onNavigate} />
+                    <SidebarNav iconName="profile" iconSize={22} link="/profile" text="PROFILE" onClick={onNavigate} />
                 </ul>
             </nav>
 
-            {/* 3. Dedicated Scrollable Curriculum Tree (Only shown on learn / mobile drawer) */}
+            {/* 3. Dedicated Scrollable Zone Route (Only shown on learn / mobile drawer) */}
             {showLearningPath && (
                 <div className="sidebar-curriculum-container">
                     <button
                         type="button"
                         className="sidebar-path-header"
-                        onClick={() => setIsPathExpanded((prev) => !prev)}
+                        onClick={() => { playNavTapSound(); setIsPathExpanded((prev) => !prev); }}
                         aria-expanded={isPathExpanded}
-                        title="Toggle curriculum levels tree"
+                        title="Toggle zone route"
                     >
-                        <span className="sidebar-path-title">CURRICULUM TREE</span>
+                        <span className="sidebar-path-title">ZONE ROUTE</span>
                         {isPathExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
                     </button>
 
                     {isPathExpanded && (
                         <div className="sidebar-units-tree" ref={scrollContainerRef}>
-                            {allUnits.map((unit, unitIdx) => {
+                            {(activeRoute ? [activeRoute] : []).map(({ unit, unitIdx }) => {
                                 const unitNum = unitIdx + 1;
                                 const zone = getZoneByUnitId(unit.id);
                                 const pins = getZoneNpcPins(zone);
@@ -177,22 +161,23 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
                                 const waitingSignOff = !isUnitMasterySignedOff(unit.id, liveUser) && unit.normalLevels.every((level) => isLevelCompleted(level.id));
                                 return <div key={unit.id} className="sidebar-unit-group" style={{ "--zone-accent": zone?.accentColor }}>
                                     <div className="sidebar-unit-title-row">
-                                        <span className="sidebar-unit-pill" style={{ backgroundColor: zone?.accentColor }}>U{unitNum}</span>
+                                        <span className="sidebar-unit-pill" style={{ backgroundColor: "var(--color-primary)", color: "var(--ui-on-primary)" }}>U{unitNum}</span>
                                         <span className="sidebar-unit-name" title={unit.description || unit.title}>{zone?.zoneName || unit.title}</span>
-                                        <span className={`sidebar-unit-stars ${unitMastery.isUnitMastered ? "platinum" : ""}`}>{!isUnitUnlocked && <Lock size={11} />}{unitMastery.earnedStars}/{unitMastery.maxStars} ★</span>
+                                        <span className={`sidebar-unit-stars ${unitMastery.isUnitMastered ? "platinum" : ""}`}>{!isUnitUnlocked && <AppIcon name="lock" size={12} />}{unitMastery.earnedStars}/{unitMastery.maxStars} ★</span>
                                     </div>
                                     <div className="sidebar-unit-levels-list">
                                         {unit.levels.map((lvl, lvlIdx) => {
                                             const isDone = isLevelCompleted(lvl.id);
                                             const unlocked = isUnitUnlocked && isLevelUnlocked(lvl, liveUser);
-                                            const isActive = activeLevelId === lvl.id || (!activeLevelId && nextLevelId === lvl.id);
+                                            const highlightedId = unit.levels.some((level) => level.id === activeLevelId) ? activeLevelId : nextLevelId;
+                                            const isActive = highlightedId === lvl.id;
                                             const mastery = lvl.type === "unit_mastery" || lvl.isMasteryLevel;
                                             const stars = Math.min(4, Math.max(0, Number(liveUser?.level_stars?.[lvl.id]) || 0));
                                             return <Fragment key={lvl.id}>
                                                 <button type="button" data-sidebar-level-id={lvl.id} className={`sidebar-level-item ${mastery ? "mastery-item" : ""} ${isActive ? "active" : ""} ${isDone ? "completed" : ""} ${!unlocked ? "locked" : ""}`} onClick={() => handleLevelClick(lvl.id)} title={mastery && waitingSignOff && isUnitUnlocked && !unlocked ? "Pre-Mastery Sign-Off Needed" : lvl.title}>
                                                     <span className="sidebar-level-num">{unitNum}.{mastery ? "M" : lvlIdx + 1}</span>
                                                     <span className="sidebar-level-label">{mastery ? "Mastery Challenge" : lvl.title}</span>
-                                                    {isDone && stars > 0 ? <span className={`sidebar-star-pill${stars === 4 ? " platinum" : ""}`}>{stars}★</span> : isDone ? <CheckCircle2 size={13} className="sidebar-level-check" /> : !unlocked ? <Lock size={12} className="sidebar-level-lock" /> : isActive || nextLevelId === lvl.id ? <span className="sidebar-level-active-badge">Current</span> : <span className="sidebar-level-ready" aria-label="Ready" />}
+                                                    {isDone && stars > 0 ? <span className={`sidebar-star-pill${stars === 4 ? " platinum" : ""}`}>{stars}★</span> : isDone ? <AppIcon name="check-seal" size={13} className="sidebar-level-check" /> : !unlocked ? <AppIcon name="lock" size={12} className="sidebar-level-lock" /> : isActive || nextLevelId === lvl.id ? <span className="sidebar-level-active-badge">Current</span> : <span className="sidebar-level-ready" aria-label="Ready" />}
                                                 </button>
                                                 {pins.filter((pin) => pin.pathInsertAfterIndex === lvlIdx).map((pin) => {
                                                     const availability = isNpcAvailable(pin, unit, liveUser, isUnitUnlocked);
@@ -200,7 +185,7 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
                                                     return <button type="button" key={pin.id} data-sidebar-npc-id={pin.id} className={`sidebar-level-item npc-item ${pin.gatesMastery ? "premastery-item" : ""} ${npcCompleted ? "completed" : availability.available ? "npc-ready" : "locked"}`} onClick={() => handleNpcClick(unit, pin, availability.available)} title={`${pin.name} — ${pin.sceneTitle} (${availability.available ? npcCompleted ? "Assisted · Replay" : "Click to launch" : availability.statusLabel})`}>
                                                         <span className="sidebar-npc-badge">{pin.gatesMastery ? "Sign-Off" : pin.checkpointKey.toUpperCase()}</span>
                                                         <span className="sidebar-level-label">{pin.name.split(" (")[0]} · {pin.sceneTitle}</span>
-                                                        {npcCompleted ? <CheckCircle2 size={13} className="sidebar-level-check" /> : availability.available ? <span className="sidebar-npc-status-pill">{pin.gatesMastery ? "Sign-Off" : "Assist"}</span> : <Lock size={12} className="sidebar-level-lock" />}
+                                                        {npcCompleted ? <AppIcon name="check-seal" size={13} className="sidebar-level-check" /> : availability.available ? <span className="sidebar-npc-status-pill">{pin.gatesMastery ? "Sign-Off" : "Assist"}</span> : <AppIcon name="lock" size={12} className="sidebar-level-lock" />}
                                                     </button>;
                                                 })}
                                             </Fragment>;
@@ -227,7 +212,7 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
                     <div className="sidebar-account-info">
                         <span className="sidebar-account-name">{liveUser?.display_name || "Learner"}</span>
                         <span className="sidebar-account-status">
-                            <span className="status-cloud"><User size={11} /> Profile &amp; Stats</span>
+                            <span className="status-cloud"><AppIcon name="profile" size={11} /> Profile &amp; Stats</span>
                         </span>
                     </div>
                 </button>

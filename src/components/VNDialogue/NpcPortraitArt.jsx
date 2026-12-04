@@ -1,4 +1,5 @@
-import { UserRound } from "lucide-react";
+import AppIcon from "../icons/AppIcon.jsx";
+
 import { getNpcPortraitAsset } from "../../config/npcAssets.js";
 
 /** PNG portraits automatically supersede these original cel-shaded busts. */
@@ -7,7 +8,7 @@ export default function NpcPortraitArt({ npcId, alt = "", className = "" }) {
     if (image) return <img src={image} alt={alt} className={className} />;
     const base = String(npcId || "").replace(/_[abc]$/, "");
     const kind = { npc_shelving_nurse: "sam", npc_counter_pharmacist: "jordan", npc_booth_patient: "taylor" }[base];
-    if (!kind) return <UserRound className={`vn-fallback-portrait ${className}`} aria-label={alt || "NPC portrait"} />;
+    if (!kind) return <AppIcon name="profile" className={`vn-fallback-portrait ${className}`} aria-label={alt || "NPC portrait"} />;
     const sam = kind === "sam", jordan = kind === "jordan";
     const shirt = sam ? "#5aa0d6" : jordan ? "#faf6e9" : "#8d80c8";
     return <svg viewBox="0 0 200 200" role="img" aria-label={alt || `${sam ? "Sam" : jordan ? "Jordan" : "Taylor"} portrait`} className={`vn-fallback-portrait ${className}`}>

@@ -1,16 +1,12 @@
+import AppIcon from "../icons/AppIcon.jsx";
+import { playNavTapSound } from "../../utils/uiSfx.js";
 import { NavLink } from "react-router";
 import "./MobileNav.css";
-import {
-    BookOpen,
-    Dumbbell,
-    Trophy,
-    ShoppingBag,
-    User
-} from "lucide-react";
+
 
 function MobileNav() {
     return (
-        <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">
+        <nav onClick={(event) => { if (event.target.closest("a")) playNavTapSound(); }} className="mobile-bottom-nav" aria-label="Mobile Navigation">
             <NavLink
                 to="/learn"
                 className={({ isActive }) =>
@@ -18,7 +14,7 @@ function MobileNav() {
                 }
                 aria-label="Learn"
             >
-                <BookOpen size={22} />
+                <AppIcon name="learn" size={22} />
                 <span className="mobile-nav-label">Learn</span>
             </NavLink>
 
@@ -29,7 +25,7 @@ function MobileNav() {
                 }
                 aria-label="Practice"
             >
-                <Dumbbell size={22} />
+                <AppIcon name="practice" size={22} />
                 <span className="mobile-nav-label">Practice</span>
             </NavLink>
 
@@ -40,7 +36,7 @@ function MobileNav() {
                 }
                 aria-label="Quests"
             >
-                <Trophy size={22} />
+                <AppIcon name="quests" size={22} />
                 <span className="mobile-nav-label">Quests</span>
             </NavLink>
 
@@ -52,7 +48,7 @@ function MobileNav() {
                 }
                 aria-label="Shop"
             >
-                <ShoppingBag size={22} />
+                <AppIcon name="shop" size={22} />
                 <span className="mobile-nav-label">Shop</span>
             </NavLink>
 
@@ -63,7 +59,7 @@ function MobileNav() {
                 }
                 aria-label="Profile"
             >
-                <User size={22} />
+                <AppIcon name="profile" size={22} />
                 <span className="mobile-nav-label">Profile</span>
             </NavLink>
         </nav>

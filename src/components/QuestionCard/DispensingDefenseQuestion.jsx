@@ -1,4 +1,5 @@
-import { Check, ClipboardCheck, X } from "lucide-react";
+import ClinicalPropCard from "../ClinicalPropCard/ClinicalPropCard.jsx";
+import { Check, X } from "lucide-react";
 import TallManText from "../TallManText/TallManText.jsx";
 import { evaluateAnswer } from "../../services/lessonEngine.js";
 import "./MultipleChoiceQuestion.css";
@@ -8,15 +9,14 @@ export default function DispensingDefenseQuestion({ question, selectedAnswer, on
     const order = question.rxOrder || {};
     return (
         <div className="dispensing-defense-question">
-            <section className="defense-rx-card" aria-label="Simulated prescription order">
-                <div className="defense-rx-heading"><ClipboardCheck size={20} /><strong>Simulated Prescription Order</strong></div>
+            <ClinicalPropCard propKey="rx_pad" className="defense-rx-card" headerTitle="Simulated Prescription Order" badgeText="Training Order" ariaLabel="Simulated prescription order">
                 <dl>
                     {[["Patient", order.patientLabel], ["Prescriber", order.prescriber], ["Indication", order.indication], ["Ordered medication", order.orderedText], ["Dosage / formulation", order.dosage], ["Quantity", order.quantity]].map(([label, value]) => (
                         <div key={label}><dt>{label}</dt><dd>{value || "Not specified"}</dd></div>
                     ))}
                 </dl>
                 {order.alertNote && <p className="defense-rx-alert">{order.alertNote}</p>}
-            </section>
+            </ClinicalPropCard>
             <h2 className="mc-question-prompt heading-md">{question.prompt}</h2>
             <div className="mc-choices-grid" role="radiogroup" aria-label="Prescription verification choices">
                 {(question.choices || []).map((choice, index) => {

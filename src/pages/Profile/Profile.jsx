@@ -1,3 +1,6 @@
+import AppIcon from "../../components/icons/AppIcon.jsx";
+import { playEquipWhooshSound } from "../../utils/uiSfx.js";
+import useTransientFeedback from "../../hooks/useTransientFeedback.js";
 import { getLevelProgress } from "../../services/levelingService.js";
 import { getPillyCostumeShopCatalog, getProfileBorderShopCatalog } from "../../services/shopService.js";
 import { PILLY_COSTUMES_CATALOG, PROFILE_BORDERS_CATALOG } from "../../data/customizations.js";
@@ -8,33 +11,7 @@ import { shouldShowGuide } from "../../services/pillyService.js";
 import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import {
-    Shield,
-    Flame,
-    Gem,
-    Award,
-    Calendar,
-    Brain,
-    CheckCircle2,
-    AlertCircle,
-    Clock,
-    Sparkles,
-    BookOpen,
-    ArrowRight,
-    Medal,
-    Lock,
-    Trophy,
-    Crown,
-    ShieldAlert,
-    Pencil,
-    Layers,
-    Cloud,
-    LogOut,
-    LogIn,
-    User,
-    Palette,
-    RotateCcw
-} from "lucide-react";
+import { Calendar, Clock, ArrowRight, Cloud, LogOut, LogIn, RotateCcw } from "lucide-react";
 import {
     getDueSrsPairs,
     getMasteredPairsCount,
@@ -55,17 +32,17 @@ import "./Profile.css";
 
 function BadgeIcon({ iconName, size = 24 }) {
     switch (iconName) {
-        case "Pencil": return <Pencil size={size} />;
-        case "Layers": return <Layers size={size} />;
-        case "ShieldAlert": return <ShieldAlert size={size} />;
-        case "Sparkles": return <Sparkles size={size} />;
-        case "Award": return <Award size={size} />;
-        case "Trophy": return <Trophy size={size} />;
-        case "Brain": return <Brain size={size} />;
-        case "Flame": return <Flame size={size} />;
-        case "CheckCircle": return <CheckCircle2 size={size} />;
-        case "Crown": return <Crown size={size} />;
-        default: return <Medal size={size} />;
+        case "Pencil": return <AppIcon name="overview" size={size} />;
+        case "Layers": return <AppIcon name="overview" size={size} />;
+        case "ShieldAlert": return <AppIcon name="alert-seal" size={size} />;
+        case "Sparkles": return <AppIcon name="xp" size={size} />;
+        case "Award": return <AppIcon name="xp" size={size} />;
+        case "Trophy": return <AppIcon name="trophy" size={size} />;
+        case "Brain": return <AppIcon name="practice" size={size} />;
+        case "Flame": return <AppIcon name="streak" size={size} />;
+        case "CheckCircle": return <AppIcon name="check-seal" size={size} />;
+        case "Crown": return <AppIcon name="trophy" size={size} />;
+        default: return <AppIcon name="trophy" size={size} />;
     }
 }
 
@@ -76,11 +53,12 @@ function Profile() {
     const [wardrobeNotice, setWardrobeNotice] = useState("");
     const leveling = getLevelProgress(user?.xp);
     const nextMilestone = [...PILLY_COSTUMES_CATALOG, ...PROFILE_BORDERS_CATALOG].filter((item) => item.milestoneOnly && item.minLevel > leveling.level).sort((a, b) => a.minLevel - b.minLevel)[0];
+    const [justEquippedKey, pulseEquip] = useTransientFeedback(700);
     const equipWardrobe = async (category, id) => {
         if (wardrobeBusy) return;
         setWardrobeBusy(true);
         setWardrobeNotice("");
-        try { await (category === "pilly_costume" ? equipPillyCostume : equipProfileBorder)(id); setWardrobeNotice("Wardrobe updated."); }
+        try { await (category === "pilly_costume" ? equipPillyCostume : equipProfileBorder)(id); setWardrobeNotice("Wardrobe updated."); playEquipWhooshSound(); pulseEquip(`${category}:${id || "classic"}`); }
         catch (error) { setWardrobeNotice(error.message || "Could not equip this item."); }
         finally { setWardrobeBusy(false); }
     };
@@ -206,14 +184,14 @@ function Profile() {
         <div className="profile-container">
             {shouldShowGuide({ user, guideId: "profile_analytics", modalOpen: guideModalOpen }) && <ContextualGuide key={user.id} guideId="profile_analytics" steps={CONTEXTUAL_GUIDES.profile_analytics} />}
             {/* Header Card */}
-            <HubHero zoneKey="counseling_booth" eyebrow="INTERN SAFETY PASSPORT" title={user.display_name} subtitle={`@${user.username}`} icon={Shield} accentColor="#9b79d5" className="profile-hero-card" mascotSlot={<UserAvatar avatarId={user.equipped_avatar || user.avatar} emblemId={user.equipped_emblem} borderId={user.equipped_border} displayName={user.display_name} size={112} />}>
+            <HubHero zoneKey="counseling_booth" eyebrow="INTERN SAFETY PASSPORT" title={user.display_name} subtitle={`@${user.username}`} iconName="profile" accentColor="#9b79d5" className="profile-hero-card" mascotSlot={<UserAvatar className={justEquippedKey ? "is-just-equipped" : ""} avatarId={user.equipped_avatar || user.avatar} emblemId={user.equipped_emblem} borderId={user.equipped_border} displayName={user.display_name} size={112} />}>
                 <div className="profile-level-card"><strong>Lv. {leveling.level} · {leveling.title}</strong><span>{leveling.xpIntoLevel} / {leveling.xpRequiredForNext} XP</span><div className="profile-level-track" role="progressbar" aria-label="Player level progress" aria-valuemin={0} aria-valuemax={leveling.xpRequiredForNext} aria-valuenow={leveling.xpIntoLevel}><span style={{ width: `${leveling.progressPct}%` }} /></div><small>{nextMilestone ? `Next Milestone: Lv. ${nextMilestone.minLevel} · ${nextMilestone.name}` : "All milestone rewards unlocked"}</small></div>
                 <span className="hub-kpi-chip profile-clearance-pill">{allUnits.reduce((sum, unit) => sum + getUnitMasteryStatus(unit, user).earnedStars, 0)} / 96 ★ Platinum</span>
                 <div className="profile-info-block">
                     <div className="profile-name-row">
                         {IS_DEMO_MODE ? (
-                            <span className="profile-sync-pill" style={{ backgroundColor: "rgba(45, 171, 105, 0.15)", color: "var(--theme-primary, #2dab69)", borderColor: "var(--theme-primary, #2dab69)" }} title="Demo mode active: All progress and shop purchases saved to local JSON">
-                                <Shield size={13} />
+                            <span className="profile-sync-pill" style={{ backgroundColor: "var(--ui-soft)", color: "var(--ui-accent-ink)", borderColor: "var(--ui-accent-ink)" }} title="Demo mode active: All progress and shop purchases saved to local JSON">
+                                <AppIcon name="profile" size={13} />
                                 <span>Demo JSON Mode</span>
                             </span>
                         ) : user.is_cloud ? (
@@ -223,7 +201,7 @@ function Profile() {
                             </span>
                         ) : (
                             <span className="profile-sync-pill" style={{ opacity: 0.85 }} title="Progress is saved on this device">
-                                <User size={13} />
+                                <AppIcon name="profile" size={13} />
                                 <span>Guest Mode</span>
                             </span>
                         )}
@@ -239,7 +217,7 @@ function Profile() {
                             className="profile-equipped-theme-pill"
                             title="Equipped Theme — Click to customize in Item Shop"
                         >
-                            <Palette size={13} />
+                            <AppIcon name="theme-palette" size={13} />
                             <span>Theme: {getThemeById(user?.equipped_theme)?.name || "Classic LASA-Quest"}</span>
                         </Link>
                     </div>
@@ -287,7 +265,7 @@ function Profile() {
                 </div>
             </HubHero>
 
-            <section className="profile-wardrobe-strip" aria-label="Wardrobe Quick-Equip"><h2>Wardrobe Quick-Equip</h2>
+            <section className={`profile-wardrobe-strip ${justEquippedKey ? "is-just-equipped" : ""}`} aria-label="Wardrobe Quick-Equip"><h2>Wardrobe Quick-Equip</h2>
                 <div><span>Pilly</span><button type="button" disabled={wardrobeBusy || !user.equipped_pilly_costume} onClick={() => equipWardrobe("pilly_costume", null)}>Classic Pilly (Expressions)</button>{getPillyCostumeShopCatalog(user).filter((item) => item.isOwned).map((item) => <button type="button" key={item.id} aria-pressed={item.isEquipped} disabled={wardrobeBusy || item.isEquipped} onClick={() => equipWardrobe("pilly_costume", item.id)}>{item.name}</button>)}</div>
                 <div><span>Frame</span>{getProfileBorderShopCatalog(user).filter((item) => item.isOwned).map((item) => <button type="button" key={item.id} aria-pressed={item.isEquipped} disabled={wardrobeBusy || item.isEquipped} onClick={() => equipWardrobe("border", item.id)}>{item.name}</button>)}</div>
                 {wardrobeNotice && <p role="status">{wardrobeNotice}</p>}
@@ -297,7 +275,7 @@ function Profile() {
             <section className="profile-stats-grid" aria-label="Learner Achievements">
                 <div className="profile-stat-card duo-card">
                     <div className="profile-stat-icon-wrapper flame-color">
-                        <Flame size={26} />
+                        <AppIcon name="streak" size={26} />
                     </div>
                     <div className="profile-stat-text">
                         <span className="profile-stat-num">{user.streak}</span>
@@ -307,7 +285,7 @@ function Profile() {
 
                 <div className="profile-stat-card duo-card">
                     <div className="profile-stat-icon-wrapper gem-color">
-                        <Gem size={26} />
+                        <AppIcon name="diamond" size={26} />
                     </div>
                     <div className="profile-stat-text">
                         <span className="profile-stat-num">{user.diamonds}</span>
@@ -317,7 +295,7 @@ function Profile() {
 
                 <div className="profile-stat-card duo-card">
                     <div className="profile-stat-icon-wrapper shield-color">
-                        <Shield size={26} />
+                        <AppIcon name="profile" size={26} />
                     </div>
                     <div className="profile-stat-text">
                         <span className="profile-stat-num">Level {user.level}</span>
@@ -327,7 +305,7 @@ function Profile() {
 
                 <div className="profile-stat-card duo-card">
                     <div className="profile-stat-icon-wrapper xp-color">
-                        <Award size={26} />
+                        <AppIcon name="xp" size={26} />
                     </div>
                     <div className="profile-stat-text">
                         <span className="profile-stat-num">{user.xp} XP</span>
@@ -340,16 +318,16 @@ function Profile() {
             <section className="profile-section-block duo-card" aria-labelledby="srs-retention-title">
                 <div className="profile-section-header">
                     <div className="profile-section-title-wrap">
-                        <Brain size={22} className="srs-header-icon" />
+                        <AppIcon name="practice" size={22} className="srs-header-icon" />
                         <div>
                             <h2 id="srs-retention-title" className="heading-md">LASA Memory &amp; Retention</h2>
                             <p className="body-text-muted profile-section-subtitle">
-                                Spaced Repetition (SRS) memory strength across verified ISMP 2023 medication pairs.
+                                How well you retain all 50 verified look-alike and sound-alike drug pairs.
                             </p>
                         </div>
                     </div>
                     <div className="srs-mastery-badge">
-                        <Sparkles size={16} />
+                        <AppIcon name="xp" size={16} />
                         <span>{srsAnalytics.masteredPct}% Mastered</span>
                     </div>
                 </div>
@@ -431,14 +409,14 @@ function Profile() {
                             </Link>
                         ) : (
                             <span className="srs-action-uptodate">
-                                <CheckCircle2 size={14} /> All caught up
+                                <AppIcon name="check-seal" size={14} /> All caught up
                             </span>
                         )}
                     </div>
 
                     <div className={`srs-action-card ${srsAnalytics.mistakes > 0 ? "has-mistakes" : ""}`}>
                         <div className="srs-action-top">
-                            <AlertCircle size={20} className="srs-action-icon alert-color" />
+                            <AppIcon name="alert-seal" size={20} className="srs-action-icon alert-color" />
                             <span className="srs-action-num">{srsAnalytics.mistakes}</span>
                         </div>
                         <span className="srs-action-label">Flagged Mistakes</span>
@@ -449,14 +427,14 @@ function Profile() {
                             </Link>
                         ) : (
                             <span className="srs-action-uptodate">
-                                <CheckCircle2 size={14} /> Zero active mistakes
+                                <AppIcon name="check-seal" size={14} /> Zero active mistakes
                             </span>
                         )}
                     </div>
 
                     <div className="srs-action-card">
                         <div className="srs-action-top">
-                            <BookOpen size={20} className="srs-action-icon review-color" />
+                            <AppIcon name="guidebook" size={20} className="srs-action-icon review-color" />
                             <span className="srs-action-num">{user.practice_sessions_completed || 0}</span>
                         </div>
                         <span className="srs-action-label">Reviews Completed</span>
@@ -472,16 +450,16 @@ function Profile() {
             <section className="profile-section-block duo-card" aria-labelledby="curriculum-title">
                 <div className="profile-section-header">
                     <div className="profile-section-title-wrap">
-                        <BookOpen size={22} className="curriculum-header-icon" />
+                        <AppIcon name="guidebook" size={22} className="curriculum-header-icon" />
                         <div>
-                            <h2 id="curriculum-title" className="heading-md">Curriculum Progress</h2>
+                            <h2 id="curriculum-title" className="heading-md">Pharmacy Rotation Progress</h2>
                             <p className="body-text-muted profile-section-subtitle">
-                                Progression across Section 1 (Foundations) and Section 2 (High-Alert Medications).
+                                Track your mastery across all four pharmacy workstations.
                             </p>
                         </div>
                     </div>
                     <div className="curriculum-overall-chip">
-                        <span>{curriculumProgress.completedLevelsCount} / {curriculumProgress.totalLevelsCount} Levels ({curriculumProgress.overallPct}%)</span>
+                        <span>{curriculumProgress.completedLevelsCount} / {curriculumProgress.totalLevelsCount} Stages ({curriculumProgress.overallPct}%)</span>
                     </div>
                 </div>
 
@@ -491,13 +469,13 @@ function Profile() {
                         <div key={unit.id} className="profile-unit-card">
                             <div className="profile-unit-top">
                                 <div className="profile-unit-title-group">
-                                    <span className="profile-unit-tag">Unit {idx + 1}</span>
+                                    <span className="profile-unit-tag">Station {idx + 1}</span>
                                     <h3 className="heading-xs profile-unit-name">{unit.title}</h3>
                                     <span className="profile-unit-desc">{unit.subtitle}</span>
                                 </div>
                                 {unit.isMastered ? (
                                     <div className="unit-badge-mastered">
-                                        <span>🏆 Mastered</span>
+                                        <span><AppIcon name="trophy" size={14} tone="gold" /> Mastered</span>
                                     </div>
                                 ) : unit.completedCount > 0 ? (
                                     <div className="unit-badge-progress">
@@ -516,7 +494,7 @@ function Profile() {
                                     className="profile-unit-bar-fill"
                                     style={{
                                         width: `${unit.percentage}%`,
-                                        backgroundColor: unit.isMastered ? "#e6b800" : (unit.color || "var(--color-primary)")
+                                        backgroundColor: "var(--color-primary)"
                                     }}
                                 />
                             </div>
@@ -526,7 +504,7 @@ function Profile() {
 
                 <div className="profile-footer-nav">
                     <Link to="/learn" className="profile-learn-link">
-                        <span>Continue Learning Path</span>
+                        <span>Back to Pharmacy Map</span>
                         <ArrowRight size={16} />
                     </Link>
                 </div>
@@ -538,11 +516,11 @@ function Profile() {
             <section className="profile-section-block duo-card" aria-labelledby="badges-title">
                 <div className="profile-section-header">
                     <div className="profile-section-title-wrap">
-                        <Trophy size={22} className="badges-header-icon" />
+                        <AppIcon name="trophy" size={22} className="badges-header-icon" />
                         <div>
                             <h2 id="badges-title" className="heading-md">Achievements & Badges</h2>
                             <p className="body-text-muted profile-section-subtitle">
-                                Milestones earned through mastering verified FDA/ISMP Look-Alike Sound-Alike medication pairs and curriculum levels.
+                                Milestones earned as you master confusable drug pairs and clear each zone.
                             </p>
                         </div>
                     </div>
@@ -563,7 +541,7 @@ function Profile() {
                                 </div>
                                 {!badge.isUnlocked && (
                                     <div className="badge-lock-overlay" title="Locked">
-                                        <Lock size={12} />
+                                        <AppIcon name="lock" size={12} />
                                     </div>
                                 )}
                             </div>
@@ -573,7 +551,7 @@ function Profile() {
                                     <span className={`badge-tier-pill tier-${badge.tier}`}>{badge.tier.toUpperCase()}</span>
                                     {badge.isUnlocked ? (
                                         <span className="badge-status-pill unlocked">
-                                            <CheckCircle2 size={12} /> Unlocked
+                                            <AppIcon name="check-seal" size={12} /> Unlocked
                                         </span>
                                     ) : (
                                         <span className="badge-status-pill locked">

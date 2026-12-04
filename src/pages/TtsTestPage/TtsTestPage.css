@@ -23,7 +23,7 @@
 
 .tts-test-subtitle {
     margin: 0 0 1rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     font-size: 0.95rem;
     line-height: 1.5;
 }
@@ -73,7 +73,7 @@
 
 .tts-pair-header {
     padding: 0.85rem 1.25rem;
-    background-color: rgba(255, 255, 255, 0.03);
+    background-color: color-mix(in srgb, var(--ui-ink) 3%, transparent);
     border-bottom: 1px solid var(--border-color);
     display: flex;
     align-items: center;
@@ -83,7 +83,7 @@
 .tts-pair-title {
     font-weight: 800;
     font-size: 1.05rem;
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
 }
 
 .tts-verification-badge {
@@ -96,14 +96,14 @@
 }
 
 .tts-badge-verified {
-    background-color: rgba(45, 171, 105, 0.15);
-    color: #3be28a;
-    border: 1px solid rgba(45, 171, 105, 0.4);
+    background-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
 }
 
 .tts-badge-unverified {
     background-color: rgba(255, 150, 0, 0.15);
-    color: #f59e0b;
+    color: var(--ui-warning-ink);
     border: 1px solid rgba(255, 150, 0, 0.4);
 }
 
@@ -141,7 +141,7 @@
 .tts-drug-role {
     font-size: 0.75rem;
     font-weight: 700;
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 .tts-field-row {
@@ -154,7 +154,7 @@
 .tts-field-label {
     font-size: 0.7rem;
     font-weight: 800;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
@@ -163,24 +163,24 @@
     font-family: monospace;
     font-size: 0.95rem;
     font-weight: 700;
-    color: #3be28a;
-    background: rgba(45, 171, 105, 0.08);
+    color: var(--ui-accent-ink);
+    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
     padding: 0.25rem 0.5rem;
     border-radius: 6px;
-    border: 1px solid rgba(45, 171, 105, 0.2);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 20%, transparent);
     display: inline-block;
     align-self: flex-start;
 }
 
 .tts-phonetic-value.unverified-val {
-    color: #f59e0b;
+    color: var(--ui-warning-ink);
     background: rgba(255, 150, 0, 0.08);
     border-color: rgba(255, 150, 0, 0.25);
 }
 
 .tts-source-text {
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     line-height: 1.35;
 }
 
@@ -218,23 +218,23 @@
 }
 
 .tts-btn-guided {
-    background-color: rgba(28, 176, 246, 0.12);
-    color: #38bdf8;
-    border-color: rgba(28, 176, 246, 0.35);
+    background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--ui-accent-ink);
+    border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .tts-btn-guided:hover {
-    background-color: rgba(28, 176, 246, 0.22);
+    background-color: color-mix(in srgb, var(--color-primary) 22%, transparent);
 }
 
 .tts-btn-spaced {
-    background-color: rgba(168, 85, 247, 0.12);
-    color: #c084fc;
-    border-color: rgba(168, 85, 247, 0.35);
+    background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--ui-accent-ink);
+    border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .tts-btn-spaced:hover {
-    background-color: rgba(168, 85, 247, 0.22);
+    background-color: color-mix(in srgb, var(--color-primary) 22%, transparent);
 }
 
 /* Azure AI Speech Action Buttons */
@@ -258,32 +258,32 @@
 }
 
 .tts-engine-label.label-browser {
-    color: var(--text-muted);
+    color: var(--ui-muted);
 }
 
 .tts-engine-label.label-azure {
-    color: #0078d4;
+    color: var(--ui-accent-ink);
 }
 
 .tts-btn-azure {
-    background-color: rgba(0, 120, 212, 0.15);
-    color: #4da6ff;
-    border-color: rgba(0, 120, 212, 0.4);
+    background-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    color: var(--ui-accent-ink);
+    border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
 }
 
 .tts-btn-azure:hover {
-    background-color: rgba(0, 120, 212, 0.25);
-    border-color: #0078d4;
+    background-color: color-mix(in srgb, var(--color-primary) 25%, transparent);
+    border-color: var(--color-primary);
 }
 
 .tts-btn-azure-alt {
-    background-color: rgba(0, 180, 216, 0.12);
-    color: #48cae4;
-    border-color: rgba(0, 180, 216, 0.35);
+    background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--ui-accent-ink);
+    border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .tts-btn-azure-alt:hover {
-    background-color: rgba(0, 180, 216, 0.22);
+    background-color: color-mix(in srgb, var(--color-primary) 22%, transparent);
 }
 
 .tts-azure-status-bar {
@@ -298,25 +298,25 @@
 }
 
 .tts-azure-status-bar.connected {
-    background-color: rgba(45, 171, 105, 0.12);
-    color: #3be28a;
-    border: 1px solid rgba(45, 171, 105, 0.3);
+    background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--ui-accent-ink);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 30%, transparent);
 }
 
 .tts-azure-status-bar.disconnected {
     background-color: rgba(255, 150, 0, 0.12);
-    color: #f59e0b;
+    color: var(--ui-warning-ink);
     border: 1px solid rgba(255, 150, 0, 0.3);
 }
 
 .tts-btn-static {
-    background-color: rgba(34, 197, 94, 0.12);
-    color: #4ade80;
-    border-color: rgba(34, 197, 94, 0.35);
+    background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--ui-accent-ink);
+    border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .tts-btn-static:hover {
-    background-color: rgba(34, 197, 94, 0.22);
+    background-color: color-mix(in srgb, var(--color-primary) 22%, transparent);
 }
 
 .tts-btn.is-active {

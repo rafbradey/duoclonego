@@ -1,21 +1,7 @@
+import AppIcon from "../../components/icons/AppIcon.jsx";
 import { useState } from "react";
 import { Link } from "react-router";
-import {
-    Award,
-    Target,
-    Sparkles,
-    BookOpen,
-    Trophy,
-    ArrowRight,
-    Check,
-    X,
-    ChevronRight,
-    Smartphone,
-    Tablet,
-    Monitor,
-    Layers,
-    CheckCircle2
-} from "lucide-react";
+import { ArrowRight, Check, X, ChevronRight, Smartphone, Tablet, Monitor } from "lucide-react";
 import Mascot from "../../components/Mascot/Mascot.jsx";
 import diamondIcon from "../../assets/items/diamond.png";
 import heartIcon from "../../assets/items/heart.png";
@@ -494,12 +480,12 @@ function ConceptOptionAPlus({
 
                     <div className="concept-aplus-header">
                         <div className="concept-badge-tag">
-                            <Sparkles size={14} />
+                            <AppIcon name="xp" size={14} />
                             <span>
                                 {scenario.isPractice
                                     ? "PRACTICE COMPLETED"
                                     : scenario.isMastery
-                                    ? "🏆 UNIT MASTERED"
+                                    ? <><AppIcon name="trophy" size={16} tone="gold" /> UNIT MASTERED</>
                                     : "LEVEL COMPLETED"}
                             </span>
                         </div>
@@ -518,7 +504,7 @@ function ConceptOptionAPlus({
                 <div className="concept-aplus-stats-ribbon">
                     <div className="aplus-stat-item xp-accent">
                         <div className="aplus-stat-bubble">
-                            <Award size={18} />
+                            <AppIcon name="xp" size={18} />
                         </div>
                         <div className="aplus-stat-meta">
                             <span className="aplus-stat-val">+{scenario.xpEarned} XP</span>
@@ -542,7 +528,7 @@ function ConceptOptionAPlus({
 
                     <div className="aplus-stat-item target-accent">
                         <div className="aplus-stat-bubble">
-                            <Target size={18} />
+                            <AppIcon name="practice" size={18} />
                         </div>
                         <div className="aplus-stat-meta">
                             <span className="aplus-stat-val">{accuracy}%</span>
@@ -562,7 +548,7 @@ function ConceptOptionAPlus({
                 {/* Unlocked Badge if mastery */}
                 {scenario.unlockedBadge && (
                     <div className="concept-unlocked-banner">
-                        <Trophy size={20} className="trophy-gold" />
+                        <AppIcon name="trophy" size={20} className="trophy-gold" />
                         <div className="unlocked-text">
                             <strong>{scenario.unlockedBadge.title}</strong>
                             <span>{scenario.unlockedBadge.description}</span>
@@ -594,7 +580,7 @@ function ConceptOptionAPlus({
                             onClick={toggleAll}
                             title="Toggle all question details"
                         >
-                            <Layers size={13} />
+                            <AppIcon name="overview" size={13} />
                             <span>Toggle Details</span>
                         </button>
                     </div>
@@ -641,8 +627,8 @@ function ConceptOptionA({
                 {/* 2. Completion Status & Heading */}
                 <div className="concept-a-header">
                     <div className="concept-badge-tag">
-                        <Sparkles size={14} />
-                        <span>{scenario.isPractice ? "PRACTICE COMPLETE" : scenario.isMastery ? "🏆 UNIT MASTERED" : "LESSON COMPLETE"}</span>
+                        <AppIcon name="xp" size={14} />
+                        <span>{scenario.isPractice ? "PRACTICE COMPLETE" : scenario.isMastery ? <><AppIcon name="trophy" size={16} tone="gold" /> UNIT MASTERED</> : "LESSON COMPLETE"}</span>
                     </div>
                     <h2 className="concept-a-title">
                         {scenario.isMastery
@@ -656,7 +642,7 @@ function ConceptOptionA({
                 <div className="concept-a-stats-ribbon">
                     <div className="stat-pill-item">
                         <div className="stat-pill-icon xp-color">
-                            <Award size={20} />
+                            <AppIcon name="xp" size={20} />
                         </div>
                         <div className="stat-pill-content">
                             <span className="stat-pill-val">+{scenario.xpEarned} XP</span>
@@ -680,7 +666,7 @@ function ConceptOptionA({
 
                     <div className="stat-pill-item">
                         <div className="stat-pill-icon target-color">
-                            <Target size={20} />
+                            <AppIcon name="practice" size={20} />
                         </div>
                         <div className="stat-pill-content">
                             <span className="stat-pill-val">{accuracy}%</span>
@@ -700,7 +686,7 @@ function ConceptOptionA({
                 {/* Unlocked Badge if mastery */}
                 {scenario.unlockedBadge && (
                     <div className="concept-unlocked-banner">
-                        <Trophy size={18} className="trophy-gold" />
+                        <AppIcon name="trophy" size={18} className="trophy-gold" />
                         <div className="unlocked-text">
                             <strong>{scenario.unlockedBadge.title}</strong>
                             <span>{scenario.unlockedBadge.description}</span>
@@ -767,8 +753,8 @@ function ConceptOptionB({
                     </div>
 
                     <div className="concept-badge-tag">
-                        <Sparkles size={14} />
-                        <span>{scenario.isPractice ? "PRACTICE COMPLETE" : scenario.isMastery ? "🏆 UNIT MASTERED" : "LESSON COMPLETE"}</span>
+                        <AppIcon name="xp" size={14} />
+                        <span>{scenario.isPractice ? "PRACTICE COMPLETE" : scenario.isMastery ? <><AppIcon name="trophy" size={16} tone="gold" /> UNIT MASTERED</> : "LESSON COMPLETE"}</span>
                     </div>
 
                     <h2 className="concept-b-title">
@@ -807,7 +793,7 @@ function ConceptOptionB({
                             <ArrowRight size={18} />
                         </Link>
                         <Link to="/learn" className="duo-button duo-button-outline concept-btn-subtle">
-                            <BookOpen size={16} />
+                            <AppIcon name="guidebook" size={16} />
                             <span>Dashboard</span>
                         </Link>
                     </div>
@@ -872,13 +858,13 @@ function ConceptOptionC({
                     {/* Clean Chips Row */}
                     <div className="concept-c-chips-row">
                         <span className="concept-c-chip xp-chip">
-                            <Award size={15} /> +{scenario.xpEarned} XP
+                            <AppIcon name="xp" size={15} /> +{scenario.xpEarned} XP
                         </span>
                         <span className="concept-c-chip gem-chip">
                             <img src={diamondIcon} alt="Gems" className="stat-gem-img-tiny" /> +{scenario.gemsEarned}
                         </span>
                         <span className="concept-c-chip acc-chip">
-                            <CheckCircle2 size={15} /> {accuracy}% Accuracy
+                            <AppIcon name="check-seal" size={15} /> {accuracy}% Accuracy
                         </span>
                     </div>
 
@@ -956,8 +942,8 @@ function ConceptOptionD({
                     </div>
                     <div className="concept-d-hero-text">
                         <div className="concept-badge-tag">
-                            <Sparkles size={14} />
-                            <span>{scenario.isPractice ? "PRACTICE COMPLETED" : scenario.isMastery ? "🏆 UNIT MASTERED" : "LEVEL COMPLETED"}</span>
+                            <AppIcon name="xp" size={14} />
+                            <span>{scenario.isPractice ? "PRACTICE COMPLETED" : scenario.isMastery ? <><AppIcon name="trophy" size={16} tone="gold" /> UNIT MASTERED</> : "LEVEL COMPLETED"}</span>
                         </div>
                         <h2 className="concept-d-title">
                             {scenario.isMastery
@@ -974,7 +960,7 @@ function ConceptOptionD({
                 <div className="concept-d-rewards-bar">
                     <div className="reward-chip xp-accent">
                         <div className="reward-icon-bubble">
-                            <Award size={20} />
+                            <AppIcon name="xp" size={20} />
                         </div>
                         <div className="reward-meta">
                             <span className="reward-val">+{scenario.xpEarned} XP</span>
@@ -994,7 +980,7 @@ function ConceptOptionD({
 
                     <div className="reward-chip target-accent">
                         <div className="reward-icon-bubble">
-                            <Target size={20} />
+                            <AppIcon name="practice" size={20} />
                         </div>
                         <div className="reward-meta">
                             <span className="reward-val">{accuracy}%</span>
@@ -1014,7 +1000,7 @@ function ConceptOptionD({
                 {/* Unlocked Badge */}
                 {scenario.unlockedBadge && (
                     <div className="concept-unlocked-banner">
-                        <Trophy size={20} className="trophy-gold" />
+                        <AppIcon name="trophy" size={20} className="trophy-gold" />
                         <div className="unlocked-text">
                             <strong>{scenario.unlockedBadge.title}</strong>
                             <span>{scenario.unlockedBadge.description}</span>
@@ -1029,7 +1015,7 @@ function ConceptOptionD({
                         <ArrowRight size={18} />
                     </Link>
                     <Link to="/learn" className="duo-button duo-button-outline concept-btn-secondary">
-                        <BookOpen size={16} />
+                        <AppIcon name="guidebook" size={16} />
                         <span>DASHBOARD</span>
                     </Link>
                 </div>
@@ -1046,7 +1032,7 @@ function ConceptOptionD({
                             className="review-expand-all-btn"
                             onClick={toggleAll}
                         >
-                            <Layers size={13} />
+                            <AppIcon name="overview" size={13} />
                             <span>Toggle Details</span>
                         </button>
                     </div>

@@ -55,7 +55,7 @@
     font-size: 0.75rem;
     font-weight: 900;
     letter-spacing: 0.08em;
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     text-transform: uppercase;
 }
 
@@ -75,7 +75,7 @@
     border-radius: 10px;
     background: transparent;
     border: none;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     cursor: pointer;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
@@ -113,13 +113,13 @@
 }
 
 .unit-modal-icon {
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
 }
 
 .unit-modal-description {
     font-size: 0.95rem;
     line-height: 1.5;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     margin: 0;
 }
 
@@ -142,7 +142,7 @@
 }
 
 .unit-stat-icon {
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     flex-shrink: 0;
 }
 
@@ -158,7 +158,7 @@
     display: block;
     font-size: 0.72rem;
     font-weight: 700;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     text-transform: uppercase;
     letter-spacing: 0.03em;
 }
@@ -189,24 +189,24 @@
 }
 
 .pair-primary {
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     font-family: inherit;
 }
 
 .pair-vs {
     font-size: 0.75rem;
     font-weight: 800;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     text-transform: uppercase;
 }
 
 .pair-counterpart {
-    color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
 }
 
 .pair-feature-hint {
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     line-height: 1.35;
 }
 
@@ -229,15 +229,15 @@
 .unit-modal-lvl-number {
     font-size: 0.75rem;
     font-weight: 800;
-    color: var(--color-primary);
-    background: rgba(45, 171, 105, 0.12);
+    color: var(--ui-accent-ink);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
     padding: 0.2rem 0.45rem;
     border-radius: 6px;
     flex-shrink: 0;
 }
 
 .unit-modal-lvl-number.mastery-tag {
-    color: #ffc700;
+    color: var(--ui-gold);
     background: rgba(255, 199, 0, 0.12);
 }
 
@@ -260,14 +260,14 @@
 
 .unit-modal-lvl-obj {
     font-size: 0.72rem;
-    color: var(--text-muted);
+    color: var(--ui-muted);
     line-height: 1.25;
 }
 
 .unit-modal-lvl-xp {
     font-size: 0.75rem;
     font-weight: 800;
-    color: var(--color-accent);
+    color: var(--ui-gold);
     flex-shrink: 0;
 }
 
@@ -282,7 +282,7 @@
 .unit-modal-btn-primary {
     padding: 0.65rem 1.5rem;
     background-color: var(--color-primary);
-    color: var(--text-white);
+    color: var(--ui-on-primary);
     font-size: 0.9rem;
     font-weight: 800;
     border: none;
@@ -294,6 +294,7 @@
 
 .unit-modal-btn-primary:hover {
     background-color: var(--color-primary-hover);
+    color: var(--ui-on-hover);
 }
 
 .unit-modal-btn-primary:active {

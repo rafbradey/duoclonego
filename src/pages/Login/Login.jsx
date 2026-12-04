@@ -1,6 +1,7 @@
+import AppIcon from "../../components/icons/AppIcon.jsx";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router";
-import { LogIn, UserPlus, AlertCircle, Check, Loader2, ArrowLeft, Sparkles } from "lucide-react";
+import { LogIn, UserPlus, Check, Loader2, ArrowLeft } from "lucide-react";
 import Mascot from "../../components/Mascot/Mascot.jsx";
 import { useAuth, AUTH_STATUS } from "../../context/AuthContext.jsx";
 import "./Login.css";
@@ -131,7 +132,7 @@ export default function Login() {
 
                     {errorMessage && (
                         <div className="login-alert error" role="alert">
-                            <AlertCircle size={18} />
+                            <AppIcon name="alert-seal" size={18} />
                             <span>{errorMessage}</span>
                         </div>
                     )}
@@ -241,7 +242,7 @@ export default function Login() {
                             style={{ width: "100%", padding: "12px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}
                             onClick={() => navigate(destination, { replace: true })}
                         >
-                            <Sparkles size={18} />
+                            <AppIcon name="xp" size={18} />
                             <span>LAUNCH DEMO (NO LOGIN NEEDED)</span>
                         </button>
                     </div>

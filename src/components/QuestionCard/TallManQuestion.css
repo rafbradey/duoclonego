@@ -39,15 +39,15 @@
 }
 
 .tm-badge-guided {
-    background: rgba(88, 204, 2, 0.12);
-    border: 1px solid rgba(88, 204, 2, 0.28);
-    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 28%, transparent);
+    color: var(--ui-accent-ink);
 }
 
 .tm-badge-mastery {
     background: rgba(255, 179, 0, 0.12);
     border: 1px solid rgba(255, 179, 0, 0.35);
-    color: #ffb300;
+    color: var(--ui-gold);
 }
 
 .tm-badge-icon {
@@ -56,7 +56,7 @@
 
 /* Prompt */
 .tm-prompt {
-    color: var(--text-primary, #ffffff);
+    color: var(--text-white);
     font-size: clamp(1.1rem, 3.5vw, 1.35rem);
     font-weight: 700;
     line-height: 1.35;
@@ -70,7 +70,7 @@
     justify-content: space-between;
     gap: 1rem;
     padding: 0.85rem 1.25rem;
-    background: var(--bg-card, rgba(10, 42, 36, 0.85));
+    background: var(--bg-surface);
     border: 2px solid var(--border-color, rgba(20, 66, 56, 0.7));
     border-radius: 16px;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
@@ -80,7 +80,7 @@
     font-size: clamp(1.25rem, 4.5vw, 1.65rem);
     font-weight: 800;
     letter-spacing: 0.04em;
-    color: var(--text-primary, #ffffff);
+    color: var(--text-white);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     word-break: break-word;
 }
@@ -92,7 +92,7 @@
     align-items: center;
     gap: 0.85rem;
     padding: 1.15rem 1.25rem;
-    background: var(--bg-card, rgba(10, 42, 36, 0.85));
+    background: var(--bg-surface);
     border: 2px solid var(--border-color, rgba(20, 66, 56, 0.7));
     border-radius: 16px;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
@@ -114,22 +114,22 @@
     width: 100%;
     min-height: 52px;
     padding: 0.75rem 2.5rem 0.75rem 1.1rem;
-    background: rgba(0, 0, 0, 0.3);
-    border: 2px solid #ffb300;
+    background: var(--bg-page);
+    border: 2px solid var(--color-primary);
     border-radius: 12px;
-    color: var(--text-primary, #ffffff);
+    color: var(--text-white);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     font-size: clamp(1.1rem, 4vw, 1.35rem);
     font-weight: 700;
     letter-spacing: 0.05em;
     outline: none;
-    box-shadow: 0 0 0 3px rgba(255, 179, 0, 0.16);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent);
     transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .tm-full-input:focus {
-    border-color: #ffca28;
-    box-shadow: 0 0 0 4px rgba(255, 202, 40, 0.28);
+    border-color: var(--ui-focus);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 28%, transparent);
 }
 
 .tm-full-input:disabled {
@@ -148,10 +148,10 @@
     max-width: 220px;
     min-height: 48px;
     padding: 0.55rem 2.2rem 0.55rem 0.85rem;
-    background: rgba(0, 0, 0, 0.3);
+    background: var(--bg-page);
     border: 2px solid var(--color-primary);
     border-radius: 12px;
-    color: var(--text-primary, #ffffff);
+    color: var(--text-white);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     font-size: clamp(1.15rem, 4vw, 1.35rem);
     font-weight: 800;
@@ -159,13 +159,13 @@
     text-transform: uppercase;
     text-align: center;
     outline: none;
-    box-shadow: 0 0 0 3px rgba(88, 204, 2, 0.18);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
     transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .tm-segment-input:focus {
     border-color: var(--color-primary-hover);
-    box-shadow: 0 0 0 4px rgba(88, 204, 2, 0.32);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 32%, transparent);
 }
 
 .tm-segment-input:disabled {
@@ -181,8 +181,8 @@
     gap: 0.75rem;
     width: 100%;
     padding: 0.65rem 1rem;
-    background: rgba(88, 204, 2, 0.08);
-    border: 1px solid rgba(88, 204, 2, 0.2);
+    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 20%, transparent);
     border-radius: 12px;
 }
 
@@ -191,7 +191,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--color-primary);
+    color: var(--ui-accent-ink);
     flex-shrink: 0;
 }
 
@@ -204,7 +204,7 @@
 }
 
 .tm-preview-placeholder {
-    color: var(--text-muted, #636366);
+    color: var(--ui-muted);
     letter-spacing: 0.08em;
 }
 
@@ -212,7 +212,7 @@
 .tm-hint-note {
     font-size: 0.8rem;
     font-weight: 500;
-    color: var(--text-muted, #8e8e93);
+    color: var(--ui-muted);
     margin: 0;
     text-align: center;
     line-height: 1.4;
@@ -260,10 +260,18 @@
 .tm-guided-frame { display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: .14rem; max-width: 100%; cursor: text; }
 .tm-guided-input-wrapper { display: inline-flex; flex: 0 1 auto; min-width: 0; }
 .tm-affix { flex: 0 0 auto; font-family: monospace; font-size: clamp(1.1rem, 4vw, 1.4rem); }
-.tm-guided-frame .tm-segment-input { width: clamp(4.2ch, calc(var(--tm-seg-len, 5) * 1.28ch + 1.1rem), 13ch); min-width: 0; min-height: 40px; padding: .4rem .3rem; box-sizing: border-box; font-family: monospace; font-size: clamp(1.1rem, 4vw, 1.4rem); text-transform: uppercase; background: rgba(46,204,113,.12); border: 1px solid rgba(46,204,113,.45); }
-.tm-target-card, .tm-input-section { background: linear-gradient(135deg, rgba(15,58,47,.85), rgba(8,34,31,.9)); border-color: rgba(46,204,113,.2); backdrop-filter: blur(14px); }
+.tm-guided-frame .tm-segment-input { width: clamp(4.2ch, calc(var(--tm-seg-len, 5) * 1.28ch + 1.1rem), 13ch); min-width: 0; min-height: 40px; padding: .4rem .3rem; box-sizing: border-box; font-family: monospace; font-size: clamp(1.1rem, 4vw, 1.4rem); text-transform: uppercase; background: color-mix(in srgb, var(--color-primary) 12%, transparent); border: 1px solid color-mix(in srgb, var(--color-primary) 45%, transparent); }
+.tm-target-card, .tm-input-section { background: linear-gradient(135deg, var(--bg-surface), var(--bg-surface)); border-color: color-mix(in srgb, var(--color-primary) 20%, transparent); backdrop-filter: blur(14px); }
 .tm-compact { gap: .65rem; }
 .tm-compact .tm-target-card, .tm-compact .tm-input-section { padding: .75rem; }
 .tm-compact .tm-prompt { font-size: 1rem; }
 
 @media (prefers-reduced-motion: reduce) { .tm-question-container { animation: none; } }
+
+/* Only shelf-tag clinical documents use paper ink; curriculum remains dark. */
+.clinical-prop-shelf_bin_label .tm-compact .tm-affix { color: #4a433d; }
+.clinical-prop-shelf_bin_label .tm-compact .tm-target-card, .clinical-prop-shelf_bin_label .tm-compact .tm-input-section, .clinical-prop-shelf_bin_label .tm-compact .tm-preview-deck { background: rgba(36,31,28,.05); border: 1px solid rgba(36,31,28,.12); backdrop-filter: none; box-shadow: none; }
+.clinical-prop-shelf_bin_label .tm-compact .tm-segment-input { background: #ffffff; color: #1a1715; border-color: #1e5a9c; box-shadow: none; }
+.clinical-prop-shelf_bin_label .tm-compact .tm-preview-value, .clinical-prop-shelf_bin_label .tm-compact .tm-target-name { color: #241f1c; }
+.clinical-prop-shelf_bin_label .tm-compact .tallman-highlight { color: #1e5a9c; }
+@media (max-width: 480px) { .clinical-prop-shelf_bin_label .tm-compact .tm-affix, .clinical-prop-shelf_bin_label .tm-compact .tm-segment-input { font-size: clamp(.9rem, 3.7vw, 1.1rem); } .clinical-prop-shelf_bin_label .tm-compact .tm-input-section { padding-inline: .35rem; } .clinical-prop-shelf_bin_label .tm-compact .tm-target-name { font-size: 1.1rem; } }

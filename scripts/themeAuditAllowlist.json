@@ -1,0 +1,1829 @@
+[
+  {
+    "file": "src/components/AudioPronounceButton/AudioPronounceButton.css",
+    "selector": ".audio-pronounce-btn",
+    "property": "box-shadow",
+    "value": "0 2px 4px rgba(0, 0, 0, 0.1)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/AuthModal/AuthModal.css",
+    "selector": ".auth-backdrop",
+    "property": "background-color",
+    "value": "rgba(0, 0, 0, 0.75)",
+    "reason": "Neutral dimming scrim; intentionally darkens artwork behind readable themed dialog."
+  },
+  {
+    "file": "src/components/AuthModal/AuthModal.css",
+    "selector": ".auth-modal",
+    "property": "box-shadow",
+    "value": "0 20px 48px rgba(0, 0, 0, 0.6)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/AuthModal/AuthModal.css",
+    "selector": ".auth-tab.active",
+    "property": "box-shadow",
+    "value": "0 2px 6px rgba(0, 0, 0, 0.2)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/AuthModal/AuthModal.css",
+    "selector": ".auth-alert.error",
+    "property": "background",
+    "value": "rgba(239, 68, 68, 0.15)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/AuthModal/AuthModal.css",
+    "selector": ".auth-alert.error",
+    "property": "border",
+    "value": "1.5px solid rgba(239, 68, 68, 0.4)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-card",
+    "property": "--prop-ink",
+    "value": "#241f1c",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-card",
+    "property": "--prop-muted",
+    "value": "#534b45",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-card",
+    "property": "--prop-accent",
+    "value": "#166d46",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-card",
+    "property": "--prop-paper",
+    "value": "#f8f6f0",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-card",
+    "property": "--border-color",
+    "value": "rgba(36,31,28,.12)",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-card",
+    "property": "border",
+    "value": "1px solid #d3d0c7",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-card",
+    "property": "box-shadow",
+    "value": "0 5px 16px #00000016",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-heading",
+    "property": "border-bottom",
+    "value": "1px solid #166d4630",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-rx_pad",
+    "property": "--prop-ink",
+    "value": "#1e293b",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-rx_pad",
+    "property": "border-left",
+    "value": "5px solid #166d46",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-signature > span:last-child",
+    "property": "border-bottom",
+    "value": "1px solid #534b4560",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-inventory_clipboard",
+    "property": "--prop-paper",
+    "value": "#f9fafb",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-inventory_clipboard",
+    "property": "border",
+    "value": "2px solid #6b4423",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-inventory_clipboard",
+    "property": "background",
+    "value": "#8c6239",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-inventory_clipboard .clinical-prop-content",
+    "property": "border",
+    "value": "1px solid #d1d5db",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-shelf_bin_label",
+    "property": "--prop-paper",
+    "value": "#f1f5f9",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-shelf_bin_label",
+    "property": "--prop-accent",
+    "value": "#1e5a9c",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-shelf_bin_label",
+    "property": "border-color",
+    "value": "#a9c4d7",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-shelf_bin_label::before",
+    "property": "background",
+    "value": "repeating-linear-gradient(135deg, #f3bb4b 0 6px, #287b77 6px 12px)",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-grommet",
+    "property": "border",
+    "value": "4px solid #9aa8b1",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-grommet",
+    "property": "background",
+    "value": "#e2e8f0",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-grommet",
+    "property": "box-shadow",
+    "value": "inset 0 0 0 1px #64748b, 0 0 0 1px #cbd5e1",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-counseling_sheet",
+    "property": "--prop-paper",
+    "value": "#fff",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-counseling_sheet",
+    "property": "--prop-accent",
+    "value": "#5d3ea8",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-counseling_sheet",
+    "property": "border-color",
+    "value": "#b8d7c4",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-counseling_sheet",
+    "property": "background",
+    "value": "linear-gradient(#f0fdf4 0 65px, #fff 65px)",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-card .audio-pronounce-btn",
+    "property": "background",
+    "value": "rgba(36,31,28,.05)",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-card .audio-pronounce-btn.playing",
+    "property": "color",
+    "value": "#fff",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-card",
+    "property": "border-color",
+    "value": "color-mix(in srgb, var(--vn-theme-primary, #166d46) 45%, #d3d0c7)",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-inventory_clipboard",
+    "property": "box-shadow",
+    "value": "inset 0 0 0 2px var(--vn-theme-primary, #166d46), 0 5px 16px #00000016",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-shelf_bin_label::before",
+    "property": "background",
+    "value": "repeating-linear-gradient(135deg, #f3bb4b 0 6px, var(--vn-theme-primary, #287b77) 6px 12px)",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-counseling_sheet",
+    "property": "background",
+    "value": "linear-gradient(color-mix(in srgb, var(--vn-theme-primary, #166d46) 8%, #f0fdf4) 0 65px, #fff 65px)",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-card",
+    "property": "--ui-gold",
+    "value": "#805b00",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-card",
+    "property": "--ui-warning-ink",
+    "value": "#754816",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ClinicalPropCard/ClinicalPropCard.css",
+    "selector": ".clinical-prop-card",
+    "property": "--ui-danger-ink",
+    "value": "#b91c1c",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/ContextualGuide/ContextualGuide.css",
+    "selector": ".onboarding-scrim",
+    "property": "background",
+    "value": "rgb(5 13 24 / 78%)",
+    "reason": "Neutral dimming scrim; intentionally darkens artwork behind readable themed dialog."
+  },
+  {
+    "file": "src/components/FeedbackDrawer/FeedbackDrawer.css",
+    "selector": ".feedback-drawer",
+    "property": "box-shadow",
+    "value": "0 -8px 24px rgba(0, 0, 0, 0.4)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/FeedbackDrawer/FeedbackDrawer.css",
+    "selector": ".feedback-incorrect .feedback-insight-box",
+    "property": "border-left-color",
+    "value": "#f59e0b",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/GuidebookModal/GuidebookModal.css",
+    "selector": ".guidebook-backdrop",
+    "property": "background-color",
+    "value": "rgba(0, 0, 0, 0.75)",
+    "reason": "Neutral dimming scrim; intentionally darkens artwork behind readable themed dialog."
+  },
+  {
+    "file": "src/components/GuidebookModal/GuidebookModal.css",
+    "selector": ".guidebook-modal",
+    "property": "box-shadow",
+    "value": "0 16px 40px rgba(0, 0, 0, 0.6)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/HubHero/HubHero.css",
+    "selector": ".hub-hero",
+    "property": "box-shadow",
+    "value": "0 14px 40px #0002",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/HubHero/HubHero.css",
+    "selector": ".hub-hero-visual",
+    "property": "filter",
+    "value": "drop-shadow(0 10px 18px #0004)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/LasaPairCard/LasaPairCard.css",
+    "selector": ".lasa-srs-tag.srs-due",
+    "property": "background-color",
+    "value": "rgba(255, 150, 0, 0.15)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/LasaPairCard/LasaPairCard.css",
+    "selector": ".lasa-srs-tag.srs-due",
+    "property": "border",
+    "value": "1px solid rgba(255, 150, 0, 0.35)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/Layout/AppLayout.css",
+    "selector": ".mobile-quests-popover",
+    "property": "box-shadow",
+    "value": "0 10px 28px rgba(0, 0, 0, 0.45)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/Layout/AppLayout.css",
+    "selector": ".mobile-drawer-backdrop",
+    "property": "background",
+    "value": "rgba(0, 0, 0, 0.7)",
+    "reason": "Neutral dimming scrim; intentionally darkens artwork behind readable themed dialog."
+  },
+  {
+    "file": "src/components/Layout/AppLayout.css",
+    "selector": ".mobile-drawer-panel",
+    "property": "box-shadow",
+    "value": "6px 0 28px rgba(0, 0, 0, 0.6)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/Layout/AppLayout.css",
+    "selector": ".desktop-quests-backdrop",
+    "property": "background",
+    "value": "#0007",
+    "reason": "Neutral dimming scrim; intentionally darkens artwork behind readable themed dialog."
+  },
+  {
+    "file": "src/components/Layout/AppLayout.css",
+    "selector": ".desktop-quests-drawer",
+    "property": "box-shadow",
+    "value": "-12px 0 40px #0003",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/Layout/AppLayout.css",
+    "selector": ".desktop-hud-cluster",
+    "property": "box-shadow",
+    "value": "0 6px 25px #0004",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/LessonCompletion/LessonCompletion.css",
+    "selector": ".completion-card.duo-card",
+    "property": "box-shadow",
+    "value": "0 24px 80px #0003",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/LessonCompletion/LessonCompletion.css",
+    "selector": ".completion-remediation-gate-banner",
+    "property": "background",
+    "value": "#ff4b4b0c",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/LevelUpToast/LevelUpToast.css",
+    "selector": ".level-up-toast",
+    "property": "box-shadow",
+    "value": "0 12px 35px #0006",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/OutOfHeartsModal/OutOfHeartsModal.css",
+    "selector": ".out-of-hearts-overlay",
+    "property": "background-color",
+    "value": "rgba(19, 31, 36, 0.85)",
+    "reason": "Neutral dimming scrim; intentionally darkens artwork behind readable themed dialog."
+  },
+  {
+    "file": "src/components/OutOfHeartsModal/OutOfHeartsModal.css",
+    "selector": ".out-of-hearts-card",
+    "property": "box-shadow",
+    "value": "0 16px 40px rgba(0, 0, 0, 0.5)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/OutOfHeartsModal/OutOfHeartsModal.css",
+    "selector": ".out-of-hearts-badge-wrap",
+    "property": "background",
+    "value": "rgba(234, 43, 43, 0.12)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/OutOfHeartsModal/OutOfHeartsModal.css",
+    "selector": ".out-of-hearts-badge-wrap",
+    "property": "border",
+    "value": "2px solid rgba(234, 43, 43, 0.3)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/OutOfHeartsModal/OutOfHeartsModal.css",
+    "selector": ".out-of-hearts-icon",
+    "property": "filter",
+    "value": "grayscale(0.6) drop-shadow(0 4px 10px rgba(234, 43, 43, 0.4))",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/OutOfHeartsModal/OutOfHeartsModal.css",
+    "selector": ".remediation-badge-pill",
+    "property": "background",
+    "value": "rgba(255, 200, 0, 0.12)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/OutOfHeartsModal/OutOfHeartsModal.css",
+    "selector": ".remediation-badge-pill",
+    "property": "border",
+    "value": "1px solid rgba(255, 200, 0, 0.35)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/PharmacyMap/NodePreviewPopover.css",
+    "selector": ".node-preview-popover",
+    "property": "box-shadow",
+    "value": "0 12px 32px #0005",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/PharmacyMap/NpcEncounterModal.css",
+    "selector": ".clinical-prop-card .npc-order-context, .clinical-prop-card .npc-rx-order, .clinical-prop-card .npc-spoken-order",
+    "property": "background",
+    "value": "rgba(36,31,28,.05)",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/PharmacyMap/NpcEncounterModal.css",
+    "selector": ".clinical-prop-card .npc-order-context, .clinical-prop-card .npc-rx-order, .clinical-prop-card .npc-spoken-order",
+    "property": "border",
+    "value": "1px solid rgba(36,31,28,.12)",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/PharmacyMap/PharmacyMap.css",
+    "selector": ".pharmacy-zone",
+    "property": "--zone-accent",
+    "value": "#2dab69",
+    "reason": "Zone identity metadata retained for artwork and markers; structural chrome inherits the theme."
+  },
+  {
+    "file": "src/components/PharmacyMap/PharmacyMap.css",
+    "selector": ".pharmacy-mastery-pill, .pharmacy-zone-actions button, .pharmacy-header-quest-chip",
+    "property": "box-shadow",
+    "value": "0 5px 20px #0003",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/PharmacyMap/PharmacyMap.css",
+    "selector": ".pharmacy-node-circle",
+    "property": "box-shadow",
+    "value": "0 5px 0 var(--color-primary), 0 10px 16px #0005",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/PharmacyMap/PharmacyMap.css",
+    "selector": ".pharmacy-npc-node-portrait",
+    "property": "box-shadow",
+    "value": "0 4px 0 color-mix(in srgb, var(--zone-accent) 55%, #000)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/PharmacyMap/PharmacyMap.css",
+    "selector": ".pharmacy-npc-node.premastery .pharmacy-npc-node-portrait",
+    "property": "box-shadow",
+    "value": "0 4px 0 #8d7327",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/PharmacyMap/PharmacyMap.css",
+    "selector": "50%",
+    "property": "box-shadow",
+    "value": "0 4px 0 color-mix(in srgb, var(--zone-accent) 55%, #000), 0 0 0 6px color-mix(in srgb, var(--zone-accent) 18%, transparent)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/PharmacyMap/PharmacyMap.css",
+    "selector": ".pharmacy-hotspot-bubble",
+    "property": "box-shadow",
+    "value": "0 8px 30px #0004",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/PillyDialogue/PillyDialogueBox.css",
+    "selector": ".pilly-dialogue-box",
+    "property": "box-shadow",
+    "value": "0 12px 40px #0007",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/QuestionCard/DispensingDefenseQuestion.css",
+    "selector": ".clinical-prop-card .defense-rx-alert",
+    "property": "color",
+    "value": "#754816",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/QuestionCard/DispensingDefenseQuestion.css",
+    "selector": ".clinical-prop-card .defense-rx-alert",
+    "property": "background",
+    "value": "rgba(36,31,28,.05)",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/QuestionCard/DispensingDefenseQuestion.css",
+    "selector": ".clinical-prop-card .defense-rx-alert",
+    "property": "border",
+    "value": "1px solid rgba(36,31,28,.12)",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/QuestionCard/MatchingQuestion.css",
+    "selector": ".matching-tile-btn.wrong",
+    "property": "background-color",
+    "value": "rgba(255, 75, 75, 0.2)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/QuestionCard/QuestionInfoModal.css",
+    "selector": ".info-modal-backdrop",
+    "property": "background-color",
+    "value": "rgba(0, 0, 0, 0.75)",
+    "reason": "Neutral dimming scrim; intentionally darkens artwork behind readable themed dialog."
+  },
+  {
+    "file": "src/components/QuestionCard/QuestionInfoModal.css",
+    "selector": ".info-modal-card",
+    "property": "box-shadow",
+    "value": "0 20px 45px rgba(0, 0, 0, 0.7), 0 4px 12px rgba(0, 0, 0, 0.4)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/QuestionCard/QuestionInfoModal.css",
+    "selector": ".info-risk-card",
+    "property": "background-color",
+    "value": "rgba(255, 150, 0, 0.1)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/QuestionCard/QuestionInfoModal.css",
+    "selector": ".info-risk-card",
+    "property": "border",
+    "value": "1.5px solid rgba(255, 150, 0, 0.35)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/QuestionCard/QuestionRenderer.css",
+    "selector": ".question-retry-badge",
+    "property": "background-color",
+    "value": "rgba(255, 150, 0, 0.12)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/QuestionCard/QuestionRenderer.css",
+    "selector": ".question-retry-badge",
+    "property": "border",
+    "value": "1.5px solid rgba(255, 150, 0, 0.45)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/QuestionCard/QuestionRenderer.css",
+    "selector": ".question-retry-badge",
+    "property": "box-shadow",
+    "value": "0 1px 4px rgba(0, 0, 0, 0.25)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/QuestionCard/QuestionRenderer.css",
+    "selector": ".question-origin-badge",
+    "property": "box-shadow",
+    "value": "0 1px 4px rgba(0, 0, 0, 0.25)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/QuestionCard/SoundAlikeQuestion.css",
+    "selector": ".badge-read-back",
+    "property": "background-color",
+    "value": "rgba(255, 170, 0, 0.12)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/QuestionCard/SoundAlikeQuestion.css",
+    "selector": ".badge-read-back",
+    "property": "border",
+    "value": "1px solid rgba(255, 170, 0, 0.35)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/QuestionCard/SoundAlikeQuestion.css",
+    "selector": ".sound-oral-order-display",
+    "property": "box-shadow",
+    "value": "inset 0 2px 4px rgba(0, 0, 0, 0.18)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/QuestionCard/SoundAlikeQuestion.css",
+    "selector": ".sound-fallback-warning",
+    "property": "background-color",
+    "value": "rgba(255, 170, 0, 0.1)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/QuestionCard/SoundAlikeQuestion.css",
+    "selector": ".sound-fallback-warning",
+    "property": "border",
+    "value": "1px solid rgba(255, 170, 0, 0.25)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/components/QuestionCard/TallManQuestion.css",
+    "selector": ".tm-badge-mastery",
+    "property": "background",
+    "value": "rgba(255, 179, 0, 0.12)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/components/QuestionCard/TallManQuestion.css",
+    "selector": ".tm-badge-mastery",
+    "property": "border",
+    "value": "1px solid rgba(255, 179, 0, 0.35)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/components/QuestionCard/TallManQuestion.css",
+    "selector": ".tm-target-card",
+    "property": "box-shadow",
+    "value": "0 4px 14px rgba(0, 0, 0, 0.15)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/QuestionCard/TallManQuestion.css",
+    "selector": ".tm-input-section",
+    "property": "box-shadow",
+    "value": "0 4px 14px rgba(0, 0, 0, 0.15)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/QuestionCard/TallManQuestion.css",
+    "selector": ".tm-mastery-input-section",
+    "property": "border-color",
+    "value": "rgba(255, 179, 0, 0.3)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/components/QuestionCard/TallManQuestion.css",
+    "selector": ".tm-mastery-input-section",
+    "property": "background",
+    "value": "rgba(255, 179, 0, 0.03)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/components/QuestionCard/TallManQuestion.css",
+    "selector": ".clinical-prop-shelf_bin_label .tm-compact .tm-affix",
+    "property": "color",
+    "value": "#4a433d",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/QuestionCard/TallManQuestion.css",
+    "selector": ".clinical-prop-shelf_bin_label .tm-compact .tm-target-card, .clinical-prop-shelf_bin_label .tm-compact .tm-input-section, .clinical-prop-shelf_bin_label .tm-compact .tm-preview-deck",
+    "property": "background",
+    "value": "rgba(36,31,28,.05)",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/QuestionCard/TallManQuestion.css",
+    "selector": ".clinical-prop-shelf_bin_label .tm-compact .tm-target-card, .clinical-prop-shelf_bin_label .tm-compact .tm-input-section, .clinical-prop-shelf_bin_label .tm-compact .tm-preview-deck",
+    "property": "border",
+    "value": "1px solid rgba(36,31,28,.12)",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/QuestionCard/TallManQuestion.css",
+    "selector": ".clinical-prop-shelf_bin_label .tm-compact .tm-segment-input",
+    "property": "background",
+    "value": "#ffffff",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/QuestionCard/TallManQuestion.css",
+    "selector": ".clinical-prop-shelf_bin_label .tm-compact .tm-segment-input",
+    "property": "color",
+    "value": "#1a1715",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/QuestionCard/TallManQuestion.css",
+    "selector": ".clinical-prop-shelf_bin_label .tm-compact .tm-segment-input",
+    "property": "border-color",
+    "value": "#1e5a9c",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/QuestionCard/TallManQuestion.css",
+    "selector": ".clinical-prop-shelf_bin_label .tm-compact .tm-preview-value, .clinical-prop-shelf_bin_label .tm-compact .tm-target-name",
+    "property": "color",
+    "value": "#241f1c",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/QuestionCard/TallManQuestion.css",
+    "selector": ".clinical-prop-shelf_bin_label .tm-compact .tallman-highlight",
+    "property": "color",
+    "value": "#1e5a9c",
+    "reason": "Diegetic stationery: fixed paper/ink, metal clip or craft-board texture; theme outer accents remain inherited."
+  },
+  {
+    "file": "src/components/RightInfoBar/RightInfoBar.css",
+    "selector": ".hud-quest-reward",
+    "property": "background",
+    "value": "rgba(255, 200, 0, 0.12)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/components/Sidebar/Sidebar.css",
+    "selector": ".sidebar-level-active-badge.mastery",
+    "property": "background-color",
+    "value": "rgba(255, 199, 0, 0.2)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/components/Sidebar/Sidebar.css",
+    "selector": ".sidebar-level-item.mastery-item",
+    "property": "border-color",
+    "value": "rgba(255, 199, 0, 0.25)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/components/Sidebar/Sidebar.css",
+    "selector": ".sidebar-level-item.mastery-item.active",
+    "property": "background-color",
+    "value": "rgba(255, 199, 0, 0.12)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/components/Sidebar/Sidebar.css",
+    "selector": ".sidebar-level-item.mastery-item.active",
+    "property": "border-color",
+    "value": "rgba(255, 199, 0, 0.5)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/components/Sidebar/Sidebar.css",
+    "selector": ".sidebar-unit-stars, .sidebar-star-pill",
+    "property": "background",
+    "value": "#e8c86d12",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/components/Sidebar/Sidebar.css",
+    "selector": ".sidebar-level-item.premastery-item",
+    "property": "border-left-color",
+    "value": "#e8c86d80",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/components/Sidebar/Sidebar.css",
+    "selector": ".premastery-item .sidebar-npc-badge",
+    "property": "background",
+    "value": "#e8c86d15",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/components/UnitDescriptionModal/UnitDescriptionModal.css",
+    "selector": ".unit-modal-backdrop",
+    "property": "background-color",
+    "value": "rgba(0, 0, 0, 0.75)",
+    "reason": "Neutral dimming scrim; intentionally darkens artwork behind readable themed dialog."
+  },
+  {
+    "file": "src/components/UnitDescriptionModal/UnitDescriptionModal.css",
+    "selector": ".unit-modal-card",
+    "property": "box-shadow",
+    "value": "0 16px 40px rgba(0, 0, 0, 0.6)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/UnitDescriptionModal/UnitDescriptionModal.css",
+    "selector": ".unit-modal-lvl-number.mastery-tag",
+    "property": "background",
+    "value": "rgba(255, 199, 0, 0.12)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/components/UserAvatar/UserAvatar.css",
+    "selector": ".user-avatar.border-border_emerald_pulse .avatar-border-ring",
+    "property": "border-color",
+    "value": "#66df9d",
+    "reason": "Purchased cosmetic border/emblem identity; intentional illustration, not a themed surface."
+  },
+  {
+    "file": "src/components/UserAvatar/UserAvatar.css",
+    "selector": ".user-avatar.border-border_emerald_pulse .avatar-border-ring",
+    "property": "box-shadow",
+    "value": "0 0 9px #2dab6977",
+    "reason": "Purchased cosmetic border/emblem identity; intentional illustration, not a themed surface."
+  },
+  {
+    "file": "src/components/UserAvatar/UserAvatar.css",
+    "selector": ".user-avatar.border-border_apothecary_gold .avatar-border-ring",
+    "property": "border-color",
+    "value": "#f5b82e",
+    "reason": "Purchased cosmetic border/emblem identity; intentional illustration, not a themed surface."
+  },
+  {
+    "file": "src/components/UserAvatar/UserAvatar.css",
+    "selector": ".user-avatar.border-border_apothecary_gold .avatar-border-ring",
+    "property": "border-top-color",
+    "value": "#fff4bc",
+    "reason": "Purchased cosmetic border/emblem identity; intentional illustration, not a themed surface."
+  },
+  {
+    "file": "src/components/UserAvatar/UserAvatar.css",
+    "selector": ".user-avatar.border-border_apothecary_gold .avatar-border-ring",
+    "property": "border-left-color",
+    "value": "#9c6c19",
+    "reason": "Purchased cosmetic border/emblem identity; intentional illustration, not a themed surface."
+  },
+  {
+    "file": "src/components/UserAvatar/UserAvatar.css",
+    "selector": ".user-avatar.border-border_platinum_shimmer .avatar-border-ring",
+    "property": "border-color",
+    "value": "#a3f3ed",
+    "reason": "Purchased cosmetic border/emblem identity; intentional illustration, not a themed surface."
+  },
+  {
+    "file": "src/components/UserAvatar/UserAvatar.css",
+    "selector": ".user-avatar.border-border_platinum_shimmer .avatar-border-ring",
+    "property": "box-shadow",
+    "value": "0 0 12px #00d9e855",
+    "reason": "Purchased cosmetic border/emblem identity; intentional illustration, not a themed surface."
+  },
+  {
+    "file": "src/components/UserAvatar/UserAvatar.css",
+    "selector": ".user-avatar.border-border_clinical_halo .avatar-border-ring",
+    "property": "border-color",
+    "value": "#b0faff #efc867",
+    "reason": "Purchased cosmetic border/emblem identity; intentional illustration, not a themed surface."
+  },
+  {
+    "file": "src/components/UserAvatar/UserAvatar.css",
+    "selector": ".user-avatar.border-border_clinical_halo .avatar-border-ring",
+    "property": "box-shadow",
+    "value": "0 0 0 3px #e8c86d22, 0 0 16px #00f0ff55",
+    "reason": "Purchased cosmetic border/emblem identity; intentional illustration, not a themed surface."
+  },
+  {
+    "file": "src/components/UserAvatar/UserAvatar.css",
+    "selector": "50%",
+    "property": "box-shadow",
+    "value": "0 0 0 4px #2dab6922, 0 0 16px #2dab6988",
+    "reason": "Purchased cosmetic border/emblem identity; intentional illustration, not a themed surface."
+  },
+  {
+    "file": "src/components/UserAvatar/UserAvatar.css",
+    "selector": "50%",
+    "property": "border-color",
+    "value": "#00d9e8 #d7fff1 #72efd1 #e4faff",
+    "reason": "Purchased cosmetic border/emblem identity; intentional illustration, not a themed surface."
+  },
+  {
+    "file": "src/components/UserAvatar/UserAvatar.css",
+    "selector": "50%",
+    "property": "box-shadow",
+    "value": "0 0 0 4px #e8c86d44, 0 0 22px #00f0ff88",
+    "reason": "Purchased cosmetic border/emblem identity; intentional illustration, not a themed surface."
+  },
+  {
+    "file": "src/components/UserAvatar/UserAvatar.css",
+    "selector": ".user-avatar.border-border_apothecary_gold .avatar-border-ring",
+    "property": "background",
+    "value": "conic-gradient(#9c6c19, #fff4bc, #f5b82e, #9c6c19)",
+    "reason": "Purchased cosmetic border/emblem identity; intentional illustration, not a themed surface."
+  },
+  {
+    "file": "src/components/UserAvatar/UserAvatar.css",
+    "selector": ".user-avatar.border-border_apothecary_gold .avatar-border-ring",
+    "property": "mask",
+    "value": "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+    "reason": "Purchased cosmetic border/emblem identity; intentional illustration, not a themed surface."
+  },
+  {
+    "file": "src/components/VNDialogue/VNDialogueBox.css",
+    "selector": ".vn-log-drawer",
+    "property": "box-shadow",
+    "value": "0 20px 60px #0008",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/components/VNDialogue/VNDialogueBox.css",
+    "selector": ".pilly-dialogue-box",
+    "property": "box-shadow",
+    "value": "0 12px 40px #0005, 0 0 18px var(--vn-theme-focus)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/CompletionPreview/CompletionPreview.css",
+    "selector": ".preview-lab-toolbar",
+    "property": "box-shadow",
+    "value": "0 4px 16px rgba(0, 0, 0, 0.35)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/CompletionPreview/CompletionPreview.css",
+    "selector": ".preview-stage-container.device-mobile",
+    "property": "box-shadow",
+    "value": "0 16px 40px rgba(0, 0, 0, 0.6)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/CompletionPreview/CompletionPreview.css",
+    "selector": ".concept-heart-restore-pill",
+    "property": "background",
+    "value": "rgba(255, 75, 75, 0.12)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/CompletionPreview/CompletionPreview.css",
+    "selector": ".concept-heart-restore-pill",
+    "property": "border",
+    "value": "1.5px solid rgba(255, 75, 75, 0.35)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/CompletionPreview/CompletionPreview.css",
+    "selector": ".status-pill.status-incorrect",
+    "property": "background-color",
+    "value": "rgba(255, 75, 75, 0.15)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/CompletionPreview/CompletionPreview.css",
+    "selector": ".status-pill.status-incorrect",
+    "property": "border",
+    "value": "1px solid rgba(255, 75, 75, 0.35)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/CompletionPreview/CompletionPreview.css",
+    "selector": ".concept-c-chip.xp-chip",
+    "property": "background",
+    "value": "rgba(255, 199, 0, 0.12)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/CompletionPreview/CompletionPreview.css",
+    "selector": ".concept-c-chip.xp-chip",
+    "property": "border",
+    "value": "1px solid rgba(255, 199, 0, 0.3)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Learn/Learn.css",
+    "selector": ".learn-zone-menu",
+    "property": "box-shadow",
+    "value": "0 16px 45px #0007",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Learn/Learn.css",
+    "selector": ".learn-objective-bar",
+    "property": "box-shadow",
+    "value": "0 10px 35px #0005",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Lesson/LessonSession.css",
+    "selector": ".lesson-runner-mastery-tag",
+    "property": "background",
+    "value": "rgba(255, 199, 0, 0.15)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Lesson/LessonSession.css",
+    "selector": ".lesson-runner-mastery-tag",
+    "property": "border",
+    "value": "1px solid rgba(255, 199, 0, 0.4)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Lesson/LessonSession.css",
+    "selector": ".dev-controls-panel",
+    "property": "box-shadow",
+    "value": "0 8px 24px rgba(0, 0, 0, 0.4)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Lesson/LessonSession.css",
+    "selector": ".dev-btn-incorrect",
+    "property": "background-color",
+    "value": "rgba(255, 75, 75, 0.15)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Lesson/LessonSession.css",
+    "selector": ".dev-btn-incorrect",
+    "property": "box-shadow",
+    "value": "0 3px 0 rgba(255, 75, 75, 0.35)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Login/Login.css",
+    "selector": ".login-card",
+    "property": "box-shadow",
+    "value": "0 12px 36px rgba(0, 0, 0, 0.35)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Login/Login.css",
+    "selector": ".login-tab-btn.active",
+    "property": "box-shadow",
+    "value": "0 2px 8px rgba(0, 0, 0, 0.2)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Login/Login.css",
+    "selector": ".login-alert.error",
+    "property": "background-color",
+    "value": "rgba(234, 43, 43, 0.15)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Login/Login.css",
+    "selector": ".login-alert.error",
+    "property": "border",
+    "value": "1px solid rgba(234, 43, 43, 0.35)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-stat-card:hover",
+    "property": "box-shadow",
+    "value": "0 4px 14px rgba(0, 0, 0, 0.25)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-stat-card.stat-highlight-due",
+    "property": "border-color",
+    "value": "rgba(255, 150, 0, 0.5)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-stat-card.stat-highlight-due",
+    "property": "background",
+    "value": "linear-gradient(135deg, var(--bg-surface) 0%, rgba(255, 150, 0, 0.05) 100%)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-stat-icon-wrapper.due",
+    "property": "background",
+    "value": "rgba(255, 150, 0, 0.15)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-stat-icon-wrapper.mistakes",
+    "property": "background",
+    "value": "rgba(255, 75, 75, 0.15)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-mode-card.due-mode",
+    "property": "border-color",
+    "value": "rgba(255, 150, 0, 0.4)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-mode-card.due-mode",
+    "property": "box-shadow",
+    "value": "0 4px 0 rgba(255, 150, 0, 0.25)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-mode-card.due-mode.mode-recommended",
+    "property": "border-color",
+    "value": "#ff9600",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-mode-card.due-mode.mode-recommended",
+    "property": "box-shadow",
+    "value": "0 4px 0 rgba(255, 150, 0, 0.4), 0 0 20px rgba(255, 150, 0, 0.12)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-mode-card.due-mode:hover",
+    "property": "border-color",
+    "value": "#ff9600",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-mode-card.due-mode:hover",
+    "property": "box-shadow",
+    "value": "0 6px 0 rgba(255, 150, 0, 0.45)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-mode-card.mistakes-mode",
+    "property": "border-color",
+    "value": "rgba(255, 75, 75, 0.4)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-mode-card.mistakes-mode",
+    "property": "box-shadow",
+    "value": "0 4px 0 rgba(255, 75, 75, 0.25)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-mode-card.mistakes-mode:hover",
+    "property": "box-shadow",
+    "value": "0 6px 0 rgba(255, 75, 75, 0.35)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".due-mode .practice-mode-icon-pill",
+    "property": "background",
+    "value": "rgba(255, 150, 0, 0.15)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".mistakes-mode .practice-mode-icon-pill",
+    "property": "background",
+    "value": "rgba(255, 75, 75, 0.15)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".due-mode .practice-mode-badge",
+    "property": "background",
+    "value": "rgba(255, 150, 0, 0.12)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".due-mode .practice-mode-badge",
+    "property": "border",
+    "value": "1px solid rgba(255, 150, 0, 0.35)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".mistakes-mode .practice-mode-badge",
+    "property": "background",
+    "value": "rgba(255, 75, 75, 0.12)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".mistakes-mode .practice-mode-badge",
+    "property": "border",
+    "value": "1px solid rgba(255, 75, 75, 0.3)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-remediation-alert-banner",
+    "property": "background",
+    "value": "linear-gradient(135deg, rgba(234, 43, 43, 0.16) 0%, rgba(255, 107, 107, 0.08) 100%)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-remediation-alert-banner",
+    "property": "border",
+    "value": "2px solid rgba(234, 43, 43, 0.45)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-remediation-alert-banner",
+    "property": "box-shadow",
+    "value": "0 8px 24px rgba(234, 43, 43, 0.15)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".remediation-alert-icon-box",
+    "property": "background",
+    "value": "rgba(234, 43, 43, 0.2)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".mode-remediation-highlight",
+    "property": "border",
+    "value": "2px solid #ff4b4b",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".mode-remediation-highlight",
+    "property": "box-shadow",
+    "value": "0 0 20px rgba(234, 43, 43, 0.25), 0 8px 24px rgba(0, 0, 0, 0.4)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": "0%, 100%",
+    "property": "box-shadow",
+    "value": "0 0 15px rgba(234, 43, 43, 0.2), 0 8px 24px rgba(0, 0, 0, 0.4)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": "50%",
+    "property": "box-shadow",
+    "value": "0 0 26px rgba(234, 43, 43, 0.4), 0 8px 24px rgba(0, 0, 0, 0.4)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-mode-card",
+    "property": "box-shadow",
+    "value": "0 8px 26px #0002",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Practice/Practice.css",
+    "selector": ".practice-mode-card:hover",
+    "property": "box-shadow",
+    "value": "0 12px 30px #0003",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".profile-avatar-large",
+    "property": "box-shadow",
+    "value": "0 4px 12px rgba(0, 0, 0, 0.2)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".profile-signout-btn:hover",
+    "property": "background-color",
+    "value": "rgba(234, 43, 43, 0.12)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".profile-signout-btn:hover",
+    "property": "border-color",
+    "value": "rgba(234, 43, 43, 0.4)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".profile-signout-btn:hover",
+    "property": "box-shadow",
+    "value": "0 4px rgba(186, 30, 30, 0.4)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".profile-signout-btn:active",
+    "property": "box-shadow",
+    "value": "0 2px rgba(186, 30, 30, 0.4)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".srs-action-card.has-due",
+    "property": "border-color",
+    "value": "rgba(245, 158, 11, 0.4)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".srs-action-card.has-due",
+    "property": "background",
+    "value": "rgba(245, 158, 11, 0.04)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".srs-action-card.has-mistakes",
+    "property": "border-color",
+    "value": "rgba(239, 68, 68, 0.4)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".srs-action-card.has-mistakes",
+    "property": "background",
+    "value": "rgba(239, 68, 68, 0.04)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".unit-badge-mastered",
+    "property": "background",
+    "value": "rgba(230, 184, 0, 0.15)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".unit-badge-mastered",
+    "property": "border",
+    "value": "1px solid rgba(230, 184, 0, 0.3)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".badges-overall-chip",
+    "property": "background",
+    "value": "rgba(230, 184, 0, 0.12)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".badges-overall-chip",
+    "property": "border",
+    "value": "1px solid rgba(230, 184, 0, 0.3)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".profile-badge-card.unlocked.tier-bronze",
+    "property": "border-color",
+    "value": "rgba(205, 127, 50, 0.4)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".profile-badge-card.unlocked.tier-bronze",
+    "property": "box-shadow",
+    "value": "0 4px 16px rgba(205, 127, 50, 0.08)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".profile-badge-card.unlocked.tier-gold",
+    "property": "border-color",
+    "value": "rgba(230, 184, 0, 0.45)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".profile-badge-card.unlocked.tier-gold",
+    "property": "box-shadow",
+    "value": "0 4px 20px rgba(230, 184, 0, 0.12)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".badge-icon-disc.tier-bronze",
+    "property": "background",
+    "value": "linear-gradient(135deg, rgba(205, 127, 50, 0.25) 0%, rgba(205, 127, 50, 0.1) 100%)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".badge-icon-disc.tier-bronze",
+    "property": "border",
+    "value": "2px solid rgba(205, 127, 50, 0.5)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".badge-icon-disc.tier-gold",
+    "property": "background",
+    "value": "linear-gradient(135deg, rgba(230, 184, 0, 0.28) 0%, rgba(230, 184, 0, 0.12) 100%)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".badge-icon-disc.tier-gold",
+    "property": "border",
+    "value": "2px solid rgba(230, 184, 0, 0.6)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".badge-tier-pill.tier-bronze",
+    "property": "background",
+    "value": "rgba(205, 127, 50, 0.18)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".badge-tier-pill.tier-bronze",
+    "property": "border",
+    "value": "1px solid rgba(205, 127, 50, 0.3)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".badge-tier-pill.tier-gold",
+    "property": "background",
+    "value": "rgba(230, 184, 0, 0.18)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".badge-tier-pill.tier-gold",
+    "property": "border",
+    "value": "1px solid rgba(230, 184, 0, 0.35)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Profile/Profile.css",
+    "selector": ".profile-stat-card, .profile-section-block, .srs-progress-card, .srs-action-card, .profile-unit-card, .profile-badge-card, .analytics-driver, .analytics-zone-matrix",
+    "property": "box-shadow",
+    "value": "0 6px 24px #0002",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Quests/Quests.css",
+    "selector": ".quest-reward-pill",
+    "property": "background",
+    "value": "rgba(255, 200, 0, 0.12)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Quests/Quests.css",
+    "selector": ".quest-reward-pill",
+    "property": "border",
+    "value": "1px solid rgba(255, 200, 0, 0.3)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Quests/Quests.css",
+    "selector": ".quests-toast",
+    "property": "box-shadow",
+    "value": "0 8px 24px rgba(0, 0, 0, 0.4)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Quests/Quests.css",
+    "selector": ".quests-toast.error",
+    "property": "border-color",
+    "value": "#ea2b2b",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Quests/Quests.css",
+    "selector": ".quest-card, .milestone-card",
+    "property": "box-shadow",
+    "value": "0 6px 24px #0002",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Shop/Shop.css",
+    "selector": ".shop-balance-badge",
+    "property": "box-shadow",
+    "value": "0 4px 12px rgba(0, 0, 0, 0.25)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Shop/Shop.css",
+    "selector": ".shop-hearts-badge .shop-balance-icon",
+    "property": "filter",
+    "value": "drop-shadow(0 2px 6px rgba(255, 75, 75, 0.45))",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Shop/Shop.css",
+    "selector": ".shop-toast-error",
+    "property": "background-color",
+    "value": "rgba(255, 75, 75, 0.15)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Shop/Shop.css",
+    "selector": ".shop-item-card:hover",
+    "property": "box-shadow",
+    "value": "0 4px 16px rgba(0, 0, 0, 0.2)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Shop/Shop.css",
+    "selector": ".shop-item-icon",
+    "property": "filter",
+    "value": "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Shop/Shop.css",
+    "selector": ".shop-customizations-notice",
+    "property": "box-shadow",
+    "value": "0 4px 16px rgba(0, 0, 0, 0.25)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Shop/Shop.css",
+    "selector": ".shop-theme-card",
+    "property": "box-shadow",
+    "value": "0 4px 16px rgba(0, 0, 0, 0.2)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Shop/Shop.css",
+    "selector": ".shop-theme-card:hover",
+    "property": "box-shadow",
+    "value": "0 8px 24px rgba(0, 0, 0, 0.35)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Shop/Shop.css",
+    "selector": ".theme-card-rarity.rarity-legendary",
+    "property": "background",
+    "value": "rgba(255, 199, 0, 0.12)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/Shop/Shop.css",
+    "selector": ".theme-swatch-chip",
+    "property": "box-shadow",
+    "value": "0 1px 4px rgba(0, 0, 0, 0.3)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Shop/Shop.css",
+    "selector": ".shop-theme-unequip-btn:hover",
+    "property": "border-color",
+    "value": "#ef4444",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Shop/Shop.css",
+    "selector": ".shop-theme-unequip-btn:hover",
+    "property": "background",
+    "value": "rgba(239, 68, 68, 0.1)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/Shop/Shop.css",
+    "selector": ".shop-item-card, .shop-theme-card, .shop-cosmetic-card, .shop-earn-card",
+    "property": "box-shadow",
+    "value": "0 8px 25px #0002",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/Shop/Shop.css",
+    "selector": ".shop-theme-card.theme-card-active, .shop-cosmetic-card.equipped",
+    "property": "box-shadow",
+    "value": "0 0 0 2px color-mix(in srgb, var(--color-primary) 10%, transparent), 0 8px 25px #0002",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/ThemePreview/ThemePreview.css",
+    "selector": ".theme-lab-toolbar",
+    "property": "box-shadow",
+    "value": "0 4px 20px rgba(0, 0, 0, 0.45)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/ThemePreview/ThemePreview.css",
+    "selector": ".rarity-legendary",
+    "property": "background",
+    "value": "rgba(255, 199, 0, 0.15)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/ThemePreview/ThemePreview.css",
+    "selector": ".rarity-legendary",
+    "property": "border",
+    "value": "1px solid rgba(255, 199, 0, 0.4)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/ThemePreview/ThemePreview.css",
+    "selector": ".swatch-circle",
+    "property": "box-shadow",
+    "value": "0 2px 6px rgba(0, 0, 0, 0.3)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/ThemePreview/ThemePreview.css",
+    "selector": ".theme-stage-frame",
+    "property": "box-shadow",
+    "value": "0 16px 48px rgba(0, 0, 0, 0.5)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/ThemePreview/ThemePreview.css",
+    "selector": ".theme-stage-frame.device-mobile",
+    "property": "box-shadow",
+    "value": "0 20px 50px rgba(0, 0, 0, 0.7)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/ThemePreview/ThemePreview.css",
+    "selector": ".node-mastery",
+    "property": "background",
+    "value": "linear-gradient(135deg, #ffd700 0%, #ff9600 100%)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/ThemePreview/ThemePreview.css",
+    "selector": ".node-mastery",
+    "property": "box-shadow",
+    "value": "0 6px 0 #b37400",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/ThemePreview/ThemePreview.css",
+    "selector": ".theme-card-swatches span",
+    "property": "box-shadow",
+    "value": "0 2px 4px rgba(0, 0, 0, 0.3)",
+    "reason": "Neutral elevation or semantic warning/earned-metal glow; no text-bearing surface."
+  },
+  {
+    "file": "src/pages/ThemePreview/ThemePreview.css",
+    "selector": ".badge-emblem-circle.gold",
+    "property": "background",
+    "value": "rgba(255, 215, 0, 0.15)",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/ThemePreview/ThemePreview.css",
+    "selector": ".badge-emblem-circle.gold",
+    "property": "border",
+    "value": "1.5px solid #ffd700",
+    "reason": "Earned metal/cosmetic identity or warning glyph; progress fills and large surfaces use theme tokens."
+  },
+  {
+    "file": "src/pages/TtsTestPage/TtsTestPage.css",
+    "selector": ".tts-badge-unverified",
+    "property": "background-color",
+    "value": "rgba(255, 150, 0, 0.15)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/TtsTestPage/TtsTestPage.css",
+    "selector": ".tts-badge-unverified",
+    "property": "border",
+    "value": "1px solid rgba(255, 150, 0, 0.4)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/TtsTestPage/TtsTestPage.css",
+    "selector": ".tts-phonetic-value.unverified-val",
+    "property": "background",
+    "value": "rgba(255, 150, 0, 0.08)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/TtsTestPage/TtsTestPage.css",
+    "selector": ".tts-phonetic-value.unverified-val",
+    "property": "border-color",
+    "value": "rgba(255, 150, 0, 0.25)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/TtsTestPage/TtsTestPage.css",
+    "selector": ".tts-azure-status-bar.disconnected",
+    "property": "background-color",
+    "value": "rgba(255, 150, 0, 0.12)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/pages/TtsTestPage/TtsTestPage.css",
+    "selector": ".tts-azure-status-bar.disconnected",
+    "property": "border",
+    "value": "1px solid rgba(255, 150, 0, 0.3)",
+    "reason": "Semantic danger/warning indicator; text uses theme-aware danger/warning ink."
+  },
+  {
+    "file": "src/styles/themes.css",
+    "selector": "[data-theme=\"default\"] .theme-atmosphere-layer,\r\n:root:not([data-theme]) .theme-atmosphere-layer",
+    "property": "background",
+    "value": "radial-gradient(circle at 15% 15%, rgba(43, 182, 150, 0.07) 0%, transparent 55%),\r\n                radial-gradient(circle at 85% 85%, rgba(79, 142, 188, 0.07) 0%, transparent 55%)",
+    "reason": "Equipped theme atmospheric illustration; palette-specific decorative light."
+  },
+  {
+    "file": "src/styles/themes.css",
+    "selector": "[data-theme=\"forest_explorer\"] .theme-atmosphere-layer",
+    "property": "background",
+    "value": "radial-gradient(circle at 10% 20%, rgba(34, 197, 94, 0.06) 0%, transparent 50%),\r\n                radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.05) 0%, transparent 50%)",
+    "reason": "Equipped theme atmospheric illustration; palette-specific decorative light."
+  },
+  {
+    "file": "src/styles/themes.css",
+    "selector": "[data-theme=\"ocean_current\"] .theme-atmosphere-layer",
+    "property": "background",
+    "value": "radial-gradient(circle at 80% 10%, rgba(6, 182, 212, 0.07) 0%, transparent 50%),\r\n                radial-gradient(circle at 20% 90%, rgba(56, 189, 248, 0.05) 0%, transparent 50%)",
+    "reason": "Equipped theme atmospheric illustration; palette-specific decorative light."
+  },
+  {
+    "file": "src/styles/themes.css",
+    "selector": "[data-theme=\"midnight_galaxy\"] .theme-atmosphere-layer",
+    "property": "background",
+    "value": "radial-gradient(circle at 50% 20%, rgba(99, 102, 241, 0.09) 0%, transparent 60%),\r\n                radial-gradient(circle at 85% 75%, rgba(168, 85, 247, 0.06) 0%, transparent 50%)",
+    "reason": "Equipped theme atmospheric illustration; palette-specific decorative light."
+  },
+  {
+    "file": "src/styles/themes.css",
+    "selector": "[data-theme=\"neon_lab\"] .theme-atmosphere-layer",
+    "property": "background",
+    "value": "linear-gradient(rgba(0, 255, 157, 0.03) 1px, transparent 1px),\r\n                linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px)",
+    "reason": "Equipped theme atmospheric illustration; palette-specific decorative light."
+  },
+  {
+    "file": "src/styles/themes.css",
+    "selector": "[data-theme=\"sakura\"] .theme-atmosphere-layer",
+    "property": "background",
+    "value": "radial-gradient(circle at 20% 30%, rgba(244, 114, 182, 0.07) 0%, transparent 50%),\r\n                radial-gradient(circle at 80% 70%, rgba(251, 113, 133, 0.05) 0%, transparent 50%)",
+    "reason": "Equipped theme atmospheric illustration; palette-specific decorative light."
+  },
+  {
+    "file": "src/styles/themes.css",
+    "selector": "[data-theme=\"arctic\"] .theme-atmosphere-layer",
+    "property": "background",
+    "value": "radial-gradient(circle at 50% 10%, rgba(56, 189, 248, 0.08) 0%, transparent 50%),\r\n                radial-gradient(circle at 50% 90%, rgba(147, 197, 253, 0.05) 0%, transparent 50%)",
+    "reason": "Equipped theme atmospheric illustration; palette-specific decorative light."
+  },
+  {
+    "file": "src/styles/themes.css",
+    "selector": "[data-theme=\"sunset\"] .theme-atmosphere-layer",
+    "property": "background",
+    "value": "radial-gradient(circle at 50% 0%, rgba(249, 115, 22, 0.09) 0%, transparent 60%),\r\n                radial-gradient(circle at 10% 80%, rgba(244, 63, 94, 0.06) 0%, transparent 50%)",
+    "reason": "Equipped theme atmospheric illustration; palette-specific decorative light."
+  },
+  {
+    "file": "src/styles/themes.css",
+    "selector": "[data-theme=\"ember\"] .theme-atmosphere-layer",
+    "property": "background",
+    "value": "radial-gradient(circle at 50% 90%, rgba(255, 87, 34, 0.1) 0%, transparent 60%),\r\n                radial-gradient(circle at 85% 20%, rgba(255, 152, 0, 0.06) 0%, transparent 50%)",
+    "reason": "Equipped theme atmospheric illustration; palette-specific decorative light."
+  },
+  {
+    "file": "src/styles/themes.css",
+    "selector": "[data-theme=\"mystic_forest\"] .theme-atmosphere-layer",
+    "property": "background",
+    "value": "radial-gradient(circle at 15% 25%, rgba(16, 185, 129, 0.08) 0%, transparent 50%),\r\n                radial-gradient(circle at 85% 75%, rgba(168, 85, 247, 0.08) 0%, transparent 50%)",
+    "reason": "Equipped theme atmospheric illustration; palette-specific decorative light."
+  },
+  {
+    "file": "src/styles/themes.css",
+    "selector": "[data-theme=\"retro_terminal\"] .theme-atmosphere-layer",
+    "property": "background",
+    "value": "linear-gradient(rgba(34, 197, 94, 0.03) 50%, transparent 50%)",
+    "reason": "Equipped theme atmospheric illustration; palette-specific decorative light."
+  },
+  {
+    "file": "src/styles/themes.css",
+    "selector": "[data-theme=\"biohazard_lab\"] .theme-atmosphere-layer",
+    "property": "background",
+    "value": "radial-gradient(circle at 50% 20%, rgba(234, 179, 8, 0.08) 0%, transparent 50%),\r\n                radial-gradient(circle at 80% 80%, rgba(132, 204, 22, 0.06) 0%, transparent 50%)",
+    "reason": "Equipped theme atmospheric illustration; palette-specific decorative light."
+  },
+  {
+    "file": "src/styles/themes.css",
+    "selector": "[data-theme=\"candy_pop\"] .theme-atmosphere-layer",
+    "property": "background",
+    "value": "radial-gradient(circle at 20% 20%, rgba(236, 72, 153, 0.08) 0%, transparent 50%),\r\n                radial-gradient(circle at 80% 80%, rgba(6, 182, 212, 0.06) 0%, transparent 50%)",
+    "reason": "Equipped theme atmospheric illustration; palette-specific decorative light."
+  },
+  {
+    "file": "src/styles/themes.css",
+    "selector": "[data-theme=\"cosmic_nebula\"] .theme-atmosphere-layer",
+    "property": "background",
+    "value": "radial-gradient(ellipse at 30% 20%, rgba(168, 85, 247, 0.12) 0%, transparent 60%),\r\n                radial-gradient(ellipse at 70% 80%, rgba(236, 72, 153, 0.09) 0%, transparent 60%),\r\n                radial-gradient(circle at 50% 50%, rgba(6, 182, 212, 0.05) 0%, transparent 50%)",
+    "reason": "Equipped theme atmospheric illustration; palette-specific decorative light."
+  },
+  {
+    "file": "src/styles/themes.css",
+    "selector": "[data-theme=\"golden_scholar\"] .theme-atmosphere-layer",
+    "property": "background",
+    "value": "radial-gradient(circle at 50% 15%, rgba(245, 158, 11, 0.1) 0%, transparent 55%),\r\n                radial-gradient(circle at 80% 85%, rgba(255, 215, 0, 0.06) 0%, transparent 50%)",
+    "reason": "Equipped theme atmospheric illustration; palette-specific decorative light."
+  }
+]
