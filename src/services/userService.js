@@ -217,8 +217,8 @@ const DEFAULT_GUEST_PROFILE = {
     ...SEED_USER,
     id: SEED_USER.id || "demo_student",
     email: SEED_USER.email || "student@lasa-quest.local",
-    username: SEED_USER.username || "pharmacy_student",
-    display_name: SEED_USER.display_name || "Pharmacy Student",
+    username: SEED_USER.username || "lasa_learner",
+    display_name: SEED_USER.display_name || "Learner",
     role: SEED_USER.role === "admin" ? "admin" : "student",
     is_active: SEED_USER.is_active !== false,
     avatar: SEED_USER.avatar || "default_male",
@@ -1642,7 +1642,7 @@ async function updateCompatibleProfile(payload, authId) {
 
 export async function setUserRole(role) {
     const current = currentUser || await getCurrentUser();
-    if (isSupabaseConfigured && role === "admin" && current.role !== "admin") throw new Error("Educator roles are managed by an Educator in Accounts.");
+    if (isSupabaseConfigured && role === "admin" && current.role !== "admin") throw new Error("Admin roles are managed by an Admin in Accounts.");
     if (role !== "admin") setAdminZonePreviewEnabled(false);
     const nextRole = role === "admin" ? "admin" : "student";
     const accounts = await import("./accountService.js");

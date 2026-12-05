@@ -70,7 +70,7 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
         recordAnswerAnalytics({ driver: classifyQuestionDriver(activeQuestion), isCorrect: result.isCorrect });
         const scene = buildNpcVnScene({ definition, question: activeQuestion, npcPortraitSrc: getNpcPortraitAsset(npcPin.id), accentColor: zoneAccent });
         setSceneTranscript((previous) => [...buildDialogueTranscript(previous, scene.decisionLine, 0), {
-            kind: "choice", speakerName: "You", speakerRole: "Pharmacy Intern", text: selectedAnswer, isCorrect: result.isCorrect
+            kind: "choice", speakerName: "You", speakerRole: "Learner", text: selectedAnswer, isCorrect: result.isCorrect
         }]);
         setEvaluation(result);
         setStage("debrief");

@@ -8,10 +8,10 @@ export function xpForLevel(level) {
 }
 export function getLevelTitle(level) {
     if (level >= 15) return "LASA Safety Master";
-    if (level >= 10) return "Platinum Chief Pharmacist";
-    if (level >= 6) return "Clinical Verifier";
-    if (level >= 3) return "Junior Dispenser";
-    return "Pharmacy Intern";
+    if (level >= 10) return "Medication Guardian";
+    if (level >= 6) return "Safety Verifier";
+    if (level >= 3) return "Label Spotter";
+    return "Safety Starter";
 }
 export function getLevelProgress(totalXp) {
     totalXp = Math.max(0, Math.floor(finite(totalXp, 0)));

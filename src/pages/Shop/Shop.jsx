@@ -226,7 +226,6 @@ function Shop() {
                 }}>
                     {categories.map((category) => <button key={category.id} id={`shop-tab-${category.id}`} type="button" role="tab" aria-selected={activeCategory === category.id} aria-controls="shop-storefront-catalog" tabIndex={activeCategory === category.id ? 0 : -1} className={`shop-category-pill ${activeCategory === category.id ? "active" : ""}`} onClick={() => { playNavTapSound(); setActiveCategory(category.id); }}><span>{category.label}</span><span className="shop-category-count">{category.count}</span></button>)}
                 </div>
-                <div className="shop-sticky-wallet" aria-label="Your wallet"><span><AppIcon name="heart" size={14} tone="danger" />{user?.hearts ?? 5}/5</span><span><AppIcon name="diamond" size={14} />{gemBalance.toLocaleString()}</span></div>
             </div>
 
             {/* Purchase Feedback Toast */}

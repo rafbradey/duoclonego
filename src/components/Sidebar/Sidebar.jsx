@@ -186,7 +186,7 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
                                             const mastery = lvl.type === "unit_mastery" || lvl.isMasteryLevel;
                                             const stars = Math.min(4, Math.max(0, Number(liveUser?.level_stars?.[lvl.id]) || 0));
                                             return <Fragment key={lvl.id}>
-                                                <button type="button" data-sidebar-level-id={lvl.id} className={`sidebar-level-item ${mastery ? "mastery-item" : ""} ${isActive ? "active" : ""} ${isDone ? "completed" : ""} ${!unlocked ? "locked" : ""}`} onClick={() => handleLevelClick(lvl.id)} title={mastery && waitingSignOff && isUnitUnlocked && !unlocked ? "Pre-Mastery Sign-Off Needed" : lvl.title}>
+                                                <button type="button" data-sidebar-level-id={lvl.id} className={`sidebar-level-item ${mastery ? "mastery-item" : ""} ${isActive ? "active" : ""} ${isDone ? "completed" : ""} ${!unlocked ? "locked" : ""}`} onClick={() => handleLevelClick(lvl.id)} title={mastery && waitingSignOff && isUnitUnlocked && !unlocked ? "Final Check Needed" : lvl.title}>
                                                     <span className="sidebar-level-num">{unitNum}.{mastery ? "M" : lvlIdx + 1}</span>
                                                     <span className="sidebar-level-label">{mastery ? "Mastery Challenge" : lvl.title}</span>
                                                     {isDone && stars > 0 ? <span className={`sidebar-star-pill${stars === 4 ? " platinum" : ""}`}>{stars}★</span> : isDone ? <AppIcon name="check-seal" size={13} className="sidebar-level-check" /> : !unlocked ? <AppIcon name="lock" size={12} className="sidebar-level-lock" /> : isActive || nextLevelId === lvl.id ? <span className="sidebar-level-active-badge">Current</span> : <span className="sidebar-level-ready" aria-label="Ready" />}
@@ -195,9 +195,9 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
                                                     const availability = isNpcAvailable(pin, unit, liveUser, isUnitUnlocked);
                                                     const npcCompleted = (liveUser?.completed_npcs || []).includes(pin.id);
                                                     return <button type="button" key={pin.id} data-sidebar-npc-id={pin.id} className={`sidebar-level-item npc-item ${pin.gatesMastery ? "premastery-item" : ""} ${npcCompleted ? "completed" : availability.available ? "npc-ready" : "locked"}`} onClick={() => handleNpcClick(unit, pin, availability.available)} title={`${pin.name} — ${pin.sceneTitle} (${availability.available ? npcCompleted ? "Assisted · Replay" : "Click to launch" : availability.statusLabel})`}>
-                                                        <span className="sidebar-npc-badge">{pin.gatesMastery ? "Sign-Off" : pin.checkpointKey.toUpperCase()}</span>
+                                                        <span className="sidebar-npc-badge">{pin.gatesMastery ? "Final Check" : pin.checkpointKey.toUpperCase()}</span>
                                                         <span className="sidebar-level-label">{pin.name.split(" (")[0]} · {pin.sceneTitle}</span>
-                                                        {npcCompleted ? <AppIcon name="check-seal" size={13} className="sidebar-level-check" /> : availability.available ? <span className="sidebar-npc-status-pill">{pin.gatesMastery ? "Sign-Off" : "Assist"}</span> : <AppIcon name="lock" size={12} className="sidebar-level-lock" />}
+                                                        {npcCompleted ? <AppIcon name="check-seal" size={13} className="sidebar-level-check" /> : availability.available ? <span className="sidebar-npc-status-pill">{pin.gatesMastery ? "Final Check" : "Quick Check"}</span> : <AppIcon name="lock" size={12} className="sidebar-level-lock" />}
                                                     </button>;
                                                 })}
                                             </Fragment>;

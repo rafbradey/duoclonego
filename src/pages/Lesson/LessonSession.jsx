@@ -26,7 +26,8 @@ import { getMasteryLevelByUnitId } from "../../services/unitService.js";
 import { createSession, recordSessionAnswer, prepareSessionLesson, evaluateAnswer } from "../../services/lessonEngine.js";
 import { getCurrentUser, deductHeart, classifyQuestionDriver, recordAnswerAnalytics, markLasaPairsSeen } from "../../services/userService.js";
 import { generatePracticeSession, recordQuestionOutcome } from "../../services/practiceService.js";
-import { playCorrectSound, playIncorrectSound } from "../../services/audioService.js";
+import { playCorrectSound, playIncorrectSound, collectStageAudioUrls, preloadStageAudio } from "../../services/audioService.js";
+import StageLoadingScreen from "../../components/StageLoadingScreen.jsx";
 import QuestionRenderer from "../../components/QuestionCard/QuestionRenderer.jsx";
 import FeedbackDrawer from "../../components/FeedbackDrawer/FeedbackDrawer.jsx";
 import LessonCompletion from "../../components/LessonCompletion/LessonCompletion.jsx";
@@ -56,6 +57,8 @@ function LessonSession() {
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [hearts, setHearts] = useState(5);
     const [loading, setLoading] = useState(true);
+    const [loadProgress, setLoadProgress] = useState(8);
+    const [loadStatusLabel, setLoadStatusLabel] = useState("Loading audio...");
     const answerRecordedRef = useRef(false);
     const soundSession = useRef(null);
     useEffect(() => {
@@ -65,6 +68,7 @@ function LessonSession() {
 
     const isTrialMode = lessonId === "trial" || Boolean(lesson?.isTrial);
     const isPracticeMode = lessonId === "practice" || Boolean(lesson?.isPractice);
+    const holdLoadingPreview = import.meta.env.DEV && searchParams.get("holdLoading") === "1";
 
     useEffect(() => {
         const handleUser = (event) => {
@@ -78,12 +82,32 @@ function LessonSession() {
 
     useEffect(() => {
         let isMounted = true;
+        const preloadController = new AbortController();
         const captureBriefing = (prepared, userData, excluded = Boolean(prepared.isPractice || prepared.isTrial || prepared.isClassZone)) => {
+            const cards = excluded ? [] : getNewTermsForLesson(prepared, userData).map(buildTermBriefingCard);
             setBriefingSnapshot({ runId: crypto.randomUUID(), lessonKey: prepared.id, userId: userData?.id || null,
-                cards: excluded ? [] : getNewTermsForLesson(prepared, userData).map(buildTermBriefingCard), dismissed: excluded });
+                cards, dismissed: excluded });
+            return cards;
+        };
+        const preloadPreparedStage = async (prepared, briefingCards = []) => {
+            const audioUrls = collectStageAudioUrls(prepared, briefingCards);
+            if (!isMounted) return;
+            setLoadStatusLabel(audioUrls.length > 0 ? "Loading audio..." : "Preparing stage...");
+            await preloadStageAudio(audioUrls, {
+                minDurationMs: 550,
+                timeoutMs: 4500,
+                signal: preloadController.signal,
+                onProgress: ({ loaded, total, percent }) => {
+                    if (!isMounted) return;
+                    setLoadProgress(percent);
+                    setLoadStatusLabel(total > 0 ? `Loading audio (${loaded}/${total})...` : "Preparing stage...");
+                }
+            });
         };
         async function loadData() {
             setLoading(true);
+            setLoadProgress(8);
+            setLoadStatusLabel("Loading audio...");
             answerRecordedRef.current = false;
             classSaved.current = false;
             setClassSave(null); setClassError("");
@@ -96,11 +120,12 @@ function LessonSession() {
                     if ((userData?.hearts ?? 5) <= 0) throw Error("Out of Hearts — restore a Heart in Practice before starting this class stage.");
                     const prepared = prepareSessionLesson({ ...buildClassStageLesson(manifest, stageId), classAttemptKey: searchParams.toString() });
                     prepared.questions = prepared.questions.map(synchronizeMatchingQuestion);
-                    captureBriefing(prepared, userData, true);
+                    const briefingCards = captureBriefing(prepared, userData, true);
                     setLesson(prepared); setSession(createSession(prepared));
                     setSelectedAnswer(null); setCurrentEvaluation(null); setIsSubmitted(false);
                     if (!receivedUserUpdate.current) { setUser(userData); setHearts(userData?.hearts ?? 5); }
-                    setLoading(false);
+                    await preloadPreparedStage(prepared, briefingCards);
+                    if (isMounted) setLoading(false);
                 } else if (unitId) {
                     const [masteryData, userData] = await Promise.all([
                         getMasteryLevelByUnitId(unitId),
@@ -111,29 +136,31 @@ function LessonSession() {
                             navigate("/learn", { replace: true });
                             return;
                         }
-                        if (masteryData) {
-                            const prepared = prepareSessionLesson(masteryData);
-                            prepared.questions = prepared.questions.map(synchronizeMatchingQuestion);
-                            captureBriefing(prepared, userData);
-                            setLesson(prepared);
-                            setSession(createSession(prepared));
-                        }
                         if (!receivedUserUpdate.current) setUser(userData);
                         if (!receivedUserUpdate.current && userData && userData.hearts !== undefined) {
                             setHearts(userData.hearts);
                         }
-                        setLoading(false);
+                        if (masteryData) {
+                            const prepared = prepareSessionLesson(masteryData);
+                            prepared.questions = prepared.questions.map(synchronizeMatchingQuestion);
+                            const briefingCards = captureBriefing(prepared, userData);
+                            setLesson(prepared);
+                            setSession(createSession(prepared));
+                            await preloadPreparedStage(prepared, briefingCards);
+                        }
+                        if (isMounted) setLoading(false);
                     }
                 } else if (lessonId === "trial") {
                     setTrialGuideDone(false); setDismissedTrialHintIndex(-1);
                     const userData = await getCurrentUser();
                     if (isMounted) {
                         const prepared = buildTrialStageLesson();
-                        captureBriefing(prepared, userData, true);
+                        const briefingCards = captureBriefing(prepared, userData, true);
                         setLesson(prepared); setSession(createSession(prepared));
                         if (!receivedUserUpdate.current) { setUser(userData); setHearts(userData?.hearts ?? 5); }
                         setSelectedAnswer(null); setCurrentEvaluation(null); setIsSubmitted(false);
-                        setLoading(false);
+                        await preloadPreparedStage(prepared, briefingCards);
+                        if (isMounted) setLoading(false);
                     }
                 } else if (lessonId === "practice") {
                     const practiceMode = searchParams.get("mode") || "quick";
@@ -142,18 +169,19 @@ function LessonSession() {
                         getCurrentUser()
                     ]);
                     if (isMounted) {
-                        if (practiceData) {
-                            const prepared = prepareSessionLesson(practiceData);
-                            prepared.questions = prepared.questions.map(synchronizeMatchingQuestion);
-                            captureBriefing(prepared, userData);
-                            setLesson(prepared);
-                            setSession(createSession(prepared));
-                        }
                         if (!receivedUserUpdate.current) setUser(userData);
                         if (!receivedUserUpdate.current && userData && userData.hearts !== undefined) {
                             setHearts(userData.hearts);
                         }
-                        setLoading(false);
+                        if (practiceData) {
+                            const prepared = prepareSessionLesson(practiceData);
+                            prepared.questions = prepared.questions.map(synchronizeMatchingQuestion);
+                            const briefingCards = captureBriefing(prepared, userData);
+                            setLesson(prepared);
+                            setSession(createSession(prepared));
+                            await preloadPreparedStage(prepared, briefingCards);
+                        }
+                        if (isMounted) setLoading(false);
                     }
                 } else {
                     const [lessonData, userData] = await Promise.all([
@@ -165,18 +193,19 @@ function LessonSession() {
                             navigate("/learn", { replace: true });
                             return;
                         }
-                        if (lessonData) {
-                            const prepared = prepareSessionLesson(lessonData);
-                            prepared.questions = prepared.questions.map(synchronizeMatchingQuestion);
-                            captureBriefing(prepared, userData);
-                            setLesson(prepared);
-                            setSession(createSession(prepared));
-                        }
                         if (!receivedUserUpdate.current) setUser(userData);
                         if (!receivedUserUpdate.current && userData && userData.hearts !== undefined) {
                             setHearts(userData.hearts);
                         }
-                        setLoading(false);
+                        if (lessonData) {
+                            const prepared = prepareSessionLesson(lessonData);
+                            prepared.questions = prepared.questions.map(synchronizeMatchingQuestion);
+                            const briefingCards = captureBriefing(prepared, userData);
+                            setLesson(prepared);
+                            setSession(createSession(prepared));
+                            await preloadPreparedStage(prepared, briefingCards);
+                        }
+                        if (isMounted) setLoading(false);
                     }
                 }
             } catch (err) {
@@ -186,7 +215,7 @@ function LessonSession() {
             }
         }
         loadData();
-        return () => { isMounted = false; };
+        return () => { isMounted = false; preloadController.abort(); };
     }, [lessonId, unitId, classCode, stageId, isClassZoneMode, searchParams, navigate]);
 
     const lessonUnit = allUnits.find((unit) => unit.id === (lesson?.unitId || unitId) || unit.levels.some((level) => level.id === lesson?.id));
@@ -453,11 +482,14 @@ function LessonSession() {
         setIsSubmitted(false);
     };
 
-    if (loading) {
+    if (loading || holdLoadingPreview) {
         return (
-            <div className="session-status-screen">
-                <div className="body-text-muted">Loading lesson session...</div>
-            </div>
+            <StageLoadingScreen
+                progress={holdLoadingPreview && !loading ? 68 : loadProgress}
+                statusLabel={holdLoadingPreview && !loading ? "Loading audio..." : loadStatusLabel}
+                stageTitle={lesson?.title || ""}
+                tipSeed={lesson?.id || lessonId || unitId || stageId || ""}
+            />
         );
     }
 

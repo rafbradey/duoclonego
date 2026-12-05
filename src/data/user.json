@@ -2,8 +2,8 @@
   {
     "id": "demo_student",
     "email": "student@lasa-quest.local",
-    "username": "pharmacy_student",
-    "display_name": "Pharmacy Student",
+    "username": "lasa_learner",
+    "display_name": "Learner",
     "role": "student",
     "is_active": true,
     "avatar": "default_male",

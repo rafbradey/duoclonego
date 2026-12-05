@@ -1,9 +1,9 @@
 export const CHALLENGE_DRIVERS = [
-    { id: "look_alike", label: "Look-Alike Visual", practiceMode: "mistakes" },
-    { id: "sound_alike", label: "Sound-Alike Acoustic", practiceMode: "audio" },
+    { id: "look_alike", label: "Spelling & Look-Alike Practice", practiceMode: "mistakes" },
+    { id: "sound_alike", label: "Sound-Alike Practice", practiceMode: "audio" },
     { id: "tall_man", label: "Tall Man Lettering", practiceMode: "mistakes" },
-    { id: "dispensing_defense", label: "Dispensing Defense", practiceMode: "mistakes" },
-    { id: "matching", label: "Paired Matching", practiceMode: "mistakes" }
+    { id: "dispensing_defense", label: "Label Check Practice", practiceMode: "mistakes" },
+    { id: "matching", label: "Pair Matching", practiceMode: "mistakes" }
 ];
 const count = (value) => Number.isFinite(Number(value)) ? Math.max(0, Math.floor(Number(value))) : 0;
 const percentage = (value) => Number.isFinite(Number(value)) ? Math.min(100, Math.max(0, Number(value))) : 0;

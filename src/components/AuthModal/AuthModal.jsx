@@ -215,7 +215,7 @@ function AuthModal({ isOpen, onClose, initialMode = "signin" }) {
                                         id="auth-username"
                                         type="text"
                                         className="auth-input"
-                                        placeholder="e.g. pharm_student"
+                                        placeholder="e.g. alex_rx"
                                         value={username}
                                         onChange={(e) => setUsername(e.target.value)}
                                         disabled={isLoading}

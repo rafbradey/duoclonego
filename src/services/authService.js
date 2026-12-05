@@ -3,7 +3,7 @@ import { findDemoAccountByEmail, listAccounts, requestPasswordReset } from "./ac
 import { setAdminZonePreviewEnabled } from "./adminPreviewService.js";
 
 const failed = error => ({ user: null, session: null, error: error instanceof Error ? error : new Error(error?.message || "Could not sign in. Please try again.") });
-const paused = () => failed(new Error("This account has been deactivated by an Educator. Contact your instructor to reactivate it."));
+const paused = () => failed(new Error("This account has been deactivated by an Admin. Contact an administrator to reactivate it."));
 async function acceptLive(data, error) {
     if (error) return failed(error);
     if (!data?.user || !data?.session) return failed(new Error("Check your email to confirm your account before signing in."));

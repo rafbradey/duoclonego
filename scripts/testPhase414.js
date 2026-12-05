@@ -50,7 +50,7 @@ try {
         const positions = order.map((id) => zoneTree.indexOf(`data-sidebar-${id.startsWith("npc_") ? "npc" : "level"}-id="${id}"`));
         assert.ok(positions.every((position, stop) => position >= 0 && (stop === 0 || position > positions[stop - 1])), zone.zoneName);
     }
-    for (const token of ["7/24 ★", 'class="sidebar-star-pill platinum">4★', 'class="sidebar-star-pill">3★', '>A</span>', '>B</span>', '>Sign-Off</span>', '>Assist</span>', 'sidebar-npc-status-pill">Sign-Off', "Pre-Mastery Sign-Off Needed"]) assert.ok(tree.includes(token), token);
+    for (const token of ["7/24 ★", 'class="sidebar-star-pill platinum">4★', 'class="sidebar-star-pill">3★', '>A</span>', '>B</span>', '>Final Check</span>', '>Quick Check</span>', 'sidebar-npc-status-pill">Final Check', "Final Check Needed"]) assert.ok(tree.includes(token), token);
     globalThis.phase414User = { ...baseUser, completed_npcs: [PHARMACY_ZONES[0].npcPins[0].id] };
     const assisted = render(Sidebar);
     assert.match(assisted, /data-sidebar-npc-id="npc_storage_assistant_a"[\s\S]*?sidebar-level-check/);
@@ -85,7 +85,7 @@ try {
     for (const [name, targets] of [["Practice", ["practice-modes", "practice-reference-search"]], ["Quests", ["quests-progression", "quests-daily"]], ["Shop", ["shop-balances", "shop-powerups", "shop-customizations"]], ["Profile", ["profile-analytics", "profile-stage-matrix"]]]) {
         const { default: Page } = await vite.ssrLoadModule(`/src/pages/${name}/${name}.jsx`);
         const html = render(Page, {}, `/${name.toLowerCase()}`);
-        assert.ok(html.includes("hub-hero"), name);
+        if (name !== "Profile") assert.ok(html.includes("hub-hero"), name);
         for (const target of targets) assert.ok(html.includes(`data-guide-target="${target}"`), target);
         if (name === "Practice") {
             for (let level = 1; level <= 5; level++) assert.ok(html.includes(`Level ${level}`));
@@ -96,7 +96,8 @@ try {
         if (name === "Shop") for (const token of ["Profile Avatars", "Profile Emblems", "Gems Available", "Hearts Left"]) assert.ok(html.includes(token));
         if (name === "Profile") {
             assert.equal((html.match(/data-stage-id=/g) || []).length, 24);
-            for (const token of ["LASA Memory &amp; Retention", "Achievements &amp; Badges", "Clinical Intern", "@intern", "7 / 96 ★ Platinum", "Tall Man", "Reset Demo Data", "user-avatar"]) assert.ok(html.includes(token), token);
+            for (const token of ["My Profile", "LASA Drug Pairs", "View All Pairs", "Achievements &amp; Badges", "7 / 96 ★", "Tall Man", "user-avatar"]) assert.ok(html.includes(token), token);
+            assert.equal(html.includes("INTERN SAFETY PASSPORT"), false);
         }
     }
 } finally {

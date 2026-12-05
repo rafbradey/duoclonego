@@ -21,10 +21,10 @@ export function computePopoverPlacement({ anchorRect = {}, containerRect = {}, p
 }
 export function buildStagePreviewModel({ level = {}, index = 0, zone, done = false, stars = 0, unlocked = false, isUnitUnlocked = true, unitIdx = 0, needsSignOff = false, preMasteryNpcName = "the checkpoint NPC" } = {}) {
     const mastery = level.type === "unit_mastery" || level.isMasteryLevel;
-    if (!isUnitUnlocked || !unlocked) return { kind: "locked", title: "Locked", message: !isUnitUnlocked ? `Earn 24/24 ★ Platinum in Zone ${unitIdx} first` : mastery && needsSignOff ? `Complete ${preMasteryNpcName}’s Sign-Off first` : index > 0 ? `Complete Stage ${index} first` : "Complete the previous stage first" };
+    if (!isUnitUnlocked || !unlocked) return { kind: "locked", title: "Locked", message: !isUnitUnlocked ? `Earn 24/24 ★ Platinum in Zone ${unitIdx} first` : mastery && needsSignOff ? `Complete ${preMasteryNpcName}’s Final Check first` : index > 0 ? `Complete Stage ${index} first` : "Complete the previous stage first" };
     const rating = Number.isFinite(Number(stars)) ? Math.min(4, Math.max(0, Math.trunc(Number(stars)))) : 0;
     const types = (level.questions || []).map((question) => question.type);
-    const focusTag = mastery ? "Unassisted Unit Mastery" : types.includes("dispensing_defense") ? "Dispensing Defense" : types.includes("tall_man") ? "Tall Man Rescue" : types.includes("sound_alike") ? "Sound-Alike Read-Back" : types.includes("matching") ? "Paired Retrieval" : zone?.npcPin?.challengeMode || "Look-Alike Spotter";
+    const focusTag = mastery ? "Final Zone Mastery" : types.includes("dispensing_defense") ? "Label Check Practice" : types.includes("tall_man") ? "Tall Man Lettering" : types.includes("sound_alike") ? "Sound-Alike Practice" : types.includes("matching") ? "Pair Matching" : zone?.npcPin?.challengeMode || "Look-Alike Practice";
     const fullXp = level.xp || (mastery ? 25 : 15);
     return { kind: "stage", stageTag: mastery ? "UNIT MASTERY" : `STAGE ${index + 1}`, title: level.title, stars: rating, isPlatinum: rating === 4, done: Boolean(done), focusTag,
         ctaLabel: !done ? `START +${fullXp} XP` : rating < 4 ? `PRACTICE FOR PLATINUM +${Math.max(5, Math.round(fullXp * .5))} XP` : `REPLAY PLATINUM +${Math.min(5, Math.max(3, Math.round(fullXp * .25)))} XP` };
@@ -32,9 +32,9 @@ export function buildStagePreviewModel({ level = {}, index = 0, zone, done = fal
 export function buildNpcPreviewModel({ pin = {}, availability = {}, completed = false, caseDef, isUnitUnlocked = true, unitIdx = 0 } = {}) {
     if (!isUnitUnlocked || !availability.available) return { kind: "locked", title: "Locked", message: !isUnitUnlocked ? `Earn 24/24 ★ Platinum in Zone ${unitIdx} first` : availability.requiredStageNumber ? `Complete Stage ${availability.requiredStageNumber} first` : availability.statusLabel };
     const npcFirstName = (pin.name || "NPC").split(" (")[0];
-    return { kind: "npc", npcId: pin.id, checkpointTag: pin.gatesMastery ? "PRE-MASTERY SIGN-OFF" : `CHECKPOINT ${pin.checkpointKey?.toUpperCase()}`, title: pin.sceneTitle || pin.checkpointLabel, npcFirstName, challengeMode: pin.challengeMode,
+    return { kind: "npc", npcId: pin.id, checkpointTag: pin.gatesMastery ? "FINAL CHECK" : `CHECKPOINT ${pin.checkpointKey?.toUpperCase()}`, title: pin.sceneTitle || pin.checkpointLabel, npcFirstName, challengeMode: pin.challengeMode,
         completed, diamondsReward: caseDef?.diamondsReward || 20, xpReward: caseDef?.xpReward || 20,
-        rewardText: completed ? "Assisted ✓ · Practice Replay" : `+${caseDef?.diamondsReward || 20} 💎 · +${caseDef?.xpReward || 20} XP`, ctaLabel: completed ? "REPLAY ASSIST →" : `TALK TO ${npcFirstName.toUpperCase()} →` };
+        rewardText: completed ? "Completed ✓ · Practice Replay" : `+${caseDef?.diamondsReward || 20} 💎 · +${caseDef?.xpReward || 20} XP`, ctaLabel: completed ? "REPLAY CHECK →" : `TALK TO ${npcFirstName.toUpperCase()} →` };
 }
 export default function NodePreviewPopover({ model, anchorElement, anchorRect, route, firstStage = false, onStart, onDismiss }) {
     const ref = useRef(null), ctaRef = useRef(null);

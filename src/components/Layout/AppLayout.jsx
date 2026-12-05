@@ -231,8 +231,8 @@ function AppLayout() {
                 </button>
 
                 {isAdminRoute && (
-                    <Link to="/admin" className="mobile-brand-link" aria-label="Educator Workshop">
-                        <span className="mobile-brand-title">Educator Workshop</span>
+                    <Link to="/admin" className="mobile-brand-link" aria-label="Admin Workshop">
+                        <span className="mobile-brand-title">Admin Workshop</span>
                     </Link>
                 )}
 
@@ -355,7 +355,7 @@ function AppLayout() {
                                 onClick={() => { playNavTapSound(); setIsDrawerOpen(false); }}
                             >
                                 <img src={getPillyAsset("happy")} alt="Pilly" className="mobile-drawer-pilly" />
-                                <span className="mobile-drawer-intern"><strong className="mobile-drawer-title">LASA-Quest</strong><small>{user?.role === "admin" ? "Educator Mode" : `Lv. ${leveling.level} · ${leveling.title}`}</small></span>
+                                <span className="mobile-drawer-intern"><strong className="mobile-drawer-title">LASA-Quest</strong><small>{user?.role === "admin" ? "Admin Mode" : `Lv. ${leveling.level} · ${leveling.title}`}</small></span>
                             </Link>
 
                             <button
@@ -381,10 +381,10 @@ function AppLayout() {
                             </section>
                             {user?.role === "admin" && (
                                 <section className="mobile-drawer-tools mobile-drawer-educator" aria-labelledby="mobile-educator-tools-label">
-                                    <h2 id="mobile-educator-tools-label" className="mobile-drawer-section-label">EDUCATOR TOOLS</h2>
+                                    <h2 id="mobile-educator-tools-label" className="mobile-drawer-section-label">ADMIN TOOLS</h2>
                                     <Link to="/admin" className="mobile-map-tool-btn is-educator" onClick={() => { playNavTapSound(); setIsDrawerOpen(false); }}>
                                         <img src={emblemWorkshopCrest} alt="" aria-hidden="true" className="mobile-drawer-emblem" />
-                                        <span>Educator Workshop</span>
+                                        <span>Admin Workshop</span>
                                     </Link>
                                 </section>
                             )}

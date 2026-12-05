@@ -226,7 +226,7 @@ const evidenceDocs = {
             { label: "Visit Type", value: "Walk-In Refill Check" },
             { label: "Spoken Order Audio", isAudio: true }
         ],
-        note: { label: "Counseling Check Note", value: "Confirm spoken GI vs. antidepressant name before patient sign-off." }
+        note: { label: "Counseling Check Note", value: "Confirm spoken GI vs. antidepressant name before final check." }
     },
     npc_patient_seroquel: {
         documentType: "Outpatient Read-Back Slip", docId: "CON-4091", statusStamp: "AUDIO READ-BACK",
@@ -244,7 +244,7 @@ const evidenceDocs = {
             { label: "Visit Type", value: "Final Counseling Check" },
             { label: "Spoken Order Audio", isAudio: true }
         ],
-        note: { label: "Counseling Check Note", value: "Verify spoken steroid vs. ICU sedative name before clearance sign-off." }
+        note: { label: "Counseling Check Note", value: "Verify spoken steroid vs. ICU sedative name before final check." }
     }
 };
 function questionBase(id, lasaId, scenario, explanation) {
@@ -314,7 +314,7 @@ const definitions = {
         questions: [
             rescue("npc_nurse_dopamine", "lasa_010", "b", "I paused by the vasoactive shelf—dobutamine sits right next door. Check the pick-ticket before we print the label.", { dosage: "IV infusion · concentration per verified order", quantity: "1 labeled infusion bag", indication: "Hemodynamic support handoff" }),
             rescue("npc_nurse_carboplatin", "lasa_015", "a", "Oncology bay is packed today and cisplatin shares this rack. Check the pick-ticket before labeling the divider.", { dosage: "IV preparation · individualized dose on signed protocol", quantity: "1 patient-specific preparation", indication: "Oncology protocol verification" }),
-            rescue("npc_nurse_vinblastine", "lasa_018", "a", "High-alert sign-off: vincristine sits one shelf up. Inspect the pick-ticket before confirming the Tall Man tag.", { dosage: "IV-only preparation · dose per signed protocol", quantity: "1 patient-specific preparation", indication: "Oncology handoff verification" }),
+            rescue("npc_nurse_vinblastine", "lasa_018", "a", "Final check: vincristine sits one shelf up. Inspect the pick-ticket before confirming the Tall Man tag.", { dosage: "IV-only preparation · dose per signed protocol", quantity: "1 patient-specific preparation", indication: "Oncology handoff verification" }),
             rescue("npc_nurse_docetaxel", "lasa_016", "a", "Paclitaxel is stocked right beside this bay. Review the pick-ticket so we mark the taxane shelf divider cleanly.", { dosage: "IV infusion · dose per signed protocol", quantity: "1 labeled infusion preparation", indication: "Oncology protocol verification" })
         ]
     },
@@ -350,7 +350,7 @@ const definitions = {
 // The original sixteen clinical cases retain their full rationales in the checkpoint pools.
 const extraCases = {
     npc_storage_assistant: [
-        spotter("npc_storage_tramadol", "lasa_004", "Last stockroom crate before sign-off—traZODone sits right across the aisle. Check the manifest for our intake item.", ["buPROPion", "busPIRone"]),
+        spotter("npc_storage_tramadol", "lasa_004", "Last stockroom crate before the final check—traZODone sits right across the aisle. Check the manifest for our intake item.", ["buPROPion", "busPIRone"]),
         spotter("npc_storage_clozapine_audit", "lasa_007", "Final tray audit! Both clonazePAM and cloZAPine labels came in today—check the manifest to verify this bin request.", ["predniSONE", "prednisoLONE"])
     ],
     npc_shelving_nurse: [
@@ -359,7 +359,7 @@ const extraCases = {
     ],
     npc_counter_pharmacist: [
         defense("npc_counter_cefotetan", "lasa_027", "Pre-mastery counter check: compare this antimicrobial tray against the signed order before we release it.", "Antimicrobial order verification", "Injection · strength per signed order", "1 labeled preparation", ["ceFAZolin", "cefTRIAXone"]),
-        defense("npc_counter_clomiphene", "lasa_030", "Last verification before sign-off—clomiPRAMINE was staged nearby. Check the signed Rx order to clear the pick.", "Medication-name reconciliation", "Oral tablet · strength per signed order", "20 tablets on the training order", ["chlorproMAZINE", "chlorproPAMIDE"])
+        defense("npc_counter_clomiphene", "lasa_030", "Last verification before the final check—clomiPRAMINE was staged nearby. Check the signed Rx order to clear the pick.", "Medication-name reconciliation", "Oral tablet · strength per signed order", "20 tablets on the training order", ["chlorproMAZINE", "chlorproPAMIDE"])
     ],
     npc_booth_patient: [
         acoustic("npc_patient_seroquel", "lasa_045", "I’m getting much better at read-back! Let’s listen to this clinic recording together to confirm the exact brand.", ["ZyPREXA", "ZyrTEC"]),
@@ -370,24 +370,24 @@ const poolIndices = [[0, 1], [2, 3], [4, 5]];
 const rewards = [[[20, 15], [25, 15], [30, 20]], [[20, 15], [25, 20], [35, 25]], [[25, 20], [30, 20], [40, 30]], [[25, 20], [35, 25], [45, 35]]];
 const narrative = [
     [
-        ["Morning, Intern! Pilly says you have a sharp eye. Help me settle this first delivery before the cabinets fill up.", "Storage check-in with Alex: compare every syllable before choosing an intake bin."],
+        ["Good morning! Pilly says you have a sharp eye. Help me settle this first delivery before the cabinets fill up.", "Storage check-in with Alex: compare every syllable before choosing an intake bin."],
         ["Our rush shipment has mixed trays today. Pilly and I need your calm second check before we restock.", "Alex’s Storage rush audit rewards a deliberate pause: verify the request despite the delivery pressure."],
-        ["Last stockroom audit, Intern. Show Pilly and me that these high-risk labels are ready for clearance.", "Alex’s Storage sign-off is your Unit Mastery readiness check. Pass this verification to earn clearance for the capstone."]
+        ["Last stockroom audit! Show Pilly and me that these high-risk labels are ready for clearance.", "Alex’s Final Check is your Unit Mastery readiness check. Pass this verification to unlock the capstone."]
     ],
     [
         ["Welcome to the handoff shelf. Pilly can watch while we make these emergency labels unmistakable.", "Shelving check-in with Sam: preserve exact Tall Man case before an IV handoff."],
         ["The oncology bay is busy, but our dividers must stay precise. Let’s give these labels an unhurried look.", "Sam’s Shelving escalation involves cytotoxic labels. Confirm the distinguishing letters against the signed protocol."],
-        ["These are our final high-alert dividers. Pilly and I are ready to sign off your shelf-safety preparation.", "Sam’s Shelving sign-off checks high-alert Tall Man labels. Verify correctly to gain Unit Mastery clearance."]
+        ["These are our final high-alert dividers. Pilly and I are ready for your final shelf-safety check.", "Sam’s Final Check tests high-alert Tall Man labels. Verify correctly to unlock Unit Mastery."]
     ],
     [
-        ["Good morning, Intern. Pilly suggested we start with an independent check of the oral-tablet queue.", "Counter check-in with Jordan: compare the signed order with the complete shelf label."],
+        ["Good morning! Pilly suggested we start with an independent check of the oral-tablet queue.", "Counter check-in with Jordan: compare the signed order with the complete shelf label."],
         ["The queue is growing and I have held two suspicious picks. Join Pilly and me at the verification terminal.", "Help Jordan stop a rushed Counter mismatch. A familiar indication never replaces a full-name check."],
-        ["One final independent check before I sign your counter rotation. Let’s keep this last pick as careful as the first.", "Jordan’s Counter sign-off tests dispensing defense. Verify the full prescription to gain Unit Mastery clearance."]
+        ["One final independent check for the counter zone. Let’s keep this last pick as careful as the first.", "Jordan’s Final Check tests label verification. Verify the full prescription to unlock Unit Mastery."]
     ],
     [
         ["Hello again. Pilly said we could listen together; I would like to get this phone name right.", "Booth check-in with Taylor: replay the spoken name and confirm a complete label with read-back."],
         ["My clinic refill notes have two similar names. Could you and Pilly help me compare what I heard with the label?", "Help Taylor check the refill note. Listen patiently and clarify the sound-alike names before accepting it."],
-        ["I feel more confident now. For our final consultation, can we check these last names with Pilly before you sign off?", "Taylor’s Booth sign-off checks safe read-back. Pass the final consultation to gain Unit Mastery clearance."]
+        ["I feel more confident now. For our final check, can we review these last names together with Pilly?", "Taylor’s Final Check tests safe read-back. Pass this consultation to unlock Unit Mastery."]
     ]
 ];
 const reactions = [

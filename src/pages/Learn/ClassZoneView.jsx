@@ -29,7 +29,7 @@ export function ClassZoneBriefing({ manifest, onClose }) {
     }, [onClose]);
     return <div className="class-join-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section ref={ref} className="class-join-card class-zone-briefing" role="dialog" aria-modal="true" aria-labelledby="class-zone-briefing-title">
         <header><h2 id="class-zone-briefing-title"><img src={emblemClassPortal} alt="" className="class-portal-emblem" />{manifest.title}</h2><button type="button" onClick={onClose} aria-label="Close class briefing">Close</button></header>
-        <p>{manifest.description || "Practice the medication pairs selected by your educator."}</p><p>{CLASS_MODES[manifest.drillMode]} · Class Code {manifest.code} · Revision {manifest.revision}</p>
+        <p>{manifest.description || "Practice the medication pairs selected for this custom zone."}</p><p>{CLASS_MODES[manifest.drillMode]} · Class Code {manifest.code} · Revision {manifest.revision}</p>
         <p>Complete each stage to open the next. Class results stay separate from core stars and unlocks.</p>
         {manifest.frozenSnapshot.stages.map(stage => <section className="class-zone-briefing-stage" key={stage.id}><h3>Stage {stage.index} · {CLASS_MODES[manifest.drillMode]}</h3>{stage.pairIds.map(id => { const pair = manifest.frozenSnapshot.pairs.find(pair => pair.id === id); return pair && <p className="class-pair-preview" key={id}><TallManText name={pair.drugA.tallManName} /> ↔ <TallManText name={pair.drugB.tallManName} /></p>; })}</section>)}
     </section></div>;

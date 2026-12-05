@@ -21,7 +21,7 @@ export const getEmblemById = (id) => EMBLEMS_CATALOG.find((item) => item.id === 
 
 
 export const PILLY_COSTUMES_CATALOG = [
-    { id: "costume_intern", name: "Pharmacy Intern", description: "Crisp intern half-coat, badge & clipboard.", assetKey: "intern", cost: 0, minLevel: 1, unlockType: "default", isDefault: true, milestoneOnly: false, rarity: "common", color: "#2dab69" },
+    { id: "costume_intern", name: "Lab Coat Pilly", description: "Crisp half-coat, badge & clipboard.", assetKey: "intern", cost: 0, minLevel: 1, unlockType: "default", isDefault: true, milestoneOnly: false, rarity: "common", color: "#2dab69" },
     { id: "costume_doctor", name: "Ward Doctor", description: "White clinician coat, stethoscope & head-mirror.", assetKey: "doctor", cost: 300, minLevel: 3, unlockType: "shop", isDefault: false, milestoneOnly: false, rarity: "rare", color: "#488bd6" },
     { id: "costume_apothecary", name: "Master Apothecary", description: "Vintage herbalist cloak, mortar charm & herb vial.", assetKey: "apothecary", cost: 550, minLevel: 6, unlockType: "shop", isDefault: false, milestoneOnly: false, rarity: "epic", color: "#2e8b57" },
     { id: "costume_platinum", name: "Platinum Chief Pharmacist", description: "Ceremonial Platinum uniform earned at Level 10.", assetKey: "platinum", cost: 0, minLevel: 10, unlockType: "milestone", isDefault: false, milestoneOnly: true, rarity: "legendary", color: "#00cbdc" }
@@ -29,7 +29,7 @@ export const PILLY_COSTUMES_CATALOG = [
 export const PROFILE_BORDERS_CATALOG = [
     { id: "border_none", name: "Classic Frame", description: "Clean standard pharmacy avatar ring.", cost: 0, minLevel: 1, unlockType: "default", isDefault: true, milestoneOnly: false, rarity: "common", color: "#4b5563" },
     { id: "border_emerald_pulse", name: "Emerald Pulse", description: "Breathing apothecary-emerald aura unlocked at Level 2.", cost: 0, minLevel: 2, unlockType: "milestone", isDefault: false, milestoneOnly: true, rarity: "common", color: "#2dab69" },
-    { id: "border_apothecary_gold", name: "Apothecary Gold Aura", description: "Rotating warm gold orbital sheen for advancing interns.", cost: 280, minLevel: 3, unlockType: "shop", isDefault: false, milestoneOnly: false, rarity: "rare", color: "#f5b82e" },
+    { id: "border_apothecary_gold", name: "Apothecary Gold Aura", description: "Rotating warm gold orbital sheen for advancing learners.", cost: 280, minLevel: 3, unlockType: "shop", isDefault: false, milestoneOnly: false, rarity: "rare", color: "#f5b82e" },
     { id: "border_platinum_shimmer", name: "Platinum Shimmer", description: "Iridescent cyan-mint sweeping shimmer unlocked at Level 5.", cost: 0, minLevel: 5, unlockType: "milestone", isDefault: false, milestoneOnly: true, rarity: "epic", color: "#00d9e8" },
     { id: "border_clinical_halo", name: "Clinical Mastery Halo", description: "Prismatic gold-and-platinum prestige halo unlocked at Level 10.", cost: 0, minLevel: 10, unlockType: "milestone", isDefault: false, milestoneOnly: true, rarity: "legendary", color: "#00f0ff" }
 ];

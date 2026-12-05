@@ -437,7 +437,7 @@ function LessonCompletion({ session, lesson }) {
                         )}
 
                         {pendingNpcPin && !pendingNpcPin.gatesMastery && <p className="completion-npc-checkpoint-note" role="status">NPC Checkpoint Unlocked: {pendingNpcPin.name} — {pendingNpcPin.sceneTitle}!</p>}
-                                    {showPreMasteryCallout && <p className="completion-unit-gate-note" role="status">Pre-Mastery Sign-Off Ready: Meet {preMasteryPin?.name} on the Pharmacy Map to unlock Unit Mastery!</p>}
+                                    {showPreMasteryCallout && <p className="completion-unit-gate-note" role="status">Final Check Ready: Meet {preMasteryPin?.name} on the Pharmacy Map to unlock Unit Mastery!</p>}
                                     {showUnitMasteryGateCallout && (
                                         <p className="completion-unit-gate-note" role="status">
                                             Unit Mastery Progress: <strong>{currentUnitMastery.earnedStars} / {currentUnitMastery.maxStars} Stars</strong> — Achieve 4-Star Platinum (0 errors) on all {currentUnitMastery.totalLevels} stages to unlock Unit {(currentUnit.unitNumber || 1) + 1}.
@@ -555,7 +555,7 @@ function LessonCompletion({ session, lesson }) {
                     <Link to={primaryReturnTo} state={primaryReturnsToLearn ? mapRewardState : undefined} className="duo-button duo-button-primary completion-btn-large">
                         {user?.hearts === 0 && !isPractice ? <><RotateCcw size={18} /><span>RESTORE HEARTS IN PRACTICE HUB</span></>
                             : isPractice ? <><AppIcon name="practice" size={18} /><span>RETURN TO PRACTICE HUB</span></>
-                            : pendingNpcPin ? <><span>MEET {(pendingNpcPin.name.split(" (")[0]).toUpperCase()} ({pendingNpcPin.gatesMastery ? "SIGN-OFF" : pendingNpcPin.checkpointLabel.toUpperCase()})</span><ArrowRight size={18} /></>
+                            : pendingNpcPin ? <><span>MEET {(pendingNpcPin.name.split(" (")[0]).toUpperCase()} ({pendingNpcPin.gatesMastery ? "FINAL CHECK" : pendingNpcPin.checkpointLabel.toUpperCase()})</span><ArrowRight size={18} /></>
                             : <><span>{nextLevelInfo?.isUnlocked ? "CONTINUE TO NEXT LEVEL" : "CONTINUE TO DASHBOARD"}</span><ArrowRight size={18} /></>}
                     </Link>
                 </footer>

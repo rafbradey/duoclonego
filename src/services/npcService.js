@@ -16,7 +16,7 @@ export function isNpcAvailable(npcPin, unit, user, isUnitUnlocked) {
     return { available: ready, requiredStageNumber: required, prerequisiteLevelId: levels[required - 1]?.id || null,
         nextLevelId: required === 5 ? (unit?.masteryLevel?.id || unit?.levels?.[5]?.id || null) : unit?.levels?.[required]?.id || null,
         nextLevelLabel: required === 5 ? "Unit Mastery" : `Stage ${required + 1}`,
-        statusLabel: preview && ready ? "Educator Preview" : !isUnitUnlocked ? "Zone Locked" : ready ? (npcPin.gatesMastery ? "Pre-Mastery Sign-Off" : npcPin.checkpointLabel || "NPC Checkpoint") : `Unlocks after Stage ${required}`,
+        statusLabel: preview && ready ? "Admin Preview" : !isUnitUnlocked ? "Zone Locked" : ready ? (npcPin.gatesMastery ? "Final Check" : npcPin.checkpointLabel || "Quick Check") : `Unlocks after Stage ${required}`,
         reason: ready ? null : `Clear Stages 1–${required} in this zone to assist ${npcPin?.name || "this NPC"}.` };
 }
 
@@ -47,7 +47,7 @@ export function buildNpcVnScene({ definition, question, npcPortraitSrc = null, a
         buildDebriefLines: (evaluation) => !evaluation ? [] : [
             npcLine(evaluation.isCorrect ? definition.reactions.npcCorrect : definition.reactions.npcIncorrect),
             pillyLine(evaluation.isCorrect
-                ? (definition.gatesMastery ? "Sign-off complete! You’re cleared for Unit Mastery." : definition.reactions.pillyCorrect)
+                ? (definition.gatesMastery ? "Final check complete! You’re ready for Unit Mastery." : definition.reactions.pillyCorrect)
                 : definition.reactions.pillyIncorrect, evaluation.isCorrect ? "happy" : "warning")
         ]
     };

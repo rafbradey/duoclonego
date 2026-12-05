@@ -42,8 +42,8 @@ try {
     assert.match((await accounts.setAccountActive(actor.id,false,actor)).error,/own active account/);
     directory = await accounts.listAccounts(actor);
     for (const a of directory.accounts.filter(a=>a.role==="admin" && a.id!==actor.id)) assert.ok((await accounts.setAccountActive(a.id,false,actor)).ok);
-    assert.match((await accounts.setAccountRole(actor.id,"student",actor)).error,/at least one active Educator/);
-    await assert.rejects(()=>users.setUserRole("student"),/at least one active Educator/);
+    assert.match((await accounts.setAccountRole(actor.id,"student",actor)).error,/at least one active Admin/);
+    await assert.rejects(()=>users.setUserRole("student"),/at least one active Admin/);
     assert.ok((await accounts.updateAccount(actor.id,{display_name:"Current Educator",username:"current_educator"},actor)).ok);
     assert.equal((await users.getCurrentUser()).display_name,"Current Educator");
     for (const a of (await accounts.listAccounts(await users.getCurrentUser())).accounts) assert.ok(!exportCurriculumJson().includes(a.email),"Curriculum backup excludes account emails");
@@ -67,7 +67,7 @@ try {
     assert.equal(isLevelUnlocked("not_a_level",admin),false);
     for (const [i,zone] of PHARMACY_ZONES.entries()) for (const pin of zone.npcPins) {
         const available = isNpcAvailable(pin,allUnits[i],admin,false);
-        assert.equal(available.available,true); assert.equal(available.statusLabel,"Educator Preview");
+        assert.equal(available.available,true); assert.equal(available.statusLabel,"Admin Preview");
         assert.equal(isNpcAvailable(pin,allUnits[i],student,false).available,false);
     }
     assert.equal(getUnitMasteryStatus(allUnits[0],admin).isUnitMastered,false);

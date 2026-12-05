@@ -108,11 +108,11 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked:
             aria-label={`${pin.name}: ${!npcAvailable ? availability.statusLabel : npcCompleted ? "Assisted · Replay" : pin.checkpointLabel}`}>
             <span className="pharmacy-station-shadow" aria-hidden="true" /><span className="pharmacy-npc-medallion">
                 <span className="pharmacy-npc-node-portrait">{!npcAvailable ? <Lock size={22} strokeWidth={2} stroke="#94a3b8" className="pharmacy-node-lock-glyph" aria-hidden="true" /> : <NpcPortraitArt npcId={pin.id} alt="" className="pharmacy-npc-portrait-art" />}</span>
-                <span className="pharmacy-checkpoint-badge">{pin.gatesMastery ? "Sign-Off" : pin.checkpointKey?.toUpperCase()}</span>
+                <span className="pharmacy-checkpoint-badge">{pin.gatesMastery ? "Final Check" : pin.checkpointKey?.toUpperCase()}</span>
                 {npcAvailable && npcCompleted && <AppIcon name="check-seal" className="pharmacy-npc-completed-mark" size={16} />}
             </span>
             <span className="pharmacy-npc-name-pill">{pin.name.split(" (")[0]}</span>
-            <span className={`pharmacy-npc-meta-pill ${npcAvailable && !npcCompleted ? "is-reward" : ""}`}>{!npcAvailable ? availability.statusLabel : npcCompleted ? "Assisted · Replay" : <><span className="quest-reward-chip">+{getNpcCaseById(pin.id)?.diamondsReward || 0}<AppIcon name="diamond" size={12} /></span> · {pin.gatesMastery ? "Sign-Off" : "Assist"}</>}</span>
+            <span className={`pharmacy-npc-meta-pill ${npcAvailable && !npcCompleted ? "is-reward" : ""}`}>{!npcAvailable ? availability.statusLabel : npcCompleted ? "Completed · Replay" : <><span className="quest-reward-chip">+{getNpcCaseById(pin.id)?.diamondsReward || 0}<AppIcon name="diamond" size={12} /></span> · {pin.gatesMastery ? "Final Check" : "Quick Check"}</>}</span>
         </button>;
     };
 
@@ -159,12 +159,12 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked:
                                         {nodeGlyph}
                                     </Link>
                                 ) : (
-                                    <button type="button" className="pharmacy-node-circle" aria-disabled="true" onClick={(event) => openPreview(event, previewData)} aria-label={mastery && needsSignOff ? `${level.title}: Pre-Mastery Sign-Off Needed from ${pins.find((pin) => pin.gatesMastery)?.name}` : `${level.title} is locked`}><Lock size={24} strokeWidth={2} stroke="#94a3b8" className="pharmacy-node-lock-glyph" aria-hidden="true" /></button>
+                                    <button type="button" className="pharmacy-node-circle" aria-disabled="true" onClick={(event) => openPreview(event, previewData)} aria-label={mastery && needsSignOff ? `${level.title}: Final Check Needed with ${pins.find((pin) => pin.gatesMastery)?.name}` : `${level.title} is locked`}><Lock size={24} strokeWidth={2} stroke="#94a3b8" className="pharmacy-node-lock-glyph" aria-hidden="true" /></button>
                                 )}
                                 {targetQuests.length > 0 && <span className="pharmacy-node-quest" role="img" aria-label={`Quest: ${targetQuests.map((quest) => quest.title).join(", ")}`} title={targetQuests.map((quest) => quest.title).join(" · ")}><Compass size={13} /></span>}
                             </div>
                             <span className="pharmacy-stage-label">{mastery ? "UNIT MASTERY" : `STAGE ${index + 1}`}</span>
-                            {classZone ? <><span className="pharmacy-class-stage-caption">{CLASS_MODES[classZone.drillMode]}</span><span className={done || unlocked ? "pharmacy-xp-tag" : "pharmacy-locked-label"}>{done ? `Completed · ${classState.progress[level.id].bestAccuracy}%` : unlocked ? "Ready to play" : "Locked"}</span></> : done ? <StarBadge stars={stars} /> : unlocked ? <span className="pharmacy-xp-tag">+{level.xp} XP</span> : <span className="pharmacy-locked-label">{mastery && needsSignOff ? "Sign-Off Needed" : "Locked"}</span>}
+                            {classZone ? <><span className="pharmacy-class-stage-caption">{CLASS_MODES[classZone.drillMode]}</span><span className={done || unlocked ? "pharmacy-xp-tag" : "pharmacy-locked-label"}>{done ? `Completed · ${classState.progress[level.id].bestAccuracy}%` : unlocked ? "Ready to play" : "Locked"}</span></> : done ? <StarBadge stars={stars} /> : unlocked ? <span className="pharmacy-xp-tag">+{level.xp} XP</span> : <span className="pharmacy-locked-label">{mastery && needsSignOff ? "Check Needed" : "Locked"}</span>}
                         </div>{pins.filter((pin) => pin.pathInsertAfterIndex === index).map(renderNpcNode)}</Fragment>
                     );
                 })}

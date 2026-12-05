@@ -124,12 +124,12 @@ try {
     const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Profile)));
     assert.equal((html.match(/data-stage-id=/g) || []).length, 24);
     for (const zone of ["Storage", "Shelving", "Prescription Counter", "Counseling Booth"]) assert.ok(html.includes(zone));
-    for (const driver of ["Look-Alike Visual", "Sound-Alike Acoustic", "Tall Man Lettering", "Dispensing Defense", "Paired Matching"]) assert.ok(html.includes(driver));
-    assert.ok(html.includes("Primary Vulnerability: Sound-Alike Acoustic"));
+    for (const driver of ["Spelling &amp; Look-Alike Practice", "Sound-Alike Practice", "Tall Man Lettering", "Label Check Practice", "Pair Matching"]) assert.ok(html.includes(driver));
+    assert.ok(html.includes("Focus Area: Sound-Alike Practice"));
     assert.ok(html.includes("/lesson/practice?mode=audio"));
     assert.ok(html.includes("4★ Platinum"));
     assert.ok(html.includes("6 / 24 Stars"));
-    assert.ok(html.includes("LASA Memory &amp; Retention"));
+    assert.ok(html.includes("LASA Drug Pairs"));
     assert.ok(html.includes("Achievements &amp; Badges"));
     assert.equal((html.match(/class="analytics-session-column"/g) || []).length, 10);
     const { default: Shop } = await vite.ssrLoadModule("/src/pages/Shop/Shop.jsx");

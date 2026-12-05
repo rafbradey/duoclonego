@@ -17,10 +17,12 @@ function LasaPairCard({ pair, srsRecord = null, isDue = false, className = "" })
     if (srsRecord) {
         if (srsRecord.stage >= 3) {
             srsBadge = <span className="lasa-srs-tag srs-mastered">Mastered</span>;
-        } else if (isDue || srsRecord.stage === 0) {
+        } else if (isDue) {
             srsBadge = <span className="lasa-srs-tag srs-due">Due</span>;
-        } else if (srsRecord.stage > 0) {
-            srsBadge = <span className="lasa-srs-tag srs-learning">Stage {srsRecord.stage}</span>;
+        } else if (srsRecord.stage >= 1) {
+            srsBadge = <span className="lasa-srs-tag srs-learning">Practicing</span>;
+        } else {
+            srsBadge = <span className="lasa-srs-tag srs-due">Learning</span>;
         }
     }
 

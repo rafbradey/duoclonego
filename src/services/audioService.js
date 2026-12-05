@@ -195,6 +195,229 @@ export function hasMedicationAudio(identifier) {
     return Boolean(getMedicationAudioUrl(identifier));
 }
 
+const MAX_PRELOADED_AUDIO = 64;
+const preloadedAudioCache = new Map();
+
+/**
+ * Collects all unique static medication audio URLs referenced by an active lesson
+ * and its optional NewTermBriefing cards so they can be preloaded before Question 1.
+ *
+ * @param {Object|null} lesson
+ * @param {Array<Object>} [briefingCards=[]]
+ * @returns {string[]}
+ */
+export function collectStageAudioUrls(lesson, briefingCards = []) {
+    const urls = new Set();
+    const addCandidate = (candidate) => {
+        if (!candidate) return;
+        const url = getMedicationAudioUrl(candidate);
+        if (url) urls.add(url);
+    };
+
+    const questions = Array.isArray(lesson?.questions) ? lesson.questions : [];
+    for (const q of questions) {
+        if (!q || typeof q !== "object") continue;
+        addCandidate(q.audioPlaybackKey);
+        addCandidate(q.canonicalDrugId);
+        addCandidate(q.drugToPronounce);
+        addCandidate(q.spokenDrug);
+        addCandidate(q.relatedDrug);
+        addCandidate(q.standardName);
+        addCandidate(q.tallManName);
+        addCandidate(q.correctAnswer);
+
+        if (typeof q.id === "string") {
+            const match = q.id.match(/(lasa_\d+)_([AB])/i);
+            if (match) {
+                addCandidate(`${match[1].toLowerCase()}_${match[2].toLowerCase()}`);
+            }
+        }
+        if (typeof q.lasaId === "string" && q.lasaId.trim()) {
+            const pairKey = q.lasaId.trim().toLowerCase();
+            addCandidate(`${pairKey}_a`);
+            addCandidate(`${pairKey}_b`);
+        }
+        if (Array.isArray(q.choices)) {
+            for (const choice of q.choices) {
+                if (typeof choice === "string") addCandidate(choice);
+            }
+        }
+        if (Array.isArray(q.pairs)) {
+            for (const pair of q.pairs) {
+                if (pair && typeof pair === "object") {
+                    addCandidate(pair.left);
+                    addCandidate(pair.right);
+                }
+            }
+        }
+    }
+
+    if (Array.isArray(briefingCards)) {
+        for (const card of briefingCards) {
+            if (!card || typeof card !== "object") continue;
+            addCandidate(card.drugA?.canonicalAudioId);
+            addCandidate(card.drugA?.tallManName);
+            addCandidate(card.drugB?.canonicalAudioId);
+            addCandidate(card.drugB?.tallManName);
+        }
+    }
+
+    return Array.from(urls);
+}
+
+/**
+ * Preloads a list of unique audio URLs using HTML5 Audio (`preload = "auto"`),
+ * reporting incremental progress, enforcing a smooth minimum display duration,
+ * and guaranteeing completion within `timeoutMs` on slow mobile connections.
+ *
+ * @param {string[]} urls
+ * @param {Object} [options]
+ * @param {Function} [options.onProgress]
+ * @param {number} [options.minDurationMs=550]
+ * @param {number} [options.timeoutMs=4500]
+ * @param {AbortSignal} [options.signal]
+ * @returns {Promise<{ loaded: number, total: number, timedOut: boolean, cancelled: boolean }>}
+ */
+export function preloadStageAudio(
+    urls = [],
+    { onProgress, minDurationMs = 550, timeoutMs = 4500, signal } = {}
+) {
+    const uniqueUrls = Array.from(new Set((urls || []).filter(Boolean)));
+    const total = uniqueUrls.length;
+    const startedAt = Date.now();
+
+    const emit = (loaded, percentOverride = null) => {
+        if (typeof onProgress !== "function") return;
+        const percent = percentOverride !== null
+            ? percentOverride
+            : total > 0
+                ? Math.round((loaded / total) * 100)
+                : 100;
+        onProgress({ loaded, total, percent: Math.max(0, Math.min(100, percent)) });
+    };
+
+    if (signal?.aborted) {
+        return Promise.resolve({ loaded: 0, total, timedOut: false, cancelled: true });
+    }
+
+    if (typeof window === "undefined" || typeof window.Audio !== "function") {
+        emit(total, 100);
+        return Promise.resolve({ loaded: total, total, timedOut: false, cancelled: false });
+    }
+
+    return new Promise((resolve) => {
+        let settledCount = 0;
+        let finished = false;
+        let minTimerId = null;
+        let hardTimeoutId = null;
+        let smoothRampId = null;
+        const cleanups = [];
+
+        const cleanupAll = () => {
+            if (minTimerId) { clearTimeout(minTimerId); minTimerId = null; }
+            if (hardTimeoutId) { clearTimeout(hardTimeoutId); hardTimeoutId = null; }
+            if (smoothRampId) { clearTimeout(smoothRampId); smoothRampId = null; }
+            while (cleanups.length > 0) {
+                const fn = cleanups.pop();
+                try { fn(); } catch { /* ignore */ }
+            }
+            if (signal) signal.removeEventListener("abort", handleAbort);
+        };
+
+        const complete = ({ timedOut = false, cancelled = false } = {}) => {
+            if (finished) return;
+            finished = true;
+            cleanupAll();
+            if (!cancelled) emit(total, 100);
+            resolve({ loaded: settledCount, total, timedOut, cancelled });
+        };
+
+        const finishWithMinDuration = (timedOut = false) => {
+            if (finished) return;
+            const elapsed = Date.now() - startedAt;
+            const remaining = Math.max(0, minDurationMs - elapsed);
+            if (remaining === 0) {
+                complete({ timedOut, cancelled: false });
+            } else {
+                minTimerId = setTimeout(() => complete({ timedOut, cancelled: false }), remaining);
+            }
+        };
+
+        const handleAbort = () => complete({ timedOut: false, cancelled: true });
+        if (signal) signal.addEventListener("abort", handleAbort, { once: true });
+
+        // Hard fallback timeout so slow mobile connections never get stuck
+        hardTimeoutId = setTimeout(() => {
+            complete({ timedOut: true, cancelled: false });
+        }, Math.max(timeoutMs, minDurationMs));
+
+        if (total === 0) {
+            emit(0, 35);
+            smoothRampId = setTimeout(() => emit(0, 82), Math.round(minDurationMs * 0.45));
+            finishWithMinDuration(false);
+            return;
+        }
+
+        const markOneSettled = () => {
+            if (finished) return;
+            settledCount += 1;
+            emit(settledCount);
+            if (settledCount >= total) {
+                finishWithMinDuration(false);
+            }
+        };
+
+        emit(0, 8);
+
+        for (const url of uniqueUrls) {
+            const cached = preloadedAudioCache.get(url);
+            if (cached && cached.readyState >= 2) {
+                markOneSettled();
+                continue;
+            }
+
+            try {
+                const audio = new window.Audio();
+                audio.preload = "auto";
+
+                let done = false;
+                const onDone = (ok) => {
+                    if (done) return;
+                    done = true;
+                    audio.removeEventListener("canplaythrough", onReady);
+                    audio.removeEventListener("loadeddata", onReady);
+                    audio.removeEventListener("error", onErr);
+                    if (ok) {
+                        if (preloadedAudioCache.size >= MAX_PRELOADED_AUDIO) {
+                            const oldestKey = preloadedAudioCache.keys().next().value;
+                            if (oldestKey) preloadedAudioCache.delete(oldestKey);
+                        }
+                        preloadedAudioCache.set(url, audio);
+                    }
+                    markOneSettled();
+                };
+                const onReady = () => onDone(true);
+                const onErr = () => onDone(false);
+
+                audio.addEventListener("canplaythrough", onReady, { once: true });
+                audio.addEventListener("loadeddata", onReady, { once: true });
+                audio.addEventListener("error", onErr, { once: true });
+
+                cleanups.push(() => {
+                    audio.removeEventListener("canplaythrough", onReady);
+                    audio.removeEventListener("loadeddata", onReady);
+                    audio.removeEventListener("error", onErr);
+                });
+
+                audio.src = url;
+                audio.load();
+            } catch {
+                markOneSettled();
+            }
+        }
+    });
+}
+
 /**
  * Halts any active medication static audio playback.
  */

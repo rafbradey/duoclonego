@@ -83,15 +83,15 @@ const zoneDefinitions = [
 ];
 
 const sceneTitles = [
-    ["Morning Stockroom Intake", "Rush Shipment Audit", "Stockroom Clearance Sign-Off"],
-    ["Shift Handoff Labels", "Oncology Bay Dividers", "High-Alert Shelf Sign-Off"],
-    ["Morning Queue Check", "Peak-Hour Tray Intercept", "Dispensing Counter Sign-Off"],
-    ["First Phone Read-Back", "Clinic Refill Double-Check", "Final Consultation Sign-Off"]
+    ["Morning Stockroom Intake", "Rush Shipment Audit", "Stockroom Final Check"],
+    ["Shift Handoff Labels", "Oncology Bay Dividers", "High-Alert Shelf Check"],
+    ["Morning Queue Check", "Peak-Hour Tray Intercept", "Counter Final Check"],
+    ["First Phone Read-Back", "Clinic Refill Double-Check", "Final Consultation Check"]
 ];
 export const PHARMACY_ZONES = zoneDefinitions.map((zone, index) => {
     const npcPins = ["a", "b", "c"].map((key, checkpoint) => ({ ...zone.npcPin,
         id: `${zone.npcPin.id}_${key}`, characterId: zone.npcPin.id, checkpointKey: key,
-        checkpointLabel: checkpoint === 2 ? "Pre-Mastery Sign-Off" : `Checkpoint ${key.toUpperCase()}`,
+        checkpointLabel: checkpoint === 2 ? "Final Check" : `Checkpoint ${key.toUpperCase()}`,
         sceneTitle: sceneTitles[index][checkpoint], ...zone.checkpointPositions[checkpoint], mobilePos: zone.mobileCheckpointPositions[checkpoint],
         unlockAfterLevelIndex: [2, 4, 5][checkpoint], pathInsertAfterIndex: [1, 3, 4][checkpoint], gatesMastery: checkpoint === 2 }));
     return { ...zone, npcPins, npcPin: npcPins[0] };

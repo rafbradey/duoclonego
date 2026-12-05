@@ -2,8 +2,8 @@ export const ONBOARDING_STEPS = [
     {
         id: "onb_welcome", targetSelector: '[data-onboarding-target="zone-selector"]', requireTargetClick: false, expression: "excited",
         lines: [
-            { text: "Hi, Pharmacy Intern! I’m Pilly, your pharmacy mentor. Let’s earn your safety clearance together.", expression: "excited" },
-            { text: "Your rotations: Storage → Shelving → Prescription Counter → Counseling Booth. Each station builds on the last.", expression: "guide" }
+            { text: "Hi there! I’m Pilly, your safety guide. Let’s learn to spot look-alike and sound-alike drug names together.", expression: "excited" },
+            { text: "Your stations: Storage → Shelving → Prescription Counter → Counseling Booth. Each zone builds on the last.", expression: "guide" }
         ]
     },
     {
@@ -32,7 +32,7 @@ export const ONBOARDING_STEPS = [
 
 export const ZONE_NARRATIVE_BEATS = {
     storage: { beatId: "zone_intro_storage", title: "Zone 1 Briefing · Storage", lines: [
-        { text: "Welcome to the stockroom, Intern. Safety starts before a medicine reaches the shelf.", expression: "guide" },
+        { text: "Welcome to the stockroom! Safety starts before a medicine reaches the shelf.", expression: "guide" },
         { text: "Compare complete names, separate look-alikes, and earn Platinum clearance for your next rotation.", expression: "proud" }
     ] },
     shelving: { beatId: "zone_intro_shelving", title: "Zone 2 Clearance · Shelving", lines: [
@@ -44,7 +44,7 @@ export const ZONE_NARRATIVE_BEATS = {
         { text: "Match the complete order to the selected medicine. A fellow pharmacist is ready for your independent double-check.", expression: "alert" }
     ] },
     counseling_booth: { beatId: "zone_intro_counseling_booth", title: "Zone 4 Rotation · Counseling Booth", lines: [
-        { text: "Welcome to your final rotation, Intern. A safe handoff includes the patient’s understanding.", expression: "proud" },
+        { text: "Welcome to your final station! Clear communication helps prevent sound-alike mix-ups.", expression: "proud" },
         { text: "Listen closely, confirm the medication name, and use read-back to catch sound-alike confusion.", expression: "guide" }
     ] }
 };
@@ -53,7 +53,7 @@ export const MILESTONE_NARRATIVE_BEATS = {
     milestone_all_zones_mastered: { beatId: "milestone_all_zones_mastered", title: "Full LASA Safety Clearance", lines: [
         { text: "All four rotations mastered: 96/96 Platinum stars! Your careful checks have earned full LASA Safety Clearance.", expression: "excited" },
         { text: "From the stockroom to the patient conversation, you’ve practiced precision at every station.", expression: "proud" },
-        { text: "Keep your skills fresh in the Practice Hub. I’ll be here whenever you need a briefing, Intern!", expression: "guide" }
+        { text: "Keep your skills fresh in the Practice Hub. I’ll be here whenever you want a quick review!", expression: "guide" }
     ] }
 };
 
@@ -78,8 +78,8 @@ export const CONTEXTUAL_GUIDES = {
         guideStep("quests_daily", "quests-daily", "Daily Quests reset at local midnight. Global Achievements below them award a one-time bounty per account.", "proud")
     ],
     profile_analytics: [
-        guideStep("profile_patterns", "profile-analytics", "Longitudinal Accuracy tracks progress. Error Vulnerability Patterns highlight LASA skills that need practice."),
-        guideStep("profile_matrix", "profile-stage-matrix", "Your 24-stage matrix groups ratings by Pharmacy Zone. Earn 24/24 Platinum stars per zone to unlock the next.", "proud")
+        guideStep("profile_patterns", "profile-analytics", "See your accuracy over time and which practice types need a quick review."),
+        guideStep("profile_matrix", "profile-stage-matrix", "Track your stars across all 24 stages and 4 zones. Earn 24/24 Platinum stars per zone to unlock the next.", "proud")
     ],
     mode_look_alike: [
         guideStep("look_compare", "lesson-question-stage", "Compare full medication names, syllable by syllable. Similar packaging or spelling can hide a crucial difference."),

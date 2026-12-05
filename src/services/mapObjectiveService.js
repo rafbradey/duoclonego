@@ -13,7 +13,7 @@ export function getCurrentZoneObjective({ unit, unitIdx = 0, zone, user, isUnitU
     const pins = getZoneNpcPins(zone);
     const pending = (pin) => !(user?.completed_npcs || []).includes(pin.id) && isNpcAvailable(pin, unit, user, isUnitUnlocked).available;
     const signOff = pins.find((pin) => pin.gatesMastery && pending(pin));
-    if (signOff) return { kind: "npc", badge: "PRE-MASTERY SIGN-OFF", title: `${signOff.name.split(" (")[0]} · ${signOff.sceneTitle}`, ctaLabel: `Meet ${signOff.name.split(" (")[0]}`, pin: signOff };
+    if (signOff) return { kind: "npc", badge: "FINAL CHECK", title: `${signOff.name.split(" (")[0]} · ${signOff.sceneTitle}`, ctaLabel: `Meet ${signOff.name.split(" (")[0]}`, pin: signOff };
     const checkpoint = pins.find((pin) => !pin.gatesMastery && pending(pin) && !completed(user, unit.levels[pin.unlockAfterLevelIndex]?.id));
     if (checkpoint) return { kind: "npc", badge: checkpoint.checkpointLabel, title: `${checkpoint.name.split(" (")[0]} · +${getNpcCaseById(checkpoint.id)?.diamondsReward || 0} 💎`, ctaLabel: `Assist ${checkpoint.name.split(" (")[0]}`, pin: checkpoint };
     const levels = unit.levels || [];

@@ -75,7 +75,7 @@ export default function AuthConfirm() {
                     if (profile && profile.is_active === false) {
                         await supabase.auth.signOut();
                         if (active) {
-                            setErrorDetail("This account has been deactivated by an Educator. Contact your instructor to reactivate it.");
+                            setErrorDetail("This account has been deactivated by an Admin. Contact an administrator to reactivate it.");
                             setViewState("error");
                         }
                         return;

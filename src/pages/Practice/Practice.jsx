@@ -74,7 +74,7 @@ function Practice() {
         <div className="practice-hub-container">
             {shouldShowGuide({ user, guideId: "practice_hub", modalOpen: guideModalOpen, loading }) && <ContextualGuide key={user.id} guideId="practice_hub" steps={CONTEXTUAL_GUIDES.practice_hub} />}
             {/* Header Section */}
-            <HubHero zoneKey="shelving" eyebrow="CLINICAL TRAINING LAB" title="Practice Hub" subtitle="Sharpen your recall with spaced reviews, mistake drills, and audio checks—no hearts lost." iconName="practice" pillyExpression="thinking" accentColor="#488bd6">
+            <HubHero zoneKey="shelving" eyebrow="PRACTICE & REVIEW" title="Practice Hub" subtitle="Build confidence with daily reviews, mistake drills, and sound-alike checks—no hearts lost." iconName="practice" pillyExpression="thinking" accentColor="#488bd6">
                 <span className="hub-kpi-chip">Due Today <strong>{dueCount}</strong></span>
                 <span className="hub-kpi-chip">Mistakes <strong>{mistakesCount}</strong></span>
                 <span className="hub-kpi-chip">Mastered <strong>{masteredCount}</strong></span>

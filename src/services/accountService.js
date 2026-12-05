@@ -29,7 +29,7 @@ export function validateAccountDraft(draft = {}, { existingAccounts = [], editin
     if (!/^[a-z0-9._-]{3,32}$/i.test(username)) errors.username = "Use 3–32 letters, numbers, dots, underscores or hyphens.";
     if (!emailPattern.test(email)) errors.email = "Enter a valid email address.";
     for (const [key, value] of [["username", username], ["email", email]]) if (existingAccounts.some(a => a.id !== editingId && clean(a[key]).toLowerCase() === value.toLowerCase())) errors[key] = `An account already uses this ${key === "email" ? "email address" : "username"}.`;
-    if (!["student", "admin"].includes(draft.role)) errors.role = "Choose Student or Educator.";
+    if (!["student", "admin"].includes(draft.role)) errors.role = "Choose Learner or Admin.";
     return { valid: !Object.keys(errors).length, errors };
 }
 export async function listAccounts(currentUser = null) {
@@ -58,12 +58,12 @@ export function resetDemoAccounts() { if (!live()) write(seeds()); }
 export async function createAccount(draft, currentUser = null) {
     try {
         const current = currentUser || await (await import("./userService.js")).getCurrentUser();
-        if (current?.role !== "admin" || current.is_active === false) throw Error("Educator access required.");
+        if (current?.role !== "admin" || current.is_active === false) throw Error("Admin access required.");
         const directory = await listAccounts(current);
         if (!directory.ok) return directory;
         const check = validateAccountDraft(draft, { existingAccounts: directory.accounts });
         if (!check.valid) return { ok: false, errors: check.errors };
-        if (live()) return { ok: false, notice: "New students create their account on the Sign In page. They will then appear here for role and access management." };
+        if (live()) return { ok: false, notice: "New learners create their account on the Sign In page. They will then appear here for role and access management." };
         const account = { id: `acct_${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)}`, display_name: clean(draft.displayName), username: clean(draft.username).toLowerCase(), email: clean(draft.email).toLowerCase(), role: draft.role, is_active: true, xp: 0, created_at: new Date().toISOString(), lastResetRequestedAt: null };
         write([...directory.accounts, account]);
         return { ok: true, account };
@@ -71,13 +71,13 @@ export async function createAccount(draft, currentUser = null) {
 }
 export function accountChangeGuard(account, updates, accounts, currentUser) {
     if (account?.id === currentUser?.id && updates.is_active === false) return "You cannot deactivate your own active account.";
-    if (account?.role === "admin" && account.is_active && (updates.role === "student" || updates.is_active === false) && !accounts.some(a => a.id !== account.id && a.role === "admin" && a.is_active)) return "Keep at least one active Educator account so you aren't locked out.";
+    if (account?.role === "admin" && account.is_active && (updates.role === "student" || updates.is_active === false) && !accounts.some(a => a.id !== account.id && a.role === "admin" && a.is_active)) return "Keep at least one active Admin account so you aren't locked out.";
     return "";
 }
 export async function updateAccount(accountId, updates, currentUser = null) {
     try {
         const current = currentUser || await (await import("./userService.js")).getCurrentUser();
-        if (current?.role !== "admin" || current.is_active === false) throw Error("Educator access required.");
+        if (current?.role !== "admin" || current.is_active === false) throw Error("Admin access required.");
         const directory = await listAccounts(current);
         if (!directory.ok) return directory;
         const target = directory.accounts.find(a => a.id === accountId);
