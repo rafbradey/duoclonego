@@ -68,22 +68,6 @@
     opacity: 1;
 }
 
-/* Rhythmic dance fallback when a custom non-default costume is equipped */
-.stage-loading-costume-wrap {
-    display: grid;
-    place-items: center;
-}
-
-.stage-loading-costume-img {
-    width: 168px;
-    height: 168px;
-    object-fit: contain;
-    user-select: none;
-    transform-origin: center bottom;
-    animation: pillyCostumeDance 760ms cubic-bezier(0.35, 0.05, 0.25, 1) infinite;
-    filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--bg-page) 40%, transparent));
-}
-
 .stage-loading-shadow {
     width: 104px;
     height: 16px;
@@ -253,21 +237,6 @@
     }
 }
 
-@keyframes pillyCostumeDance {
-    0%, 100% {
-        transform: translateY(0) rotate(-7deg) scale(1, 1);
-    }
-    25% {
-        transform: translateY(5px) rotate(0deg) scale(1.06, 0.93);
-    }
-    50% {
-        transform: translateY(0) rotate(7deg) scale(1, 1);
-    }
-    75% {
-        transform: translateY(-10px) rotate(0deg) scale(0.97, 1.05);
-    }
-}
-
 @keyframes pillyNoteFloatLeft {
     0% {
         opacity: 0;
@@ -316,11 +285,6 @@
         height: 158px;
     }
 
-    .stage-loading-costume-img {
-        width: 150px;
-        height: 150px;
-    }
-
     .stage-loading-tip {
         padding: 0.8rem 1rem;
     }
@@ -333,7 +297,6 @@
 /* Reduced motion: static dance-1 frame, no bounces or floating notes */
 @media (prefers-reduced-motion: reduce) {
     .stage-loading-shadow,
-    .stage-loading-costume-img,
     .stage-loading-note {
         animation: none;
     }

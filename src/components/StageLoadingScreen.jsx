@@ -1,6 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { getPillyCostumeAsset, PILLY_COSTUME_PORTRAITS } from "../config/pillyAssets.js";
-import useEquippedPillyCostume from "../hooks/useEquippedPillyCostume.js";
 import "./StageLoadingScreen.css";
 
 const FRAME_INTERVAL_MS = 190;
@@ -46,14 +44,12 @@ function getInitialReducedMotion() {
  */
 function StageLoadingScreen({
     progress = 0,
-    statusLabel = "Loading audio...",
+    statusLabel = "Loading...",
     stageTitle = "",
     tipSeed = ""
 }) {
     const [frameIndex, setFrameIndex] = useState(0);
     const [reducedMotion, setReducedMotion] = useState(getInitialReducedMotion);
-    const equippedCostume = useEquippedPillyCostume();
-    const hasCustomCostume = Boolean(equippedCostume && Object.hasOwn(PILLY_COSTUME_PORTRAITS, equippedCostume));
 
     const clampedProgress = Math.max(0, Math.min(100, Math.round(Number(progress) || 0)));
     const tipText = useMemo(() => pickDeterministicTip(tipSeed || stageTitle), [tipSeed, stageTitle]);
@@ -83,12 +79,12 @@ function StageLoadingScreen({
 
     // Cycle dance frames at ~5.25 FPS (190ms) unless reduced motion is enabled
     useEffect(() => {
-        if (reducedMotion || hasCustomCostume) return undefined;
+        if (reducedMotion) return undefined;
         const intervalId = window.setInterval(() => {
             setFrameIndex((prev) => (prev + 1) % PILLY_DANCE_FRAMES.length);
         }, FRAME_INTERVAL_MS);
         return () => window.clearInterval(intervalId);
-    }, [reducedMotion, hasCustomCostume]);
+    }, [reducedMotion]);
 
     const visibleFrame = reducedMotion ? 0 : frameIndex;
 
@@ -104,40 +100,27 @@ function StageLoadingScreen({
                     <span className="stage-loading-note stage-loading-note-2" aria-hidden="true">♫</span>
                     <span className="stage-loading-note stage-loading-note-3" aria-hidden="true">♪</span>
 
-                    {hasCustomCostume ? (
-                        <div className="stage-loading-sprite-box stage-loading-costume-wrap">
-                            <img
-                                src={getPillyCostumeAsset(equippedCostume)}
-                                alt="Pilly dancing while stage audio loads"
-                                width={180}
-                                height={180}
-                                className="stage-loading-costume-img"
-                                decoding="async"
-                            />
-                        </div>
-                    ) : (
-                        <div
-                            className="stage-loading-sprite-box"
-                            data-active-frame={visibleFrame + 1}
-                        >
-                            {PILLY_DANCE_FRAMES.map((src, idx) => {
-                                const isActive = idx === visibleFrame;
-                                return (
-                                    <img
-                                        key={src}
-                                        src={src}
-                                        alt={isActive ? "Pilly dancing while stage audio loads" : ""}
-                                        aria-hidden={isActive ? undefined : "true"}
-                                        width={180}
-                                        height={180}
-                                        decoding="async"
-                                        data-dance-frame={idx + 1}
-                                        className={`stage-loading-frame ${isActive ? "is-active" : ""}`}
-                                    />
-                                );
-                            })}
-                        </div>
-                    )}
+                    <div
+                        className="stage-loading-sprite-box"
+                        data-active-frame={visibleFrame + 1}
+                    >
+                        {PILLY_DANCE_FRAMES.map((src, idx) => {
+                            const isActive = idx === visibleFrame;
+                            return (
+                                <img
+                                    key={src}
+                                    src={src}
+                                    alt={isActive ? "Pilly dancing while stage loads" : ""}
+                                    aria-hidden={isActive ? undefined : "true"}
+                                    width={180}
+                                    height={180}
+                                    decoding="async"
+                                    data-dance-frame={idx + 1}
+                                    className={`stage-loading-frame ${isActive ? "is-active" : ""}`}
+                                />
+                            );
+                        })}
+                    </div>
 
                     <div className="stage-loading-shadow" aria-hidden="true" />
                 </div>

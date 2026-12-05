@@ -58,7 +58,6 @@ function LessonSession() {
     const [hearts, setHearts] = useState(5);
     const [loading, setLoading] = useState(true);
     const [loadProgress, setLoadProgress] = useState(8);
-    const [loadStatusLabel, setLoadStatusLabel] = useState("Loading audio...");
     const answerRecordedRef = useRef(false);
     const soundSession = useRef(null);
     useEffect(() => {
@@ -92,22 +91,19 @@ function LessonSession() {
         const preloadPreparedStage = async (prepared, briefingCards = []) => {
             const audioUrls = collectStageAudioUrls(prepared, briefingCards);
             if (!isMounted) return;
-            setLoadStatusLabel(audioUrls.length > 0 ? "Loading audio..." : "Preparing stage...");
             await preloadStageAudio(audioUrls, {
                 minDurationMs: 550,
                 timeoutMs: 4500,
                 signal: preloadController.signal,
-                onProgress: ({ loaded, total, percent }) => {
+                onProgress: ({ percent }) => {
                     if (!isMounted) return;
                     setLoadProgress(percent);
-                    setLoadStatusLabel(total > 0 ? `Loading audio (${loaded}/${total})...` : "Preparing stage...");
                 }
             });
         };
         async function loadData() {
             setLoading(true);
             setLoadProgress(8);
-            setLoadStatusLabel("Loading audio...");
             answerRecordedRef.current = false;
             classSaved.current = false;
             setClassSave(null); setClassError("");
@@ -486,7 +482,7 @@ function LessonSession() {
         return (
             <StageLoadingScreen
                 progress={holdLoadingPreview && !loading ? 68 : loadProgress}
-                statusLabel={holdLoadingPreview && !loading ? "Loading audio..." : loadStatusLabel}
+                statusLabel="Loading..."
                 stageTitle={lesson?.title || ""}
                 tipSeed={lesson?.id || lessonId || unitId || stageId || ""}
             />
