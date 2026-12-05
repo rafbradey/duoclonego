@@ -1,5 +1,8 @@
 import { useMemo } from "react";
 import DancingPillySprite from "./DancingPillySprite/DancingPillySprite.jsx";
+import ThemeAmbientLayer from "./ThemeAmbientLayer/ThemeAmbientLayer.jsx";
+import { getThemeLoadingSceneUrl } from "../config/themeMediaConfig.js";
+import useActiveDocumentTheme from "../hooks/useActiveDocumentTheme.js";
 import "./StageLoadingScreen.css";
 
 const STAGE_LOADING_TIPS = [
@@ -32,20 +35,38 @@ function StageLoadingScreen({
     statusLabel = "Loading...",
     stageTitle = "",
     tipSeed = "",
+    themeId = null,
     ariaLabel = "Preparing lesson stage"
 }) {
+    const activeThemeId = useActiveDocumentTheme(themeId);
+    const loadingSceneUrl = getThemeLoadingSceneUrl(activeThemeId);
     const clampedProgress = Math.max(0, Math.min(100, Math.round(Number(progress) || 0)));
     const tipText = useMemo(() => pickDeterministicTip(tipSeed || stageTitle), [tipSeed, stageTitle]);
 
     return (
         <section
-            className="stage-loading-screen"
+            className={`stage-loading-screen${loadingSceneUrl ? " has-theme-scene" : ""}`}
             data-testid="stage-loading-screen"
+            data-loading-theme={activeThemeId}
             aria-label={ariaLabel}
         >
+            {loadingSceneUrl && (
+                <div className="stage-loading-scene-layer" aria-hidden="true">
+                    <img
+                        src={loadingSceneUrl}
+                        alt=""
+                        className="stage-loading-scene-img"
+                        decoding="async"
+                    />
+                    <div className="stage-loading-scene-scrim" />
+                </div>
+            )}
+            <ThemeAmbientLayer themeId={activeThemeId} variant="loading" />
+
             <div className="stage-loading-inner">
                 <DancingPillySprite
                     size={176}
+                    themeId={activeThemeId}
                     alt="Pilly dancing while stage loads"
                     className="stage-loading-mascot-stage"
                 />

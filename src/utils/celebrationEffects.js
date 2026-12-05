@@ -1,4 +1,5 @@
 import { playStudioSfx } from "../services/sfxBankService.js";
+import { playThemeSfx } from "../services/audioService.js";
 
 const MUTE_KEY = "duoclongo_completion_muted";
 export const STAR_INTERVAL_MS = 180;
@@ -32,6 +33,8 @@ export function playVictorySound(stars, { muted = isCelebrationMuted() } = {}) {
     if (muted || typeof window === "undefined") return () => {};
     const tier = getCelebrationTier(stars);
     if (tier.stars >= 2) {
+        const themeCue = playThemeSfx("victory", { muted });
+        if (themeCue.played) return themeCue.stop;
         const studioCue = tier.stars >= 3 ? "victory_platinum" : "victory_standard";
         const studio = playStudioSfx(studioCue, { muted });
         if (studio.played) return studio.stop;

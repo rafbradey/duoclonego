@@ -1,0 +1,283 @@
+{
+  "provider": "ElevenLabs",
+  "format": "mp3_44100_128",
+  "generatedAt": "2026-12-05T20:58:16.050Z",
+  "themes": {
+    "midnight_galaxy": {
+      "rarity": "rare",
+      "cues": {
+        "tap": {
+          "path": "/assets/audio/themes/midnight_galaxy/tap.mp3",
+          "durationSeconds": 0.5,
+          "defaultGain": 0.52,
+          "fileSizeBytes": 8820
+        },
+        "diamond": {
+          "path": "/assets/audio/themes/midnight_galaxy/diamond.mp3",
+          "durationSeconds": 1,
+          "defaultGain": 0.6,
+          "fileSizeBytes": 17179
+        },
+        "victory": {
+          "path": "/assets/audio/themes/midnight_galaxy/victory.mp3",
+          "durationSeconds": 2.2,
+          "defaultGain": 0.68,
+          "fileSizeBytes": 36405
+        }
+      }
+    },
+    "neon_lab": {
+      "rarity": "rare",
+      "cues": {
+        "tap": {
+          "path": "/assets/audio/themes/neon_lab/tap.mp3",
+          "durationSeconds": 0.5,
+          "defaultGain": 0.5,
+          "fileSizeBytes": 8820
+        },
+        "diamond": {
+          "path": "/assets/audio/themes/neon_lab/diamond.mp3",
+          "durationSeconds": 1,
+          "defaultGain": 0.58,
+          "fileSizeBytes": 17179
+        },
+        "victory": {
+          "path": "/assets/audio/themes/neon_lab/victory.mp3",
+          "durationSeconds": 2.2,
+          "defaultGain": 0.66,
+          "fileSizeBytes": 36405
+        }
+      }
+    },
+    "sakura": {
+      "rarity": "rare",
+      "cues": {
+        "tap": {
+          "path": "/assets/audio/themes/sakura/tap.mp3",
+          "durationSeconds": 0.5,
+          "defaultGain": 0.52,
+          "fileSizeBytes": 8820
+        },
+        "diamond": {
+          "path": "/assets/audio/themes/sakura/diamond.mp3",
+          "durationSeconds": 1,
+          "defaultGain": 0.58,
+          "fileSizeBytes": 17179
+        },
+        "victory": {
+          "path": "/assets/audio/themes/sakura/victory.mp3",
+          "durationSeconds": 2.2,
+          "defaultGain": 0.66,
+          "fileSizeBytes": 36405
+        }
+      }
+    },
+    "arctic": {
+      "rarity": "rare",
+      "cues": {
+        "tap": {
+          "path": "/assets/audio/themes/arctic/tap.mp3",
+          "durationSeconds": 0.5,
+          "defaultGain": 0.52,
+          "fileSizeBytes": 8820
+        },
+        "diamond": {
+          "path": "/assets/audio/themes/arctic/diamond.mp3",
+          "durationSeconds": 1,
+          "defaultGain": 0.6,
+          "fileSizeBytes": 17179
+        },
+        "victory": {
+          "path": "/assets/audio/themes/arctic/victory.mp3",
+          "durationSeconds": 2.2,
+          "defaultGain": 0.66,
+          "fileSizeBytes": 36405
+        }
+      }
+    },
+    "sunset": {
+      "rarity": "rare",
+      "cues": {
+        "tap": {
+          "path": "/assets/audio/themes/sunset/tap.mp3",
+          "durationSeconds": 0.5,
+          "defaultGain": 0.54,
+          "fileSizeBytes": 8820
+        },
+        "diamond": {
+          "path": "/assets/audio/themes/sunset/diamond.mp3",
+          "durationSeconds": 1,
+          "defaultGain": 0.6,
+          "fileSizeBytes": 17179
+        },
+        "victory": {
+          "path": "/assets/audio/themes/sunset/victory.mp3",
+          "durationSeconds": 2.2,
+          "defaultGain": 0.68,
+          "fileSizeBytes": 36405
+        }
+      }
+    },
+    "ember": {
+      "rarity": "epic",
+      "cues": {
+        "tap": {
+          "path": "/assets/audio/themes/ember/tap.mp3",
+          "durationSeconds": 0.5,
+          "defaultGain": 0.54,
+          "fileSizeBytes": 8820
+        },
+        "diamond": {
+          "path": "/assets/audio/themes/ember/diamond.mp3",
+          "durationSeconds": 1,
+          "defaultGain": 0.62,
+          "fileSizeBytes": 17179
+        },
+        "victory": {
+          "path": "/assets/audio/themes/ember/victory.mp3",
+          "durationSeconds": 2.2,
+          "defaultGain": 0.7,
+          "fileSizeBytes": 36405
+        }
+      }
+    },
+    "mystic_forest": {
+      "rarity": "epic",
+      "cues": {
+        "tap": {
+          "path": "/assets/audio/themes/mystic_forest/tap.mp3",
+          "durationSeconds": 0.5,
+          "defaultGain": 0.52,
+          "fileSizeBytes": 8820
+        },
+        "diamond": {
+          "path": "/assets/audio/themes/mystic_forest/diamond.mp3",
+          "durationSeconds": 1,
+          "defaultGain": 0.6,
+          "fileSizeBytes": 17179
+        },
+        "victory": {
+          "path": "/assets/audio/themes/mystic_forest/victory.mp3",
+          "durationSeconds": 2.2,
+          "defaultGain": 0.68,
+          "fileSizeBytes": 36405
+        }
+      }
+    },
+    "retro_terminal": {
+      "rarity": "epic",
+      "cues": {
+        "tap": {
+          "path": "/assets/audio/themes/retro_terminal/tap.mp3",
+          "durationSeconds": 0.5,
+          "defaultGain": 0.48,
+          "fileSizeBytes": 8820
+        },
+        "diamond": {
+          "path": "/assets/audio/themes/retro_terminal/diamond.mp3",
+          "durationSeconds": 1,
+          "defaultGain": 0.56,
+          "fileSizeBytes": 17179
+        },
+        "victory": {
+          "path": "/assets/audio/themes/retro_terminal/victory.mp3",
+          "durationSeconds": 2.2,
+          "defaultGain": 0.64,
+          "fileSizeBytes": 36405
+        }
+      }
+    },
+    "biohazard_lab": {
+      "rarity": "epic",
+      "cues": {
+        "tap": {
+          "path": "/assets/audio/themes/biohazard_lab/tap.mp3",
+          "durationSeconds": 0.5,
+          "defaultGain": 0.52,
+          "fileSizeBytes": 8820
+        },
+        "diamond": {
+          "path": "/assets/audio/themes/biohazard_lab/diamond.mp3",
+          "durationSeconds": 1,
+          "defaultGain": 0.6,
+          "fileSizeBytes": 17179
+        },
+        "victory": {
+          "path": "/assets/audio/themes/biohazard_lab/victory.mp3",
+          "durationSeconds": 2.2,
+          "defaultGain": 0.66,
+          "fileSizeBytes": 36405
+        }
+      }
+    },
+    "candy_pop": {
+      "rarity": "epic",
+      "cues": {
+        "tap": {
+          "path": "/assets/audio/themes/candy_pop/tap.mp3",
+          "durationSeconds": 0.5,
+          "defaultGain": 0.54,
+          "fileSizeBytes": 8820
+        },
+        "diamond": {
+          "path": "/assets/audio/themes/candy_pop/diamond.mp3",
+          "durationSeconds": 1,
+          "defaultGain": 0.6,
+          "fileSizeBytes": 17179
+        },
+        "victory": {
+          "path": "/assets/audio/themes/candy_pop/victory.mp3",
+          "durationSeconds": 2.2,
+          "defaultGain": 0.68,
+          "fileSizeBytes": 36405
+        }
+      }
+    },
+    "cosmic_nebula": {
+      "rarity": "legendary",
+      "cues": {
+        "tap": {
+          "path": "/assets/audio/themes/cosmic_nebula/tap.mp3",
+          "durationSeconds": 0.5,
+          "defaultGain": 0.54,
+          "fileSizeBytes": 8820
+        },
+        "diamond": {
+          "path": "/assets/audio/themes/cosmic_nebula/diamond.mp3",
+          "durationSeconds": 1,
+          "defaultGain": 0.64,
+          "fileSizeBytes": 17179
+        },
+        "victory": {
+          "path": "/assets/audio/themes/cosmic_nebula/victory.mp3",
+          "durationSeconds": 2.3,
+          "defaultGain": 0.72,
+          "fileSizeBytes": 37659
+        }
+      }
+    },
+    "golden_scholar": {
+      "rarity": "legendary",
+      "cues": {
+        "tap": {
+          "path": "/assets/audio/themes/golden_scholar/tap.mp3",
+          "durationSeconds": 0.5,
+          "defaultGain": 0.54,
+          "fileSizeBytes": 8820
+        },
+        "diamond": {
+          "path": "/assets/audio/themes/golden_scholar/diamond.mp3",
+          "durationSeconds": 1,
+          "defaultGain": 0.64,
+          "fileSizeBytes": 17179
+        },
+        "victory": {
+          "path": "/assets/audio/themes/golden_scholar/victory.mp3",
+          "durationSeconds": 2.3,
+          "defaultGain": 0.72,
+          "fileSizeBytes": 37659
+        }
+      }
+    }
+  }
+}

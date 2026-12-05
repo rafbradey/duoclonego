@@ -27,6 +27,7 @@ import { createSession, recordSessionAnswer, prepareSessionLesson, evaluateAnswe
 import { getCurrentUser, deductHeart, classifyQuestionDriver, recordAnswerAnalytics, markLasaPairsSeen } from "../../services/userService.js";
 import { generatePracticeSession, recordQuestionOutcome } from "../../services/practiceService.js";
 import { playCorrectSound, playIncorrectSound, collectStageAudioUrls, preloadStageAudio, resolveStageVoiceKey, setSessionVoice } from "../../services/audioService.js";
+import { stopLegendaryBgm } from "../../services/bgmService.js";
 import StageLoadingScreen from "../../components/StageLoadingScreen.jsx";
 import QuestionRenderer from "../../components/QuestionCard/QuestionRenderer.jsx";
 import FeedbackDrawer from "../../components/FeedbackDrawer/FeedbackDrawer.jsx";
@@ -154,6 +155,7 @@ function LessonSession() {
     const answerRecordedRef = useRef(false);
     const soundSession = useRef(null);
     useEffect(() => {
+        stopLegendaryBgm();
         const token = {}; soundSession.current = token;
         return () => { if (soundSession.current === token) soundSession.current = null; };
     }, [lessonId, unitId, classCode, stageId]);

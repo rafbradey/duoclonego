@@ -1,5 +1,6 @@
 import { isCelebrationMuted, setCelebrationMuted } from "./celebrationEffects.js";
 import { playStudioSfx } from "../services/sfxBankService.js";
+import { playThemeSfx } from "../services/audioService.js";
 export const isSfxMuted = () => isCelebrationMuted();
 export const setSfxMuted = (muted) => setCelebrationMuted(muted);
 export const toggleSfxMuted = () => { const muted = !isSfxMuted(); setSfxMuted(muted); return muted; };
@@ -34,6 +35,7 @@ function cue(notes, { forceUnmuted = false } = {}) {
     } catch { /* Autoplay, unavailable and interrupted audio must never break a UI action. */ }
 }
 export const playNavTapSound = (options) => {
+    if (playThemeSfx("tap", options).played) return;
     if (playStudioSfx("nav_tap", options).played) return;
     cue([[780, 980, .045, .045]], options);
 };

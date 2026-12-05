@@ -33,6 +33,8 @@ import OutOfHeartsModal from "../../components/OutOfHeartsModal/OutOfHeartsModal
 import OnboardingTour from "../../components/OnboardingTour/OnboardingTour.jsx";
 import PillyDialogueBox from "../../components/PillyDialogue/PillyDialogueBox.jsx";
 import { shouldStartOnboarding, shouldStartNpcWelcomeGuide, getPendingNarrativeBeat } from "../../services/pillyService.js";
+import { preloadThemeSfx } from "../../services/audioService.js";
+import { syncLegendaryBgmForTheme, stopLegendaryBgm } from "../../services/bgmService.js";
 import { ZONE_NARRATIVE_BEATS } from "../../data/pillyScripts.js";
 import "./Learn.css";
 
@@ -103,6 +105,15 @@ function Learn() {
     const [units, setUnits] = useState([]);
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    useEffect(() => {
+        if (!user) return undefined;
+        const themeId = user.equipped_theme || "default";
+        preloadThemeSfx(themeId);
+        syncLegendaryBgmForTheme(themeId, { active: true });
+        return () => {
+            stopLegendaryBgm();
+        };
+    }, [user]);
     const [, refreshPreview] = useState(0);
     const adminPreview = isAdminZonePreviewEnabled(user);
     const [selectedZoneIdx, setSelectedZoneIdx] = useState(null);

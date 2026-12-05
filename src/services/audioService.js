@@ -1,5 +1,7 @@
 import { isCelebrationMuted } from "../utils/celebrationEffects.js";
 import { playStudioSfx } from "./sfxBankService.js";
+import { duckLegendaryBgm } from "./bgmService.js";
+import { getActiveDocumentThemeId, getThemeMedia } from "../config/themeMediaConfig.js";
 import audioMapping from "../data/audioMapping.json" with { type: "json" };
 import audioVoicesConfig from "../data/audioVoices.json" with { type: "json" };
 
@@ -173,6 +175,7 @@ const DIAMOND_HIT_MIN_GAP_MS = 45;
  */
 export function playDiamondLaunch() {
     if (isCelebrationMuted()) return false;
+    if (playThemeSfx("diamond").played) return true;
     if (playStudioSfx("diamond_launch").played) return true;
     return withRunningAudioContext((ctx) => {
         const now = ctx.currentTime;
@@ -269,6 +272,233 @@ export function playDiamondHit(index = 0) {
 
 export const playDiamondSparkle = playDiamondLaunch;
 export const playDiamondCollect = playDiamondHit;
+
+const MAX_THEME_AUDIO = 36;
+const themeRawBuffers = new Map();
+const themeDecodedBuffers = new Map();
+const themePendingLoads = new Map();
+const themeFetchBlocked = new Set();
+const activeThemeStops = new Set();
+
+function isThemeAudioBufferCapable() {
+    if (typeof window === "undefined" || typeof window.fetch !== "function") return false;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    return Boolean(
+        AudioCtx &&
+        AudioCtx.prototype &&
+        typeof AudioCtx.prototype.decodeAudioData === "function" &&
+        typeof AudioCtx.prototype.createBufferSource === "function"
+    );
+}
+
+function resolveThemeCueMeta(themeId, cueName) {
+    const resolvedTheme = themeId || getActiveDocumentThemeId();
+    const media = getThemeMedia(resolvedTheme);
+    const meta = media?.sfxCues?.[cueName];
+    if (!meta?.path) return null;
+    return { themeId: media.id, cueName, meta, cacheKey: `${media.id}:${cueName}` };
+}
+
+async function decodeThemeCue(resolved) {
+    if (!resolved || !isThemeAudioBufferCapable()) return null;
+    const { cacheKey, meta } = resolved;
+    if (themeDecodedBuffers.has(cacheKey)) return themeDecodedBuffers.get(cacheKey);
+    if (themePendingLoads.has(cacheKey)) return themePendingLoads.get(cacheKey);
+
+    const promise = (async () => {
+        try {
+            let raw = themeRawBuffers.get(cacheKey);
+            if (!raw) {
+                const url = resolveAssetPath(meta.path);
+                if (!url) return null;
+                const res = await window.fetch(url);
+                if (res.status !== 200) {
+                    themeFetchBlocked.add(cacheKey);
+                    return null;
+                }
+                const buf = await res.arrayBuffer();
+                if (!buf || buf.byteLength <= 1024) {
+                    themeFetchBlocked.add(cacheKey);
+                    return null;
+                }
+                themeFetchBlocked.delete(cacheKey);
+                raw = buf;
+                themeRawBuffers.set(cacheKey, raw);
+            }
+            const ctx = getAudioContext();
+            if (!ctx) return null;
+            const decoded = await ctx.decodeAudioData(raw.slice(0));
+            if (themeDecodedBuffers.size >= MAX_THEME_AUDIO) {
+                const oldest = themeDecodedBuffers.keys().next().value;
+                if (oldest) themeDecodedBuffers.delete(oldest);
+            }
+            themeDecodedBuffers.set(cacheKey, decoded);
+            return decoded;
+        } catch {
+            return null;
+        } finally {
+            themePendingLoads.delete(cacheKey);
+        }
+    })();
+
+    themePendingLoads.set(cacheKey, promise);
+    return promise;
+}
+
+function playThemeHtmlFallback(resolved, { gain, playbackRate = 1.0 } = {}) {
+    if (typeof window === "undefined" || typeof window.Audio !== "function") {
+        return { played: false, stop: () => {} };
+    }
+    const url = resolveAssetPath(resolved.meta.path);
+    if (!url) return { played: false, stop: () => {} };
+    try {
+        const audio = new window.Audio(url);
+        audio.preload = "auto";
+        audio.volume = Number.isFinite(Number(gain))
+            ? Math.max(0, Math.min(1, Number(gain)))
+            : (resolved.meta.defaultGain ?? 0.58);
+        audio.playbackRate = Math.max(0.5, Math.min(2.0, Number(playbackRate) || 1.0));
+        let stopped = false;
+        const stop = () => {
+            if (stopped) return;
+            stopped = true;
+            activeThemeStops.delete(stop);
+            try { audio.pause(); audio.currentTime = 0; } catch { /* ignore */ }
+        };
+        audio.addEventListener("ended", () => { stopped = true; activeThemeStops.delete(stop); }, { once: true });
+        audio.addEventListener("error", () => { stopped = true; activeThemeStops.delete(stop); }, { once: true });
+        activeThemeStops.add(stop);
+        const p = audio.play();
+        if (p && typeof p.catch === "function") p.catch(stop);
+        return { played: true, stop };
+    } catch {
+        return { played: false, stop: () => {} };
+    }
+}
+
+export function hasThemeSfx(themeId = null, cueName = "tap") {
+    return Boolean(resolveThemeCueMeta(themeId, cueName));
+}
+
+export function stopAllThemeSfx() {
+    activeThemeStops.forEach((stop) => {
+        try { stop(); } catch { /* ignore */ }
+    });
+    activeThemeStops.clear();
+}
+
+export function preloadThemeSfx(themeId = null) {
+    if (!isThemeAudioBufferCapable()) return Promise.resolve(0);
+    const resolvedTheme = themeId || getActiveDocumentThemeId();
+    const cues = ["tap", "diamond", "victory"].map((cue) => resolveThemeCueMeta(resolvedTheme, cue)).filter(Boolean);
+    if (cues.length === 0) return Promise.resolve(0);
+    return Promise.all(cues.map((c) => decodeThemeCue(c))).then((res) => res.filter(Boolean).length);
+}
+
+export function playThemeSfx(
+    cueName,
+    { themeId = null, gain, playbackRate = 1.0, muted = undefined, forceUnmuted = false } = {}
+) {
+    const noop = { played: false, stop: () => {} };
+    if (!isThemeAudioBufferCapable()) return noop;
+
+    const isMuted = typeof muted === "boolean" ? muted : (!forceUnmuted && isCelebrationMuted());
+    if (isMuted) return noop;
+
+    const resolved = resolveThemeCueMeta(themeId, cueName);
+    if (!resolved) return noop;
+
+    const decoded = themeDecodedBuffers.get(resolved.cacheKey);
+    if (!decoded) {
+        if (themeFetchBlocked.has(resolved.cacheKey)) {
+            return playThemeHtmlFallback(resolved, { gain, playbackRate });
+        }
+        decodeThemeCue(resolved).catch(() => {});
+        return noop;
+    }
+
+    const ctx = getAudioContext();
+    if (!ctx) return noop;
+
+    let source = null;
+    let gainNode = null;
+    let stopped = false;
+
+    const stop = () => {
+        if (stopped) return;
+        stopped = true;
+        activeThemeStops.delete(stop);
+        try {
+            if (gainNode && ctx.state === "running") {
+                const now = ctx.currentTime;
+                gainNode.gain.cancelScheduledValues(now);
+                gainNode.gain.setValueAtTime(Math.max(0.0001, gainNode.gain.value), now);
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.02);
+            }
+            source?.stop?.(ctx.currentTime + 0.025);
+        } catch {
+            try { source?.stop?.(); } catch { /* ignore */ }
+        }
+        try { source?.disconnect(); } catch { /* ignore */ }
+        try { gainNode?.disconnect(); } catch { /* ignore */ }
+    };
+
+    const startBuffer = () => {
+        if (stopped || ctx.state !== "running") return;
+        try {
+            source = ctx.createBufferSource();
+            gainNode = ctx.createGain();
+            source.buffer = decoded;
+            source.playbackRate.value = Math.max(0.5, Math.min(2.0, Number(playbackRate) || 1.0));
+            const targetGain = Number.isFinite(Number(gain))
+                ? Math.max(0, Math.min(1, Number(gain)))
+                : (resolved.meta.defaultGain ?? 0.58);
+            gainNode.gain.setValueAtTime(targetGain, ctx.currentTime);
+            source.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            source.onended = () => {
+                stopped = true;
+                activeThemeStops.delete(stop);
+                try { source?.disconnect(); } catch { /* ignore */ }
+                try { gainNode?.disconnect(); } catch { /* ignore */ }
+            };
+            activeThemeStops.add(stop);
+            source.start(ctx.currentTime);
+        } catch {
+            stop();
+        }
+    };
+
+    if (ctx.state === "running") {
+        startBuffer();
+        return { played: true, stop };
+    }
+    if (ctx.state === "suspended") {
+        Promise.resolve(ctx.resume()).then(startBuffer).catch(stop);
+        return { played: true, stop };
+    }
+    return noop;
+}
+
+export async function playThemePreviewSample(themeId, { cueName = "victory" } = {}) {
+    stopAllThemeSfx();
+    const resolved = resolveThemeCueMeta(themeId, cueName) || resolveThemeCueMeta(themeId, "diamond");
+    if (!resolved) {
+        const res = playStudioSfx("victory_standard", { allowDisabled: false });
+        return { played: res.played, durationMs: 1400, stop: res.stop };
+    }
+    const immediate = playThemeSfx(resolved.cueName, { themeId: resolved.themeId });
+    if (immediate.played) {
+        return { played: true, durationMs: Math.round((resolved.meta.durationSeconds || 2) * 1000), stop: immediate.stop };
+    }
+    await decodeThemeCue(resolved);
+    const decodedPlay = playThemeSfx(resolved.cueName, { themeId: resolved.themeId });
+    if (decodedPlay.played) {
+        return { played: true, durationMs: Math.round((resolved.meta.durationSeconds || 2) * 1000), stop: decodedPlay.stop };
+    }
+    const htmlPlay = playThemeHtmlFallback(resolved);
+    return { played: htmlPlay.played, durationMs: Math.round((resolved.meta.durationSeconds || 2) * 1000), stop: htmlPlay.stop };
+}
 
 /**
  * Resolves the relative path into an absolute URL respecting Vite's BASE_URL.
@@ -684,6 +914,7 @@ export function preloadStageAudio(
 export function stopMedicationAudio(onlyInstance = null) {
     if (!activeAudioInstance) return;
     if (onlyInstance && activeAudioInstance !== onlyInstance) return;
+    duckLegendaryBgm(false);
 
     const cancel = activeAudioCancel;
     const instance = activeAudioInstance;
@@ -767,6 +998,7 @@ export function playMedicationAudio(
         const finishCleanly = () => {
             if (settled) return;
             settled = true;
+            duckLegendaryBgm(false);
             detachListeners();
             if (activeAudioInstance === audio) {
                 activeAudioInstance = null;
@@ -777,6 +1009,7 @@ export function playMedicationAudio(
 
         const handlePlay = () => {
             if (settled) return;
+            duckLegendaryBgm(true);
             if (typeof onStart === "function") onStart(selectedVoice);
         };
 
@@ -787,6 +1020,7 @@ export function playMedicationAudio(
         const handleError = (e) => {
             if (settled) return;
             settled = true;
+            duckLegendaryBgm(false);
             detachListeners();
             if (activeAudioInstance === audio) {
                 activeAudioInstance = null;
@@ -893,9 +1127,18 @@ export function speakDrugName(text, { rate = 0.85, pitch = 1.0, onStart, onEnd, 
             }
         }
 
-        if (typeof onStart === "function") utterance.onstart = onStart;
-        if (typeof onEnd === "function") utterance.onend = onEnd;
-        if (typeof onError === "function") utterance.onerror = onError;
+        utterance.onstart = (event) => {
+            duckLegendaryBgm(true);
+            if (typeof onStart === "function") onStart(event);
+        };
+        utterance.onend = (event) => {
+            duckLegendaryBgm(false);
+            if (typeof onEnd === "function") onEnd(event);
+        };
+        utterance.onerror = (event) => {
+            duckLegendaryBgm(false);
+            if (typeof onError === "function") onError(event);
+        };
 
         window.speechSynthesis.speak(utterance);
         return utterance;

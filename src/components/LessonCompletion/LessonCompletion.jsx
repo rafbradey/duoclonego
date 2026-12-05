@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { ArrowRight, Check, X, ChevronRight, RotateCcw, Clock, RotateCw } from "lucide-react";
 import Mascot from "../Mascot/Mascot.jsx";
 import DancingPillySprite from "../DancingPillySprite/DancingPillySprite.jsx";
+import ThemeAmbientLayer from "../ThemeAmbientLayer/ThemeAmbientLayer.jsx";
 import { getLocalTodayDate } from "../../services/streakService.js";
 import { calculateLessonXP, calculateBalancedLessonRewards } from "../../services/lessonEngine.js";
 import {
@@ -298,6 +299,7 @@ function LessonCompletion({ session, lesson }) {
 
     return (
         <div className="completion-root">
+            <ThemeAmbientLayer variant="victory" />
             <LevelUpToast user={user} />
             <div className={`completion-card duo-card celebration-tier-${celebrationStars}`}>
                 <div className="completion-sound-controls" aria-label="Celebration sound controls">

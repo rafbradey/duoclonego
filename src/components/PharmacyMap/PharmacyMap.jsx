@@ -14,6 +14,7 @@ import { getPillyAsset } from "../../config/pillyAssets.js";
 import { buildSmoothFloorSegmentPath, getCurrentZoneObjective } from "../../services/mapObjectiveService.js";
 import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import PharmacyZoneBackdrop from "./PharmacyZoneBackdrop.jsx";
+import ThemeAmbientLayer from "../ThemeAmbientLayer/ThemeAmbientLayer.jsx";
 import { CLASS_MODES, getClassZoneMapState } from "../../services/classZoneService.js";
 import "./PharmacyMap.css";
 
@@ -149,6 +150,7 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked:
         <section className={`pharmacy-zone${classZone ? " pharmacy-class-zone" : ""}`} style={{ "--zone-accent": zone.accentColor }} aria-label={classZone ? `${classZone.title} Class Zone pharmacy learning map` : `${zone.zoneName} pharmacy learning map`}>
             <div className={`pharmacy-map-canvas ${!isUnitUnlocked ? "zone-locked" : ""}`}>
                 <PharmacyZoneBackdrop zoneKey={zone.zoneKey} isLocked={!isUnitUnlocked} />
+                <ThemeAmbientLayer variant="map" />
                 {renderFloorPaths(pathPoints)}
                 {renderFloorPaths(mobilePathPoints, true)}
                 {!suppressHotspots && getZoneHotspots(zone).map((hotspot) => {

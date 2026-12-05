@@ -102,7 +102,25 @@
     100% { opacity: 0; transform: translate(12px, -22px) scale(1.05) rotate(18deg); }
 }
 
+.dancing-pilly-stage.is-pack-cosmic .dancing-pilly-frame,
+.dancing-pilly-stage.is-pack-cyber .dancing-pilly-frame,
+.dancing-pilly-stage.is-pack-royal .dancing-pilly-frame,
+.dancing-pilly-stage.is-pack-ember .dancing-pilly-frame,
+.dancing-pilly-stage.is-pack-mystic .dancing-pilly-frame {
+    filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--color-primary) 35%, transparent));
+}
+
+.dancing-pilly-stage.is-pack-cosmic .dancing-pilly-box {
+    animation: pillyZeroGFloat 2.4s ease-in-out infinite;
+}
+
+@keyframes pillyZeroGFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .dancing-pilly-stage.is-pack-cosmic .dancing-pilly-box,
     .dancing-pilly-shadow,
     .dancing-pilly-note {
         animation: none;
