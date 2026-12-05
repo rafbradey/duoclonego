@@ -4,7 +4,27 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import TallManText from "../TallManText/TallManText.jsx";
 import QuestionInfoModal from "../QuestionCard/QuestionInfoModal.jsx";
+import { getDistinguishingSegments, lookupLasaDrugMeta } from "../../utils/orthographicDiff.js";
 import "./FeedbackDrawer.css";
+
+function renderDiffLockWord(word, peerWord, tone) {
+    const segments = getDistinguishingSegments(word, peerWord);
+    return (
+        <span className="diff-lock-word">
+            {segments.map((seg, idx) =>
+                seg.isDiff ? (
+                    <strong key={idx} className={`diff-lock-bracket is-${tone}`}>
+                        {seg.text}
+                    </strong>
+                ) : (
+                    <span key={idx} className="diff-lock-shared">
+                        {seg.text}
+                    </span>
+                )
+            )}
+        </span>
+    );
+}
 
 function formatCompactTip(rawText) {
     const clean = String(rawText || "").replace(/\s+/g, " ").trim();
@@ -21,9 +41,23 @@ function FeedbackDrawer({ evaluation, question, onContinue }) {
 
     if (!evaluation) return null;
 
-    const { isCorrect, correctAnswer, explanation } = evaluation;
+    const { isCorrect, correctAnswer, selectedAnswer, explanation } = evaluation;
     const compactRiskSummary = formatCompactTip(evaluation.riskSummary);
     const showFallbackExplanation = Boolean(!compactRiskSummary && explanation);
+    const cleanSelected = typeof selectedAnswer === "string" ? selectedAnswer.trim() : "";
+    const cleanCorrect = typeof correctAnswer === "string" ? correctAnswer.trim() : "";
+    const isJsonAnswer = cleanSelected.startsWith("{") || cleanSelected.startsWith("[");
+    const showDiffLock = Boolean(
+        !isCorrect
+        && cleanSelected
+        && cleanCorrect
+        && !isJsonAnswer
+        && cleanSelected.toLowerCase() !== cleanCorrect.toLowerCase()
+    );
+    const selectedMeta = showDiffLock ? lookupLasaDrugMeta(cleanSelected) : null;
+    const correctMeta = showDiffLock ? lookupLasaDrugMeta(cleanCorrect) : null;
+    const wrongDisplay = selectedMeta?.tallManName || cleanSelected;
+    const correctDisplay = correctMeta?.tallManName || cleanCorrect;
     const hasSourceInfo = Boolean(
         question && (
             question.sourceUrl ||
@@ -64,6 +98,26 @@ function FeedbackDrawer({ evaluation, question, onContinue }) {
                                 </span>
                             )}
                         </div>
+
+                        {showDiffLock && (
+                            <div className="feedback-diff-lock" data-testid="diff-lock-comparison" aria-label="Side-by-side medication comparison">
+                                <div className="diff-lock-col is-wrong">
+                                    <span className="diff-lock-tag">Your pick</span>
+                                    {renderDiffLockWord(wrongDisplay, correctDisplay, "wrong")}
+                                    {selectedMeta?.classOrIndication && (
+                                        <span className="diff-lock-use">{selectedMeta.classOrIndication}</span>
+                                    )}
+                                </div>
+                                <span className="diff-lock-vs" aria-hidden="true">↔</span>
+                                <div className="diff-lock-col is-correct">
+                                    <span className="diff-lock-tag">Correct drug</span>
+                                    {renderDiffLockWord(correctDisplay, wrongDisplay, "correct")}
+                                    {correctMeta?.classOrIndication && (
+                                        <span className="diff-lock-use">{correctMeta.classOrIndication}</span>
+                                    )}
+                                </div>
+                            </div>
+                        )}
 
                         {showFallbackExplanation && (
                             <p className="feedback-explanation body-text-sm">

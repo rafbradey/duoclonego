@@ -1,0 +1,53 @@
+/* ==========================================================================
+   Minimalist Representational Drug Category Cue (Theme-Token Compliant)
+   ========================================================================== */
+
+.drug-category-cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    background: color-mix(in srgb, var(--color-secondary) 14%, var(--bg-page));
+    color: var(--ui-secondary-ink);
+    border: 1px solid color-mix(in srgb, var(--color-secondary) 36%, var(--border-color));
+    width: fit-content;
+    margin: 0 auto;
+}
+
+.drug-category-cue.is-compact {
+    padding: 0.16rem 0.48rem;
+    font-size: 0.68rem;
+}
+
+.drug-category-cue-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.drug-category-cue.cue-high_alert_iv,
+.drug-category-cue.cue-oncology_immune {
+    background: color-mix(in srgb, var(--color-danger) 12%, var(--bg-page));
+    color: var(--ui-danger-ink);
+    border-color: color-mix(in srgb, var(--color-danger) 35%, var(--border-color));
+}
+
+.drug-category-cue.cue-cardiovascular,
+.drug-category-cue.cue-hormone_steroid {
+    background: color-mix(in srgb, var(--color-accent) 14%, var(--bg-page));
+    color: var(--color-accent);
+    border-color: color-mix(in srgb, var(--color-accent) 38%, var(--border-color));
+}
+
+.drug-category-cue.cue-anti_infective,
+.drug-category-cue.cue-oral_relief {
+    background: color-mix(in srgb, var(--color-primary) 13%, var(--bg-page));
+    color: var(--ui-accent-ink);
+    border-color: color-mix(in srgb, var(--color-primary) 36%, var(--border-color));
+}

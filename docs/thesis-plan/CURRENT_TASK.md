@@ -389,3 +389,49 @@ Wire `NewTermBriefing` cleanly into `src/pages/Lesson/LessonSession.jsx`:
   - Verified `buildMicroChunkPlan` across all 24 curriculum stages (`<= 2` pairs per cycle, 0 lost questions, 0 preview cycles when `Pair Preview = OFF`).
   - Verified live in headless Chrome at `390×844` (mobile) and `1280×800` (desktop): Cycle 1 (`1 OF 2` → `2 OF 2` → Quick Warm-Up → `Continue to Practice →` → `CYCLE 1` Q1–Q2) → Cycle 2 (`1 OF 2` → `2 OF 2` → `Continue to Practice →` → `CYCLE 2` Q3), plus `Pair Preview = OFF` landing directly on Question 1 with zero console errors and zero overflow.
   - `npm run lint` (`0 errors, 0 warnings`), `node scripts/auditThemeSurfaces.js` (`0 unreviewed literals`), regression suite (`testPhase1.js`, `testPhase3.js`, `testPhase4.js`, `testPhase414.js`, `testPhase418.js`, `testPhase5B.js`, `testPhase5C.js`, `testPhase6A.js`), and `npm run build` all passed.
+
+
+
+## Research-Backed Pedagogical Overhaul Log
+- **Visual Assets & Seductive Details Avoidance (`public/assets/pilly/dance/dance-1.png`..`4.png`, `src/components/DancingPillySprite/`, `src/components/StageLoadingScreen.jsx`, `src/components/LessonCompletion/LessonCompletion.jsx`, `src/utils/drugCategoryCue.js`, `src/components/DrugCategoryCue/`):**
+  - Verified all 4 RGBA transparent celebratory dancing Pilly frames normalized at `256×256` and extracted a reusable `<DancingPillySprite />` (`prefers-reduced-motion` safe, semantic tokens only) used strictly on `StageLoadingScreen` and `LessonCompletion` victory screens—never during active Micro-Previews or question retrieval.
+  - Added minimalist representational dual-coding SVG category cues (`DrugCategoryCue`) covering all 8 drug domains across all 50 LASA pairs, rendered beside each drug's 1-line plain-English distinction on Micro-Preview cards.
+- **Automated Stage Cognitive-Load Audit (`scripts/auditStageCognitiveLoad.js`, `docs/thesis-plan/RESEARCH_BACKING.md`):**
+  - Added automated audit verifying all 20 regular stages (`<= 2` pairs per cycle), all 4 Unit Mastery stages (`100%` zone pair coverage), all 50 LASA pairs (orthographic/Tall Man distinction, verified audio keys + MP3 files on disk, 1-line plain-English copy free of role jargon, category cues), and all 4 `256×256` RGBA dance frames.
+  - Logged Bhat & Gutzwiller (2026, DOI `10.1016/j.hfh.2026.100123`) and Mayer's Seductive Details avoidance / dual-coding signaling into `docs/thesis-plan/RESEARCH_BACKING.md`.
+- **Synchronized Diff-Beam Preview, Capstone Interleaving, Diff-Lock Feedback & Unassisted Unit Mastery (`src/utils/orthographicDiff.js`, `src/services/termPrimerService.js`, `src/components/AudioPronounceButton/AudioPronounceButton.jsx`, `src/components/NewTermBriefing/`, `src/components/FeedbackDrawer/`, `src/pages/Lesson/LessonSession.jsx`):**
+  - Upgraded `NewTermBriefing` with `STEP X OF Y · PAIR PREVIEW`, `<DrugCategoryCue />`, calm static Pilly (`pilly-thinking.png`), `100dvh` zero-scroll framing, and synchronized orthographic Diff-Beam pulse (`@keyframes tmlSignalPulse` + `@keyframes tmlSharedDim`) firing on card entry and pronunciation tap (`onPlayStart`).
+  - Enhanced `buildMicroChunkPlan` to guarantee every regular multi-pair stage finishes with a `MIXED CHECK` capstone drawing across earlier chunks (`rawPoolQuestions`), and added `buildZoneMasteryInterleavedQuestions` so Unit Mastery skips all Micro-Previews (`UNIT MASTERY · ALL PAIRS`) and interleaves 100% of unique Zone pairs unassisted.
+  - Added side-by-side **Diff-Lock Error Comparison** (`data-testid="diff-lock-comparison"`, `@keyframes diffLockBracket`) inside `FeedbackDrawer` on wrong answers, contrasting `Your pick` vs `Correct drug` with animated highlight brackets under differing Tall Man/orthographic letters and 1-line plain-English distinctions.
+- **Verification (All Passed):**
+  - `node scripts/auditStageCognitiveLoad.js`: PASSED (`20 regular stages (all <= 2 pairs/cycle), 4 Unit Mastery stages (100% zone pair coverage), 50 LASA pairs (Tall Man + audio + 1-line plain copy + category cues), and 4 dance sprites verified.`).
+  - Headless Chrome (`390×844` mobile & `1280×800` desktop): verified Cycle 1 Diff-Beam + Category Cues + `100dvh` zero-overflow framing + zero Dancing Pilly during encoding/retrieval → wrong-answer Diff-Lock brackets (`DEPO vs ALPRAZ` / `DOCE vs SONE`) → Cycle 2 → Capstone `MIXED CHECK` → Stage Complete 4-frame `DancingPillySprite` → Unit Mastery unassisted `UNIT MASTERY · ALL PAIRS` with zero console errors.
+  - `npm run lint` (`0 errors, 0 warnings`), `node scripts/auditThemeSurfaces.js` (`0 unreviewed literals`), regression suite (`testPhase1.js`, `testPhase3.js`, `testPhase4.js`, `testPhase414.js`, `testPhase418.js`, `testPhase5B.js`, `testPhase5C.js`, `testPhase6A.js`), and `npm run build` (`✓ built in 888ms`) all passed. No Supabase SQL migrations were changed.
+
+
+## ElevenLabs Multi-Voice HVPT Audio & 1-by-1 Spoken Tall Man Highlight Log
+- **Archive & 4-Voice HVPT Asset Generation (`archive/audio/azure-jenny-v1/`, `scripts/generateElevenLabsAudio.js`, `public/audio/lasa/{matilda,roger,alice,charlie}/`, `src/data/audioVoices.json`, `src/data/audioMapping.json`, `src/data/audioManifest.json`, `scripts/validateLasaAudio.js`):**
+  - Archived all 100 original Azure `en-US-JennyNeural` MP3s (plus prior `audioManifest.json` and `audioMapping.json`) outside `public/` under `archive/audio/azure-jenny-v1/`.
+  - Generated 400 static ElevenLabs `eleven_multilingual_v2` (`mp3_22050_32`) HVPT pronunciation clips across 4 distinct speakers (`Matilda` US-F, `Roger` US-M, `Alice` UK-F, `Charlie` AU-M; `1.90 MB` total across all 400 clips, `388` API calls / `3,932` chars with intra-voice deduplication, zero runtime API calls).
+  - Updated `scripts/validateLasaAudio.js` to audit all 4 voice folders (`400/400` valid files, `0` orphans).
+- **Multi-Voice HVPT Rotation & Audio-Locked 1-by-1 Tall Man Highlight (`src/services/audioService.js`, `src/components/AudioPronounceButton/AudioPronounceButton.jsx`, `src/components/NewTermBriefing/NewTermBriefing.jsx`, `src/components/NewTermBriefing/NewTermBriefing.css`):**
+  - Added multi-voice HVPT rotation (`getHvptVoices`, `getMedicationAudioVariants`, `voiceMode: "hvpt"`) in `audioService.js` so drug pronunciations rotate across Matilda, Roger, Alice, and Charlie without repeating the same speaker back-to-back.
+  - Updated `AudioPronounceButton` with `onPlayEnd`, `voiceMode`, and `isExternallyPlaying` props.
+  - Replaced simultaneous Pair Preview highlighting in `NewTermBriefing` with strictly **1-by-1 audio-locked Tall Man background highlighting** (`speakingSide: "A" | "B" | null`): neither Tall Man run has a background highlight when idle; ONLY Drug 1's differing letters highlight while Drug 1 is spoken, and ONLY Drug 2's differing letters highlight while Drug 2 is spoken, with an automatic `1 → 2` card-entry walkthrough plus a `"Listen 1 → 2"` replay pill.
+- **English-Only `eleven_turbo_v2` Standard American (`en-US`) HVPT Voice Refinement:**
+  - Archived British/Australian (`archive/audio/elevenlabs-non-us/`) and `eleven_multilingual_v2` (`archive/audio/elevenlabs-multilingual-v2/`) clips outside `public/` after diagnosing that `eleven_multilingual_v2` auto-detected standalone pharmaceutical names into non-English accents.
+  - Regenerated all 400 static MP3 clips on ElevenLabs' strictly **English-only `eleven_turbo_v2`** (`langs: 1`, `stability: 0.85`, `similarity_boost: 0.80`) across 4 Standard American voices: **Bella** (US-F default), **Eric** (US-M), **Matilda** (US-F), and **Brian** (US-M) — `1.82 MB` total, `0` orphans.
+- **Verification (All Passed):**
+  - `node scripts/validateLasaAudio.js`: `400/400` valid MP3 clips (`1.82 MB`) across `bella, eric, matilda, brian`, `0` orphans.
+  - `node scripts/auditStageCognitiveLoad.js`: PASSED (`20` regular stages, `4` Unit Mastery stages, `50` pairs, `4` dance sprites).
+  - Headless Chrome (`390×844` & `1280×800`): verified `seqStep1: [true, false]`, `seqStep2: [false, true]`, `idleAfterEnd: 0`, all 4 English-only Standard American voices (`bella`, `brian`, `eric`, `matilda`) rotated cleanly with zero audio/console errors and zero viewport overflow.
+  - `npm run lint` (`0 errors, 0 warnings`), `node scripts/auditThemeSurfaces.js` (`0 unreviewed literals`), `testPhase6A.js`, and `npm run build` (`✓ built in 1.54s`) all passed. No Supabase SQL migrations were changed.
+
+
+## Blocked-by-Stage Acquisition & Multi-Talker HVPT Transfer Log
+- **1 Consistent Voice Per Regular Stage → Full 4-Voice HVPT on Mastery & Practice (`src/services/audioService.js`, `src/pages/Lesson/LessonSession.jsx`, `src/components/NewTermBriefing/NewTermBriefing.jsx`, `src/components/AudioPronounceButton/AudioPronounceButton.jsx`):**
+  - Added `resolveStageVoiceKey(lesson)`, `setSessionVoice(voiceKey)`, and `getSessionVoice()` in `audioService.js` and aligned `collectStageAudioUrls` so `StageLoadingScreen` preloads the stage's exact voice MP3s.
+  - Balanced all 20 regular stages evenly across the 4 English-only Standard American speakers (`bella: 5, eric: 5, matilda: 5, brian: 5`), pinning 1 consistent speaker across every Pair Preview card and retrieval question within each regular stage (eliminating mid-stage talker-normalization friction while retaining 1-by-1 audio-locked Tall Man highlighting).
+  - Unit Mastery (`4/4` mastery stages) and Practice Hub (SRS review) clear the stage voice lock (`null`) to run full **4-voice mixed HVPT rotation** for speaker-independent transfer.
+- **Verified Post-2020 HVPT References Recorded (`docs/thesis-plan/RESEARCH_BACKING.md`, `AGENTS.md`, `GEMINI.md`):**
+  - Added verified APA 7th citations and DOIs for Fuhrmeister & Myers (2020, `10.3758/s13414-019-01925-y`), Zhang, Cheng, & Zhang (2021, `10.1044/2021_JSLHR-21-00181`), and Uchihara, Karas, & Thomson (2025, `10.1017/S0272263125100879`), plus updated `AGENTS.md` and `GEMINI.md` recall notes for all future agents.

@@ -1,0 +1,44 @@
+{
+  "provider": "ElevenLabs",
+  "model": "eleven_turbo_v2",
+  "outputFormat": "mp3_22050_32",
+  "defaultVoice": "bella",
+  "voices": [
+    {
+      "key": "bella",
+      "label": "Bella",
+      "gender": "female",
+      "accent": "American",
+      "role": "Standard American Educator",
+      "isDefault": true,
+      "basePath": "/audio/lasa/bella"
+    },
+    {
+      "key": "eric",
+      "label": "Eric",
+      "gender": "male",
+      "accent": "American",
+      "role": "Standard American Clear",
+      "isDefault": false,
+      "basePath": "/audio/lasa/eric"
+    },
+    {
+      "key": "matilda",
+      "label": "Matilda",
+      "gender": "female",
+      "accent": "American",
+      "role": "Standard American Professional",
+      "isDefault": false,
+      "basePath": "/audio/lasa/matilda"
+    },
+    {
+      "key": "brian",
+      "label": "Brian",
+      "gender": "male",
+      "accent": "American",
+      "role": "Standard American Narrator",
+      "isDefault": false,
+      "basePath": "/audio/lasa/brian"
+    }
+  ]
+}

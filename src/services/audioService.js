@@ -1,5 +1,6 @@
 import { isCelebrationMuted } from "../utils/celebrationEffects.js";
 import audioMapping from "../data/audioMapping.json" with { type: "json" };
+import audioVoicesConfig from "../data/audioVoices.json" with { type: "json" };
 
 /**
  * Audio Feedback & Medication Pronunciation Service.
@@ -17,6 +18,7 @@ import audioMapping from "../data/audioMapping.json" with { type: "json" };
 
 let audioCtx = null;
 let activeAudioInstance = null;
+let activeAudioCancel = null;
 let lastDiamondHitAt = 0;
 
 function getAudioContext() {
@@ -274,14 +276,74 @@ function resolveAssetPath(relPath) {
     return `${cleanBase}${cleanRel}`;
 }
 
+const HVPT_VOICES = Array.isArray(audioVoicesConfig?.voices) ? audioVoicesConfig.voices : [];
+const DEFAULT_VOICE_KEY = audioVoicesConfig?.defaultVoice || HVPT_VOICES[0]?.key || "bella";
+const voiceRotationIndexByDrug = new Map();
+let globalHvptRotationCursor = 0;
+let sessionPinnedVoiceKey = null;
+
+export function getHvptVoices() {
+    return HVPT_VOICES;
+}
+
 /**
- * Resolves a medication identifier (canonical ID, generic name, or Tall Man form)
- * to its pre-generated static audio URL.
+ * Sets (or clears with `null`) the active stage's blocked speaker voice.
+ * Regular curriculum stages pin 1 consistent Standard American voice across
+ * the whole stage (Blocked-by-Stage acquisition), while Unit Mastery and
+ * Practice Hub clear it (`null`) for full 4-voice HVPT transfer rotation.
  *
- * @param {string|Object} identifier - Medication key (e.g., "lasa_001_a", "bupropion", "buPROPion")
- * @returns {string|null} Resolved audio asset URL or null
+ * @param {string|null} voiceKey
  */
-export function getMedicationAudioUrl(identifier) {
+export function setSessionVoice(voiceKey) {
+    if (!voiceKey) {
+        sessionPinnedVoiceKey = null;
+        return;
+    }
+    const valid = HVPT_VOICES.some((v) => v.key === voiceKey);
+    sessionPinnedVoiceKey = valid ? voiceKey : null;
+}
+
+export function getSessionVoice() {
+    return sessionPinnedVoiceKey;
+}
+
+/**
+ * Resolves the deterministic blocked voice for a regular curriculum stage
+ * (balanced 5 stages per speaker across all 20 regular stages), or `null`
+ * for Unit Mastery, Practice Hub, Trial, and Custom Class Zones so they use
+ * full multi-talker HVPT rotation.
+ *
+ * @param {Object|null} lesson
+ * @returns {string|null}
+ */
+export function resolveStageVoiceKey(lesson) {
+    if (!lesson || HVPT_VOICES.length === 0) return null;
+    if (
+        lesson.isPractice ||
+        lesson.isTrial ||
+        lesson.isMasteryLevel ||
+        lesson.isMastery ||
+        lesson.isClassZone ||
+        String(lesson.id || "").toLowerCase().includes("mastery")
+    ) {
+        return null;
+    }
+    const match = String(lesson.id || "").match(/(\d+)/);
+    const num = match ? parseInt(match[1], 10) : 1;
+    // Skip every 6th level (mastery levels 6, 12, 18, 24) so all 20 regular stages
+    // distribute evenly (5 each) across all 4 Standard American voices.
+    const regularIndex = Math.max(0, num - Math.floor((num - 1) / 6) - 1);
+    return HVPT_VOICES[regularIndex % HVPT_VOICES.length]?.key || DEFAULT_VOICE_KEY;
+}
+
+function swapVoiceFolder(relPath, voiceKey) {
+    if (!relPath || !voiceKey || HVPT_VOICES.length === 0) return relPath;
+    const match = relPath.match(/^(\/?audio\/lasa\/)([^/]+)\/(.+\.mp3)$/i);
+    if (!match) return relPath;
+    return `${match[1]}${voiceKey}/${match[3]}`;
+}
+
+function resolveRawMappingPath(identifier) {
     if (!identifier) return null;
 
     let key = "";
@@ -294,30 +356,84 @@ export function getMedicationAudioUrl(identifier) {
     if (!key) return null;
 
     // 1. Direct key match (canonical ID or exact casing)
-    if (audioMapping[key]) {
-        return resolveAssetPath(audioMapping[key]);
-    }
+    if (audioMapping[key]) return audioMapping[key];
 
     // 2. Lowercase match
     const lowerKey = key.toLowerCase();
-    if (audioMapping[lowerKey]) {
-        return resolveAssetPath(audioMapping[lowerKey]);
-    }
+    if (audioMapping[lowerKey]) return audioMapping[lowerKey];
 
     // 3. Normalized alphanumeric match
     const normKey = lowerKey.replace(/[^a-z0-9_-]/g, "");
-    if (audioMapping[normKey]) {
-        return resolveAssetPath(audioMapping[normKey]);
-    }
+    if (audioMapping[normKey]) return audioMapping[normKey];
 
     // 4. Case-insensitive key scan
     const mappingKeys = Object.keys(audioMapping);
     const matchedKey = mappingKeys.find((k) => k.toLowerCase() === lowerKey);
-    if (matchedKey && audioMapping[matchedKey]) {
-        return resolveAssetPath(audioMapping[matchedKey]);
-    }
+    if (matchedKey && audioMapping[matchedKey]) return audioMapping[matchedKey];
 
     return null;
+}
+
+/**
+ * Resolves a medication identifier (canonical ID, generic name, or Tall Man form)
+ * to its pre-generated static audio URL.
+ *
+ * @param {string|Object} identifier - Medication key (e.g., "lasa_001_a", "bupropion", "buPROPion")
+ * @param {Object} [options]
+ * @param {string} [options.voiceId] - Optional HVPT voice key (e.g., "matilda", "roger", "alice", "charlie")
+ * @returns {string|null} Resolved audio asset URL or null
+ */
+export function getMedicationAudioUrl(identifier, { voiceId = null } = {}) {
+    const rawRelPath = resolveRawMappingPath(identifier);
+    if (!rawRelPath) return null;
+    const adjusted = voiceId ? swapVoiceFolder(rawRelPath, voiceId) : rawRelPath;
+    return resolveAssetPath(adjusted);
+}
+
+/**
+ * Returns all available HVPT voice audio variants for a medication.
+ * @param {string|Object} identifier
+ * @returns {Array<{ voice: Object, url: string }>}
+ */
+export function getMedicationAudioVariants(identifier) {
+    const rawRelPath = resolveRawMappingPath(identifier);
+    if (!rawRelPath) return [];
+    if (HVPT_VOICES.length === 0) {
+        return [{ voice: { key: DEFAULT_VOICE_KEY, label: DEFAULT_VOICE_KEY }, url: resolveAssetPath(rawRelPath) }];
+    }
+    return HVPT_VOICES.map((voice) => ({
+        voice,
+        url: resolveAssetPath(swapVoiceFolder(rawRelPath, voice.key))
+    }));
+}
+
+function selectHvptVoice(rawRelPath, { voiceId = null, voiceMode = "hvpt" } = {}) {
+    if (HVPT_VOICES.length === 0) {
+        return { key: DEFAULT_VOICE_KEY, label: DEFAULT_VOICE_KEY };
+    }
+    if (voiceId) {
+        const found = HVPT_VOICES.find((v) => v.key === voiceId);
+        if (found) return found;
+    }
+    if (sessionPinnedVoiceKey) {
+        const pinned = HVPT_VOICES.find((v) => v.key === sessionPinnedVoiceKey);
+        if (pinned) return pinned;
+    }
+    if (voiceMode === "default") {
+        return HVPT_VOICES.find((v) => v.key === DEFAULT_VOICE_KEY) || HVPT_VOICES[0];
+    }
+    // Rotate across speakers per drug so learners experience High-Variability Phonetic Training (HVPT)
+    const cacheKey = String(rawRelPath || "").toLowerCase();
+    const prevIdx = voiceRotationIndexByDrug.get(cacheKey);
+    let nextIdx;
+    if (typeof prevIdx === "number") {
+        nextIdx = (prevIdx + 1) % HVPT_VOICES.length;
+    } else {
+        nextIdx = globalHvptRotationCursor % HVPT_VOICES.length;
+        globalHvptRotationCursor = (globalHvptRotationCursor + 1) % HVPT_VOICES.length;
+    }
+    voiceRotationIndexByDrug.set(cacheKey, nextIdx);
+    return HVPT_VOICES[nextIdx];
 }
 
 /**
@@ -342,9 +458,10 @@ const preloadedAudioCache = new Map();
  */
 export function collectStageAudioUrls(lesson, briefingCards = []) {
     const urls = new Set();
+    const stageVoiceKey = resolveStageVoiceKey(lesson);
     const addCandidate = (candidate) => {
         if (!candidate) return;
-        const url = getMedicationAudioUrl(candidate);
+        const url = getMedicationAudioUrl(candidate, { voiceId: stageVoiceKey });
         if (url) urls.add(url);
     };
 
@@ -554,39 +671,67 @@ export function preloadStageAudio(
 
 /**
  * Halts any active medication static audio playback.
+ * When `onlyInstance` is provided, only stops playback if that exact HTMLAudioElement
+ * is still the active instance (preventing an unmounting button from killing another clip).
+ *
+ * @param {HTMLAudioElement|null} [onlyInstance=null]
  */
-export function stopMedicationAudio() {
-    if (activeAudioInstance) {
+export function stopMedicationAudio(onlyInstance = null) {
+    if (!activeAudioInstance) return;
+    if (onlyInstance && activeAudioInstance !== onlyInstance) return;
+
+    const cancel = activeAudioCancel;
+    const instance = activeAudioInstance;
+    activeAudioCancel = null;
+    activeAudioInstance = null;
+
+    if (typeof cancel === "function") {
         try {
-            activeAudioInstance.pause();
-            activeAudioInstance.currentTime = 0;
-            activeAudioInstance.src = "";
+            cancel();
         } catch {
-            // Ignore audio pause error
+            // Ignore cleanup error
         }
-        activeAudioInstance = null;
+        return;
+    }
+
+    try {
+        instance.pause();
+        instance.currentTime = 0;
+    } catch {
+        // Ignore audio pause error
     }
 }
 
 /**
- * Plays the pre-generated Azure Neural static audio for a medication.
- * Falls back to Web Speech API if the static audio asset is unmapped.
+ * Plays the pre-generated static HVPT neural audio for a medication.
+ * Automatically rotates across available HVPT voices unless `voiceId` is pinned
+ * or `voiceMode: "default"` is specified.
  *
  * @param {string|Object} identifier - Medication identifier or name
  * @param {Object} [options]
- * @param {number} [options.rate=1.0] - Playback rate (0.7x for slow, 1.0x for normal)
- * @param {Function} [options.onStart] - Callback when playback begins
+ * @param {number} [options.rate=1.0] - Playback rate (0.75x for slow, 1.0x for normal)
+ * @param {string|null} [options.voiceId=null] - Optional explicit voice key ("matilda", "roger", "alice", "charlie")
+ * @param {"hvpt"|"default"} [options.voiceMode="hvpt"] - Multi-voice HVPT rotation vs primary voice only
+ * @param {Function} [options.onStart] - Callback when playback begins (receives voice metadata)
  * @param {Function} [options.onEnd] - Callback when playback ends
  * @param {Function} [options.onError] - Callback on playback failure
  * @returns {HTMLAudioElement|SpeechSynthesisUtterance|null}
  */
-export function playMedicationAudio(identifier, { rate = 1.0, fallback = true, onStart, onEnd, onError } = {}) {
+export function playMedicationAudio(
+    identifier,
+    { rate = 1.0, fallback = true, voiceId = null, voiceMode = "hvpt", onStart, onEnd, onError } = {}
+) {
     if (!identifier) return null;
 
-    // Ensure all prior audio is silenced
+    // Ensure all prior audio is silenced cleanly
     stopSpeech();
 
-    const audioUrl = getMedicationAudioUrl(identifier);
+    const rawRelPath = resolveRawMappingPath(identifier);
+    const selectedVoice = rawRelPath ? selectHvptVoice(rawRelPath, { voiceId, voiceMode }) : null;
+    const audioUrl = rawRelPath
+        ? resolveAssetPath(swapVoiceFolder(rawRelPath, selectedVoice?.key))
+        : null;
+
     if (!audioUrl) {
         // Fallback: Web Speech API only if fallback is enabled
         if (fallback && typeof identifier === "string" && isSpeechSupported()) {
@@ -604,33 +749,77 @@ export function playMedicationAudio(identifier, { rate = 1.0, fallback = true, o
 
     try {
         const audio = new Audio(audioUrl);
+        audio.preload = "auto";
         audio.playbackRate = rate;
-        activeAudioInstance = audio;
+        let settled = false;
 
-        audio.addEventListener("play", () => {
-            if (typeof onStart === "function") onStart();
-        });
+        const detachListeners = () => {
+            audio.removeEventListener("play", handlePlay);
+            audio.removeEventListener("ended", handleEnded);
+            audio.removeEventListener("error", handleError);
+        };
 
-        audio.addEventListener("ended", () => {
+        const finishCleanly = () => {
+            if (settled) return;
+            settled = true;
+            detachListeners();
             if (activeAudioInstance === audio) {
                 activeAudioInstance = null;
+                activeAudioCancel = null;
             }
-            if (typeof onEnd === "function") onEnd();
-        });
+            if (typeof onEnd === "function") onEnd(selectedVoice);
+        };
 
-        audio.addEventListener("error", (e) => {
+        const handlePlay = () => {
+            if (settled) return;
+            if (typeof onStart === "function") onStart(selectedVoice);
+        };
+
+        const handleEnded = () => {
+            finishCleanly();
+        };
+
+        const handleError = (e) => {
+            if (settled) return;
+            settled = true;
+            detachListeners();
             if (activeAudioInstance === audio) {
                 activeAudioInstance = null;
+                activeAudioCancel = null;
             }
             if (typeof onError === "function") onError(e);
-        });
+        };
 
-        audio.play().catch((err) => {
-            if (activeAudioInstance === audio) {
-                activeAudioInstance = null;
+        audio.addEventListener("play", handlePlay);
+        audio.addEventListener("ended", handleEnded);
+        audio.addEventListener("error", handleError);
+
+        activeAudioInstance = audio;
+        activeAudioCancel = () => {
+            detachListeners();
+            try {
+                audio.pause();
+                audio.currentTime = 0;
+            } catch {
+                // Ignore audio pause error
             }
-            if (typeof onError === "function") onError(err);
-        });
+            if (!settled) {
+                settled = true;
+                if (typeof onEnd === "function") onEnd(selectedVoice);
+            }
+        };
+
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch((err) => {
+                // Ignore AbortError caused by intentional stop/replacement
+                if (settled || err?.name === "AbortError") {
+                    finishCleanly();
+                    return;
+                }
+                handleError(err);
+            });
+        }
 
         return audio;
     } catch (err) {

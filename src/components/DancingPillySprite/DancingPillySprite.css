@@ -1,0 +1,114 @@
+/* ==========================================================================
+   Reusable 4-Frame Celebratory Dancing Pilly Sprite (Theme-Token Compliant)
+   ========================================================================== */
+
+.dancing-pilly-stage {
+    position: relative;
+    width: calc(var(--pilly-dance-size, 176px) + 40px);
+    height: calc(var(--pilly-dance-size, 176px) + 22px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    flex-shrink: 0;
+}
+
+.dancing-pilly-box {
+    position: relative;
+    width: var(--pilly-dance-size, 176px);
+    height: var(--pilly-dance-size, 176px);
+    z-index: 2;
+}
+
+.dancing-pilly-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+    pointer-events: none;
+    user-select: none;
+    filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--bg-page) 40%, transparent));
+}
+
+.dancing-pilly-frame.is-active {
+    opacity: 1;
+}
+
+.dancing-pilly-shadow {
+    width: calc(var(--pilly-dance-size, 176px) * 0.58);
+    height: 14px;
+    margin-top: -10px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--text-white) 16%, var(--border-color));
+    opacity: 0.45;
+    transform-origin: center center;
+    animation: dancingPillyShadowPulse 760ms ease-in-out infinite;
+    z-index: 1;
+}
+
+.dancing-pilly-note {
+    position: absolute;
+    font-size: 1.15rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--color-primary);
+    opacity: 0;
+    pointer-events: none;
+    user-select: none;
+    z-index: 3;
+}
+
+.dancing-pilly-note-1 {
+    left: 10px;
+    top: 32px;
+    color: var(--color-primary);
+    animation: dancingPillyNoteLeft 1.52s ease-out infinite;
+}
+
+.dancing-pilly-note-2 {
+    right: 8px;
+    top: 18px;
+    font-size: 1.25rem;
+    color: var(--color-accent);
+    animation: dancingPillyNoteRight 1.52s ease-out 0.38s infinite;
+}
+
+.dancing-pilly-note-3 {
+    right: 26px;
+    top: 60px;
+    font-size: 0.95rem;
+    color: var(--color-secondary);
+    animation: dancingPillyNoteRight 1.52s ease-out 0.76s infinite;
+}
+
+@keyframes dancingPillyShadowPulse {
+    0%, 100% { transform: scaleX(0.98) scaleY(1); opacity: 0.44; }
+    25% { transform: scaleX(1.12) scaleY(1.06); opacity: 0.56; }
+    50% { transform: scaleX(0.98) scaleY(1); opacity: 0.44; }
+    75% { transform: scaleX(0.76) scaleY(0.84); opacity: 0.28; }
+}
+
+@keyframes dancingPillyNoteLeft {
+    0% { opacity: 0; transform: translate(6px, 12px) scale(0.75) rotate(-10deg); }
+    25% { opacity: 0.95; }
+    100% { opacity: 0; transform: translate(-12px, -22px) scale(1.05) rotate(-18deg); }
+}
+
+@keyframes dancingPillyNoteRight {
+    0% { opacity: 0; transform: translate(-6px, 12px) scale(0.75) rotate(10deg); }
+    25% { opacity: 0.95; }
+    100% { opacity: 0; transform: translate(12px, -22px) scale(1.05) rotate(18deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dancing-pilly-shadow,
+    .dancing-pilly-note {
+        animation: none;
+    }
+
+    .dancing-pilly-note {
+        opacity: 0;
+    }
+}

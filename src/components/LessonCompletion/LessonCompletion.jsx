@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, Check, X, ChevronRight, RotateCcw, Clock, RotateCw } from "lucide-react";
 import Mascot from "../Mascot/Mascot.jsx";
+import DancingPillySprite from "../DancingPillySprite/DancingPillySprite.jsx";
 import { getLocalTodayDate } from "../../services/streakService.js";
 import { calculateLessonXP, calculateBalancedLessonRewards } from "../../services/lessonEngine.js";
 import {
@@ -308,7 +309,15 @@ function LessonCompletion({ session, lesson }) {
                         {/* Performance-matched Pilly and curriculum rating */}
                         <div className="completion-hero">
                             <div className="completion-mascot-glow">
-                                <Mascot mascotType={pillyMood.expression} animationType={pillyMood.animation} className="completion-pilly-mascot" />
+                                {(!isPractice ? celebrationStars >= 1 : accuracy >= 50) ? (
+                                    <DancingPillySprite
+                                        size={122}
+                                        alt="Pilly dancing in celebration"
+                                        className="completion-pilly-mascot completion-dancing-pilly"
+                                    />
+                                ) : (
+                                    <Mascot mascotType={pillyMood.expression} animationType="none" className="completion-pilly-mascot" />
+                                )}
                             </div>
 
                             <div className="completion-header-text">

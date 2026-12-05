@@ -12,6 +12,6 @@ Whenever any code change creates, edits, or relies on a new or updated SQL migra
 3. **Graceful Frontend Fallbacks:** Whenever frontend code calls a Supabase RPC or writes a newly added column, handle missing/unmigrated RPCs (`PGRST202`, `42883`, schema-cache errors) or missing columns (`42703`, `PGRST204`) gracefully—either falling back safely or surfacing a clear, human-readable message telling the user which migration is needed rather than failing silently.
 
 ## Thesis Pedagogical Research Knowledge Base
-- Always consult **[docs/thesis-plan/RESEARCH_BACKING.md](./docs/thesis-plan/RESEARCH_BACKING.md)** whenever modifying instructional/lesson flows (such as micro-chunked 2-pair cycles, Pair Preview toggles, Tall Man Lettering cueing, retrieval practice, or interleaved discrimination checks) or assisting with thesis manuscript sections (Chapters 1–3, RRL, citations, and DOIs).
+- Always consult **[docs/thesis-plan/RESEARCH_BACKING.md](./docs/thesis-plan/RESEARCH_BACKING.md)** whenever modifying instructional/lesson flows (such as micro-chunked 2-pair cycles, Pair Preview toggles, Tall Man Lettering cueing, 1-voice-per-pair audio / multi-voice HVPT pronunciation, retrieval practice, or interleaved discrimination checks) or assisting with thesis manuscript sections (Chapters 1–3, RRL, citations, and DOIs).
 
 See also [AGENTS.md](./AGENTS.md).

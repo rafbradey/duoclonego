@@ -14,7 +14,7 @@ Whenever any code change creates, edits, or relies on a new or updated SQL migra
 ---
 
 ## Thesis Pedagogical Research Knowledge Base
-- Always consult **[docs/thesis-plan/RESEARCH_BACKING.md](./docs/thesis-plan/RESEARCH_BACKING.md)** whenever modifying instructional/lesson flows (such as micro-chunked 2-pair cycles, Pair Preview toggles, Tall Man Lettering cueing, retrieval practice, or interleaved discrimination checks) or assisting with thesis manuscript sections (Chapters 1–3, RRL, citations, and DOIs).
+- Always consult **[docs/thesis-plan/RESEARCH_BACKING.md](./docs/thesis-plan/RESEARCH_BACKING.md)** whenever modifying instructional/lesson flows (such as micro-chunked 2-pair cycles, Pair Preview toggles, Tall Man Lettering cueing, 1-voice-per-pair audio / multi-voice HVPT pronunciation, retrieval practice, or interleaved discrimination checks) or assisting with thesis manuscript sections (Chapters 1–3, RRL, citations, and DOIs).
 
 ---
 

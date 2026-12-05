@@ -1,16 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import DancingPillySprite from "./DancingPillySprite/DancingPillySprite.jsx";
 import "./StageLoadingScreen.css";
-
-const FRAME_INTERVAL_MS = 190;
-
-const BASE_URL = ((typeof import.meta !== "undefined" && import.meta.env && import.meta.env.BASE_URL) || "/").replace(/\/?$/, "/");
-
-const PILLY_DANCE_FRAMES = [
-    `${BASE_URL}assets/pilly/dance/dance-1.png`,
-    `${BASE_URL}assets/pilly/dance/dance-2.png`,
-    `${BASE_URL}assets/pilly/dance/dance-3.png`,
-    `${BASE_URL}assets/pilly/dance/dance-4.png`
-];
 
 const STAGE_LOADING_TIPS = [
     "Read the whole drug name from start to finish — many mix-ups happen in the middle letters.",
@@ -33,14 +23,9 @@ function pickDeterministicTip(seed = "") {
     return STAGE_LOADING_TIPS[Math.abs(hash) % STAGE_LOADING_TIPS.length];
 }
 
-function getInitialReducedMotion() {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 /**
  * Duolingo-style Pre-Lesson Loading Screen featuring a 4-frame dancing Pilly
- * animation while stage audio files preload before Question 1 starts.
+ * animation while stage audio or initial assets preload.
  */
 function StageLoadingScreen({
     progress = 0,
@@ -49,45 +34,8 @@ function StageLoadingScreen({
     tipSeed = "",
     ariaLabel = "Preparing lesson stage"
 }) {
-    const [frameIndex, setFrameIndex] = useState(0);
-    const [reducedMotion, setReducedMotion] = useState(getInitialReducedMotion);
-
     const clampedProgress = Math.max(0, Math.min(100, Math.round(Number(progress) || 0)));
     const tipText = useMemo(() => pickDeterministicTip(tipSeed || stageTitle), [tipSeed, stageTitle]);
-
-    // Track prefers-reduced-motion live changes
-    useEffect(() => {
-        if (typeof window === "undefined" || typeof window.matchMedia !== "function") return undefined;
-        const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-        const handleChange = (event) => setReducedMotion(event.matches);
-        if (typeof mq.addEventListener === "function") {
-            mq.addEventListener("change", handleChange);
-            return () => mq.removeEventListener("change", handleChange);
-        }
-        mq.addListener(handleChange);
-        return () => mq.removeListener(handleChange);
-    }, []);
-
-    // Preload all 4 dance frames eagerly so frame swaps never flicker
-    useEffect(() => {
-        if (typeof window === "undefined" || typeof window.Image !== "function") return;
-        for (const src of PILLY_DANCE_FRAMES) {
-            const img = new window.Image();
-            img.decoding = "async";
-            img.src = src;
-        }
-    }, []);
-
-    // Cycle dance frames at ~5.25 FPS (190ms) unless reduced motion is enabled
-    useEffect(() => {
-        if (reducedMotion) return undefined;
-        const intervalId = window.setInterval(() => {
-            setFrameIndex((prev) => (prev + 1) % PILLY_DANCE_FRAMES.length);
-        }, FRAME_INTERVAL_MS);
-        return () => window.clearInterval(intervalId);
-    }, [reducedMotion]);
-
-    const visibleFrame = reducedMotion ? 0 : frameIndex;
 
     return (
         <section
@@ -96,35 +44,11 @@ function StageLoadingScreen({
             aria-label={ariaLabel}
         >
             <div className="stage-loading-inner">
-                <div className="stage-loading-mascot-stage">
-                    <span className="stage-loading-note stage-loading-note-1" aria-hidden="true">♪</span>
-                    <span className="stage-loading-note stage-loading-note-2" aria-hidden="true">♫</span>
-                    <span className="stage-loading-note stage-loading-note-3" aria-hidden="true">♪</span>
-
-                    <div
-                        className="stage-loading-sprite-box"
-                        data-active-frame={visibleFrame + 1}
-                    >
-                        {PILLY_DANCE_FRAMES.map((src, idx) => {
-                            const isActive = idx === visibleFrame;
-                            return (
-                                <img
-                                    key={src}
-                                    src={src}
-                                    alt={isActive ? "Pilly dancing while stage loads" : ""}
-                                    aria-hidden={isActive ? undefined : "true"}
-                                    width={180}
-                                    height={180}
-                                    decoding="async"
-                                    data-dance-frame={idx + 1}
-                                    className={`stage-loading-frame ${isActive ? "is-active" : ""}`}
-                                />
-                            );
-                        })}
-                    </div>
-
-                    <div className="stage-loading-shadow" aria-hidden="true" />
-                </div>
+                <DancingPillySprite
+                    size={176}
+                    alt="Pilly dancing while stage loads"
+                    className="stage-loading-mascot-stage"
+                />
 
                 {stageTitle && (
                     <p className="stage-loading-stage-title">{stageTitle}</p>

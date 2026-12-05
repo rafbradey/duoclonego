@@ -10,6 +10,7 @@ const lasaPairsPath = path.join(rootDir, 'src', 'data', 'lasaPairs.json');
 const outputDir = path.join(rootDir, 'public', 'audio', 'lasa');
 const manifestPath = path.join(rootDir, 'src', 'data', 'audioManifest.json');
 const mappingPath = path.join(rootDir, 'src', 'data', 'audioMapping.json');
+const voicesPath = path.join(rootDir, 'src', 'data', 'audioVoices.json');
 
 console.log('================================================================');
 console.log('   LASA-QUEST — LASA AUDIO ASSET AUDIT & VALIDATION');
@@ -38,9 +39,15 @@ if (!fs.existsSync(mappingPath)) {
 const lasaData = JSON.parse(fs.readFileSync(lasaPairsPath, 'utf8'));
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 const mapping = JSON.parse(fs.readFileSync(mappingPath, 'utf8'));
+const voicesConfig = fs.existsSync(voicesPath)
+    ? JSON.parse(fs.readFileSync(voicesPath, 'utf8'))
+    : null;
+const voiceFolders = Array.isArray(voicesConfig?.voices) && voicesConfig.voices.length > 0
+    ? voicesConfig.voices.map((v) => v.key)
+    : [''];
 
 const pairs = Array.isArray(lasaData.pairs) ? lasaData.pairs : [];
-const expectedCount = pairs.length * 2;
+const expectedCount = pairs.length * 2 * voiceFolders.length;
 
 let validCount = 0;
 let missingFiles = [];
@@ -74,21 +81,6 @@ for (const pair of pairs) {
     for (const item of sides) {
         const canonicalId = `${pair.id}_${item.side}`;
         const fileName = getDescriptiveFileName(pair, item.drug);
-        const filePath = path.join(outputDir, fileName);
-
-        // Check file existence
-        if (!fs.existsSync(filePath)) {
-            missingFiles.push({ id: canonicalId, file: fileName });
-            continue;
-        }
-
-        const stat = fs.statSync(filePath);
-        if (stat.size < 1000) {
-            emptyFiles.push({ id: canonicalId, file: fileName, size: stat.size });
-            continue;
-        }
-
-        totalSize += stat.size;
 
         // Check manifest
         const entry = manifest[canonicalId];
@@ -101,19 +93,47 @@ for (const pair of pairs) {
             missingMapping.push(canonicalId);
         }
 
-        validCount++;
+        for (const folder of voiceFolders) {
+            const filePath = folder
+                ? path.join(outputDir, folder, fileName)
+                : path.join(outputDir, fileName);
+            const relFile = folder ? `${folder}/${fileName}` : fileName;
+
+            if (!fs.existsSync(filePath)) {
+                missingFiles.push({ id: canonicalId, file: relFile });
+                continue;
+            }
+
+            const stat = fs.statSync(filePath);
+            if (stat.size < 1000) {
+                emptyFiles.push({ id: canonicalId, file: relFile, size: stat.size });
+                continue;
+            }
+
+            totalSize += stat.size;
+            validCount++;
+        }
     }
 }
 
-// Check for orphaned files
-const diskFiles = fs.readdirSync(outputDir).filter(f => f.endsWith('.mp3'));
+// Check for orphaned files across voice folders
 const expectedFileNames = new Set(pairs.flatMap(p => [
     getDescriptiveFileName(p, p.drugA),
     getDescriptiveFileName(p, p.drugB)
 ]));
-const orphanedFiles = diskFiles.filter(f => !expectedFileNames.has(f));
+const orphanedFiles = [];
+for (const folder of voiceFolders) {
+    const dir = folder ? path.join(outputDir, folder) : outputDir;
+    if (!fs.existsSync(dir)) continue;
+    for (const f of fs.readdirSync(dir).filter((name) => name.endsWith('.mp3'))) {
+        if (!expectedFileNames.has(f)) {
+            orphanedFiles.push(folder ? `${folder}/${f}` : f);
+        }
+    }
+}
 
 console.log(`Audited Canonical Pairs:   ${pairs.length}`);
+console.log(`Active HVPT Voices:        ${voiceFolders.filter(Boolean).join(', ') || 'single-voice'}`);
 console.log(`Required Audio Clips:      ${expectedCount}`);
 console.log(`Valid Generated Files:     ${validCount}`);
 console.log(`Total Audio Assets Size:   ${(totalSize / 1024 / 1024).toFixed(2)} MB`);

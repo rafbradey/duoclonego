@@ -1,6 +1,6 @@
 import NewTermBriefing from "../../components/NewTermBriefing/NewTermBriefing.jsx";
 import { getPairPreviewEnabled } from "../../services/pairPreviewService.js";
-import { getNewTermsForLesson, buildTermBriefingCard, extractLessonPairIds, buildMicroChunkPlan } from "../../services/termPrimerService.js";
+import { getNewTermsForLesson, buildTermBriefingCard, extractLessonPairIds, buildMicroChunkPlan, buildZoneMasteryInterleavedQuestions } from "../../services/termPrimerService.js";
 import { getPlayableClassZone, buildClassStageLesson, recordClassStageResult, normalizeClassCode } from "../../services/classZoneService.js";
 import { synchronizeMatchingQuestion, getMatchingFeedback, isMatchingSelectionComplete, gradeMatchingSelection } from "../../services/questionGenerator.js";
 import { buildTrialStageLesson, TRIAL_Q1_SPOTLIGHT_STEPS } from "../../data/trialStageData.js";
@@ -27,7 +27,7 @@ import { getMasteryLevelByUnitId } from "../../services/unitService.js";
 import { createSession, recordSessionAnswer, prepareSessionLesson, evaluateAnswer } from "../../services/lessonEngine.js";
 import { getCurrentUser, deductHeart, classifyQuestionDriver, recordAnswerAnalytics, markLasaPairsSeen } from "../../services/userService.js";
 import { generatePracticeSession, recordQuestionOutcome } from "../../services/practiceService.js";
-import { playCorrectSound, playIncorrectSound, collectStageAudioUrls, preloadStageAudio } from "../../services/audioService.js";
+import { playCorrectSound, playIncorrectSound, collectStageAudioUrls, preloadStageAudio, resolveStageVoiceKey, setSessionVoice } from "../../services/audioService.js";
 import StageLoadingScreen from "../../components/StageLoadingScreen.jsx";
 import QuestionRenderer from "../../components/QuestionCard/QuestionRenderer.jsx";
 import FeedbackDrawer from "../../components/FeedbackDrawer/FeedbackDrawer.jsx";
@@ -68,6 +68,19 @@ function LessonSession() {
         return () => { if (soundSession.current === token) soundSession.current = null; };
     }, [lessonId, unitId, classCode, stageId]);
 
+    // Blocked-by-Stage HVPT: regular curriculum stages pin 1 consistent Standard American
+    // voice across the entire stage; Unit Mastery & Practice Hub clear it for 4-voice HVPT transfer.
+    useEffect(() => {
+        if (!lesson) {
+            setSessionVoice(null);
+            return undefined;
+        }
+        setSessionVoice(resolveStageVoiceKey(lesson));
+        return () => {
+            setSessionVoice(null);
+        };
+    }, [lesson]);
+
     const isTrialMode = lessonId === "trial" || Boolean(lesson?.isTrial);
     const isPracticeMode = lessonId === "practice" || Boolean(lesson?.isPractice);
     const holdLoadingPreview = import.meta.env.DEV && searchParams.get("holdLoading") === "1";
@@ -85,7 +98,7 @@ function LessonSession() {
     useEffect(() => {
         let isMounted = true;
         const preloadController = new AbortController();
-        const captureBriefing = (prepared, userData, excluded = Boolean(prepared.isPractice || prepared.isTrial), frozenPairs = null) => {
+        const captureBriefing = (prepared, userData, excluded = Boolean(prepared.isPractice || prepared.isTrial || prepared.isMasteryLevel), frozenPairs = null, rawPoolQuestions = null) => {
             const sampledIds = new Set(extractLessonPairIds(prepared));
             const records = frozenPairs ? frozenPairs.filter(pair => sampledIds.has(pair.id)) : getNewTermsForLesson(prepared, userData, { includeKnown: true });
             const cards = excluded || !pairPreviewEnabled ? [] : records.map(pair => {
@@ -96,7 +109,7 @@ function LessonSession() {
             });
             let cycles = [];
             if (!excluded) {
-                const plan = buildMicroChunkPlan(prepared, cards);
+                const plan = buildMicroChunkPlan(prepared, cards, { rawPoolQuestions });
                 prepared.questions = plan.orderedQuestions;
                 prepared.totalQuestions = plan.orderedQuestions.length;
                 cycles = plan.cycles;
@@ -154,7 +167,11 @@ function LessonSession() {
                             setHearts(userData.hearts);
                         }
                         if (masteryData) {
-                            const prepared = prepareSessionLesson(masteryData);
+                            const ownerUnit = allUnits.find((u) => u.id === (masteryData.unitId || unitId));
+                            const interleavedZoneQs = buildZoneMasteryInterleavedQuestions(masteryData, ownerUnit);
+                            const prepared = interleavedZoneQs.length > 0
+                                ? { ...masteryData, isSessionPrepared: true, questions: interleavedZoneQs, totalQuestions: interleavedZoneQs.length }
+                                : prepareSessionLesson(masteryData);
                             prepared.questions = prepared.questions.map(synchronizeMatchingQuestion);
                             const briefingCards = captureBriefing(prepared, userData);
                             setLesson(prepared);
@@ -211,9 +228,18 @@ function LessonSession() {
                             setHearts(userData.hearts);
                         }
                         if (lessonData) {
-                            const prepared = prepareSessionLesson(lessonData);
+                            let prepared;
+                            if (lessonData.isMasteryLevel || lessonData.type === "unit_mastery") {
+                                const ownerUnit = allUnits.find((u) => u.id === lessonData.unitId || u.levels.some((l) => l.id === lessonData.id));
+                                const interleavedZoneQs = buildZoneMasteryInterleavedQuestions(lessonData, ownerUnit);
+                                prepared = interleavedZoneQs.length > 0
+                                    ? { ...lessonData, isSessionPrepared: true, questions: interleavedZoneQs, totalQuestions: interleavedZoneQs.length }
+                                    : prepareSessionLesson(lessonData);
+                            } else {
+                                prepared = prepareSessionLesson(lessonData);
+                            }
                             prepared.questions = prepared.questions.map(synchronizeMatchingQuestion);
-                            const briefingCards = captureBriefing(prepared, userData);
+                            const briefingCards = captureBriefing(prepared, userData, undefined, null, lessonData.questions);
                             setLesson(prepared);
                             setSession(createSession(prepared));
                             await preloadPreparedStage(prepared, briefingCards);
@@ -576,6 +602,7 @@ function LessonSession() {
                     cycleNumber={activeCycleBriefing.cycleNumber}
                     totalCycles={activeCycleBriefing.totalCycles}
                     isCapstonePrep={Boolean(activeCycleBriefing.isCapstonePrep)}
+                    stageVoiceKey={resolveStageVoiceKey(lesson)}
                     zoneName={lessonZone?.zoneName}
                     stageLabel={lesson.isMasteryLevel ? "Unit Mastery" : "Stage " + (lesson.levelNumber || 1)}
                     onComplete={handleFinishTermBriefing}
@@ -612,9 +639,9 @@ function LessonSession() {
                             <span>PRACTICE</span>
                         </span>
                     ) : lesson.isMasteryLevel ? (
-                        <span className="lesson-runner-mastery-tag">
+                        <span className="lesson-runner-mastery-tag" data-stage-phase="mastery_interleaved" title="All Zone Pairs Mixed · No Previews">
                             <AppIcon name="xp" size={13} />
-                            <span>UNIT MASTERY</span>
+                            <span>UNIT MASTERY · ALL PAIRS</span>
                         </span>
                     ) : currentQuestion?._stagePhase === "interleaved_check" ? (
                         <span className="lesson-runner-phase-tag is-interleaved" data-stage-phase="interleaved_check">

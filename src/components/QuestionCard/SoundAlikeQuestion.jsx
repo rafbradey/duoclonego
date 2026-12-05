@@ -20,6 +20,7 @@ function SoundAlikeQuestion({
 }) {
     const [isPlaying, setIsPlaying] = useState(false);
     const [playbackSpeed, setPlaybackSpeed] = useState(1.0);
+    const playbackSpeedRef = useRef(1.0);
     const [hasSpeechSupport] = useState(() => isSpeechSupported());
     const hasAutoPlayedRef = useRef(false);
 
@@ -50,7 +51,7 @@ function SoundAlikeQuestion({
         if (!targetAudioKey) return;
         setIsPlaying(true);
 
-        const rate = customRate || playbackSpeed;
+        const rate = customRate || playbackSpeedRef.current;
         playMedicationAudio(targetAudioKey, {
             rate,
             fallback: allowSpeechFallback, // Class-authored names may explicitly opt into browser pronunciation.
@@ -61,7 +62,7 @@ function SoundAlikeQuestion({
                 console.warn("[SoundAlikeQuestion] Audio playback failed:", err?.message || err);
             }
         });
-    }, [targetAudioKey, playbackSpeed, allowSpeechFallback]);
+    }, [targetAudioKey, allowSpeechFallback]);
 
     useEffect(() => {
         let isCurrent = true;
@@ -85,6 +86,7 @@ function SoundAlikeQuestion({
 
     const toggleSpeed = () => {
         const nextSpeed = playbackSpeed < 1.0 ? 1.0 : 0.75;
+        playbackSpeedRef.current = nextSpeed;
         setPlaybackSpeed(nextSpeed);
         handlePlayAudio(nextSpeed);
     };

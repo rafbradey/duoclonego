@@ -51,7 +51,7 @@ export const MAX_PAIRS_PER_CYCLE = 2;
  * @param {number} [options.maxPairsPerCycle=2]
  * @returns {{ orderedQuestions: Array<Object>, cycles: Array<Object> }}
  */
-export function buildMicroChunkPlan(lesson, cards = [], { maxPairsPerCycle = MAX_PAIRS_PER_CYCLE } = {}) {
+export function buildMicroChunkPlan(lesson, cards = [], { maxPairsPerCycle = MAX_PAIRS_PER_CYCLE, rawPoolQuestions = null } = {}) {
     const questions = Array.isArray(lesson?.questions) ? lesson.questions : [];
     const safeCards = Array.isArray(cards) ? cards.filter((c) => c && c.id) : [];
     if (questions.length === 0) {
@@ -90,6 +90,7 @@ export function buildMicroChunkPlan(lesson, cards = [], { maxPairsPerCycle = MAX
     const rawCycles = [];
     const extraInterleaved = [];
     const scheduledCardIds = new Set();
+    const usedQuestionIds = new Set();
 
     for (let i = 0; i < pairOrder.length; i += chunkSize) {
         const chunkPairIds = pairOrder.slice(i, i + chunkSize);
@@ -106,8 +107,10 @@ export function buildMicroChunkPlan(lesson, cards = [], { maxPairsPerCycle = MAX
                     _stagePhase: "cycle_practice",
                     _cycleNumber: cycleNumber
                 });
+                if (list[0]?.id) usedQuestionIds.add(list[0].id);
                 for (let k = 1; k < list.length; k += 1) {
                     extraInterleaved.push(list[k]);
+                    if (list[k]?.id) usedQuestionIds.add(list[k].id);
                 }
             }
         }
@@ -124,6 +127,46 @@ export function buildMicroChunkPlan(lesson, cards = [], { maxPairsPerCycle = MAX
     }
 
     const interleavedPool = [...extraInterleaved, ...capstoneItems];
+    capstoneItems.forEach((q) => { if (q?.id) usedQuestionIds.add(q.id); });
+
+    // Ensure multi-pair regular stages always finish with a 2-item Interleaved Mixed Check
+    // drawing across earlier micro-chunks from the stage's own question pool (Serra et al., 2025).
+    if (interleavedPool.length < 2 && pairOrder.length >= 2 && Array.isArray(rawPoolQuestions) && rawPoolQuestions.length > 0) {
+        const needed = 2 - interleavedPool.length;
+        const introducedSet = new Set(pairOrder);
+        const pickedPairs = new Set();
+        // Prefer drawing from distinct chunks (first chunk + later chunk)
+        const candidates = rawPoolQuestions.filter((q) => {
+            if (!q || q.type === "matching") return false;
+            const pid = typeof q.lasaId === "string" ? q.lasaId.trim() : "";
+            return pid && introducedSet.has(pid) && (!q.id || !usedQuestionIds.has(q.id));
+        });
+        // Pick from distinct chunks first
+        const chunkIndexOf = (pid) => Math.floor(pairOrder.indexOf(pid) / chunkSize);
+        const usedChunks = new Set();
+        for (const q of candidates) {
+            if (interleavedPool.length >= 2) break;
+            const pid = q.lasaId.trim();
+            const cIdx = chunkIndexOf(pid);
+            if (!usedChunks.has(cIdx) && !pickedPairs.has(pid)) {
+                interleavedPool.push({ ...q, _interleavedBonus: true });
+                usedChunks.add(cIdx);
+                pickedPairs.add(pid);
+                if (q.id) usedQuestionIds.add(q.id);
+            }
+        }
+        // Fill any remaining slot with another distinct introduced pair
+        for (const q of candidates) {
+            if (interleavedPool.length >= 2 || needed <= 0) break;
+            const pid = q.lasaId.trim();
+            if (!pickedPairs.has(pid) && (!q.id || !usedQuestionIds.has(q.id))) {
+                interleavedPool.push({ ...q, _interleavedBonus: true });
+                pickedPairs.add(pid);
+                if (q.id) usedQuestionIds.add(q.id);
+            }
+        }
+    }
+
     if (interleavedPool.length > 0) {
         const interleavedStart = orderedQuestions.length;
         const remainingCapstoneCards = safeCards.filter((c) => !scheduledCardIds.has(c.id));
@@ -147,7 +190,7 @@ export function buildMicroChunkPlan(lesson, cards = [], { maxPairsPerCycle = MAX
         }
     }
 
-    if (orderedQuestions.length !== questions.length) {
+    if (orderedQuestions.length < questions.length) {
         const fallbackCards = safeCards.slice(0, chunkSize);
         return {
             orderedQuestions: questions,
@@ -173,4 +216,64 @@ export function buildMicroChunkPlan(lesson, cards = [], { maxPairsPerCycle = MAX
     }));
 
     return { orderedQuestions, cycles };
+}
+
+/**
+ * Builds an unassisted, fully interleaved question queue for a Zone's Unit Mastery
+ * stage covering 100% of all unique LASA pairs taught across that Zone (Serra et al., 2025).
+ *
+ * @param {Object} rawMasteryLevel - Full Unit Mastery definition with candidate pool
+ * @param {Object} unit - Parent Unit definition with `normalLevels`
+ * @returns {Array<Object>}
+ */
+export function buildZoneMasteryInterleavedQuestions(rawMasteryLevel, unit) {
+    const pool = Array.isArray(rawMasteryLevel?.questions) ? rawMasteryLevel.questions : [];
+    if (pool.length === 0) return [];
+
+    const zonePairIds = new Set();
+    const regularLevels = Array.isArray(unit?.normalLevels) ? unit.normalLevels : [];
+    for (const lvl of regularLevels) {
+        for (const q of lvl.questions || []) {
+            if (q?.lasaId) zonePairIds.add(String(q.lasaId).trim());
+            if (q?.type === "matching" && Array.isArray(q.pairs)) {
+                for (const p of q.pairs) {
+                    if (p?.lasaId) zonePairIds.add(String(p.lasaId).trim());
+                }
+            }
+        }
+    }
+
+    // Group non-matching mastery questions by lasaId so every zone pair is represented
+    const byPair = new Map();
+    for (const q of pool) {
+        const pid = typeof q?.lasaId === "string" ? q.lasaId.trim() : "";
+        if (!pid || q.type === "matching") continue;
+        if (!byPair.has(pid)) byPair.set(pid, []);
+        byPair.get(pid).push(q);
+    }
+
+    const targetIds = zonePairIds.size > 0 ? Array.from(zonePairIds) : Array.from(byPair.keys());
+    const selected = [];
+    for (const pid of targetIds) {
+        const candidates = byPair.get(pid);
+        if (!candidates || candidates.length === 0) continue;
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        const copy = { ...pick, _stagePhase: "mastery_interleaved", _cycleNumber: null };
+        if (Array.isArray(copy.choices) && copy.choices.length > 1) {
+            copy.choices = [...copy.choices];
+            for (let i = copy.choices.length - 1; i > 0; i -= 1) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy.choices[i], copy.choices[j]] = [copy.choices[j], copy.choices[i]];
+            }
+        }
+        selected.push(copy);
+    }
+
+    // Fisher-Yates interleave across the entire zone
+    for (let i = selected.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [selected[i], selected[j]] = [selected[j], selected[i]];
+    }
+
+    return selected;
 }

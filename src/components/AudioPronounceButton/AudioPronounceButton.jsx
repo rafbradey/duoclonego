@@ -1,9 +1,9 @@
 import AppIcon from "../icons/AppIcon.jsx";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 import {
     playMedicationAudio,
-    stopSpeech,
+    stopMedicationAudio,
     hasMedicationAudio
 } from "../../services/audioService.js";
 import "./AudioPronounceButton.css";
@@ -30,9 +30,16 @@ function AudioPronounceButton({
     canonicalId,
     className = "",
     size = 18,
-    disabled = false
+    disabled = false,
+    voiceId = null,
+    voiceMode = "hvpt",
+    isExternallyPlaying = false,
+    onPlayStart = null,
+    onPlayEnd = null
 }) {
     const [isPlaying, setIsPlaying] = useState(false);
+    const activeClipRef = useRef(null);
+    const mountedRef = useRef(true);
 
     // Resolve target key: canonicalId > canonicalDrugId > string / object fields
     let targetKey = canonicalId || "";
@@ -53,30 +60,56 @@ function AudioPronounceButton({
     }
 
     const audioAvailable = Boolean(targetKey && hasMedicationAudio(targetKey));
+    const playingVisual = isPlaying || isExternallyPlaying;
 
     const handlePronounce = useCallback(
         (e) => {
             if (e) e.stopPropagation();
-            if (disabled || isPlaying || !targetKey || !audioAvailable) return;
+            if (disabled || !targetKey || !audioAvailable) return;
 
             setIsPlaying(true);
-            playMedicationAudio(targetKey, {
+            const clip = playMedicationAudio(targetKey, {
                 fallback: false, // Strictly require archived static audio
-                onStart: () => setIsPlaying(true),
-                onEnd: () => setIsPlaying(false),
+                voiceId,
+                voiceMode,
+                onStart: (voiceMeta) => {
+                    if (mountedRef.current) setIsPlaying(true);
+                    if (typeof onPlayStart === "function") onPlayStart(voiceMeta);
+                },
+                onEnd: (voiceMeta) => {
+                    if (activeClipRef.current === clip) {
+                        activeClipRef.current = null;
+                    }
+                    if (mountedRef.current) setIsPlaying(false);
+                    if (typeof onPlayEnd === "function") onPlayEnd(voiceMeta);
+                },
                 onError: (err) => {
-                    setIsPlaying(false);
+                    if (activeClipRef.current === clip) {
+                        activeClipRef.current = null;
+                    }
+                    if (mountedRef.current) setIsPlaying(false);
+                    if (typeof onPlayEnd === "function") onPlayEnd(null);
                     console.warn("[AudioPronounceButton] Playback failed:", err?.message || err);
                 }
             });
+            activeClipRef.current = clip;
+            if (!clip && mountedRef.current) {
+                setIsPlaying(false);
+                if (typeof onPlayEnd === "function") onPlayEnd(null);
+            }
         },
-        [disabled, isPlaying, targetKey, audioAvailable]
+        [disabled, targetKey, audioAvailable, voiceId, voiceMode, onPlayStart, onPlayEnd]
     );
 
-    // Clean up audio on unmount
+    // Only stop THIS button's own clip on unmount (never interrupt another button's audio)
     useEffect(() => {
+        mountedRef.current = true;
         return () => {
-            stopSpeech();
+            mountedRef.current = false;
+            if (activeClipRef.current) {
+                stopMedicationAudio(activeClipRef.current);
+                activeClipRef.current = null;
+            }
         };
     }, []);
 
@@ -89,7 +122,7 @@ function AudioPronounceButton({
             type="button"
             onClick={handlePronounce}
             disabled={disabled}
-            className={`audio-pronounce-btn ${isPlaying ? "playing" : ""} ${className}`}
+            className={`audio-pronounce-btn ${playingVisual ? "playing" : ""} ${className}`}
             title="Listen to medication pronunciation"
             aria-label="Listen to medication pronunciation"
         >
