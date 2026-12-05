@@ -9,19 +9,19 @@
         "tap": {
           "path": "/assets/audio/themes/midnight_galaxy/tap.mp3",
           "durationSeconds": 0.5,
-          "defaultGain": 0.52,
+          "defaultGain": 0.35,
           "fileSizeBytes": 8820
         },
         "diamond": {
           "path": "/assets/audio/themes/midnight_galaxy/diamond.mp3",
           "durationSeconds": 1,
-          "defaultGain": 0.6,
+          "defaultGain": 0.73,
           "fileSizeBytes": 17179
         },
         "victory": {
           "path": "/assets/audio/themes/midnight_galaxy/victory.mp3",
           "durationSeconds": 2.2,
-          "defaultGain": 0.68,
+          "defaultGain": 0.38,
           "fileSizeBytes": 36405
         }
       }
@@ -32,19 +32,19 @@
         "tap": {
           "path": "/assets/audio/themes/neon_lab/tap.mp3",
           "durationSeconds": 0.5,
-          "defaultGain": 0.5,
+          "defaultGain": 0.2,
           "fileSizeBytes": 8820
         },
         "diamond": {
           "path": "/assets/audio/themes/neon_lab/diamond.mp3",
           "durationSeconds": 1,
-          "defaultGain": 0.58,
+          "defaultGain": 0.82,
           "fileSizeBytes": 17179
         },
         "victory": {
           "path": "/assets/audio/themes/neon_lab/victory.mp3",
           "durationSeconds": 2.2,
-          "defaultGain": 0.66,
+          "defaultGain": 0.35,
           "fileSizeBytes": 36405
         }
       }
@@ -55,19 +55,19 @@
         "tap": {
           "path": "/assets/audio/themes/sakura/tap.mp3",
           "durationSeconds": 0.5,
-          "defaultGain": 0.52,
+          "defaultGain": 0.82,
           "fileSizeBytes": 8820
         },
         "diamond": {
           "path": "/assets/audio/themes/sakura/diamond.mp3",
           "durationSeconds": 1,
-          "defaultGain": 0.58,
+          "defaultGain": 0.82,
           "fileSizeBytes": 17179
         },
         "victory": {
           "path": "/assets/audio/themes/sakura/victory.mp3",
           "durationSeconds": 2.2,
-          "defaultGain": 0.66,
+          "defaultGain": 0.35,
           "fileSizeBytes": 36405
         }
       }
@@ -78,19 +78,19 @@
         "tap": {
           "path": "/assets/audio/themes/arctic/tap.mp3",
           "durationSeconds": 0.5,
-          "defaultGain": 0.52,
+          "defaultGain": 0.4,
           "fileSizeBytes": 8820
         },
         "diamond": {
           "path": "/assets/audio/themes/arctic/diamond.mp3",
           "durationSeconds": 1,
-          "defaultGain": 0.6,
+          "defaultGain": 0.47,
           "fileSizeBytes": 17179
         },
         "victory": {
           "path": "/assets/audio/themes/arctic/victory.mp3",
           "durationSeconds": 2.2,
-          "defaultGain": 0.66,
+          "defaultGain": 0.33,
           "fileSizeBytes": 36405
         }
       }
@@ -101,19 +101,19 @@
         "tap": {
           "path": "/assets/audio/themes/sunset/tap.mp3",
           "durationSeconds": 0.5,
-          "defaultGain": 0.54,
+          "defaultGain": 0.82,
           "fileSizeBytes": 8820
         },
         "diamond": {
           "path": "/assets/audio/themes/sunset/diamond.mp3",
           "durationSeconds": 1,
-          "defaultGain": 0.6,
+          "defaultGain": 0.42,
           "fileSizeBytes": 17179
         },
         "victory": {
           "path": "/assets/audio/themes/sunset/victory.mp3",
           "durationSeconds": 2.2,
-          "defaultGain": 0.68,
+          "defaultGain": 0.28,
           "fileSizeBytes": 36405
         }
       }
@@ -124,19 +124,19 @@
         "tap": {
           "path": "/assets/audio/themes/ember/tap.mp3",
           "durationSeconds": 0.5,
-          "defaultGain": 0.54,
+          "defaultGain": 0.28,
           "fileSizeBytes": 8820
         },
         "diamond": {
           "path": "/assets/audio/themes/ember/diamond.mp3",
           "durationSeconds": 1,
-          "defaultGain": 0.62,
+          "defaultGain": 0.82,
           "fileSizeBytes": 17179
         },
         "victory": {
           "path": "/assets/audio/themes/ember/victory.mp3",
           "durationSeconds": 2.2,
-          "defaultGain": 0.7,
+          "defaultGain": 0.28,
           "fileSizeBytes": 36405
         }
       }
@@ -147,19 +147,19 @@
         "tap": {
           "path": "/assets/audio/themes/mystic_forest/tap.mp3",
           "durationSeconds": 0.5,
-          "defaultGain": 0.52,
+          "defaultGain": 0.82,
           "fileSizeBytes": 8820
         },
         "diamond": {
           "path": "/assets/audio/themes/mystic_forest/diamond.mp3",
           "durationSeconds": 1,
-          "defaultGain": 0.6,
+          "defaultGain": 0.82,
           "fileSizeBytes": 17179
         },
         "victory": {
           "path": "/assets/audio/themes/mystic_forest/victory.mp3",
           "durationSeconds": 2.2,
-          "defaultGain": 0.68,
+          "defaultGain": 0.36,
           "fileSizeBytes": 36405
         }
       }
@@ -170,19 +170,19 @@
         "tap": {
           "path": "/assets/audio/themes/retro_terminal/tap.mp3",
           "durationSeconds": 0.5,
-          "defaultGain": 0.48,
+          "defaultGain": 0.26,
           "fileSizeBytes": 8820
         },
         "diamond": {
           "path": "/assets/audio/themes/retro_terminal/diamond.mp3",
           "durationSeconds": 1,
-          "defaultGain": 0.56,
+          "defaultGain": 0.26,
           "fileSizeBytes": 17179
         },
         "victory": {
           "path": "/assets/audio/themes/retro_terminal/victory.mp3",
           "durationSeconds": 2.2,
-          "defaultGain": 0.64,
+          "defaultGain": 0.35,
           "fileSizeBytes": 36405
         }
       }
@@ -193,19 +193,19 @@
         "tap": {
           "path": "/assets/audio/themes/biohazard_lab/tap.mp3",
           "durationSeconds": 0.5,
-          "defaultGain": 0.52,
+          "defaultGain": 0.46,
           "fileSizeBytes": 8820
         },
         "diamond": {
           "path": "/assets/audio/themes/biohazard_lab/diamond.mp3",
           "durationSeconds": 1,
-          "defaultGain": 0.6,
+          "defaultGain": 0.68,
           "fileSizeBytes": 17179
         },
         "victory": {
           "path": "/assets/audio/themes/biohazard_lab/victory.mp3",
           "durationSeconds": 2.2,
-          "defaultGain": 0.66,
+          "defaultGain": 0.72,
           "fileSizeBytes": 36405
         }
       }
@@ -216,19 +216,19 @@
         "tap": {
           "path": "/assets/audio/themes/candy_pop/tap.mp3",
           "durationSeconds": 0.5,
-          "defaultGain": 0.54,
+          "defaultGain": 0.82,
           "fileSizeBytes": 8820
         },
         "diamond": {
           "path": "/assets/audio/themes/candy_pop/diamond.mp3",
           "durationSeconds": 1,
-          "defaultGain": 0.6,
+          "defaultGain": 0.82,
           "fileSizeBytes": 17179
         },
         "victory": {
           "path": "/assets/audio/themes/candy_pop/victory.mp3",
           "durationSeconds": 2.2,
-          "defaultGain": 0.68,
+          "defaultGain": 0.52,
           "fileSizeBytes": 36405
         }
       }
@@ -239,19 +239,19 @@
         "tap": {
           "path": "/assets/audio/themes/cosmic_nebula/tap.mp3",
           "durationSeconds": 0.5,
-          "defaultGain": 0.54,
+          "defaultGain": 0.33,
           "fileSizeBytes": 8820
         },
         "diamond": {
           "path": "/assets/audio/themes/cosmic_nebula/diamond.mp3",
           "durationSeconds": 1,
-          "defaultGain": 0.64,
+          "defaultGain": 0.65,
           "fileSizeBytes": 17179
         },
         "victory": {
           "path": "/assets/audio/themes/cosmic_nebula/victory.mp3",
           "durationSeconds": 2.3,
-          "defaultGain": 0.72,
+          "defaultGain": 0.32,
           "fileSizeBytes": 37659
         }
       }
@@ -262,19 +262,19 @@
         "tap": {
           "path": "/assets/audio/themes/golden_scholar/tap.mp3",
           "durationSeconds": 0.5,
-          "defaultGain": 0.54,
+          "defaultGain": 0.82,
           "fileSizeBytes": 8820
         },
         "diamond": {
           "path": "/assets/audio/themes/golden_scholar/diamond.mp3",
           "durationSeconds": 1,
-          "defaultGain": 0.64,
+          "defaultGain": 0.82,
           "fileSizeBytes": 17179
         },
         "victory": {
           "path": "/assets/audio/themes/golden_scholar/victory.mp3",
           "durationSeconds": 2.3,
-          "defaultGain": 0.72,
+          "defaultGain": 0.31,
           "fileSizeBytes": 37659
         }
       }

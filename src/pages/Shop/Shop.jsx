@@ -35,7 +35,7 @@ function Shop() {
     const [justEquippedKey, pulseEquip] = useTransientFeedback(700);
     const lastActionRectRef = useRef(null);
     const feedbackClass = (key) => `${justPurchasedKey === key ? "is-just-purchased" : ""} ${justEquippedKey === key ? "is-just-equipped" : ""}`;
-    const purchaseFeedback = (key, rect) => { playPurchaseSound(); launchMiniConfetti(rect, { count: 24, colors: ["#ffd166", "#58ccff", "#2dab69"] }); pulsePurchase(key); };
+    const purchaseFeedback = (key, rect) => { playPurchaseSound(); launchMiniConfetti(rect, { count: 24 }); pulsePurchase(key); };
     const equipFeedback = (key) => { playEquipWhooshSound(); pulseEquip(key); };
     const guideModalOpen = useGuideModalOpen();
     const [user, setUser] = useState(null);

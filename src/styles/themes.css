@@ -725,7 +725,7 @@ body[data-theme="default"],
 [data-theme="cloud_nine"] {
     --ui-danger-ink: #b91c1c;
     --ui-warning-ink: #854d0e;
-    --ui-platinum: #14695a;
+    --ui-platinum: #0369a1;
     --ui-gold: #805b00;
 }
 
@@ -737,17 +737,36 @@ body[data-theme="default"],
 
 /* Light surfaces cast a slate shadow; they never emit a white glow. */
 [data-theme="cloud_nine"] {
-    --cloud-shadow-color: color-mix(in srgb, var(--ui-ink) 10%, transparent);
+    --cloud-shadow-color: color-mix(in srgb, var(--ui-ink) 12%, transparent);
     --shadow-sm: 0 2px 4px var(--cloud-shadow-color);
     --shadow-md: 0 4px 12px var(--cloud-shadow-color);
     --shadow-lg: 0 8px 24px var(--cloud-shadow-color);
     --theme-glow: var(--cloud-shadow-color);
-    --map-completed-fill: var(--ui-platinum);
+    --map-completed-fill: var(--color-primary);
 }
 [data-theme="cloud_nine"] :is(.learn-objective-bar, .desktop-hud-cluster, .mobile-quests-badge-dot,
     .duo-button, .profile-signout-btn, .profile-stat-card, .profile-section-block, .profile-badge-card,
-    .shop-item-card, .shop-theme-card, .shop-cosmetic-card, .shop-earn-card,
-    .practice-mode-card, .quest-card, .milestone-card, .avatar-border-ring) { box-shadow: var(--shadow-md); }
+    .shop-item-card, .shop-theme-card, .shop-cosmetic-card, .shop-earn-card, .shop-theme-preview-bar,
+    .practice-mode-card, .quest-card, .milestone-card, .avatar-border-ring, .hub-hero,
+    .node-preview-popover, .completion-card.duo-card, .zone-picker-sheet, .pharmacy-hotspot-bubble,
+    .first-diamond-nudge-card) { box-shadow: var(--shadow-md); }
 [data-theme="cloud_nine"] :is(.hub-hero, .hub-hero-title, .sidebar-logo-text) { text-shadow: none; }
-[data-theme="cloud_nine"] .learn-objective-bar { box-shadow: var(--shadow-lg); }
+[data-theme="cloud_nine"] .hub-hero-visual { filter: drop-shadow(0 8px 14px var(--cloud-shadow-color)); }
+[data-theme="cloud_nine"] .learn-objective-bar,
+[data-theme="cloud_nine"] .shop-theme-preview-bar,
+[data-theme="cloud_nine"] .zone-picker-sheet { box-shadow: var(--shadow-lg); }
 [data-theme="cloud_nine"] .stage-loading-frame { filter: drop-shadow(0 6px 12px var(--cloud-shadow-color)); }
+[data-theme="cloud_nine"] :is(.zone-picker-current-pill, .shop-category-pill.active,
+    .shop-theme-filter-pill.active, .theme-card-equipped-badge,
+    .shop-cosmetic-card .shop-cosmetic-status.is-equipped, .pharmacy-checkpoint-badge,
+    .pharmacy-node-quest, .desktop-drawer-quest button) {
+    color: var(--ui-on-hover);
+}
+[data-theme="cloud_nine"] .duo-button.duo-button-primary {
+    background-color: var(--color-primary-hover);
+    color: var(--ui-on-hover);
+}
+[data-theme="cloud_nine"] .duo-button.duo-button-primary:hover:not(:disabled) {
+    background-color: var(--color-primary);
+    color: var(--ui-on-hover);
+}

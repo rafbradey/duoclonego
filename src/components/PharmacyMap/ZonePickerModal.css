@@ -84,7 +84,7 @@
     min-height: 136px;
     padding: 0.85rem 0.95rem;
     border-radius: 16px;
-    border: 1.5px solid color-mix(in srgb, var(--zone-accent, var(--color-primary)) 35%, var(--border-color));
+    border: 1.5px solid color-mix(in srgb, var(--color-primary) 35%, var(--border-color));
     background: var(--bg-page);
     color: var(--text-white);
     text-align: left;
@@ -156,8 +156,8 @@
 .zone-picker-badge {
     padding: 0.18rem 0.5rem;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--zone-accent, var(--color-primary)) 22%, var(--bg-surface));
-    border: 1px solid color-mix(in srgb, var(--zone-accent, var(--color-primary)) 55%, var(--border-color));
+    background: color-mix(in srgb, var(--color-primary) 20%, var(--bg-surface));
+    border: 1px solid color-mix(in srgb, var(--color-primary) 50%, var(--border-color));
     color: var(--text-white);
     font-size: 0.62rem;
     font-weight: 900;

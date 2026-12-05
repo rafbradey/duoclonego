@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { resolveThemeConfettiPalette } from "../../utils/celebrationEffects.js";
 import "./ConfettiBurst.css";
 
-const PALETTE = ["#10b981", "#22d3ee", "#f59e0b", "#fb7185", "#6ee7b7", "#ffffff"];
+const FALLBACK_PALETTE = ["#10b981", "#22d3ee", "#f59e0b", "#fb7185", "#6ee7b7", "#ffffff"];
 const SHAPES = ["ribbon", "capsule", "star", "sparkle", "ribbon", "capsule"];
 
 function drawCapsule(ctx, size, color) {
@@ -57,7 +58,8 @@ function drawRibbon(ctx, size, color) {
     ctx.fillRect(-size * 0.75, -size * 0.35, size * 1.5, size * 0.7);
 }
 
-function createWaveParticles(width, height, wave) {
+function createWaveParticles(width, height, wave, palette = FALLBACK_PALETTE) {
+    const colors = palette.length ? palette : FALLBACK_PALETTE;
     const particles = [];
     if (wave === "cannons") {
         const perSide = 44;
@@ -75,7 +77,7 @@ function createWaveParticles(width, height, wave) {
                 gravity: 420 + Math.random() * 140,
                 drag: 0.985,
                 size: 5 + Math.random() * 4.5,
-                color: PALETTE[i % PALETTE.length],
+                color: colors[i % colors.length],
                 shape: SHAPES[i % SHAPES.length],
                 rotation: Math.random() * Math.PI * 2,
                 spin: (Math.random() - 0.5) * 9,
@@ -97,7 +99,7 @@ function createWaveParticles(width, height, wave) {
                 gravity: 210 + Math.random() * 90,
                 drag: 0.992,
                 size: 4.5 + Math.random() * 4,
-                color: PALETTE[(i + 2) % PALETTE.length],
+                color: colors[(i + 2) % colors.length],
                 shape: SHAPES[(i + 1) % SHAPES.length],
                 rotation: Math.random() * Math.PI * 2,
                 spin: (Math.random() - 0.5) * 7,
@@ -121,7 +123,7 @@ function createWaveParticles(width, height, wave) {
                 gravity: 340,
                 drag: 0.982,
                 size: 4.5 + Math.random() * 4,
-                color: PALETTE[(i + 1) % PALETTE.length],
+                color: colors[(i + 1) % colors.length],
                 shape: i % 2 === 0 ? "sparkle" : "star",
                 rotation: Math.random() * Math.PI * 2,
                 spin: (Math.random() - 0.5) * 8,
@@ -171,12 +173,13 @@ export default function ConfettiBurst({ active = true }) {
         };
         resize();
 
-        const particles = createWaveParticles(width, height, "cannons");
+        const activePalette = resolveThemeConfettiPalette(FALLBACK_PALETTE);
+        const particles = createWaveParticles(width, height, "cannons", activePalette);
         const showerTimer = setTimeout(() => {
-            particles.push(...createWaveParticles(width, height, "shower"));
+            particles.push(...createWaveParticles(width, height, "shower", activePalette));
         }, 260);
         const crestTimer = setTimeout(() => {
-            particles.push(...createWaveParticles(width, height, "crest"));
+            particles.push(...createWaveParticles(width, height, "crest", activePalette));
         }, 620);
 
         let frame = 0;

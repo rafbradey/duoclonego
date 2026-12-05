@@ -6,6 +6,34 @@ export const STAR_INTERVAL_MS = 180;
 export const getStarRevealDelayMs = (index) => 160 + Math.min(3, Math.max(0, Math.trunc(Number(index)) || 0)) * STAR_INTERVAL_MS;
 let fallbackMuted = false;
 
+export function resolveThemeConfettiPalette(fallbackColors = []) {
+    if (
+        typeof window === "undefined" ||
+        typeof window.getComputedStyle !== "function" ||
+        typeof document === "undefined" ||
+        !document.documentElement
+    ) {
+        return fallbackColors;
+    }
+    try {
+        const styles = window.getComputedStyle(document.documentElement);
+        const tokens = [
+            "--color-primary",
+            "--color-primary-hover",
+            "--color-secondary",
+            "--color-accent",
+            "--ui-platinum",
+            "--ui-gold"
+        ];
+        const colors = Array.from(
+            new Set(tokens.map((name) => styles.getPropertyValue(name)?.trim()).filter(Boolean))
+        );
+        return colors.length >= 2 ? colors : fallbackColors;
+    } catch {
+        return fallbackColors;
+    }
+}
+
 export function getCelebrationTier(value) {
     const stars = Number.isFinite(Number(value)) ? Math.min(4, Math.max(0, Math.round(Number(value)))) : 0;
     const tiers = [
@@ -119,6 +147,7 @@ export function launchCelebration(stars, { origin, muted = isCelebrationMuted() 
         if (!ctx) return { dispose: stopSound, stopSound };
         ctx.scale(ratio, ratio);
         const center = { x: origin ? origin.left + origin.width / 2 : width / 2, y: origin ? origin.top + origin.height / 2 : height * .35 };
+        const activeColors = resolveThemeConfettiPalette(tier.colors);
         const particles = Array.from({ length: tier.particles }, (_, i) => {
             const radial = tier.stars === 4 && i >= 160;
             const shower = tier.stars === 4 && !radial;
@@ -129,7 +158,7 @@ export function launchCelebration(stars, { origin, muted = isCelebrationMuted() 
                 y: shower ? -Math.random() * 160 : tier.stars === 3 ? height * .5 : center.y,
                 vx: shower ? (Math.random() - .5) * 70 : Math.cos(angle) * speed,
                 vy: shower ? 70 + Math.random() * 100 : Math.sin(angle) * speed,
-                color: tier.colors[i % tier.colors.length], rotation: Math.random() * 6, size: radial ? 3 : 3 + Math.random() * 3, radial };
+                color: activeColors[i % activeColors.length], rotation: Math.random() * 6, size: radial ? 3 : 3 + Math.random() * 3, radial };
         });
         document.body.append(canvas);
         window.addEventListener("resize", cleanup);
@@ -166,7 +195,7 @@ export function launchCelebration(stars, { origin, muted = isCelebrationMuted() 
 }
 
 /** A short, local burst; owns and releases all rendering resources. */
-export function launchMiniConfetti(originRect = null, { count = 28, colors = ["#2dab69", "#ffd166", "#58ccff", "#ffffff"], durationMs = 820 } = {}) {
+export function launchMiniConfetti(originRect = null, { count = 28, colors = null, durationMs = 820 } = {}) {
     const empty = { dispose() {} };
     if (typeof document === "undefined" || typeof window === "undefined" || typeof requestAnimationFrame === "undefined") return empty;
     let canvas, frame, timer, stopped = false;
@@ -190,7 +219,8 @@ export function launchMiniConfetti(originRect = null, { count = 28, colors = ["#
         ctx.scale(ratio, ratio);
         const x = originRect ? originRect.left + originRect.width / 2 : width / 2;
         const y = originRect ? originRect.top + originRect.height / 2 : height / 2;
-        const palette = colors.length ? colors : ["#2dab69"];
+        const fallbackPalette = ["#2dab69", "#ffd166", "#58ccff", "#ffffff"];
+        const palette = Array.isArray(colors) && colors.length ? colors : resolveThemeConfettiPalette(fallbackPalette);
         const particles = Array.from({ length: Math.min(120, Math.max(0, count)) }, (_, i) => {
             const angle = -Math.PI / 2 + (Math.random() - .5) * 2.8, speed = 100 + Math.random() * 180;
             return { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, color: palette[i % palette.length], size: 3 + Math.random() * 3 };

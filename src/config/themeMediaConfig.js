@@ -183,7 +183,7 @@ export function getThemePerks(theme) {
         perks.push({ id: "loading", label: "Custom Loading Scene" });
     }
     if (media.hasElevenLabsSfx && media.sfxCues) {
-        perks.push({ id: "sfx", label: "ElevenLabs SFX" });
+        perks.push({ id: "sfx", label: "Special SFX" });
     }
     if (media.pillyFrames && (rarityId === "epic" || rarityId === "legendary" || rarityId === "rare")) {
         perks.push({ id: "pilly", label: "Pilly Special Anim" });

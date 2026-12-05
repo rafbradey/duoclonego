@@ -58,7 +58,7 @@
     height: 22px;
     border-radius: 50%;
     object-fit: cover;
-    border: 1px solid color-mix(in srgb, var(--zone-accent, var(--color-primary)) 65%, var(--border-color));
+    border: 1px solid color-mix(in srgb, var(--color-primary) 55%, var(--border-color));
     flex-shrink: 0;
 }
 
@@ -197,7 +197,7 @@
     width: 7px;
     height: 7px;
     flex-shrink: 0;
-    background: var(--zone-accent);
+    background: var(--color-primary);
     border-radius: 50%;
 }
 
