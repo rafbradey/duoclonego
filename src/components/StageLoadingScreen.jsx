@@ -46,7 +46,8 @@ function StageLoadingScreen({
     progress = 0,
     statusLabel = "Loading...",
     stageTitle = "",
-    tipSeed = ""
+    tipSeed = "",
+    ariaLabel = "Preparing lesson stage"
 }) {
     const [frameIndex, setFrameIndex] = useState(0);
     const [reducedMotion, setReducedMotion] = useState(getInitialReducedMotion);
@@ -92,7 +93,7 @@ function StageLoadingScreen({
         <section
             className="stage-loading-screen"
             data-testid="stage-loading-screen"
-            aria-label="Preparing lesson stage"
+            aria-label={ariaLabel}
         >
             <div className="stage-loading-inner">
                 <div className="stage-loading-mascot-stage">

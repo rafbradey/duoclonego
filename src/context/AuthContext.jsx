@@ -5,6 +5,7 @@ import { getCurrentUser, setUserProfileCache } from "../services/userService.js"
 import { findDemoAccountByEmail } from "../services/accountService.js";
 import { setAdminZonePreviewEnabled } from "../services/adminPreviewService.js";
 import { signIn as apiSignIn, signUp as apiSignUp, signOut as apiSignOut } from "../services/authService.js";
+import { resetInitialAppPreload } from "../services/assetPreloadService.js";
 import { AUTH_STATUS } from "./authConstants.js";
 export { AUTH_STATUS };
 const AuthContext = createContext(null);
@@ -53,11 +54,13 @@ export function AuthProvider({ children }) {
     const authenticate = async (api, params) => {
         const result = await api(params);
         if (result.error) throw result.error;
+        if (!result.needsConfirmation) resetInitialAppPreload();
         if (IS_DEMO_MODE) { setAuthUser(result.user); setProfile(await getCurrentUser()); setStatus(AUTH_STATUS.AUTHENTICATED); }
         return result;
     };
     const signOut = async () => {
         setAdminZonePreviewEnabled(false);
+        resetInitialAppPreload();
         const result = await apiSignOut();
         if (result.error) throw result.error;
         setAuthUser(null); setProfile(IS_DEMO_MODE ? await getCurrentUser() : null);

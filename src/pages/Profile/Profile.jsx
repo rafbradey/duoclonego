@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Children, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { createPortal } from "react-dom";
 import { ArrowRight, ChevronDown, Info, LogIn, LogOut, RotateCcw } from "lucide-react";
@@ -11,7 +11,7 @@ import { getPillyAsset, getPillyCostumeAsset } from "../../config/pillyAssets.js
 import { playEquipWhooshSound, playNavTapSound } from "../../utils/uiSfx.js";
 import useTransientFeedback from "../../hooks/useTransientFeedback.js";
 import { getLevelProgress } from "../../services/levelingService.js";
-import { getPillyCostumeShopCatalog, getProfileBorderShopCatalog } from "../../services/shopService.js";
+import { getAvatarShopCatalog, getPillyCostumeShopCatalog, getProfileBorderShopCatalog } from "../../services/shopService.js";
 import { PILLY_COSTUMES_CATALOG, PROFILE_BORDERS_CATALOG } from "../../data/customizations.js";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
 import { shouldShowGuide } from "../../services/pillyService.js";
@@ -19,6 +19,7 @@ import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import {
     getDueSrsPairs,
     getMasteredPairsCount,
+    equipAvatar,
     equipPillyCostume,
     equipProfileBorder,
     resetDemoUserProgress,
@@ -81,6 +82,55 @@ function ProfileInfoTip({ id, label, text, openTipId, setOpenTipId }) {
                 </span>, document.body
             )}
         </span>
+    );
+}
+
+function WardrobePod({ title, children }) {
+    const trackId = useId();
+    const trackRef = useRef(null);
+    const [bounds, setBounds] = useState({ previous: false, next: false });
+    const itemCount = Children.count(children);
+
+    useEffect(() => {
+        const track = trackRef.current;
+        const updateBounds = () => {
+            const previous = track.scrollLeft > 1;
+            const next = track.scrollLeft < track.scrollWidth - track.clientWidth - 1;
+            setBounds(current => current.previous === previous && current.next === next ? current : { previous, next });
+        };
+        const frame = requestAnimationFrame(updateBounds);
+        const observer = new ResizeObserver(updateBounds);
+        observer.observe(track);
+        track.addEventListener("scroll", updateBounds, { passive: true });
+        return () => {
+            cancelAnimationFrame(frame);
+            observer.disconnect();
+            track.removeEventListener("scroll", updateBounds);
+        };
+    }, [itemCount]);
+
+    const step = direction => {
+        const track = trackRef.current;
+        const card = track.querySelector(".profile-wardrobe-item");
+        const distance = card.getBoundingClientRect().width + parseFloat(getComputedStyle(track).columnGap);
+        playNavTapSound();
+        track.scrollBy({ left: direction * distance,
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    };
+
+    return (
+        <section className="profile-wardrobe-pod" aria-label={title}>
+            <div className="profile-wardrobe-pod-header">
+                <h3>{title}</h3>
+                <div className="profile-wardrobe-steppers">
+                    <button type="button" aria-label={`Previous ${title} item`} aria-controls={trackId} disabled={!bounds.previous} onClick={() => step(-1)}>‹</button>
+                    <button type="button" aria-label={`Next ${title} item`} aria-controls={trackId} disabled={!bounds.next} onClick={() => step(1)}>›</button>
+                </div>
+            </div>
+            <div id={trackId} ref={trackRef} className="profile-wardrobe-track" role="region" aria-label={`${title} items`} tabIndex={0}>
+                {children}
+            </div>
+        </section>
     );
 }
 
@@ -156,7 +206,8 @@ function Profile() {
         setWardrobeBusy(true);
         setWardrobeNotice("");
         try {
-            await (category === "pilly_costume" ? equipPillyCostume : equipProfileBorder)(id);
+            const equip = { avatar: equipAvatar, pilly_costume: equipPillyCostume, border: equipProfileBorder }[category];
+            await equip(id);
             setWardrobeNotice("Wardrobe updated.");
             playEquipWhooshSound();
             pulseEquip(`${category}:${id || "classic"}`);
@@ -284,43 +335,6 @@ function Profile() {
                             </div>
                         </div>
         
-                        <div className="profile-stat-card">
-                            <div className="profile-stat-icon-wrapper xp-color">
-                                <AppIcon name="xp" size={24} />
-                            </div>
-                            <div className="profile-stat-text">
-                                <span className="profile-stat-num">{user.xp ?? 0} XP</span>
-                                <span className="profile-stat-label-row">
-                                    <span className="profile-stat-label">Total XP</span>
-                                    <ProfileInfoTip
-                                        id="xp"
-                                        label="Total XP"
-                                        text="Earn XP from every stage, review, and quest to level up and unlock new rewards."
-                                        openTipId={openTipId}
-                                        setOpenTipId={setOpenTipId}
-                                    />
-                                </span>
-                            </div>
-                        </div>
-        
-                        <div className="profile-stat-card">
-                            <div className="profile-stat-icon-wrapper gem-color">
-                                <AppIcon name="diamond" size={24} />
-                            </div>
-                            <div className="profile-stat-text">
-                                <span className="profile-stat-num">{user.diamonds ?? 0}</span>
-                                <span className="profile-stat-label-row">
-                                    <span className="profile-stat-label">Diamonds</span>
-                                    <ProfileInfoTip
-                                        id="diamonds"
-                                        label="Diamonds"
-                                        text="Spend Diamonds in the Shop on Pilly outfits, avatar frames, themes, and heart refills."
-                                        openTipId={openTipId}
-                                        setOpenTipId={setOpenTipId}
-                                    />
-                                </span>
-                            </div>
-                        </div>
                     </section>
     );
 
@@ -357,8 +371,7 @@ function Profile() {
                         </div>
                     </div>
 
-                    <div className="profile-header-side">
-                        {!mobileViewport && summaryStats}
+                    {!mobileViewport && summaryStats}
                     <div className="profile-top-actions">
                         {workspaceRole === "admin" && (
                             <Link className="duo-button duo-button-secondary profile-action-btn" to="/admin">
@@ -383,7 +396,6 @@ function Profile() {
                                 </Link>
                             )
                         )}
-                    </div>
                     </div>
 
                 </div>
@@ -424,8 +436,7 @@ function Profile() {
                     <h2>Wardrobe Quick-Equip</h2>
                     <Link to="/shop" className="profile-wardrobe-shop-link">Visit Shop →</Link>
                 </div>
-                <div className="profile-wardrobe-row">
-                    <span className="profile-wardrobe-label">Pilly</span>
+                <WardrobePod title="Pilly">
                     <button
                         type="button"
                         aria-pressed={!user.equipped_pilly_costume}
@@ -453,9 +464,8 @@ function Profile() {
                                 <span className="profile-wardrobe-state">{item.isEquipped ? <><AppIcon name="check-seal" size={12} /> Equipped</> : "Equip"}</span>
                             </button>
                         ))}
-                </div>
-                <div className="profile-wardrobe-row">
-                    <span className="profile-wardrobe-label">Frame</span>
+                </WardrobePod>
+                <WardrobePod title="Frame">
                     {getProfileBorderShopCatalog(user)
                         .filter((item) => item.isOwned)
                         .map((item) => (
@@ -472,7 +482,25 @@ function Profile() {
                                 <span className="profile-wardrobe-state">{item.isEquipped ? <><AppIcon name="check-seal" size={12} /> Equipped</> : "Equip"}</span>
                             </button>
                         ))}
-                </div>
+                </WardrobePod>
+                <WardrobePod title="Avatar">
+                    {getAvatarShopCatalog(user)
+                        .filter((item) => item.isOwned)
+                        .map((item) => (
+                            <button
+                                type="button"
+                                key={item.id}
+                                className="profile-wardrobe-item"
+                                aria-pressed={item.isEquipped}
+                                disabled={wardrobeBusy || item.isEquipped}
+                                onClick={() => equipWardrobe("avatar", item.id)}
+                            >
+                                <span className="profile-avatar-preview" aria-hidden="true"><UserAvatar avatarId={item.id} size={56} /></span>
+                                <span className="profile-wardrobe-name">{item.name}</span>
+                                <span className="profile-wardrobe-state">{item.isEquipped ? <><AppIcon name="check-seal" size={12} /> Equipped</> : "Equip"}</span>
+                            </button>
+                        ))}
+                </WardrobePod>
                 {wardrobeNotice && <p className="profile-wardrobe-notice" role="status">{wardrobeNotice}</p>}
             </section>
 
