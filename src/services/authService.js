@@ -51,6 +51,9 @@ export async function signUp({ email, password, username, displayName }) {
                 }
             });
             if (error) return failed(error);
+            if (Array.isArray(data?.user?.identities) && data.user.identities.length === 0) {
+                return failed(new Error("This email is already registered. Please sign in or continue with Google."));
+            }
             if (data?.user && !data?.session) {
                 return { user: data.user, session: null, needsConfirmation: true, error: null };
             }
@@ -64,6 +67,26 @@ export async function signUp({ email, password, username, displayName }) {
         await listAccounts(await service.getCurrentUser());
         return { ...result, user: { ...result.user, user_metadata: { ...result.user.user_metadata, username: cleanUsername, display_name: cleanName } } };
     } catch (error) { return failed(error); }
+}
+export async function signInWithGoogle({ redirectPath = "/learn" } = {}) {
+    if (!isSupabaseConfigured || !supabase) {
+        return { ok: false, error: new Error("Google sign-in requires live Supabase configuration. Use Email & Password in Demo Mode.") };
+    }
+    try {
+        const safeNext = typeof redirectPath === "string" && redirectPath.startsWith("/") && !redirectPath.startsWith("//")
+            ? redirectPath
+            : "/learn";
+        const redirectTo = typeof window !== "undefined"
+            ? `${window.location.origin}/auth/confirm?provider=google&next=${encodeURIComponent(safeNext)}`
+            : undefined;
+        const { error } = await supabase.auth.signInWithOAuth({
+            provider: "google",
+            options: { redirectTo }
+        });
+        return error ? { ok: false, error } : { ok: true, error: null };
+    } catch (error) {
+        return { ok: false, error: error instanceof Error ? error : new Error(error?.message || "Could not start Google sign-in.") };
+    }
 }
 export async function resendConfirmationEmail(email) {
     const cleanEmail = (email || "").trim().toLowerCase();

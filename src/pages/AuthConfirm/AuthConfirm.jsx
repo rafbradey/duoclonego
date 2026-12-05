@@ -22,9 +22,13 @@ export default function AuthConfirm() {
 
     const initialParams = useMemo(() => {
         const hashParams = parseHashParams();
+        const nextParam = searchParams.get("next") || "/learn";
+        const safeNext = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/learn";
         return {
             stateParam: searchParams.get("state"),
             verifiedParam: searchParams.get("verified"),
+            providerParam: searchParams.get("provider") || "",
+            safeNext,
             emailParam: searchParams.get("email") || "",
             code: searchParams.get("code"),
             tokenHash: searchParams.get("token_hash"),
@@ -61,16 +65,38 @@ export default function AuthConfirm() {
                 return;
             }
 
+            const finalizeLiveSession = async (sessionUser, sessionObj) => {
+                if (sessionUser?.id) {
+                    const { data: profile } = await supabase
+                        .from("profiles")
+                        .select("is_active")
+                        .eq("id", sessionUser.id)
+                        .maybeSingle();
+                    if (profile && profile.is_active === false) {
+                        await supabase.auth.signOut();
+                        if (active) {
+                            setErrorDetail("This account has been deactivated by an Educator. Contact your instructor to reactivate it.");
+                            setViewState("error");
+                        }
+                        return;
+                    }
+                }
+                if (!active) return;
+                if (initialParams.providerParam === "google" && sessionObj) {
+                    navigate(initialParams.safeNext, { replace: true });
+                    return;
+                }
+                setVerifiedEmail(sessionUser?.email || initialParams.emailParam);
+                setHasLiveSession(Boolean(sessionObj));
+                setViewState("confirmed");
+                window.history.replaceState(null, "", "/auth/confirm?verified=1");
+            };
+
             try {
                 if (initialParams.code) {
                     const { data, error } = await supabase.auth.exchangeCodeForSession(initialParams.code);
                     if (error) throw error;
-                    if (active) {
-                        setVerifiedEmail(data?.user?.email || initialParams.emailParam);
-                        setHasLiveSession(Boolean(data?.session));
-                        setViewState("confirmed");
-                        window.history.replaceState(null, "", "/auth/confirm?verified=1");
-                    }
+                    await finalizeLiveSession(data?.user, data?.session);
                     return;
                 }
 
@@ -80,24 +106,14 @@ export default function AuthConfirm() {
                         type: initialParams.type
                     });
                     if (error) throw error;
-                    if (active) {
-                        setVerifiedEmail(data?.user?.email || initialParams.emailParam);
-                        setHasLiveSession(Boolean(data?.session));
-                        setViewState("confirmed");
-                        window.history.replaceState(null, "", "/auth/confirm?verified=1");
-                    }
+                    await finalizeLiveSession(data?.user, data?.session);
                     return;
                 }
 
                 const { data, error } = await supabase.auth.getSession();
                 if (error) throw error;
                 if (data?.session?.user) {
-                    if (active) {
-                        setVerifiedEmail(data.session.user.email || initialParams.emailParam);
-                        setHasLiveSession(true);
-                        setViewState("confirmed");
-                        if (window.location.hash) window.history.replaceState(null, "", "/auth/confirm?verified=1");
-                    }
+                    await finalizeLiveSession(data.session.user, data.session);
                     return;
                 }
 
@@ -106,10 +122,7 @@ export default function AuthConfirm() {
                     await new Promise((resolve) => setTimeout(resolve, 450));
                     const retry = await supabase.auth.getSession();
                     if (retry.data?.session?.user && active) {
-                        setVerifiedEmail(retry.data.session.user.email || initialParams.emailParam);
-                        setHasLiveSession(true);
-                        setViewState("confirmed");
-                        window.history.replaceState(null, "", "/auth/confirm?verified=1");
+                        await finalizeLiveSession(retry.data.session.user, retry.data.session);
                         return;
                     }
                 }
@@ -128,7 +141,7 @@ export default function AuthConfirm() {
 
         verifyCallback();
         return () => { active = false; };
-    }, [initialParams, viewState]);
+    }, [initialParams, viewState, navigate]);
 
     const resolvedSessionReady = hasLiveSession || authStatus === AUTH_STATUS.AUTHENTICATED;
     const displayEmail = verifiedEmail || authUser?.email || resendEmail;
@@ -181,11 +194,17 @@ export default function AuthConfirm() {
 
                         {viewState === "verifying" && (
                             <>
-                                <h1 className="login-title">Confirming your email…</h1>
-                                <p className="login-subtitle">Verifying your LASA-Quest account link. This only takes a moment.</p>
+                                <h1 className="login-title">
+                                    {initialParams.providerParam === "google" ? "Signing in with Google…" : "Confirming your email…"}
+                                </h1>
+                                <p className="login-subtitle">
+                                    {initialParams.providerParam === "google"
+                                        ? "Connecting your Google account to LASA-Quest. This only takes a moment."
+                                        : "Verifying your LASA-Quest account link. This only takes a moment."}
+                                </p>
                                 <div className="auth-confirm-spinner-row" role="status">
                                     <Loader2 size={22} className="login-spinner" />
-                                    <span>Checking verification token</span>
+                                    <span>{initialParams.providerParam === "google" ? "Completing Google sign-in" : "Checking verification token"}</span>
                                 </div>
                             </>
                         )}
