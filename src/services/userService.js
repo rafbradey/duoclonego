@@ -397,6 +397,11 @@ async function fetchCloudProfile(authUser) {
                     const parsed = JSON.parse(cachedClaims);
                     if (Array.isArray(parsed)) profile.claimed_quests = [...new Set([...profile.claimed_quests, ...parsed])];
                 }
+                const cachedCompletedNpcs = localStorage.getItem(`duoclongo_completed_npcs_${authUser.id}`);
+                if (cachedCompletedNpcs) {
+                    const parsed = JSON.parse(cachedCompletedNpcs);
+                    if (Array.isArray(parsed)) profile.completed_npcs = [...new Set([...profile.completed_npcs, ...parsed])];
+                }
                 const cachedStars = localStorage.getItem(`duoclongo_level_stars_${authUser.id}`);
                 if (cachedStars) {
                     const parsed = JSON.parse(cachedStars);
@@ -579,6 +584,12 @@ async function writeCloudProfile(user, authId) {
             }
             if (user.level_bounties_claimed && typeof user.level_bounties_claimed === "object") {
                 localStorage.setItem(`duoclongo_level_bounties_${userId}`, JSON.stringify(user.level_bounties_claimed));
+            }
+            if (Array.isArray(user.completed_npcs)) {
+                localStorage.setItem(`duoclongo_completed_npcs_${userId}`, JSON.stringify(user.completed_npcs));
+            }
+            if (Array.isArray(user.claimed_quests)) {
+                localStorage.setItem(`duoclongo_claimed_quests_${userId}`, JSON.stringify(user.claimed_quests));
             }
             if (Array.isArray(user.owned_themes)) {
                 localStorage.setItem(`duoclongo_owned_themes_${userId}`, JSON.stringify(user.owned_themes));
@@ -806,9 +817,14 @@ export async function updateUserProgress({
     }
 
     const claimedQuests = claimedQuestsUpdate || (Array.isArray(currentUser.claimed_quests) ? [...currentUser.claimed_quests] : []);
-    if (claimedQuestsUpdate && typeof localStorage !== "undefined" && currentAuthUser?.id) {
+    if (typeof localStorage !== "undefined" && currentAuthUser?.id) {
         try {
-            localStorage.setItem(`duoclongo_claimed_quests_${currentAuthUser.id}`, JSON.stringify(claimedQuestsUpdate));
+            if (claimedQuestsUpdate) {
+                localStorage.setItem(`duoclongo_claimed_quests_${currentAuthUser.id}`, JSON.stringify(claimedQuestsUpdate));
+            }
+            if (isNewNpc) {
+                localStorage.setItem(`duoclongo_completed_npcs_${currentAuthUser.id}`, JSON.stringify(completedNpcs));
+            }
         } catch {
             // Ignore storage write errors
         }
@@ -1144,7 +1160,90 @@ export async function claimQuestReward({
             });
             if (error) {
                 if (error.code === "23505") throw new Error("Reward already claimed.");
-                throw new Error(error.message || "Could not persist reward. Please try again.");
+                // Production resilience: legacy DB RPC (02_phase3_npc_completion.sql) only whitelisted
+                // the 4 base NPC IDs and rejects checkpoint-suffixed IDs (_a/_b/_c) with "Unknown NPC encounter".
+                const npcId = sourceType === "npc_encounter" && rewardKey.startsWith("npc:") ? rewardKey.slice(4) : null;
+                const isLegacyNpcRpcReject = Boolean(
+                    npcId
+                    && getNpcCaseById(npcId)
+                    && (
+                        /unknown npc encounter/i.test(error.message || "")
+                        || error.code === "PGRST202"
+                        || error.code === "42883"
+                    )
+                );
+                if (!isLegacyNpcRpcReject) {
+                    const isMissingRpc = error.code === "PGRST202" || error.code === "42883"
+                        || /could not find the function|schema cache/i.test(error.message || "");
+                    if (isMissingRpc) {
+                        throw new Error("Database update required: run supabase/migrations/09_phase6_npc_checkpoint_rewards.sql in Supabase SQL Editor so rewards can be saved.");
+                    }
+                    throw new Error(error.message || "Could not persist reward. Please try again.");
+                }
+                // Verify idempotency against authoritative cloud ledger before applying fallback.
+                let existingTx = null;
+                try {
+                    const txQuery = await supabase
+                        .from("reward_transactions")
+                        .select("reward_key")
+                        .eq("user_id", authId)
+                        .eq("reward_key", rewardKey)
+                        .maybeSingle();
+                    existingTx = txQuery?.data || null;
+                } catch {
+                    // Ledger table may be unavailable; local/profile guards remain authoritative.
+                }
+                if (currentAuthUser?.id !== authId) throw new Error("Your account changed. Please reload.");
+                if (existingTx?.reward_key === rewardKey) throw new Error("Reward already claimed.");
+
+                const todayKey = getLocalTodayDate();
+                const mergedClaims = [...new Set([...(currentUser.claimed_quests || []), rewardKey])];
+                const mergedNpcs = [...new Set([...(currentUser.completed_npcs || []), npcId])];
+                const existingDaily = currentUser.daily_activity && typeof currentUser.daily_activity === "object"
+                    ? { ...currentUser.daily_activity }
+                    : {};
+                const dayStats = existingDaily[todayKey] || {
+                    lessonsCompleted: 0,
+                    practiceSessions: 0,
+                    xpEarned: 0,
+                    npcsAssisted: 0
+                };
+                existingDaily[todayKey] = {
+                    ...dayStats,
+                    xpEarned: (Number(dayStats.xpEarned) || 0) + txEntry.xpAwarded,
+                    npcsAssisted: (Number(dayStats.npcsAssisted) || 0) + 1
+                };
+                const fallbackUpdated = normalizeUserData({
+                    ...currentUser,
+                    xp: Math.max(0, (Number(currentUser.xp) || 0) + txEntry.xpAwarded),
+                    diamonds: Math.max(0, (currentUser.diamonds ?? 1200) + txEntry.diamondsAwarded),
+                    completed_npcs: mergedNpcs,
+                    claimed_quests: mergedClaims,
+                    daily_activity: pruneDailyActivity(existingDaily),
+                    reward_transactions: [...(currentUser.reward_transactions || []), txEntry],
+                    is_cloud: true
+                });
+                const badgeInfo = getUserBadges(fallbackUpdated);
+                fallbackUpdated.unlocked_badges = badgeInfo.badges.filter((b) => b.isUnlocked).map((b) => b.id);
+
+                currentUser = fallbackUpdated;
+                savePersistedUser(currentUser);
+                notifyUserUpdated(currentUser);
+
+                // Best-effort ledger write + awaited profile write so balance persists across reloads.
+                try {
+                    await supabase.from("reward_transactions").insert([{
+                        user_id: authId,
+                        reward_key: rewardKey,
+                        source_type: sourceType,
+                        diamonds_awarded: txEntry.diamondsAwarded,
+                        xp_awarded: txEntry.xpAwarded
+                    }]);
+                } catch {
+                    // Ledger insert may fail if RLS/migration is pending; profile sync below still persists balance.
+                }
+                await writeCloudProfile(currentUser, authId);
+                return { ...currentUser };
             }
             if (currentAuthUser?.id !== authId) throw new Error("Your account changed. Please reload.");
             // Preserve gameplay updates made while the network request was pending.
@@ -1191,21 +1290,26 @@ export async function claimQuestReward({
 const pendingNpcCompletions = new Map();
 
 /** Claim and record an NPC together; replays leave all rewards/counters unchanged. */
-export async function completeNpcEncounter({ npcId, diamondsReward = 35, xpReward = 20, npcName = "NPC" } = {}) {
+export async function completeNpcEncounter({ npcId, diamondsReward, xpReward, npcName = "NPC" } = {}) {
     await authReadyPromise;
     if (!currentUser) throw new Error("You must be logged in to complete an encounter.");
-    if (!getNpcCaseById(npcId)) throw new Error("Unknown NPC encounter.");
-    const rewardKey = `npc:${npcId}`;
+    const cleanNpcId = typeof npcId === "string" ? npcId.trim() : "";
+    const resolvedCase = getNpcCaseById(cleanNpcId);
+    if (!resolvedCase) throw new Error("Unknown NPC encounter.");
+    const canonicalNpcId = cleanNpcId || resolvedCase.id;
+    const effectiveDiamonds = diamondsReward !== undefined ? Number(diamondsReward) : Number(resolvedCase.diamondsReward ?? 35);
+    const effectiveXp = xpReward !== undefined ? Number(xpReward) : Number(resolvedCase.xpReward ?? 20);
+    const rewardKey = `npc:${canonicalNpcId}`;
     const accountId = currentUser.id;
     const replay = () => ({
         success: true, alreadyCompleted: true, diamondsAwarded: 0, xpAwarded: 0,
         user: { ...currentUser },
         message: "Encounter completed (practice replay — one-time reward already claimed)."
     });
-    if (currentUser.completed_npcs.includes(npcId)
+    if (currentUser.completed_npcs.includes(canonicalNpcId)
         || currentUser.claimed_quests.includes(rewardKey)
         || currentUser.reward_transactions.some((transaction) => transaction?.rewardKey === rewardKey)) return replay();
-    const pendingKey = `${accountId}:${npcId}`;
+    const pendingKey = `${accountId}:${canonicalNpcId}`;
     if (pendingNpcCompletions.has(pendingKey)) {
         await pendingNpcCompletions.get(pendingKey);
         if (currentUser?.id !== accountId) throw new Error("Your account changed. Please reload.");
@@ -1214,8 +1318,8 @@ export async function completeNpcEncounter({ npcId, diamondsReward = 35, xpRewar
     const completion = (async () => {
         try {
             const result = await claimQuestReward({ rewardKey, sourceType: "npc_encounter",
-                diamondsReward, xpReward, questTitle: npcName });
-            return { ...result, alreadyCompleted: false, diamondsAwarded: Number(diamondsReward), xpAwarded: Number(xpReward) };
+                diamondsReward: effectiveDiamonds, xpReward: effectiveXp, questTitle: npcName });
+            return { ...result, alreadyCompleted: false, diamondsAwarded: effectiveDiamonds, xpAwarded: effectiveXp };
         } catch (error) {
             if (error.message !== "Reward already claimed.") throw error;
             // Another tab/device may have committed the same encounter first.
@@ -1509,7 +1613,14 @@ export async function purchaseCosmeticItem(category, itemId) {
             if (!supabase || currentAuthUser?.id !== accountId) throw new Error("Cloud account unavailable. Please sign in again.");
             const before = currentUser;
             const { data, error } = await supabase.rpc("purchase_cosmetic_item", { p_category: category, p_item_id: itemId, p_cost: item.cost });
-            if (error) throw new Error(error.message || "Cloud purchase failed. Please try again.");
+            if (error) {
+                const isMissingRpc = error.code === "PGRST202" || error.code === "42883"
+                    || /could not find the function|schema cache/i.test(error.message || "");
+                if (isMissingRpc) {
+                    throw new Error("Database update required: run supabase/migrations/06_phase415_leveling_cosmetics.sql in Supabase SQL Editor to enable cosmetic purchases.");
+                }
+                throw new Error(error.message || "Cloud purchase failed. Please try again.");
+            }
             if (currentAuthUser?.id !== accountId) throw new Error("Your account changed. Please reload.");
             if (!data || !Number.isFinite(data.diamonds) || !Array.isArray(data[ownedKey]) || !data[ownedKey].includes(itemId)) throw new Error("Invalid cloud purchase response. Please reload.");
             // Preserve local learning rewards earned while the RPC was pending.

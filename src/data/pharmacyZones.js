@@ -14,7 +14,7 @@ const zoneDefinitions = [
             { id: "storage_fridge", x: 88, y: 23, position: { x: 88, y: 23 }, mobilePosition: { x: 86, y: 15 }, label: "Cold-Chain Fridge", observation: "Cold-chain storage holds high-alert injectables and insulins—verify full names before opening." }
         ],
         npcPin: {
-            id: "npc_storage_assistant", role: "Pharmacy Assistant", name: "Alex (Pharmacy Assistant)",
+            id: "npc_storage_assistant", role: "Stockroom Guide", name: "Alex (Stockroom Guide)",
             challengeMode: "Look-Alike Spotter", teaser: "Help verify stockroom vials with visually similar labels before restocking.",
             x: 50, y: 32, unlockAfterLevelIndex: 3, pathInsertAfterIndex: 2
         },
@@ -34,8 +34,8 @@ const zoneDefinitions = [
             { id: "shelving_cart", x: 92, y: 82, position: { x: 92, y: 82 }, mobilePosition: { x: 85, y: 81 }, label: "Ward Handoff Cart", observation: "Sam’s ward cart carries bedside preparations—every label needs crystal-clear Tall Man contrast." }
         ],
         npcPin: {
-            id: "npc_shelving_nurse", role: "Nurse", name: "Sam (Nurse)",
-            challengeMode: "Tall Man Rescue", teaser: "Review Tall Man shelf labels with a nurse to keep look-alike medication bins safely separated.",
+            id: "npc_shelving_nurse", role: "Zone Guide", name: "Sam (Zone Guide)",
+            challengeMode: "Tall Man Rescue", teaser: "Review Tall Man shelf labels with Sam to keep look-alike medication bins safely separated.",
             x: 50, y: 32, unlockAfterLevelIndex: 3, pathInsertAfterIndex: 2
         },
         progressionQuestIds: ["prog_u2_stages_1_3", "prog_u2_mastery"]
@@ -54,8 +54,8 @@ const zoneDefinitions = [
             { id: "counter_tray", x: 89, y: 87, position: { x: 89, y: 87 }, mobilePosition: { x: 43, y: 45 }, label: "Counting Tray", mobileLabel: "Label Printer / Pick-Up Counter", observation: "Before counting tablets on the tray, match the bottle’s full name, strength, and dosage to the order.", mobileObservation: "Before handing over a printed label, match the full medication name, strength, and dosage to the prescription order." }
         ],
         npcPin: {
-            id: "npc_counter_pharmacist", role: "Fellow Pharmacist", name: "Jordan (Fellow Pharmacist)",
-            challengeMode: "Dispensing Defense", teaser: "Join a fellow pharmacist at the verification terminal to review a potentially confusing prescription order.",
+            id: "npc_counter_pharmacist", role: "Zone Guide", name: "Jordan (Zone Guide)",
+            challengeMode: "Dispensing Defense", teaser: "Join Jordan at the verification counter to review a potentially confusing prescription order.",
             x: 50, y: 32, unlockAfterLevelIndex: 3, pathInsertAfterIndex: 2
         },
         progressionQuestIds: ["prog_u3_mastery"]
@@ -74,8 +74,8 @@ const zoneDefinitions = [
             { id: "booth_tablet", x: 90, y: 84, position: { x: 90, y: 84 }, mobilePosition: { x: 15, y: 82 }, label: "Check-In Tablet", observation: "Reviewing clinic notes beside the spoken name catches sound-alike swaps like ZyPREXA and ZyrTEC." }
         ],
         npcPin: {
-            id: "npc_booth_patient", role: "Patient", name: "Taylor (Patient)",
-            challengeMode: "Sound-Alike Detector", teaser: "Help a patient confirm a medication name through a careful spoken read-back in the private counseling booth.",
+            id: "npc_booth_patient", role: "Zone Guide", name: "Taylor (Zone Guide)",
+            challengeMode: "Sound-Alike Detector", teaser: "Help Taylor confirm a medication name through a careful spoken read-back in the private booth.",
             x: 50, y: 32, unlockAfterLevelIndex: 3, pathInsertAfterIndex: 2
         },
         progressionQuestIds: ["prog_u4_mastery"]

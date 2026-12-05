@@ -241,7 +241,16 @@ export function archiveStageQuestion(levelId,id) {
 export function restoreStageQuestion(id) { const o = loadCmsOverrides(); if (o.customQuestions[id]) o.customQuestions[id].archived = false; saveCmsOverrides(o); return { ok: true }; }
 export function revertStageQuestion(id) { const o = loadCmsOverrides(); delete o.customQuestions[id]; saveCmsOverrides(o); return { ok: true }; }
 export function deleteCustomStageQuestion(id) { const q = loadCmsOverrides().customQuestions[id]; if (!q?.isCustom) return { ok: false, error: "Default questions can be restored or archived." }; if (!q.archived) { const result = archiveStageQuestion(q.levelId,id); if (!result.ok) return result; } return revertStageQuestion(id); }
-const npcKey = id => Object.hasOwn(NPC_CASES,id) ? id : LEGACY_NPC_ALIASES[id];
+const npcKey = (raw) => {
+    const id = typeof raw === "string" ? raw.trim() : "";
+    if (!id) return undefined;
+    if (Object.hasOwn(NPC_CASES, id)) return id;
+    if (Object.hasOwn(LEGACY_NPC_ALIASES, id)) return LEGACY_NPC_ALIASES[id];
+    const lower = id.toLowerCase();
+    if (Object.hasOwn(NPC_CASES, lower)) return lower;
+    if (Object.hasOwn(LEGACY_NPC_ALIASES, lower)) return LEGACY_NPC_ALIASES[lower];
+    return undefined;
+};
 export function validateNpcDialogueDraft(draft) {
     const errors = {}, warnings = [];
     for (const [key,value] of Object.entries({ introDialogue: draft?.introDialogue, pillyCue: draft?.pillyCue, ...Object.fromEntries(["npcCorrect","npcIncorrect","pillyCorrect","pillyIncorrect"].map(k => [k,draft?.reactions?.[k]])) })) { if (text(value).length < 10) errors[key] = "Use at least 10 characters for each spoken line."; if (text(value).length > 140) warnings.push("Keep spoken lines short for comfortable reading."); }

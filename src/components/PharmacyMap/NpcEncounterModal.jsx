@@ -13,12 +13,14 @@ import { getNpcCaseById, isNpcAvailable, selectRandomNpcQuestion, buildNpcVnScen
 import { getNpcPortraitAsset } from "../../config/npcAssets.js";
 import { completeNpcEncounter, classifyQuestionDriver, recordAnswerAnalytics } from "../../services/userService.js";
 import { playCorrectSound, playIncorrectSound, stopSpeech } from "../../services/audioService.js";
+import { queueMapDiamondReward } from "../../utils/diamondFly.js";
 import "./NpcEncounterModal.css";
 
 export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(--color-primary)", unit, isUnitUnlocked, user, onClose, onCompleted }) {
     const mountedRef = useRef(false);
     const submittedRef = useRef(false);
     const rewardPendingRef = useRef(false);
+    const queuedRewardTokenRef = useRef(null);
     const definition = getNpcCaseById(npcPin.id);
     const availability = isNpcAvailable(npcPin, unit, user, isUnitUnlocked);
     const available = Boolean(definition && availability.available);
@@ -54,6 +56,14 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
         try {
             const result = await completeNpcEncounter({ npcId: npcPin.id, npcName: npcPin.name,
                 diamondsReward: definition.diamondsReward, xpReward: definition.xpReward });
+            if (!result.alreadyCompleted && Number(result.diamondsAwarded) > 0) {
+                const queued = queueMapDiamondReward({
+                    completedNodeId: npcPin.id,
+                    diamondsEarned: Number(result.diamondsAwarded),
+                    userId: result.user?.id || user?.id || null
+                });
+                queuedRewardTokenRef.current = queued?.token || null;
+            }
             if (mountedRef.current) setReward(result);
         } catch (error) {
             if (mountedRef.current) setSaveError(error.message || "Could not save your encounter. Please retry.");
@@ -96,6 +106,7 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
     const closeScene = () => {
         if (evaluation?.isCorrect && reward) {
             onCompleted?.(availability.nextLevelId, {
+                token: queuedRewardTokenRef.current || undefined,
                 completedNodeId: npcPin.id,
                 diamondsEarned: reward.alreadyCompleted ? 0 : (Number(reward.diamondsAwarded) || 0)
             });
@@ -133,7 +144,7 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
             {activeQuestion.type === "sound_alike" && <section className="npc-spoken-order"><p>Spoken medication read-back · Play and replay before choosing.</p><AudioPronounceButton drug={activeQuestion} canonicalId={activeQuestion.audioDrugId} /></section>}
         </>}
     </ClinicalPropCard>;
-    const challengeLabel = { multiple_choice: "Clinical Verification", tall_man: "Tall Man Construction", dispensing_defense: "Prescription Verification", sound_alike: "Medication Read-Back" }[activeQuestion.type] || "Clinical Verification";
+    const challengeLabel = { multiple_choice: "Label Verification", tall_man: "Tall Man Practice", dispensing_defense: "Order Verification", sound_alike: "Medication Read-Back" }[activeQuestion.type] || "Label Verification";
     const briefingCard = ({ lineIndex, totalLines }) => <section className="npc-briefing-card" aria-label="Checkpoint briefing and stakes">
         {statusBar}
         <p className="npc-briefing-tag">{zoneName} • {npcPin.checkpointLabel || "Checkpoint"}</p>
@@ -164,7 +175,7 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
             <div className="npc-debrief-chips"><span className="npc-drug-pill"><span>Verified</span><TallManText name={evaluation.correctAnswer} /></span>
                 {evaluation.isCorrect && reward && (reward.alreadyCompleted ? <span className="npc-reward-chip is-replay">Practice Replay · Claimed</span> : <><span className="npc-reward-chip is-gems"><AppIcon name="diamond" size={13} /> +{reward.diamondsAwarded}</span><span className="npc-reward-chip is-xp"><AppIcon name="xp" size={13} /> +{reward.xpAwarded} XP</span></>)}
                 {!evaluation.isCorrect && <span className="npc-no-hearts-chip">No hearts lost</span>}</div>
-            <div className="npc-clinical-note"><strong>Clinical takeaway</strong><p>{evaluation.explanation}</p></div>
+            <div className="npc-clinical-note"><strong>Safety takeaway</strong><p>{evaluation.explanation}</p></div>
             {saving && <p className="npc-save-status" role="status">Saving encounter reward…</p>}
             {saveError && <div className="npc-save-error" role="alert"><p>{saveError}</p><button type="button" className="duo-button duo-button-primary" onClick={saveCompletion}>Retry Saving Reward</button></div>}
         </section></>;
@@ -174,7 +185,7 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
     }
     return <VNDialogueBox key={`${activeQuestion.id}:${stage}:${stage === "decision" ? decisionSubStep : ""}`} sceneMode sceneClassName={`npc-encounter-overlay npc-encounter-${stage}${stage === "decision" ? ` is-${decisionSubStep}` : ""}`} stageCast={{ left: { speakerName: "Pilly", speakerRole: "Pharmacy Mentor", accentColor: "var(--color-primary)" }, right: { speakerName: npcPin.name.split(" (")[0], speakerRole: npcPin.role, npcId: npcPin.id, portraitAlt: npcPin.name, accentColor: zoneAccent } }} lines={lines} transcript={sceneTranscript} badgeText={`${zoneName} · ${npcPin.checkpointLabel || npcPin.challengeMode} · ${npcPin.sceneTitle || ""}`} topSlot={topSlot} choices={choices} onSelectChoice={setSelectedAnswer}
         embedDecisionInBox={stage === "decision"} decisionBodySlot={decisionBodySlot} bareTopSlot={stage === "decision" && decisionSubStep === "decide"}
-        headerActionSlot={stage === "decision" ? <button type="button" className={`vn-header-pill vn-inspect-button ${decisionSubStep === "inspect" ? "is-active" : ""}`} onClick={() => { playNavTapSound(); setDecisionSubStep((prev) => prev === "inspect" ? "decide" : "inspect"); }} aria-pressed={decisionSubStep === "inspect"} aria-label={decisionSubStep === "inspect" ? "Return to answer choices" : "Inspect clinical evidence item"}><AppIcon name="overview" size={13} /><span>{decisionSubStep === "inspect" ? "Back to Choices" : "Inspect Item"}</span></button> : null}
-        hideContinueButton={stage === "decision"} allowSkip={stage === "intro"} actionPrompt="Choose your clinical decision above."
+        headerActionSlot={stage === "decision" ? <button type="button" className={`vn-header-pill vn-inspect-button ${decisionSubStep === "inspect" ? "is-active" : ""}`} onClick={() => { playNavTapSound(); setDecisionSubStep((prev) => prev === "inspect" ? "decide" : "inspect"); }} aria-pressed={decisionSubStep === "inspect"} aria-label={decisionSubStep === "inspect" ? "Return to answer choices" : "Inspect verification item"}><AppIcon name="overview" size={13} /><span>{decisionSubStep === "inspect" ? "Back to Choices" : "Inspect Item"}</span></button> : null}
+        hideContinueButton={stage === "decision"} allowSkip={stage === "intro"} actionPrompt="Choose your answer above."
         footerSlot={footerSlot} onClose={closeScene} onSkip={advanceToDecision} onComplete={() => { if (stage === "intro") advanceToDecision(); else if (stage === "debrief" && reward) closeScene(); }} />;
 }

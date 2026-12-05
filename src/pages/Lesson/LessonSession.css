@@ -77,7 +77,8 @@
     flex-shrink: 0;
 }
 
-.lesson-runner-practice-tag {
+.lesson-runner-practice-tag,
+.lesson-runner-phase-tag {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
@@ -90,6 +91,12 @@
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
+}
+
+.lesson-runner-phase-tag.is-interleaved {
+    background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    color: var(--color-accent);
+    border-color: color-mix(in srgb, var(--color-accent) 42%, transparent);
 }
 
 .lesson-runner-mastery-tag {
@@ -219,6 +226,7 @@
     }
 
     .lesson-runner-practice-tag,
+    .lesson-runner-phase-tag,
     .lesson-runner-mastery-tag {
         font-size: 0.68rem;
         padding: 0.2rem 0.45rem;

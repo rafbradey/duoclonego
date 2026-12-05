@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import AppIcon from "../icons/AppIcon.jsx";
 import { DIAMOND_FLY_EVENT } from "../../utils/diamondFly.js";
+import { playDiamondLaunch, playDiamondHit } from "../../services/audioService.js";
 import "./DiamondFlyBurst.css";
 
 function findVisibleHudDiamondTarget() {
@@ -48,6 +49,7 @@ export default function DiamondFlyBurst() {
             const reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
             if (reducedMotion) {
                 pulseHudTarget(targetInfo.el);
+                playDiamondHit(0);
                 return;
             }
 
@@ -91,8 +93,10 @@ export default function DiamondFlyBurst() {
             });
 
             setParticles((prev) => [...prev, ...created]);
+            playDiamondLaunch();
 
             const startedAt = performance.now();
+            let landedHitIndex = 0;
             const runToken = { rafId: 0, cancelled: false };
             activeRunsRef.current.add(runToken);
 
@@ -139,6 +143,8 @@ export default function DiamondFlyBurst() {
                         if (el) el.style.opacity = "0";
                         const liveTarget = findVisibleHudDiamondTarget();
                         pulseHudTarget(liveTarget?.el || targetInfo.el);
+                        playDiamondHit(landedHitIndex);
+                        landedHitIndex += 1;
                     }
                 }
 

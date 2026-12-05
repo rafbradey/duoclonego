@@ -32,3 +32,145 @@ export function buildTermBriefingCard(pairRecord) {
         confusionLabel: pairRecord.verifiedSoundAlike ? "Look-Alike & Sound-Alike" : "Look-Alike Pair",
         highAlert: Boolean(pairRecord.highAlert), clinicalAnchor: (pairRecord.riskSummary || "").trim() || DEFAULT_CLINICAL_SAFETY_TIP };
 }
+
+export const MAX_PAIRS_PER_CYCLE = 2;
+
+/**
+ * Organizes a prepared stage into research-backed micro-chunked 2-pair cycles
+ * followed by an end-of-stage Interleaved Discrimination Check
+ * (Castro-Alonso et al., 2021; Corbeil et al., 2021; Serra et al., 2025).
+ *
+ * Guarantees:
+ * - Zero questions are dropped or duplicated.
+ * - Every micro-preview cycle shows at most `maxPairsPerCycle` (default 2) pairs.
+ * - When `cards` is empty (e.g. Pair Preview toggled OFF), `cycles` is empty.
+ *
+ * @param {Object} lesson - Prepared lesson object containing `questions`
+ * @param {Array<Object>} [cards=[]] - Built TermBriefingCard list for previewable pairs
+ * @param {Object} [options]
+ * @param {number} [options.maxPairsPerCycle=2]
+ * @returns {{ orderedQuestions: Array<Object>, cycles: Array<Object> }}
+ */
+export function buildMicroChunkPlan(lesson, cards = [], { maxPairsPerCycle = MAX_PAIRS_PER_CYCLE } = {}) {
+    const questions = Array.isArray(lesson?.questions) ? lesson.questions : [];
+    const safeCards = Array.isArray(cards) ? cards.filter((c) => c && c.id) : [];
+    if (questions.length === 0) {
+        return { orderedQuestions: [], cycles: [] };
+    }
+
+    const cardById = new Map(safeCards.map((c) => [c.id, c]));
+    const chunkSize = Math.max(1, Math.min(MAX_PAIRS_PER_CYCLE, Math.trunc(Number(maxPairsPerCycle) || MAX_PAIRS_PER_CYCLE)));
+
+    const singleItems = [];
+    const capstoneItems = [];
+    for (const q of questions) {
+        const pairId = typeof q?.lasaId === "string" && q.lasaId.trim()
+            ? q.lasaId.trim()
+            : typeof q?.pairId === "string" && q.pairId.trim()
+            ? q.pairId.trim()
+            : "";
+        if (q?.type === "matching" || !pairId) {
+            capstoneItems.push(q);
+        } else {
+            singleItems.push({ q, pairId });
+        }
+    }
+
+    const pairOrder = [];
+    const questionsByPair = new Map();
+    for (const item of singleItems) {
+        if (!questionsByPair.has(item.pairId)) {
+            pairOrder.push(item.pairId);
+            questionsByPair.set(item.pairId, []);
+        }
+        questionsByPair.get(item.pairId).push(item.q);
+    }
+
+    const orderedQuestions = [];
+    const rawCycles = [];
+    const extraInterleaved = [];
+    const scheduledCardIds = new Set();
+
+    for (let i = 0; i < pairOrder.length; i += chunkSize) {
+        const chunkPairIds = pairOrder.slice(i, i + chunkSize);
+        const triggerIndex = orderedQuestions.length;
+        const cycleCards = chunkPairIds.map((id) => cardById.get(id)).filter(Boolean);
+        cycleCards.forEach((c) => scheduledCardIds.add(c.id));
+
+        const cycleNumber = Math.floor(i / chunkSize) + 1;
+        for (const pairId of chunkPairIds) {
+            const list = questionsByPair.get(pairId) || [];
+            if (list.length > 0) {
+                orderedQuestions.push({
+                    ...list[0],
+                    _stagePhase: "cycle_practice",
+                    _cycleNumber: cycleNumber
+                });
+                for (let k = 1; k < list.length; k += 1) {
+                    extraInterleaved.push(list[k]);
+                }
+            }
+        }
+
+        if (cycleCards.length > 0) {
+            rawCycles.push({
+                cycleIndex: rawCycles.length,
+                cycleNumber,
+                triggerIndex,
+                pairIds: chunkPairIds,
+                cards: cycleCards
+            });
+        }
+    }
+
+    const interleavedPool = [...extraInterleaved, ...capstoneItems];
+    if (interleavedPool.length > 0) {
+        const interleavedStart = orderedQuestions.length;
+        const remainingCapstoneCards = safeCards.filter((c) => !scheduledCardIds.has(c.id));
+        if (remainingCapstoneCards.length > 0) {
+            const previewSubset = remainingCapstoneCards.slice(0, chunkSize);
+            rawCycles.push({
+                cycleIndex: rawCycles.length,
+                cycleNumber: rawCycles.length + 1,
+                triggerIndex: interleavedStart,
+                pairIds: previewSubset.map((c) => c.id),
+                cards: previewSubset,
+                isCapstonePrep: true
+            });
+        }
+        for (const q of interleavedPool) {
+            orderedQuestions.push({
+                ...q,
+                _stagePhase: "interleaved_check",
+                _cycleNumber: null
+            });
+        }
+    }
+
+    if (orderedQuestions.length !== questions.length) {
+        const fallbackCards = safeCards.slice(0, chunkSize);
+        return {
+            orderedQuestions: questions,
+            cycles: fallbackCards.length > 0
+                ? [{
+                    cycleIndex: 0,
+                    cycleNumber: 1,
+                    totalCycles: 1,
+                    triggerIndex: 0,
+                    pairIds: fallbackCards.map((c) => c.id),
+                    cards: fallbackCards
+                }]
+                : []
+        };
+    }
+
+    const totalCycles = rawCycles.length;
+    const cycles = rawCycles.map((cycle, idx) => ({
+        ...cycle,
+        cycleIndex: idx,
+        cycleNumber: idx + 1,
+        totalCycles
+    }));
+
+    return { orderedQuestions, cycles };
+}

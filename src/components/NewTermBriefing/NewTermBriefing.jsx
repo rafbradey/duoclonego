@@ -5,7 +5,18 @@ import AudioPronounceButton from "../AudioPronounceButton/AudioPronounceButton.j
 import { getPillyAsset } from "../../config/pillyAssets.js";
 import "./NewTermBriefing.css";
 
-export default function NewTermBriefing({ cards, zoneName, stageLabel, onComplete, onSkip, onExit, withWarmup = false }) {
+export default function NewTermBriefing({
+    cards,
+    zoneName,
+    stageLabel,
+    onComplete,
+    onSkip,
+    onExit,
+    withWarmup = false,
+    cycleNumber = null,
+    totalCycles = null,
+    isCapstonePrep = false
+}) {
     const [index, setIndex] = useState(0);
     const [warmup, setWarmup] = useState(false);
     const [warmupDone, setWarmupDone] = useState(false);
@@ -37,16 +48,30 @@ export default function NewTermBriefing({ cards, zoneName, stageLabel, onComplet
         if (event.key === "ArrowRight") { event.preventDefault(); setIndex(i => Math.min(cards.length - 1, i + 1)); }
         if (event.key === "ArrowLeft") { event.preventDefault(); setIndex(i => Math.max(0, i - 1)); }
     };
+    const isMultiCycle = Number.isInteger(cycleNumber) && Number.isInteger(totalCycles) && totalCycles > 1;
+    const counterPrefix = isMultiCycle
+        ? `CYCLE ${cycleNumber} OF ${totalCycles} · PAIR PREVIEW`
+        : "PAIR PREVIEW";
+    const headingText = warmup
+        ? "Spot the letters that stand out"
+        : isCapstonePrep
+        ? "Quick preview before the mixed check"
+        : isMultiCycle && cycleNumber > 1
+        ? "Meet your next pairs"
+        : "Get to know this pair";
+    const finalActionLabel = isMultiCycle
+        ? "Continue to Practice →"
+        : "START STAGE →";
     return (
         <div className="term-briefing-overlay">
-            <section className="term-briefing" role="dialog" aria-modal="true" aria-labelledby="new-term-briefing-title" ref={dialog} onKeyDown={handleKeyDown}>
+            <section className="term-briefing" role="dialog" aria-modal="true" aria-labelledby="new-term-briefing-title" data-briefing-cycle={cycleNumber || 1} ref={dialog} onKeyDown={handleKeyDown}>
                 <header className="term-briefing-header">
                     <button type="button" className="term-briefing-exit" aria-label="Exit to Map" onClick={onExit}><X size={20} /><span>Exit to Map</span></button>
                     <button type="button" className="term-briefing-skip" onClick={() => onSkip(cards.map(c => c.id))}>Skip Briefing</button>
                 </header>
                 <div className="term-briefing-heading">
-                    <p className="term-briefing-counter" aria-live="polite">PAIR PREVIEW · {index + 1} OF {cards.length}</p>
-                    <h1 id="new-term-briefing-title">{warmup ? "Spot the letters that stand out" : "Get to know this pair"}</h1>
+                    <p className="term-briefing-counter" aria-live="polite">{counterPrefix} · {index + 1} OF {cards.length}</p>
+                    <h1 id="new-term-briefing-title">{headingText}</h1>
                     <p>{[zoneName, stageLabel].filter(Boolean).join(" · ")}</p>
                 </div>
                 <div className="term-briefing-progress" role="progressbar" aria-label="Pairs briefed" aria-valuenow={index + 1} aria-valuemin={0} aria-valuemax={cards.length}>
@@ -77,7 +102,7 @@ export default function NewTermBriefing({ cards, zoneName, stageLabel, onComplet
                         else if (index < cards.length - 1) setIndex(i => i + 1);
                         else if (withWarmup) { setWarmup(true); setWarmupDone(false); setWarmupHint(""); }
                         else onComplete(cards.map(c => c.id));
-                    }}>{warmup || (!withWarmup && index === cards.length - 1) ? "START STAGE →" : index === cards.length - 1 ? "Quick Warm-Up →" : "Next Pair →"}</button>
+                    }}>{warmup || (!withWarmup && index === cards.length - 1) ? finalActionLabel : index === cards.length - 1 ? "Quick Warm-Up →" : "Next Pair →"}</button>
                 </footer>
             </section>
         </div>

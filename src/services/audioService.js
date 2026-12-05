@@ -17,10 +17,11 @@ import audioMapping from "../data/audioMapping.json" with { type: "json" };
 
 let audioCtx = null;
 let activeAudioInstance = null;
+let lastDiamondHitAt = 0;
 
 function getAudioContext() {
     if (typeof window === "undefined") return null;
-    if (!audioCtx) {
+    if (!audioCtx || audioCtx.state === "closed") {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (AudioContextClass) {
             audioCtx = new AudioContextClass();
@@ -30,6 +31,35 @@ function getAudioContext() {
         audioCtx.resume().catch(() => {});
     }
     return audioCtx;
+}
+
+function withRunningAudioContext(callback) {
+    if (isCelebrationMuted() || typeof window === "undefined") return false;
+    const requestedAt = Date.now();
+    try {
+        const ctx = getAudioContext();
+        if (!ctx) return false;
+        const run = () => {
+            if (ctx.state !== "running" || isCelebrationMuted()) return;
+            if (Date.now() - requestedAt > 200) return;
+            try {
+                callback(ctx);
+            } catch {
+                // Ignore Web Audio scheduling errors
+            }
+        };
+        if (ctx.state === "running") {
+            run();
+            return true;
+        }
+        if (ctx.state === "suspended") {
+            Promise.resolve(ctx.resume()).then(run).catch(() => {});
+            return true;
+        }
+    } catch {
+        // Silently ignore browser audio restrictions
+    }
+    return false;
 }
 
 /**
@@ -128,6 +158,110 @@ export function playIncorrectSound() {
         // Silently ignore browser audio restrictions
     }
 }
+
+const DIAMOND_HIT_NOTES = [1046.5, 1318.5, 1568.0, 2093.0];
+const DIAMOND_HIT_MIN_GAP_MS = 45;
+
+/**
+ * Plays a soft, airy crystalline shimmer (sine + triangle harmonic sweep
+ * around 880Hz -> 1320Hz, ~120ms) when a flying-diamond burst launches.
+ */
+export function playDiamondLaunch() {
+    return withRunningAudioContext((ctx) => {
+        const now = ctx.currentTime;
+
+        // Primary crystalline sine sweep: 880Hz -> 1320Hz over 120ms
+        const sineOsc = ctx.createOscillator();
+        const sineGain = ctx.createGain();
+        sineOsc.type = "sine";
+        sineOsc.frequency.setValueAtTime(880, now);
+        sineOsc.frequency.exponentialRampToValueAtTime(1320, now + 0.12);
+        sineGain.gain.setValueAtTime(0.0001, now);
+        sineGain.gain.exponentialRampToValueAtTime(0.085, now + 0.01);
+        sineGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.125);
+        sineOsc.connect(sineGain);
+        sineGain.connect(ctx.destination);
+        sineOsc.onended = () => {
+            try { sineOsc.disconnect(); sineGain.disconnect(); } catch { /* Released. */ }
+        };
+        sineOsc.start(now);
+        sineOsc.stop(now + 0.135);
+
+        // Airy upper triangle harmonic shimmer: 1320Hz -> 1980Hz
+        const shimmerStart = now + 0.012;
+        const triOsc = ctx.createOscillator();
+        const triGain = ctx.createGain();
+        triOsc.type = "triangle";
+        triOsc.frequency.setValueAtTime(1320, shimmerStart);
+        triOsc.frequency.exponentialRampToValueAtTime(1980, shimmerStart + 0.11);
+        triGain.gain.setValueAtTime(0.0001, shimmerStart);
+        triGain.gain.exponentialRampToValueAtTime(0.032, shimmerStart + 0.012);
+        triGain.gain.exponentialRampToValueAtTime(0.0001, shimmerStart + 0.115);
+        triOsc.connect(triGain);
+        triGain.connect(ctx.destination);
+        triOsc.onended = () => {
+            try { triOsc.disconnect(); triGain.disconnect(); } catch { /* Released. */ }
+        };
+        triOsc.start(shimmerStart);
+        triOsc.stop(shimmerStart + 0.125);
+    });
+}
+
+/**
+ * Plays a bright, bell-like ascending sparkle ping (C6 -> E6 -> G6 -> C7)
+ * with fast attack and 180ms exponential decay as flying diamonds land on the HUD.
+ * Throttled so rapid cascades never clip.
+ *
+ * @param {number} [index=0] - Arrival index in the current burst
+ */
+export function playDiamondHit(index = 0) {
+    if (isCelebrationMuted() || typeof window === "undefined") return false;
+    const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (nowMs - lastDiamondHitAt < DIAMOND_HIT_MIN_GAP_MS) return false;
+    lastDiamondHitAt = nowMs;
+
+    const safeIdx = Math.max(0, Math.trunc(Number(index) || 0));
+    const freq = DIAMOND_HIT_NOTES[safeIdx % DIAMOND_HIT_NOTES.length];
+
+    return withRunningAudioContext((ctx) => {
+        const now = ctx.currentTime;
+
+        // Fundamental bell-like sine tone (fast attack, 180ms smooth exponential decay)
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.09, now + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.185);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.onended = () => {
+            try { osc.disconnect(); gain.disconnect(); } catch { /* Released. */ }
+        };
+        osc.start(now);
+        osc.stop(now + 0.195);
+
+        // Subtle crystalline overtone (triangle harmonic) for bright gem sparkle
+        const overtoneOsc = ctx.createOscillator();
+        const overtoneGain = ctx.createGain();
+        overtoneOsc.type = "triangle";
+        overtoneOsc.frequency.setValueAtTime(freq * 2, now);
+        overtoneGain.gain.setValueAtTime(0.0001, now);
+        overtoneGain.gain.exponentialRampToValueAtTime(0.022, now + 0.005);
+        overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+        overtoneOsc.connect(overtoneGain);
+        overtoneGain.connect(ctx.destination);
+        overtoneOsc.onended = () => {
+            try { overtoneOsc.disconnect(); overtoneGain.disconnect(); } catch { /* Released. */ }
+        };
+        overtoneOsc.start(now);
+        overtoneOsc.stop(now + 0.12);
+    });
+}
+
+export const playDiamondSparkle = playDiamondLaunch;
+export const playDiamondCollect = playDiamondHit;
 
 /**
  * Resolves the relative path into an absolute URL respecting Vite's BASE_URL.

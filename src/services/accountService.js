@@ -93,7 +93,14 @@ export async function updateAccount(accountId, updates, currentUser = null) {
         if (live()) {
             if (fields.email !== target.email.toLowerCase()) throw Error("Keep the account's existing sign-in email address.");
             const { data, error } = await supabase.rpc("admin_update_account", { p_target_id: accountId, p_display_name: fields.display_name, p_username: fields.username, p_role: fields.role, p_is_active: fields.is_active });
-            if (error) throw error;
+            if (error) {
+                const isMissingRpc = error.code === "PGRST202" || error.code === "42883"
+                    || /could not find the function|schema cache/i.test(error.message || "");
+                if (isMissingRpc) {
+                    throw Error("Database update required: run supabase/migrations/07_phase5c_admin_accounts.sql in Supabase SQL Editor to enable admin account updates.");
+                }
+                throw error;
+            }
             account = data;
         } else {
             account = { ...target, ...fields };
