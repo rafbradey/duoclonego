@@ -16,3 +16,12 @@
 .node-popover-content { box-sizing: border-box; overflow-x: hidden; padding-bottom: 4px; max-height: calc(var(--popover-max-height, 600px) - 32px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--vn-theme-focus) transparent; }
 .node-popover-assisted { display: inline-flex; align-items: center; gap: .3rem; }
 .node-popover-assisted svg { flex-shrink: 0; }
+.node-popover-stage-options { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.node-pair-preview-toggle { display: flex; align-items: center; gap: .4rem; color: var(--vn-theme-ink); font-size: .65rem; cursor: pointer; }
+.node-pair-preview-toggle small { display: block; margin-top: .15rem; color: var(--vn-theme-muted); font-size: .55rem; }
+.node-pair-preview-toggle input { appearance: none; flex-shrink: 0; width: 28px; height: 16px; padding: 2px; border: 1px solid var(--vn-theme-border); border-radius: 99px; background: var(--vn-theme-muted); cursor: pointer; }
+.node-pair-preview-toggle input::before { content: ""; display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--bg-surface); transition: transform .15s ease; }
+.node-pair-preview-toggle input:checked { background: var(--vn-theme-primary); }
+.node-pair-preview-toggle input:checked::before { transform: translateX(12px); }
+.node-pair-preview-state { min-width: 1.6em; font-size: .55rem; }
+@media (prefers-reduced-motion: reduce) { .node-pair-preview-toggle input::before { transition: none; } }

@@ -33,19 +33,19 @@ export const ONBOARDING_STEPS = [
 export const ZONE_NARRATIVE_BEATS = {
     storage: { beatId: "zone_intro_storage", title: "Zone 1 Briefing · Storage", lines: [
         { text: "Welcome to the stockroom! Safety starts before a medicine reaches the shelf.", expression: "guide" },
-        { text: "Compare complete names, separate look-alikes, and earn Platinum clearance for your next rotation.", expression: "proud" }
+        { text: "Compare both full names. Keep similar-looking medicines apart, then practise until you can tell them apart.", expression: "proud" }
     ] },
-    shelving: { beatId: "zone_intro_shelving", title: "Zone 2 Clearance · Shelving", lines: [
-        { text: "Storage clearance earned! Now keep the shelves as precise as your label checks.", expression: "excited" },
-        { text: "Spot the Tall Man differences and give confusing names their own space. The nurse can use your help here.", expression: "guide" }
+    shelving: { beatId: "zone_intro_shelving", title: "Zone 2 Briefing · Shelving", lines: [
+        { text: "You’re ready for the shelves! Read each full name before putting a box away.", expression: "excited" },
+        { text: "Look at the capital letters. Similar names need their own space and a careful second look.", expression: "guide" }
     ] },
-    prescription_counter: { beatId: "zone_intro_prescription_counter", title: "Zone 3 Clearance · Prescription Counter", lines: [
-        { text: "Your next rotation is the prescription counter. This is where every detail must agree.", expression: "guide" },
-        { text: "Match the complete order to the selected medicine. A fellow pharmacist is ready for your independent double-check.", expression: "alert" }
+    prescription_counter: { beatId: "zone_intro_prescription_counter", title: "Zone 3 Briefing · Prescription Counter", lines: [
+        { text: "Welcome to the prescription counter! Compare the order with the medicine label, one detail at a time.", expression: "guide" },
+        { text: "Check the full name, strength and form. Pause and ask for another check if anything looks different.", expression: "alert" }
     ] },
-    counseling_booth: { beatId: "zone_intro_counseling_booth", title: "Zone 4 Rotation · Counseling Booth", lines: [
+    counseling_booth: { beatId: "zone_intro_counseling_booth", title: "Zone 4 Briefing · Counseling Booth", lines: [
         { text: "Welcome to your final station! Clear communication helps prevent sound-alike mix-ups.", expression: "proud" },
-        { text: "Listen closely, confirm the medication name, and use read-back to catch sound-alike confusion.", expression: "guide" }
+        { text: "Listen closely, then repeat the full medicine name. Similar sounds are easier to catch when you check twice.", expression: "guide" }
     ] }
 };
 

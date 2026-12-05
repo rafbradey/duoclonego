@@ -734,3 +734,20 @@ body[data-theme="default"],
     --ui-bronze: #e8b383;
 }
 [data-theme="cloud_nine"] { --ui-bronze: #754015; }
+
+/* Light surfaces cast a slate shadow; they never emit a white glow. */
+[data-theme="cloud_nine"] {
+    --cloud-shadow-color: color-mix(in srgb, var(--ui-ink) 10%, transparent);
+    --shadow-sm: 0 2px 4px var(--cloud-shadow-color);
+    --shadow-md: 0 4px 12px var(--cloud-shadow-color);
+    --shadow-lg: 0 8px 24px var(--cloud-shadow-color);
+    --theme-glow: var(--cloud-shadow-color);
+    --map-completed-fill: var(--ui-platinum);
+}
+[data-theme="cloud_nine"] :is(.learn-objective-bar, .desktop-hud-cluster, .mobile-quests-badge-dot,
+    .duo-button, .profile-signout-btn, .profile-stat-card, .profile-section-block, .profile-badge-card,
+    .shop-item-card, .shop-theme-card, .shop-cosmetic-card, .shop-earn-card,
+    .practice-mode-card, .quest-card, .milestone-card, .avatar-border-ring) { box-shadow: var(--shadow-md); }
+[data-theme="cloud_nine"] :is(.hub-hero, .hub-hero-title, .sidebar-logo-text) { text-shadow: none; }
+[data-theme="cloud_nine"] .learn-objective-bar { box-shadow: var(--shadow-lg); }
+[data-theme="cloud_nine"] .stage-loading-frame { filter: drop-shadow(0 6px 12px var(--cloud-shadow-color)); }

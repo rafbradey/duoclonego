@@ -5,8 +5,11 @@ import AudioPronounceButton from "../AudioPronounceButton/AudioPronounceButton.j
 import { getPillyAsset } from "../../config/pillyAssets.js";
 import "./NewTermBriefing.css";
 
-export default function NewTermBriefing({ cards, zoneName, stageLabel, onComplete, onSkip, onExit }) {
+export default function NewTermBriefing({ cards, zoneName, stageLabel, onComplete, onSkip, onExit, withWarmup = false }) {
     const [index, setIndex] = useState(0);
+    const [warmup, setWarmup] = useState(false);
+    const [warmupDone, setWarmupDone] = useState(false);
+    const [warmupHint, setWarmupHint] = useState("");
     const dialog = useRef(null);
     useEffect(() => {
         const previous = document.activeElement;
@@ -15,6 +18,7 @@ export default function NewTermBriefing({ cards, zoneName, stageLabel, onComplet
     }, []);
     const card = cards[index];
     if (!card) return null;
+    const warmupDrug = [card.drugA, card.drugB].find(drug => /[A-Z]{2}/.test(drug.segments.expectedSegment)) || card.drugA;
     const handleKeyDown = event => {
         // Keep lesson-level number/Enter shortcuts from receiving dialog events.
         event.stopPropagation();
@@ -29,6 +33,7 @@ export default function NewTermBriefing({ cards, zoneName, stageLabel, onComplet
             }
         }
         if (event.target.matches("input, textarea, select, [contenteditable='true']")) return;
+        if (warmup) return;
         if (event.key === "ArrowRight") { event.preventDefault(); setIndex(i => Math.min(cards.length - 1, i + 1)); }
         if (event.key === "ArrowLeft") { event.preventDefault(); setIndex(i => Math.max(0, i - 1)); }
     };
@@ -40,8 +45,8 @@ export default function NewTermBriefing({ cards, zoneName, stageLabel, onComplet
                     <button type="button" className="term-briefing-skip" onClick={() => onSkip(cards.map(c => c.id))}>Skip Briefing</button>
                 </header>
                 <div className="term-briefing-heading">
-                    <p className="term-briefing-counter" aria-live="polite">NEW TERMS BRIEFING · {index + 1} OF {cards.length}</p>
-                    <h1 id="new-term-briefing-title">Meet your next LASA pair</h1>
+                    <p className="term-briefing-counter" aria-live="polite">PAIR PREVIEW · {index + 1} OF {cards.length}</p>
+                    <h1 id="new-term-briefing-title">{warmup ? "Spot the letters that stand out" : "Get to know this pair"}</h1>
                     <p>{[zoneName, stageLabel].filter(Boolean).join(" · ")}</p>
                 </div>
                 <div className="term-briefing-progress" role="progressbar" aria-label="Pairs briefed" aria-valuenow={index + 1} aria-valuemin={0} aria-valuemax={cards.length}>
@@ -59,10 +64,20 @@ export default function NewTermBriefing({ cards, zoneName, stageLabel, onComplet
                         <span className="term-briefing-divider" aria-hidden="true">↔</span>
                     </div>
                     <div className="term-briefing-pearl"><img src={getPillyAsset("thinking")} alt="Pilly" width={34} height={34} /><p>{card.clinicalAnchor}</p></div>
+                    {warmup && <div className="term-warmup">
+                        <p>Tap the {/[A-Z]/.test(warmupDrug.segments.expectedSegment) ? "capitalized part" : "name"} of <strong>{warmupDrug.tallManName}</strong>. This is just practice—no Hearts or points involved.</p>
+                        <div className="term-warmup-segments">{Object.entries(warmupDrug.segments).filter(([, value]) => value).map(([part, value]) => <button key={part} type="button" disabled={warmupDone} aria-pressed={warmupDone && part === "expectedSegment"} onClick={() => { const correct = part === "expectedSegment"; setWarmupDone(correct); setWarmupHint(correct ? "That's it! Take another look at both full names before starting." : "Try the capital letters. Take your time—no Hearts used."); }}>{value}</button>)}</div>
+                        <p role="status">{warmupHint}</p>
+                    </div>}
                 </article>
                 <footer className="term-briefing-footer">
-                    <button type="button" className="term-briefing-previous" disabled={index === 0} onClick={() => setIndex(i => i - 1)}>← Previous</button>
-                    <button type="button" className="duo-button duo-button-primary" onClick={() => index === cards.length - 1 ? onComplete(cards.map(c => c.id)) : setIndex(i => i + 1)}>{index === cards.length - 1 ? "START STAGE →" : "Next Pair →"}</button>
+                    <button type="button" className="term-briefing-previous" disabled={!warmup && index === 0} onClick={() => warmup ? setWarmup(false) : setIndex(i => i - 1)}>← Previous</button>
+                    <button type="button" className="duo-button duo-button-primary" disabled={warmup && !warmupDone} onClick={() => {
+                        if (warmup) onComplete(cards.map(c => c.id));
+                        else if (index < cards.length - 1) setIndex(i => i + 1);
+                        else if (withWarmup) { setWarmup(true); setWarmupDone(false); setWarmupHint(""); }
+                        else onComplete(cards.map(c => c.id));
+                    }}>{warmup || (!withWarmup && index === cards.length - 1) ? "START STAGE →" : index === cards.length - 1 ? "Quick Warm-Up →" : "Next Pair →"}</button>
                 </footer>
             </section>
         </div>

@@ -48,3 +48,7 @@
     .term-briefing-pearl { padding-top: 0.75rem; }
 }
 @media (prefers-reduced-motion: reduce) { .term-briefing-progress span { transition: none; } }
+.term-warmup { display: grid; gap: .75rem; text-align: center; font-size: .85rem; line-height: 1.5; }
+.term-warmup-segments { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.term-warmup-segments button { min-height: 44px; padding: .5rem .8rem; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-page); color: var(--ui-ink); font-size: 1rem; font-weight: 800; white-space: pre; cursor: pointer; }
+.term-warmup-segments button[aria-pressed="true"] { background: var(--ui-soft); border-color: var(--color-primary); color: var(--ui-accent-ink); opacity: 1; }

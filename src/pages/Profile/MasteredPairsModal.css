@@ -26,6 +26,7 @@
 }
 
 .pairs-modal-header {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -100,6 +101,7 @@
 }
 
 .pairs-modal-controls {
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
@@ -163,7 +165,7 @@
 }
 
 .pairs-modal-list {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -184,6 +186,14 @@
 }
 
 .pairs-list-item {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    min-height: 54px;
+    height: auto;
+    opacity: 1;
+    visibility: visible;
+    color: var(--ui-ink);
     border-radius: 12px;
     border: 1px solid var(--border-color);
     background: var(--bg-page);
@@ -196,12 +206,15 @@
 }
 
 .pairs-item-trigger {
+    flex-shrink: 0;
+    min-height: 54px;
+    height: auto;
     width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.6rem;
-    padding: 0.7rem 0.85rem;
+    padding: 0.75rem 1rem;
     text-align: left;
     color: var(--text-white);
     cursor: pointer;

@@ -845,6 +845,12 @@
 @media (prefers-reduced-motion: reduce) { .shop-theme-card, .shop-cosmetic-card { transition: none; } .shop-category-tabs { scroll-behavior: auto; } }
 
 /* Mobile viewport clearance and compact layout. */
+.shop-filter-sentinel { height: 1px; flex-shrink: 0; margin-bottom: -1.75rem; }
+.shop-storefront-bar { top: 0.75rem; z-index: 35; box-sizing: border-box; transition: background-color 0.2s ease, box-shadow 0.2s ease, padding-right 0.2s ease; }
+@media (min-width: 769px) { .shop-storefront-bar.is-stuck { padding-right: var(--shop-hud-clearance, 26rem); } }
+@media (max-width: 768px) { .shop-storefront-bar { top: calc(var(--mobile-hud-height, 56px) + 0.35rem); } }
+@media (prefers-reduced-motion: reduce) { .shop-storefront-bar { transition: none; } }
+
 @media (max-width: 640px) {
     .shop-container { padding: 1.1rem .75rem; min-width: 0; }
     .shop-themes-grid, .shop-cosmetics-grid, .shop-items-list { grid-template-columns: minmax(0, 1fr); }

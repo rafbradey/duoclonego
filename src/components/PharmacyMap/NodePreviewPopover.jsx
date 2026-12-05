@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { X } from "lucide-react";
 import NpcPortraitArt from "../VNDialogue/NpcPortraitArt.jsx";
 import "./NodePreviewPopover.css";
+import { getPairPreviewEnabled, savePairPreviewEnabled, pairPreviewLaunchRoute } from "../../services/pairPreviewService.js";
 
 /* eslint-disable react-refresh/only-export-components -- Pure SSR-tested preview/placement API. */
 export function computePopoverPlacement({ anchorRect = {}, containerRect = {}, popoverWidth = 290, popoverHeight = 230, viewportWidth = 360, viewportHeight = 800, bottomClearance = 100, topClearance = viewportWidth <= 768 ? 64 : 12 } = {}) {
@@ -37,6 +38,7 @@ export function buildNpcPreviewModel({ pin = {}, availability = {}, completed = 
         rewardText: completed ? "Completed ✓ · Practice Replay" : `+${caseDef?.diamondsReward || 20} 💎 · +${caseDef?.xpReward || 20} XP`, ctaLabel: completed ? "REPLAY CHECK →" : `TALK TO ${npcFirstName.toUpperCase()} →` };
 }
 export default function NodePreviewPopover({ model, anchorElement, anchorRect, route, firstStage = false, onStart, onDismiss }) {
+    const [pairPreview, setPairPreview] = useState(() => getPairPreviewEnabled(route));
     const ref = useRef(null), ctaRef = useRef(null);
     const [placement, setPlacement] = useState(() => computePopoverPlacement({ anchorRect, popoverWidth: model?.kind === "locked" ? 240 : 290 }));
     useEffect(() => {
@@ -66,8 +68,9 @@ export default function NodePreviewPopover({ model, anchorElement, anchorRect, r
             <span className="node-popover-tag">{model.stageTag || model.checkpointTag}</span>
             {model.kind === "npc" && <div className="node-popover-npc"><NpcPortraitArt npcId={model.npcId} alt={model.npcFirstName} /><strong>{model.npcFirstName}</strong></div>}
             <h3>{model.title}</h3><p>{model.focusTag || model.challengeMode}</p>
-            {model.kind === "stage" ? <div className={`node-popover-stars ${model.isPlatinum ? "is-platinum" : ""}`} aria-label={model.isPlatinum ? "3-Star Platinum" : `${Math.min(3, model.stars)}/3 stars`}>{[0, 1, 2].map((i) => <AppIcon key={i} name="star" size={15} tone={model.isPlatinum ? "platinum" : "gold"} filled={model.isPlatinum || i < model.stars} />)}</div> : <p className="node-popover-reward">{model.completed ? <span className="node-popover-assisted"><AppIcon name="check-seal" size={14} /> Assisted · Practice Replay</span> : <RewardChips diamonds={model.diamondsReward} xp={model.xpReward} />}</p>}
-            {route ? <Link ref={ctaRef} to={route} className="duo-button duo-button-primary node-popover-cta" data-onboarding-target={firstStage ? "first-stage-start-cta" : undefined} onClick={onStart}>{model.ctaLabel}</Link> : <button ref={ctaRef} type="button" className="duo-button duo-button-primary node-popover-cta" onClick={onStart}>{model.ctaLabel}</button>}
+            <div className="node-popover-stage-options">{model.kind === "stage" ? <div className={`node-popover-stars ${model.isPlatinum ? "is-platinum" : ""}`} aria-label={model.isPlatinum ? "3-Star Platinum" : `${Math.min(3, model.stars)}/3 stars`}>{[0, 1, 2].map((i) => <AppIcon key={i} name="star" size={15} tone={model.isPlatinum ? "platinum" : "gold"} filled={model.isPlatinum || i < model.stars} />)}</div> : <p className="node-popover-reward">{model.completed ? <span className="node-popover-assisted"><AppIcon name="check-seal" size={14} /> Assisted · Practice Replay</span> : <RewardChips diamonds={model.diamondsReward} xp={model.xpReward} />}</p>}
+            {model.kind === "stage" && <label className="node-pair-preview-toggle"><span>Pair Preview<small>Intro + warm-up</small></span><input type="checkbox" role="switch" checked={pairPreview} onChange={event => { const enabled = event.target.checked; setPairPreview(enabled); savePairPreviewEnabled(route, enabled); }} /><span className="node-pair-preview-state" aria-hidden="true">{pairPreview ? "ON" : "OFF"}</span></label>}</div>
+            {route ? <Link ref={ctaRef} to={model.kind === "stage" ? pairPreviewLaunchRoute(route, pairPreview) : route} className="duo-button duo-button-primary node-popover-cta" data-onboarding-target={firstStage ? "first-stage-start-cta" : undefined} onClick={onStart}>{model.ctaLabel}</Link> : <button ref={ctaRef} type="button" className="duo-button duo-button-primary node-popover-cta" onClick={onStart}>{model.ctaLabel}</button>}
         </>}</div>
     </aside>;
     return typeof document === "undefined" ? content : createPortal(content, document.body);

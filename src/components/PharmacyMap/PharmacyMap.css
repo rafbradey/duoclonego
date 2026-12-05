@@ -130,3 +130,11 @@
 /* Flat world-map station glyphs; medals remain bespoke in badges and NPC UI. */
 .pharmacy-node-star-glyph, .pharmacy-node-check-glyph { stroke-linecap: round; stroke-linejoin: round; fill: none; flex-shrink: 0; }
 .npc-guide-trial-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; padding: .75rem; }
+
+[data-theme="cloud_nine"] .pharmacy-map-node.completed .pharmacy-node-circle {
+    background: var(--map-completed-fill);
+    border-color: var(--map-completed-fill);
+    box-shadow: var(--shadow-md);
+}
+[data-theme="cloud_nine"] .pharmacy-map-node.completed .pharmacy-node-check-glyph { stroke: var(--ui-on-danger); }
+[data-theme="cloud_nine"] .pharmacy-station-shadow { background: var(--cloud-shadow-color); }

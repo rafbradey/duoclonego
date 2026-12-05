@@ -34,6 +34,35 @@ function Shop() {
     const [activeCategory, setActiveCategory] = useState("all");
     const [toast, setToast] = useState(null);
     const [cosmeticAction, setCosmeticAction] = useState(null);
+    const filterSentinel = useRef(null);
+    const filterBar = useRef(null);
+    const [filterStuck, setFilterStuck] = useState(false);
+
+    useEffect(() => {
+        const media = window.matchMedia("(max-width: 768px)");
+        const hud = document.querySelector(".desktop-hud-cluster");
+        const clearHud = () => {
+            if (!hud || !filterBar.current || media.matches) return;
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            const clearance = Math.max(26 * rem, filterBar.current.getBoundingClientRect().right - hud.getBoundingClientRect().left + 12);
+            filterBar.current.style.setProperty("--shop-hud-clearance", `${clearance}px`);
+        };
+        let observer;
+        const observe = () => {
+            observer?.disconnect();
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            const top = media.matches ? (document.querySelector(".app-mobile-header")?.getBoundingClientRect().height || 56) + rem * 0.35 : rem * 0.75;
+            observer = new IntersectionObserver(([entry]) => setFilterStuck(!entry.isIntersecting && entry.boundingClientRect.top <= top), { rootMargin: `-${top}px 0px 0px 0px`, threshold: 0 });
+            observer.observe(filterSentinel.current);
+        };
+        observe();
+        clearHud();
+        const resize = new ResizeObserver(clearHud);
+        if (hud) resize.observe(hud);
+        window.addEventListener("resize", clearHud);
+        media.addEventListener("change", observe);
+        return () => { observer.disconnect(); resize.disconnect(); window.removeEventListener("resize", clearHud); media.removeEventListener("change", observe); };
+    }, []);
 
     useEffect(() => {
         let isMounted = true;
@@ -215,7 +244,8 @@ function Shop() {
                 </div>
             </HubHero>
 
-            <div className="shop-storefront-bar">
+            <div ref={filterSentinel} className="shop-filter-sentinel" aria-hidden="true" />
+            <div ref={filterBar} className={`shop-storefront-bar${filterStuck ? " is-stuck" : ""}`}>
                 <div className="shop-category-tabs" role="tablist" aria-label="Store categories" onKeyDown={(event) => {
                     const index = categories.findIndex((category) => category.id === activeCategory);
                     const next = event.key === "ArrowRight" ? (index + 1) % categories.length : event.key === "ArrowLeft" ? (index + categories.length - 1) % categories.length : event.key === "Home" ? 0 : event.key === "End" ? categories.length - 1 : null;

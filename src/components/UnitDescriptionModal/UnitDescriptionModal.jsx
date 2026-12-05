@@ -2,173 +2,43 @@ import { PHARMACY_ZONES, getZoneByUnitId } from "../../data/pharmacyZones.js";
 import NpcPortraitArt from "../VNDialogue/NpcPortraitArt.jsx";
 import TallManText from "../TallManText/TallManText.jsx";
 import AudioPronounceButton from "../AudioPronounceButton/AudioPronounceButton.jsx";
-import AppIcon from "../icons/AppIcon.jsx";
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { playNavTapSound } from "../../utils/uiSfx.js";
-import { useEffect } from "react";
 import { X } from "lucide-react";
 import "./UnitDescriptionModal.css";
 
-function UnitDescriptionModal({ isOpen, onClose: closeModal, unit }) {
+const ZONE_NOTES = {
+    storage: "Start with the names on the boxes. Spot the differences before picking one.",
+    shelving: "Find similar names on the shelf and give each one a careful second look.",
+    prescription_counter: "Compare the order with the label. Check the full name and strength together.",
+    counseling_booth: "Listen for similar sounds, then repeat the full drug name to check it."
+};
+const STAGE_NOTES = ["Spot the different names.", "Build the capital letters.", "Listen and compare.", "Try the names from memory.", "Check the whole label."];
+
+export default function UnitDescriptionModal({ isOpen, onClose: closeModal, unit }) {
+    const [tab, setTab] = useState("overview");
     const onClose = useCallback(() => { playNavTapSound(); closeModal?.(); }, [closeModal]);
     useEffect(() => {
         if (!isOpen) return;
-
-        const handleKeyDown = (e) => {
-            if (e.key === "Escape" && !e.defaultPrevented) {
-                e.preventDefault();
-                onClose();
-            }
-        };
-
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
+        const escape = event => { if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); onClose(); } };
+        window.addEventListener("keydown", escape);
+        return () => window.removeEventListener("keydown", escape);
     }, [isOpen, onClose]);
-
     if (!isOpen || !unit) return null;
-
-    const normalLevels = unit.normalLevels || (unit.levels || []).filter((l) => l.type === "level");
-    const masteryLevel = unit.masteryLevel || (unit.levels || []).find((l) => l.type === "unit_mastery");
-    const totalXP = (unit.levels || []).reduce((sum, l) => sum + (l.xp || 15), 0);
-    const pairsCount = (unit.lasaPairs || []).length;
-
     const zone = getZoneByUnitId(unit.id) || PHARMACY_ZONES[0];
-    const mentorTips = { storage: "Read the whole label before you reach for a carton.", shelving: "Compare the key letters before returning a vial to its shelf.", prescription_counter: "Match the name, strength, and route before dispensing.", counseling_booth: "Ask patients to read back the full medication name." };
-    const unitNum = unit.unitNumber || unit.unit_number || "1";
-
-    return (
-        <div
-            className="unit-modal-backdrop"
-            onClick={onClose}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="unit-modal-title"
-        >
-            <div className="unit-modal-card" onClick={(e) => e.stopPropagation()}>
-                <header className="unit-modal-header">
-                    <NpcPortraitArt npcId={zone.npcPin.id} alt={zone.npcPin.name} className="unit-modal-mentor-avatar" />
-                    <div className="unit-modal-header-text">
-                        <div className="unit-modal-badge">
-                            ZONE {unitNum} BRIEFING
-                        </div>
-                        <h2 id="unit-modal-title" className="unit-modal-title">
-                            Zone {unitNum}: {zone.zoneName}
-                        </h2><p className="unit-mentor-tip">{zone.npcPin.name.split(" (")[0]} · {mentorTips[zone.zoneKey]}</p>
-                    </div>
-                    <button
-                        type="button"
-                        className="unit-modal-close-btn"
-                        onClick={onClose}
-                        aria-label="Close Unit Overview"
-                    >
-                        <X size={22} />
-                    </button>
-                </header>
-
-                <div className="unit-modal-body">
-                    {/* What You’ll Practice */}
-                    <div className="unit-modal-section">
-                        <h3 className="unit-modal-section-heading">
-                            <AppIcon name="guidebook" size={18} className="unit-modal-icon" />
-                            What You’ll Practice
-                        </h3>
-                        <p className="unit-modal-description">
-                            {unit.subtitle || unit.description}
-                        </p>
-                    </div>
-
-                    {/* Quick Stats Grid */}
-                    <div className="unit-modal-stats-row">
-                        <div className="unit-modal-stat-item">
-                            <AppIcon name="overview" size={18} className="unit-stat-icon" />
-                            <div>
-                                <span className="unit-stat-val">{(unit.levels || []).length}</span>
-                                <span className="unit-stat-lbl">Stages</span>
-                            </div>
-                        </div>
-                        <div className="unit-modal-stat-item">
-                            <AppIcon name="xp" size={18} className="unit-stat-icon" />
-                            <div>
-                                <span className="unit-stat-val">+{totalXP} XP</span>
-                                <span className="unit-stat-lbl">Available</span>
-                            </div>
-                        </div>
-                        <div className="unit-modal-stat-item">
-                            <AppIcon name="check-seal" size={18} className="unit-stat-icon" />
-                            <div>
-                                <span className="unit-stat-val">{pairsCount}</span>
-                                <span className="unit-stat-lbl">LASA Pairs</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Target LASA Pairs */}
-                    {unit.lasaPairs && unit.lasaPairs.length > 0 && (
-                        <div className="unit-modal-section">
-                            <h3 className="unit-modal-section-heading">
-                                Featured Drug Pairs
-                            </h3>
-                            <div className="unit-modal-pairs-list">
-                                {unit.lasaPairs.map((pair) => (
-                                    <div key={pair.id} className="unit-modal-pair-chip">
-                                        <div className="unit-pair-names">
-                                            <span className="pair-primary"><TallManText name={pair.primary} /><AudioPronounceButton drug={pair.primary} size={14} /></span>
-                                            <span className="pair-vs">vs</span>
-                                            <span className="pair-counterpart"><TallManText name={pair.counterpart} /><AudioPronounceButton drug={pair.counterpart} size={14} /></span>
-                                        </div>
-                                        {pair.feature && (
-                                            <span className="pair-feature-hint">{pair.feature}</span>
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Curriculum Stages Outline */}
-                    <div className="unit-modal-section">
-                        <h3 className="unit-modal-section-heading">
-                            Zone Stages
-                        </h3>
-                        <div className="unit-modal-levels-list">
-                            {normalLevels.map((lvl, idx) => (
-                                <div key={lvl.id} className="unit-modal-level-row">
-                                    <span className="unit-modal-lvl-number">Stage {idx + 1}</span>
-                                    <div className="unit-modal-lvl-details">
-                                        <span className="unit-modal-lvl-title">{lvl.title}</span>
-                                        {lvl.learningObjective && (
-                                            <span className="unit-modal-lvl-obj">{lvl.learningObjective}</span>
-                                        )}
-                                    </div>
-                                    <span className="unit-modal-lvl-xp">+{lvl.xp || 15} XP</span>
-                                </div>
-                            ))}
-                            {masteryLevel && (
-                                <div className="unit-modal-level-row unit-modal-mastery-row">
-                                    <span className="unit-modal-lvl-number mastery-tag">Mastery</span>
-                                    <div className="unit-modal-lvl-details">
-                                        <span className="unit-modal-lvl-title">{masteryLevel.title}</span>
-                                        <span className="unit-modal-lvl-obj">No hints—prove your mastery across every pair in this zone.</span>
-                                    </div>
-                                    <span className="unit-modal-lvl-xp">+{masteryLevel.xp || 25} XP</span>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                <footer className="unit-modal-footer">
-                    <button
-                        type="button"
-                        className="unit-modal-btn-primary"
-                        onClick={onClose}
-                    >
-                        Close Overview
-                    </button>
-                </footer>
+    const unitNum = unit.unitNumber || unit.unit_number || zone.unitNumber;
+    const pairs = unit.lasaPairs || [];
+    const levels = unit.levels || [];
+    return <div className="unit-modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="unit-modal-title">
+        <div className="unit-modal-card" onClick={event => event.stopPropagation()}>
+            <header className="unit-modal-header"><NpcPortraitArt npcId={zone.npcPin.id} alt={zone.npcPin.name.split(" (")[0]} className="unit-modal-mentor-avatar" /><div className="unit-modal-header-text"><span className="unit-modal-badge">ZONE {unitNum}</span><h2 id="unit-modal-title">{zone.zoneName}</h2><p>A quick look at what comes next.</p></div><button type="button" className="unit-modal-close-btn" onClick={onClose} aria-label="Close Unit Overview"><X size={22} /></button></header>
+            <nav className="unit-modal-tabs" role="tablist" aria-label="Zone info sections">{[["overview", "Zone Overview"], ["pairs", "Drug Pairs"], ["habits", "Safety Habits"]].map(([id, label]) => <button type="button" role="tab" id={"zone-info-tab-" + id} aria-controls="unit-info-panel" aria-selected={tab === id} key={id} onClick={() => { playNavTapSound(); setTab(id); }}>{label}</button>)}</nav>
+            <div id="unit-info-panel" className="unit-modal-body" role="tabpanel" aria-labelledby={"zone-info-tab-" + tab}>
+                {tab === "overview" ? <><p className="unit-modal-description">{ZONE_NOTES[zone.zoneKey]}</p><p className="unit-modal-facts"><strong>{levels.length} stages</strong><span>{pairs.length} drug pairs</span><span>+{levels.reduce((sum, level) => sum + (level.xp || 15), 0)} XP</span></p><h3>Your route through this zone</h3><ol className="unit-modal-levels-list">{levels.map((level, index) => <li key={level.id}><span>{level.isMasteryLevel || level.type === "unit_mastery" ? "Mastery" : "Stage " + (index + 1)}</span><p>{STAGE_NOTES[index] || "Bring it all together, without hints."}</p></li>)}</ol></>
+                : tab === "pairs" ? <><h3>The names you’ll meet</h3><p className="unit-modal-description">Read both names. The capitals point out where they differ.</p><div className="unit-modal-pairs-list">{pairs.map(pair => <article key={pair.id} className="unit-modal-pair-chip"><div className="unit-pair-names"><span><TallManText name={pair.primary} /><AudioPronounceButton drug={pair.primary} size={15} /></span><span><TallManText name={pair.counterpart} /><AudioPronounceButton drug={pair.counterpart} size={15} /></span></div><details><summary>Remember this pair</summary><p>{pair.feature}</p></details></article>)}</div></>
+                : <><h3>Three small checks</h3><ul className="unit-modal-habits"><li><strong>Read all the letters.</strong> Similar beginnings can have different endings.</li><li><strong>Match the strength and form.</strong> The name alone is only part of the check.</li><li><strong>Pause when unsure.</strong> Listen again or compare both names before choosing.</li></ul><p className="unit-modal-description">A mistake is a chance to learn. Practice helps you revisit tricky pairs and restore Hearts.</p></>}
             </div>
+            <footer className="unit-modal-footer"><button type="button" className="unit-modal-btn-primary" onClick={onClose}>Back to Map</button></footer>
         </div>
-    );
+    </div>;
 }
-
-export default UnitDescriptionModal;

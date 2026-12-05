@@ -1,5 +1,6 @@
 import NewTermBriefing from "../../components/NewTermBriefing/NewTermBriefing.jsx";
-import { getNewTermsForLesson, buildTermBriefingCard } from "../../services/termPrimerService.js";
+import { getPairPreviewEnabled } from "../../services/pairPreviewService.js";
+import { getNewTermsForLesson, buildTermBriefingCard, extractLessonPairIds } from "../../services/termPrimerService.js";
 import { getPlayableClassZone, buildClassStageLesson, recordClassStageResult, normalizeClassCode } from "../../services/classZoneService.js";
 import { synchronizeMatchingQuestion, getMatchingFeedback, isMatchingSelectionComplete, gradeMatchingSelection } from "../../services/questionGenerator.js";
 import { buildTrialStageLesson, TRIAL_Q1_SPOTLIGHT_STEPS } from "../../data/trialStageData.js";
@@ -41,6 +42,8 @@ function LessonSession() {
     const classSaved = useRef(false);
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
+    const launchRoute = classCode ? `/class/${classCode}/stage/${stageId}` : unitId ? `/unit/${unitId}/mastery` : `/lesson/${lessonId}`;
+    const pairPreviewEnabled = searchParams.has("pairPreview") ? searchParams.get("pairPreview") !== "0" : getPairPreviewEnabled(launchRoute);
 
     const [introDismissedKey, setIntroDismissedKey] = useState(null);
     const [briefingSnapshot, setBriefingSnapshot] = useState({ runId: null, lessonKey: null, userId: null, cards: [], dismissed: false });
@@ -82,8 +85,15 @@ function LessonSession() {
     useEffect(() => {
         let isMounted = true;
         const preloadController = new AbortController();
-        const captureBriefing = (prepared, userData, excluded = Boolean(prepared.isPractice || prepared.isTrial || prepared.isClassZone)) => {
-            const cards = excluded ? [] : getNewTermsForLesson(prepared, userData).map(buildTermBriefingCard);
+        const captureBriefing = (prepared, userData, excluded = Boolean(prepared.isPractice || prepared.isTrial), frozenPairs = null) => {
+            const sampledIds = new Set(extractLessonPairIds(prepared));
+            const records = frozenPairs ? frozenPairs.filter(pair => sampledIds.has(pair.id)) : getNewTermsForLesson(prepared, userData, { includeKnown: true });
+            const cards = excluded || !pairPreviewEnabled ? [] : records.map(pair => {
+                const card = buildTermBriefingCard(pair);
+                // Frozen custom names must never play a library recording for a renamed drug.
+                if (frozenPairs) for (const side of ["drugA", "drugB"]) card[side].canonicalAudioId = card[side].tallManName;
+                return card;
+            });
             setBriefingSnapshot({ runId: crypto.randomUUID(), lessonKey: prepared.id, userId: userData?.id || null,
                 cards, dismissed: excluded });
             return cards;
@@ -116,7 +126,7 @@ function LessonSession() {
                     if ((userData?.hearts ?? 5) <= 0) throw Error("Out of Hearts — restore a Heart in Practice before starting this class stage.");
                     const prepared = prepareSessionLesson({ ...buildClassStageLesson(manifest, stageId), classAttemptKey: searchParams.toString() });
                     prepared.questions = prepared.questions.map(synchronizeMatchingQuestion);
-                    const briefingCards = captureBriefing(prepared, userData, true);
+                    const briefingCards = captureBriefing(prepared, userData, false, manifest.frozenSnapshot.pairs);
                     setLesson(prepared); setSession(createSession(prepared));
                     setSelectedAnswer(null); setCurrentEvaluation(null); setIsSubmitted(false);
                     if (!receivedUserUpdate.current) { setUser(userData); setHearts(userData?.hearts ?? 5); }
@@ -212,19 +222,20 @@ function LessonSession() {
         }
         loadData();
         return () => { isMounted = false; preloadController.abort(); };
-    }, [lessonId, unitId, classCode, stageId, isClassZoneMode, searchParams, navigate]);
+    }, [lessonId, unitId, classCode, stageId, isClassZoneMode, searchParams, navigate, pairPreviewEnabled]);
 
     const lessonUnit = allUnits.find((unit) => unit.id === (lesson?.unitId || unitId) || unit.levels.some((level) => level.id === lesson?.id));
     const lessonZone = getZoneByUnitId(lessonUnit?.id);
     const introScene = useMemo(() => buildStageIntroScene({ lesson, unit: lessonUnit, zone: lessonZone }), [lesson, lessonUnit, lessonZone]);
     const currentLessonKey = lesson?.id || unitId || lessonId || "";
-    const stageIntroActive = Boolean(!loading && lesson && !isPracticeMode && !isTrialMode && !isClassZoneMode && !session?.isCompleted && introScene && introDismissedKey !== currentLessonKey);
-    const termBriefingActive = Boolean(!loading && lesson && !isPracticeMode && !isTrialMode && !isClassZoneMode
+    const stageIntroActive = Boolean(pairPreviewEnabled && !loading && lesson && !isPracticeMode && !isTrialMode && !isClassZoneMode && !session?.isCompleted && introScene && introDismissedKey !== currentLessonKey);
+    const termBriefingActive = Boolean(!loading && lesson && !isPracticeMode && !isTrialMode
         && !session?.isCompleted && !stageIntroActive && briefingSnapshot.lessonKey === lesson.id
         && briefingSnapshot.userId === user?.id && briefingSnapshot.cards.length > 0 && !briefingSnapshot.dismissed);
     const handleFinishTermBriefing = () => {
         const snapshot = briefingSnapshot;
         setBriefingSnapshot(previous => previous.runId === snapshot.runId ? { ...previous, dismissed: true } : previous);
+        if (isClassZoneMode) return;
         getCurrentUser().then(current => {
             if (current?.id !== snapshot.userId) return;
             return markLasaPairsSeen(snapshot.cards.map(card => card.id));
@@ -235,7 +246,7 @@ function LessonSession() {
     if (isClassZoneMode && matchingFeedback) { matchingFeedback.pearl = currentEvaluation.isCorrect ? currentQuestion.feedbackFact || currentQuestion.riskSummary || matchingFeedback.pearl : ""; matchingFeedback.sourceUrl = currentQuestion.sourceUrl || ""; matchingFeedback.sourceCitation = currentQuestion.sourceCitation || ""; }
     const activeModeGuideId = !loading && lesson && session && !session.isCompleted && !currentEvaluation && currentQuestion
         ? getChallengeModeGuideId({ lesson, question: currentQuestion, user }) : null;
-    const modeGuideActive = !isTrialMode && !isClassZoneMode && shouldShowGuide({ user, guideId: activeModeGuideId, modalOpen: guideModalOpen || stageIntroActive || termBriefingActive });
+    const modeGuideActive = pairPreviewEnabled && !isTrialMode && !isClassZoneMode && shouldShowGuide({ user, guideId: activeModeGuideId, modalOpen: guideModalOpen || stageIntroActive || termBriefingActive });
 
     const persistClassResult = useCallback(() => {
         if (!lesson?.isClassZone || !session?.isCompleted || classSaved.current || lesson.classCode !== normalizeClassCode(classCode) || lesson.classStageId !== stageId || lesson.classAttemptKey !== searchParams.toString()) return;
@@ -531,7 +542,7 @@ function LessonSession() {
     return (
         <div className="lesson-runner-root">
             {stageIntroActive && <VNDialogueBox key={`stage-intro:${currentLessonKey}`} sceneMode stageCast={introScene.stageCast} lines={introScene.lines} badgeText={introScene.badgeText} allowSkip showLogButton onComplete={() => setIntroDismissedKey(currentLessonKey)} onSkip={() => setIntroDismissedKey(currentLessonKey)} onClose={() => setIntroDismissedKey(currentLessonKey)} />}
-            {termBriefingActive && <NewTermBriefing key={briefingSnapshot.runId} cards={briefingSnapshot.cards} zoneName={lessonZone?.zoneName} stageLabel={lesson.isMasteryLevel ? "Unit Mastery" : "Stage " + (lesson.levelNumber || 1)} onComplete={handleFinishTermBriefing} onSkip={handleFinishTermBriefing} onExit={() => navigate("/learn")} />}
+            {termBriefingActive && <NewTermBriefing withWarmup key={briefingSnapshot.runId} cards={briefingSnapshot.cards} zoneName={lessonZone?.zoneName} stageLabel={lesson.isMasteryLevel ? "Unit Mastery" : "Stage " + (lesson.levelNumber || 1)} onComplete={handleFinishTermBriefing} onSkip={handleFinishTermBriefing} onExit={() => navigate(isClassZoneMode ? `/learn?activeClass=${classCode}` : "/learn")} />}
             {modeGuideActive && <ContextualGuide key={`${user.id}:${activeModeGuideId}`} guideId={activeModeGuideId} steps={CONTEXTUAL_GUIDES[activeModeGuideId]} badgePrefix="Mode Guide" />}
             <header inert={termBriefingActive} data-guide-target="lesson-progress-header" className="lesson-runner-header">
                 <button
