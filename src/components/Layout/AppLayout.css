@@ -439,7 +439,7 @@
 @media (max-width: 768px) {
     .app-mobile-header { flex-shrink: 0; justify-content: flex-start; gap: 0.45rem; padding: 0 0.75rem 0 0.4rem; }
     .mobile-menu-btn { flex-shrink: 0; width: 42px; height: 42px; margin-left: 0; }
-    .mobile-header-stats { flex: 1 1 auto; min-width: 0; justify-content: space-between; gap: 0.35rem; flex-wrap: nowrap; }
+    .mobile-header-stats { flex: 0 1 auto; width: fit-content; max-width: calc(100% - 50px); margin-left: auto; min-width: 0; justify-content: flex-end; gap: 0.45rem; flex-wrap: nowrap; }
     .mobile-stat-item { gap: 0.3rem; font-size: 0.96rem; min-height: 36px; flex-shrink: 0; }
     .mobile-stat-value { max-width: 6ch; overflow: hidden; text-overflow: ellipsis; }
     .mobile-quests-toggle-btn { width: 36px; height: 36px; flex-shrink: 0; }

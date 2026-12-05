@@ -359,14 +359,14 @@ function Profile() {
                                 avatarId={user.equipped_avatar || user.avatar}
                                 emblemId={user.equipped_emblem}
                                 borderId={user.equipped_border}
-                                displayName={user.display_name || "LASA Learner"}
+                                displayName={/^(pharmacy\s+student|pharmacy\s+intern)$/i.test(String(user.display_name || "").trim()) ? "Learner" : (user.display_name || "Learner")}
                                 size={82}
                             />
                         </div>
 
                         <div className="profile-identity-copy">
                             <span className="profile-eyebrow">My Profile</span>
-                            <h1 className="profile-display-name">{user.display_name || "LASA Learner"}</h1>
+                            <h1 className="profile-display-name">{/^(pharmacy\s+student|pharmacy\s+intern)$/i.test(String(user.display_name || "").trim()) ? "Learner" : (user.display_name || "Learner")}</h1>
                             <p className="profile-handle">@{user.username || "learner"}</p>
                         </div>
                     </div>

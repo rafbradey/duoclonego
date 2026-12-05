@@ -89,6 +89,7 @@
     font-size: clamp(1.1rem, 4vw, 1.35rem);
     font-weight: 700;
     letter-spacing: 0.05em;
+    text-transform: none;
     outline: none;
     box-shadow: none;
     transition: border-color 0.15s, box-shadow 0.15s;
@@ -117,7 +118,7 @@
     font-size: clamp(1.15rem, 4vw, 1.35rem);
     font-weight: 800;
     letter-spacing: 0.08em;
-    text-transform: uppercase;
+    text-transform: none;
     text-align: center;
     outline: none;
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
@@ -227,7 +228,7 @@
 .tm-guided-frame { display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: .14rem; max-width: 100%; cursor: text; }
 .tm-guided-input-wrapper { display: inline-flex; flex: 0 1 auto; min-width: 0; }
 .tm-affix { flex: 0 0 auto; font-family: monospace; font-size: clamp(1.1rem, 4vw, 1.4rem); white-space: pre; }
-.tm-guided-frame .tm-segment-input { width: clamp(4.2ch, calc(var(--tm-seg-len, 5) * 1.28ch + 1.1rem), 13ch); min-width: 0; min-height: 40px; padding: .4rem .3rem; box-sizing: border-box; font-family: monospace; font-size: clamp(1.1rem, 4vw, 1.4rem); text-transform: uppercase; background: color-mix(in srgb, var(--color-primary) 12%, transparent); border: 1px solid color-mix(in srgb, var(--color-primary) 45%, transparent); }
+.tm-guided-frame .tm-segment-input { width: clamp(4.2ch, calc(var(--tm-seg-len, 5) * 1.28ch + 1.1rem), 13ch); min-width: 0; min-height: 40px; padding: .4rem .3rem; box-sizing: border-box; font-family: monospace; font-size: clamp(1.1rem, 4vw, 1.4rem); text-transform: none; background: color-mix(in srgb, var(--color-primary) 12%, transparent); border: 1px solid color-mix(in srgb, var(--color-primary) 45%, transparent); }
 .tm-compact { gap: .65rem; }
 .tm-compact .tm-target-card, .tm-compact .tm-input-section { padding: .75rem; }
 .tm-compact .tm-prompt { font-size: 1rem; }

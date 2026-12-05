@@ -11,8 +11,8 @@ import "./AudioPronounceButton.css";
 /**
  * Reusable Universal Medication Pronunciation Button.
  *
- * Uses ONLY the archived static Azure Raw medication pronunciation audio.
- * Never calls Azure at runtime, never falls back to browser SpeechSynthesis,
+ * Uses ONLY the bundled static medication pronunciation recordings.
+ * Never calls a synthesis provider at runtime or falls back to browser SpeechSynthesis,
  * and never leaks Tall Man capitalization in accessibility attributes.
  *
  * If no static audio asset exists for the resolved medication, this component

@@ -2,20 +2,20 @@
   "provider": "ElevenLabs",
   "model": "eleven_turbo_v2",
   "outputFormat": "mp3_22050_32",
-  "defaultVoice": "bella",
+  "defaultVoice": "jenny",
   "voices": [
     {
-      "key": "bella",
-      "label": "Bella",
+      "key": "jenny",
+      "label": "Jenny (Azure)",
       "gender": "female",
       "accent": "American",
-      "role": "Standard American Educator",
+      "role": "Azure Clinical Baseline",
       "isDefault": true,
-      "basePath": "/audio/lasa/bella"
+      "basePath": "/audio/lasa/jenny"
     },
     {
       "key": "eric",
-      "label": "Eric",
+      "label": "Eric (IPA)",
       "gender": "male",
       "accent": "American",
       "role": "Standard American Clear",
@@ -24,7 +24,7 @@
     },
     {
       "key": "matilda",
-      "label": "Matilda",
+      "label": "Matilda (IPA)",
       "gender": "female",
       "accent": "American",
       "role": "Standard American Professional",
@@ -33,7 +33,7 @@
     },
     {
       "key": "brian",
-      "label": "Brian",
+      "label": "Brian (IPA)",
       "gender": "male",
       "accent": "American",
       "role": "Standard American Narrator",

@@ -1,0 +1,79 @@
+{
+  "provider": "ElevenLabs",
+  "format": "mp3_44100_128",
+  "generatedAt": "2026-12-05T14:41:08.554Z",
+  "cues": {
+    "nav_tap": {
+      "path": "/audio/sfx/nav_tap.mp3",
+      "durationSeconds": 0.5,
+      "defaultGain": 0.52,
+      "fileSizeBytes": 8820
+    },
+    "correct": {
+      "path": "/audio/sfx/correct.mp3",
+      "durationSeconds": 0.7,
+      "defaultGain": 0.6,
+      "fileSizeBytes": 12163
+    },
+    "incorrect": {
+      "path": "/audio/sfx/incorrect.mp3",
+      "durationSeconds": 0.65,
+      "defaultGain": 0.58,
+      "fileSizeBytes": 11327
+    },
+    "heart_loss": {
+      "path": "/audio/sfx/heart_loss.mp3",
+      "durationSeconds": 0.7,
+      "defaultGain": 0.52,
+      "fileSizeBytes": 12163
+    },
+    "diamond_launch": {
+      "path": "/audio/sfx/diamond_launch.mp3",
+      "durationSeconds": 0.6,
+      "defaultGain": 0.55,
+      "fileSizeBytes": 10492
+    },
+    "quest_claim": {
+      "path": "/audio/sfx/quest_claim.mp3",
+      "durationSeconds": 1.2,
+      "defaultGain": 0.54,
+      "fileSizeBytes": 20105
+    },
+    "purchase": {
+      "path": "/audio/sfx/purchase.mp3",
+      "durationSeconds": 0.9,
+      "defaultGain": 0.68,
+      "fileSizeBytes": 15089
+    },
+    "equip_whoosh": {
+      "path": "/audio/sfx/equip_whoosh.mp3",
+      "durationSeconds": 0.6,
+      "defaultGain": 0.52,
+      "fileSizeBytes": 10492
+    },
+    "match_success": {
+      "path": "/audio/sfx/match_success.mp3",
+      "durationSeconds": 0.55,
+      "defaultGain": 0.55,
+      "fileSizeBytes": 9238
+    },
+    "match_complete": {
+      "path": "/audio/sfx/match_complete.mp3",
+      "durationSeconds": 1.1,
+      "defaultGain": 0.56,
+      "fileSizeBytes": 18433
+    },
+    "victory_standard": {
+      "path": "/audio/sfx/victory_standard.mp3",
+      "durationSeconds": 1.9,
+      "defaultGain": 0.66,
+      "fileSizeBytes": 30972
+    },
+    "victory_platinum": {
+      "path": "/audio/sfx/victory_platinum.mp3",
+      "durationSeconds": 2.4,
+      "defaultGain": 0.7,
+      "fileSizeBytes": 39331
+    }
+  }
+}

@@ -84,7 +84,7 @@ for (const pair of pairs) {
 
         // Check manifest
         const entry = manifest[canonicalId];
-        if (!entry || !entry.medicationName || !entry.audioFile || entry.synthesisMode !== 'RAW') {
+        if (!entry || !entry.medicationName || !entry.audioFile || !['RAW', 'IPA', 'CMU-ARPABET'].includes(entry.synthesisMode)) {
             missingManifest.push(canonicalId);
         }
 

@@ -1,0 +1,783 @@
+{
+  "updatedAt": "2026-12-06",
+  "batchLabel": "CMU-Arpabet Pronunciation Fix",
+  "totalDrugs": 71,
+  "totalChangedClips": 155,
+  "items": [
+    {
+      "canonicalId": "lasa_001_a",
+      "changedVoices": [
+        "jenny",
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": []
+    },
+    {
+      "canonicalId": "lasa_002_a",
+      "changedVoices": [
+        "eric",
+        "matilda"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_002_b",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_003_a",
+      "changedVoices": [
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "eric",
+        "matilda"
+      ]
+    },
+    {
+      "canonicalId": "lasa_003_b",
+      "changedVoices": [
+        "eric",
+        "matilda"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_004_a",
+      "changedVoices": [
+        "matilda"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "eric",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_004_b",
+      "changedVoices": [
+        "matilda"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "eric",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_005_a",
+      "changedVoices": [
+        "jenny",
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": []
+    },
+    {
+      "canonicalId": "lasa_006_a",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_006_b",
+      "changedVoices": [
+        "jenny"
+      ],
+      "approvedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_007_a",
+      "changedVoices": [
+        "jenny",
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": []
+    },
+    {
+      "canonicalId": "lasa_007_b",
+      "changedVoices": [
+        "matilda"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "eric",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_008_b",
+      "changedVoices": [
+        "jenny",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "eric"
+      ]
+    },
+    {
+      "canonicalId": "lasa_009_a",
+      "changedVoices": [
+        "matilda"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "eric",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_009_b",
+      "changedVoices": [
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "eric"
+      ]
+    },
+    {
+      "canonicalId": "lasa_010_a",
+      "changedVoices": [
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "eric",
+        "matilda"
+      ]
+    },
+    {
+      "canonicalId": "lasa_011_a",
+      "changedVoices": [
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "eric"
+      ]
+    },
+    {
+      "canonicalId": "lasa_011_b",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_012_b",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_013_a",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_013_b",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_014_a",
+      "changedVoices": [
+        "eric",
+        "matilda"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_014_b",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_015_b",
+      "changedVoices": [
+        "eric"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_016_a",
+      "changedVoices": [
+        "jenny"
+      ],
+      "approvedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_016_b",
+      "changedVoices": [
+        "eric"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_018_a",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_020_b",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_021_a",
+      "changedVoices": [
+        "eric"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_021_b",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_024_a",
+      "changedVoices": [
+        "eric"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_024_b",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_025_a",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_025_b",
+      "changedVoices": [
+        "jenny",
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": []
+    },
+    {
+      "canonicalId": "lasa_026_a",
+      "changedVoices": [
+        "jenny"
+      ],
+      "approvedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_026_b",
+      "changedVoices": [
+        "jenny",
+        "brian"
+      ],
+      "approvedVoices": [
+        "eric",
+        "matilda"
+      ]
+    },
+    {
+      "canonicalId": "lasa_027_a",
+      "changedVoices": [
+        "jenny",
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": []
+    },
+    {
+      "canonicalId": "lasa_028_b",
+      "changedVoices": [
+        "jenny",
+        "brian"
+      ],
+      "approvedVoices": [
+        "eric",
+        "matilda"
+      ]
+    },
+    {
+      "canonicalId": "lasa_029_a",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_030_a",
+      "changedVoices": [
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "eric"
+      ]
+    },
+    {
+      "canonicalId": "lasa_030_b",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_031_a",
+      "changedVoices": [
+        "eric",
+        "matilda"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_031_b",
+      "changedVoices": [
+        "matilda"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "eric",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_032_a",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_032_b",
+      "changedVoices": [
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "eric",
+        "matilda"
+      ]
+    },
+    {
+      "canonicalId": "lasa_033_b",
+      "changedVoices": [
+        "eric"
+      ],
+      "approvedVoices": [
+        "jenny",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_034_a",
+      "changedVoices": [
+        "jenny",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "eric"
+      ]
+    },
+    {
+      "canonicalId": "lasa_034_b",
+      "changedVoices": [
+        "jenny"
+      ],
+      "approvedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_035_b",
+      "changedVoices": [
+        "jenny",
+        "eric"
+      ],
+      "approvedVoices": [
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_036_b",
+      "changedVoices": [
+        "jenny"
+      ],
+      "approvedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_037_a",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_039_a",
+      "changedVoices": [
+        "jenny",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "eric"
+      ]
+    },
+    {
+      "canonicalId": "lasa_039_b",
+      "changedVoices": [
+        "jenny",
+        "eric"
+      ],
+      "approvedVoices": [
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_040_a",
+      "changedVoices": [
+        "jenny"
+      ],
+      "approvedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_040_b",
+      "changedVoices": [
+        "jenny",
+        "eric"
+      ],
+      "approvedVoices": [
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_041_a",
+      "changedVoices": [
+        "jenny"
+      ],
+      "approvedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_041_b",
+      "changedVoices": [
+        "jenny",
+        "eric"
+      ],
+      "approvedVoices": [
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_042_a",
+      "changedVoices": [
+        "jenny",
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": []
+    },
+    {
+      "canonicalId": "lasa_042_b",
+      "changedVoices": [
+        "jenny",
+        "matilda"
+      ],
+      "approvedVoices": [
+        "eric",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_043_a",
+      "changedVoices": [
+        "jenny",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "eric"
+      ]
+    },
+    {
+      "canonicalId": "lasa_043_b",
+      "changedVoices": [
+        "jenny"
+      ],
+      "approvedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_044_a",
+      "changedVoices": [
+        "jenny"
+      ],
+      "approvedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_044_b",
+      "changedVoices": [
+        "jenny",
+        "eric"
+      ],
+      "approvedVoices": [
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_045_a",
+      "changedVoices": [
+        "jenny",
+        "brian"
+      ],
+      "approvedVoices": [
+        "eric",
+        "matilda"
+      ]
+    },
+    {
+      "canonicalId": "lasa_045_b",
+      "changedVoices": [
+        "jenny"
+      ],
+      "approvedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_046_a",
+      "changedVoices": [
+        "jenny",
+        "eric",
+        "matilda"
+      ],
+      "approvedVoices": [
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_046_b",
+      "changedVoices": [
+        "jenny"
+      ],
+      "approvedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ]
+    },
+    {
+      "canonicalId": "lasa_048_a",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_049_a",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_049_b",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    },
+    {
+      "canonicalId": "lasa_050_b",
+      "changedVoices": [
+        "eric",
+        "matilda",
+        "brian"
+      ],
+      "approvedVoices": [
+        "jenny"
+      ]
+    }
+  ]
+}

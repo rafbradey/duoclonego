@@ -65,7 +65,7 @@ try {
         const locked = render(PharmacyMap, { ...props, isUnitUnlocked: false });
         assert.equal((locked.match(/ aria-disabled="true"/g) || []).length, 9);
         assert.equal(/href="\/(lesson|unit)\//.test(locked), false);
-        if (index > 0) assert.ok(locked.includes("to unlock"));
+        if (index > 0) assert.equal(locked.includes("pharmacy-gate-banner"), false);
 
         const activeProgressionQuests = getProgressionQuests(null).filter((quest) => zone.progressionQuestIds.includes(quest.id));
         assert.ok(activeProgressionQuests.length > 0);

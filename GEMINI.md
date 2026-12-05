@@ -1,17 +1,13 @@
-# LASA-Quest Workspace Rules (Gemini / Antigravity)
+# LASA-Quest Workspace Rules — Gemini / Antigravity
 
-## RULE — EXPLICIT DATABASE CHANGE WARNING (NON-NEGOTIABLE)
+Read and follow **[AGENTS.md](./AGENTS.md) in full**. It is the shared canonical policy, including the mandatory **⚠️ DATABASE ACTION REQUIRED** block at the top of final responses whenever changes create, modify or rely on new/updated SQL, columns, RPCs, triggers or RLS. List exact files/order, purpose and production degradation; never assume the user has applied SQL.
 
-Whenever any code change creates, edits, or relies on a new or updated SQL migration, table, column, RPC function, trigger, or RLS policy in Supabase (`supabase/migrations/*.sql`):
+Read [CURRENT_TASK.md](./docs/thesis-plan/CURRENT_TASK.md), [AGENT_HANDOFF.md](./docs/thesis-plan/AGENT_HANDOFF.md) and [RESEARCH_BACKING.md](./docs/thesis-plan/RESEARCH_BACKING.md) before planning from old conversation context. The corrected research bibliography supersedes earlier misattributed literature tables.
 
-1. **You MUST display a prominent `⚠️ DATABASE ACTION REQUIRED` warning block at the very top of your final response**, listing:
-   - The exact `.sql` file path(s) to paste and run in the **Supabase SQL Editor** (in execution order),
-   - A 1-sentence plain-English summary of what each SQL file changes, and
-   - What will fail, degrade, or fall back in production (`lasaquest.vercel.app`) if the SQL has not been run yet.
-2. **Never silently add or modify `.sql` files** and never assume the remote Supabase database has been updated automatically—the user applies migrations manually in the Supabase SQL Editor.
-3. **Graceful Frontend Fallbacks:** Whenever frontend code calls a Supabase RPC or writes a newly added column, handle missing/unmigrated RPCs (`PGRST202`, `42883`, schema-cache errors) or missing columns (`42703`, `PGRST204`) gracefully—either falling back safely or surfacing a clear, human-readable message telling the user which migration is needed rather than failing silently.
+Snapshot **2026-12-05**, master / HEAD 43a14ae plus uncommitted audit fixes:
 
-## Thesis Pedagogical Research Knowledge Base
-- Always consult **[docs/thesis-plan/RESEARCH_BACKING.md](./docs/thesis-plan/RESEARCH_BACKING.md)** whenever modifying instructional/lesson flows (such as micro-chunked 2-pair cycles, Pair Preview toggles, Tall Man Lettering cueing, 1-voice-per-pair audio / multi-voice HVPT pronunciation, retrieval practice, or interleaved discrimination checks) or assisting with thesis manuscript sections (Chapters 1–3, RRL, citations, and DOIs).
-
-See also [AGENTS.md](./AGENTS.md).
+- Lint, theme, cognitive-load, 400-clip inventory and build pass.
+- Full regression inventory: **15 pass / 13 fail**, not all green. Exact failures and next actions are in AGENT_HANDOFF.
+- Migrations 01–09 are owner-confirmed applied in Supabase (2026-12-05; unverified by local anon probes); Azure local credentials return HTTP 401.
+- Preserve untracked archive/audio/; never print provider keys, regenerate audio, apply SQL, commit or deploy merely because a pending item mentions it.
+- Use semantic theme tokens, plain learner copy, sample-aware two-pair previews and calm teaching screens; preserve core/Class Zone progress isolation.

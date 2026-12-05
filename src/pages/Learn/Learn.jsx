@@ -2,9 +2,11 @@ import { isAdminZonePreviewEnabled, setAdminZonePreviewEnabled } from "../../ser
 import { FEATURE_FLAGS } from "../../config/featureFlags.js";
 import emblemClassPortal from "../../assets/ui/emblem-class-portal.png";
 import { useCallback } from "react";
-import { getJoinedClassZones, joinClassZoneByCodeOrPayload, leaveClassZone, getClassStageProgress, getClassStorageError, getClassZoneMapState, CLASS_MODES } from "../../services/classZoneService.js";
+import { getJoinedClassZones, joinClassZoneByCodeOrPayload, leaveClassZone, getClassStorageError, getClassZoneMapState, CLASS_MODES } from "../../services/classZoneService.js";
 import EnterClassCodeModal from "./EnterClassCodeModal.jsx";
 import ClassZoneView, { ClassZoneBriefing } from "./ClassZoneView.jsx";
+import ZonePickerModal from "../../components/PharmacyMap/ZonePickerModal.jsx";
+import { getZoneBackdropAssets } from "../../config/zoneAssets.js";
 import VNDialogueBox from "../../components/VNDialogue/VNDialogueBox.jsx";
 import { NPC_GUIDE_STAGE_CAST, NPC_GUIDE_WELCOME_LINES } from "../../data/trialStageData.js";
 import IconText from "../../components/icons/IconText.jsx";
@@ -50,14 +52,14 @@ function Learn() {
     const [classNotice, setClassNotice] = useState("");
     const [classBriefingOpen, setClassBriefingOpen] = useState(false);
     const closeClassBriefing = useCallback(() => setClassBriefingOpen(false), []);
-    useEffect(() => { if (!classNotice) return; const timer = setTimeout(() => setClassNotice(""),6500); return () => clearTimeout(timer); }, [classNotice]);
+    useEffect(() => { if (!classNotice) return; const timer = setTimeout(() => setClassNotice(""), 6500); return () => clearTimeout(timer); }, [classNotice]);
     const closeClassJoin = useCallback(() => setClassJoinOpen(false), []);
     const handledInvite = useRef("");
     const pendingMapTool = useRef(null);
     const consumedMapTool = useRef(null);
     const classZonesEnabled = FEATURE_FLAGS.classZones;
     const activeClass = classZonesEnabled ? (joinedClasses.find((m) => m?.code === selectedClass && Array.isArray(m?.frozenSnapshot?.stages) && m.frozenSnapshot.stages.length > 0) || null) : null;
-    useEffect(() => { const update = () => setJoinedClasses(getJoinedClassZones()); window.addEventListener("duoclongo:class-zones-updated",update); window.addEventListener("storage",update); return () => { window.removeEventListener("duoclongo:class-zones-updated",update); window.removeEventListener("storage",update); }; }, []);
+    useEffect(() => { const update = () => setJoinedClasses(getJoinedClassZones()); window.addEventListener("duoclongo:class-zones-updated", update); window.addEventListener("storage", update); return () => { window.removeEventListener("duoclongo:class-zones-updated", update); window.removeEventListener("storage", update); }; }, []);
     useEffect(() => {
         if (handledInvite.current === location.search) return;
         handledInvite.current = location.search;
@@ -76,24 +78,24 @@ function Learn() {
             return;
         }
         const timer = setTimeout(() => {
-            if (input) { const result = joinClassZoneByCodeOrPayload(input); if (result.ok) { setSelectedClass(result.manifest.code); setJoinedClasses(getJoinedClassZones()); setClassNotice(`Joined "${result.manifest.title}" (${result.manifest.code})${result.warnings?.length ? " · " + result.warnings.join(" ") : ""}`); } else setClassNotice(result.error); navigate("/learn",{ replace: true }); }
+            if (input) { const result = joinClassZoneByCodeOrPayload(input); if (result.ok) { setSelectedClass(result.manifest.code); setJoinedClasses(getJoinedClassZones()); setClassNotice(`Joined "${result.manifest.title}" (${result.manifest.code})${result.warnings?.length ? " · " + result.warnings.join(" ") : ""}`); } else setClassNotice(result.error); navigate("/learn", { replace: true }); }
             else if (location.hash) setSelectedClass(null);
             else if (activeParam) {
                 const exists = getJoinedClassZones().some((m) => m?.code === activeParam);
                 if (exists) setSelectedClass(activeParam);
                 else { setSelectedClass(null); navigate("/learn", { replace: true }); }
             }
-        },0);
+        }, 0);
         return () => { clearTimeout(timer); handledInvite.current = ""; };
     }, [classZonesEnabled, location.search, location.hash, navigate]);
     const [npcGuideManualOpen, setNpcGuideManualOpen] = useState(false);
     const [npcGuideDismissed, setNpcGuideDismissed] = useState(false);
+    const [manualOnboardingOpen, setManualOnboardingOpen] = useState(false);
     const [isNodePreviewOpen, setIsNodePreviewOpen] = useState(false);
     const [onboardingStepId, setOnboardingStepId] = useState(null);
     const [isZoneMenuOpen, setIsZoneMenuOpen] = useState(false);
     const openClassJoin = useCallback(() => { if (!classZonesEnabled) return; setClassNotice(getClassStorageError()); setClassJoinOpen(true); setIsZoneMenuOpen(false); }, [classZonesEnabled]);
     const consumedNpcHash = useRef("");
-    const zoneMenuRef = useRef(null);
     const zoneButtonRef = useRef(null);
     const [layoutOverlayOpen, setLayoutOverlayOpen] = useState(false);
     const [replay, setReplay] = useState(null);
@@ -267,15 +269,25 @@ function Learn() {
     const autoNpcGuide = !adminPreview && !npcGuideDismissed && shouldStartNpcWelcomeGuide({ pathname: location.pathname, user, loading: loading || !unit, modalOpen: baseModalOpen });
     const npcGuideActive = Boolean(npcGuideManualOpen || autoNpcGuide);
     const modalOpen = Boolean(baseModalOpen || npcGuideActive);
-    const onboardingActive = !adminPreview && shouldStartOnboarding({ pathname: location.pathname, user, loading: loading || !unit, modalOpen: Boolean(modalOpen || npcGuideActive || (npcGuideDismissed && !user?.has_completed_onboarding)) });
+    const onboardingActive = Boolean(!adminPreview && (manualOnboardingOpen || shouldStartOnboarding({ pathname: location.pathname, user, loading: loading || !unit, modalOpen: Boolean(modalOpen || npcGuideActive || (npcGuideDismissed && !user?.has_completed_onboarding)) })));
     const finishNpcGuide = (startTrial = false) => {
         if (!user?.has_completed_onboarding) markGuideSeen("learn").catch((error) => console.error("Could not save orientation:", error));
         setNpcGuideManualOpen(false); setNpcGuideDismissed(true);
         if (startTrial) navigate("/lesson/trial");
     };
+    const startTutorialReplay = useCallback(() => {
+        setGuidebookState((prev) => ({ ...prev, isOpen: false }));
+        setSelectedUnitForModal(null);
+        setSelectedNpc(null);
+        setSelectedClass(null);
+        setIsZoneMenuOpen(false);
+        setSelectedZoneIdx(0);
+        setOnboardingStepId("onb_welcome");
+        setManualOnboardingOpen(true);
+    }, []);
     const narrativeUser = user ? { ...user, seen_narrative_beats: [...(user.seen_narrative_beats || []), ...(dismissed.userId === user?.id ? dismissed.ids : [])] } : null;
     const pendingBeat = getPendingNarrativeBeat({ pathname: location.pathname, user: narrativeUser, units, zone, isUnitUnlocked, loading, modalOpen: Boolean(modalOpen || isNodePreviewOpen || adminPreview), onboardingActive });
-    const canReplay = Boolean(user?.id) && location.pathname === "/learn" && !loading && !modalOpen && !onboardingActive && isUnitUnlocked;
+    const canReplay = Boolean(user?.id) && location.pathname === "/learn" && !loading && !modalOpen && !onboardingActive;
     const replayBeat = canReplay && replay?.userId && replay.userId === user?.id && replay.zoneKey === zone?.zoneKey ? replay : null;
     const narrativeBeat = npcGuideActive ? null : replayBeat?.beat || pendingBeat;
     const dismissNarrative = () => {
@@ -290,24 +302,26 @@ function Learn() {
     const mapToolZoneKey = zone?.zoneKey;
     const mapToolZoneNumber = zone?.unitNumber;
     const mapToolHandler = useRef(null);
-    useEffect(() => { mapToolHandler.current = (tool) => {
-        if (tool === "class-code") { if (!classZonesEnabled) return false; openClassJoin(); return true; }
-        if (activeClass && ["overview", "briefing", "guidebook"].includes(tool)) { setIsZoneMenuOpen(false); setClassBriefingOpen(true); return true; }
-        if (!unit || !mapToolZoneKey) return false;
-        setIsZoneMenuOpen(false);
-        if (tool === "overview") setSelectedUnitForModal(unit);
-        else if (tool === "guidebook") setGuidebookState({ isOpen: true, levelId: mapToolZoneNumber, levelTitle: unit.description || unit.title });
-        else if (tool === "briefing") {
-            if (!isUnitUnlocked || !ZONE_NARRATIVE_BEATS[mapToolZoneKey]) { setSelectedUnitForModal(unit); setClassNotice("Showing Zone Info for this briefing. Core briefings unlock as you progress."); }
-            else setReplay({ userId: user?.id, zoneKey: mapToolZoneKey, beat: ZONE_NARRATIVE_BEATS[mapToolZoneKey], key: Date.now() });
-        } else return false;
-        return true;
-    }; }, [unit, mapToolZoneKey, mapToolZoneNumber, user, activeClass, isUnitUnlocked, openClassJoin, classZonesEnabled]);
+    useEffect(() => {
+        mapToolHandler.current = (tool) => {
+            if (tool === "class-code") { if (!classZonesEnabled) return false; openClassJoin(); return true; }
+            if (activeClass && ["overview", "briefing", "guidebook"].includes(tool)) { setIsZoneMenuOpen(false); setClassBriefingOpen(true); return true; }
+            if (!unit || !mapToolZoneKey) return false;
+            setIsZoneMenuOpen(false);
+            if (tool === "overview") setSelectedUnitForModal(unit);
+            else if (tool === "guidebook") setGuidebookState({ isOpen: true, levelId: mapToolZoneNumber, levelTitle: unit.description || unit.title });
+            else if (tool === "briefing") {
+                if (!ZONE_NARRATIVE_BEATS[mapToolZoneKey]) { setSelectedUnitForModal(unit); }
+                else setReplay({ userId: user?.id, zoneKey: mapToolZoneKey, beat: ZONE_NARRATIVE_BEATS[mapToolZoneKey], key: Date.now() });
+            } else return false;
+            return true;
+        };
+    }, [unit, mapToolZoneKey, mapToolZoneNumber, user, activeClass, isUnitUnlocked, openClassJoin, classZonesEnabled]);
     const openMapTool = useCallback(tool => mapToolHandler.current?.(tool) ?? false, []);
     useEffect(() => {
         const handle = event => { if (!openMapTool(event.detail?.tool)) pendingMapTool.current = event.detail?.tool; };
-        window.addEventListener("duoclongo:map-tool",handle);
-        return () => window.removeEventListener("duoclongo:map-tool",handle);
+        window.addEventListener("duoclongo:map-tool", handle);
+        return () => window.removeEventListener("duoclongo:map-tool", handle);
     }, [openMapTool]);
     useEffect(() => {
         if (loading || !unit) return;
@@ -318,7 +332,7 @@ function Learn() {
             if (!openMapTool(requested)) return;
             pendingMapTool.current = null;
             if (stateTool) { consumedMapTool.current = location.key; const nextState = { ...location.state }; delete nextState.openMapTool; navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: nextState }); }
-        },0);
+        }, 0);
         return () => clearTimeout(timer);
     }, [loading, unit, location.state, location.key, location.pathname, location.search, location.hash, navigate, openMapTool]);
 
@@ -333,12 +347,12 @@ function Learn() {
         const activeReward = pendingNpcReward
             ? pendingNpcReward
             : stateNodeId && stateDiamonds > 0
-            ? {
-                token: `state:${location.key}:${stateNodeId}:${stateDiamonds}`,
-                completedNodeId: stateNodeId,
-                diamondsEarned: stateDiamonds
-            }
-            : storedReward;
+                ? {
+                    token: `state:${location.key}:${stateNodeId}:${stateDiamonds}`,
+                    completedNodeId: stateNodeId,
+                    diamondsEarned: stateDiamonds
+                }
+                : storedReward;
 
         if (!activeReward || consumedRewardTokenRef.current === activeReward.token) return;
 
@@ -391,37 +405,26 @@ function Learn() {
 
     const onboardingNeedsZoneMenu = onboardingActive && (onboardingStepId === "onb_inspect_shelving" || onboardingStepId === "onb_return_storage");
     const zoneMenuOpen = (onboardingActive || isZoneMenuOpen) && (!onboardingActive || onboardingNeedsZoneMenu);
-    useEffect(() => {
-        if (!isZoneMenuOpen || onboardingActive) return;
-        const closeOutside = (event) => { if (!zoneMenuRef.current?.contains(event.target)) setIsZoneMenuOpen(false); };
-        const closeOnEscape = (event) => { if (event.key === "Escape" && !event.defaultPrevented) { setIsZoneMenuOpen(false); zoneButtonRef.current?.focus(); } };
-        window.addEventListener("pointerdown", closeOutside);
-        window.addEventListener("keydown", closeOnEscape);
-        return () => { window.removeEventListener("pointerdown", closeOutside); window.removeEventListener("keydown", closeOnEscape); };
-    }, [isZoneMenuOpen, onboardingActive]);
     const classState = activeClass ? getClassZoneMapState(activeClass) : null;
     const classStage = classState?.currentStage;
     const previewPair = classStage && activeClass.frozenSnapshot.pairs.find(pair => classStage.pairIds.includes(pair.id));
     const objective = classStage ? { kind: "class_stage", badge: `STAGE ${classStage.index} · ${CLASS_MODES[activeClass.drillMode]}`, title: previewPair ? `${previewPair.drugA.tallManName} ↔ ${previewPair.drugB.tallManName}${classStage.pairIds.length > 1 ? ` · +${classStage.pairIds.length - 1} pairs` : ""}` : activeClass.title, ctaLabel: `${classStage.completed ? "Replay" : "Start"} Stage ${classStage.index}`, route: `/class/${activeClass.code}/stage/${classStage.id}`, level: classStage } : getCurrentZoneObjective({ unit, unitIdx: activeZoneIdx, zone, user, isUnitUnlocked, allUnits: units });
-    const zoneSelector = zone && unitMastery && <nav ref={zoneMenuRef} className="learn-zone-selector" aria-label="Pharmacy zones">
+    const currentZoneArt = zone ? (getZoneBackdropAssets(zone.zoneKey).desktop || getZoneBackdropAssets(zone.zoneKey).mobile) : null;
+    const zoneSelector = zone && unitMastery && <nav className="learn-zone-selector" aria-label="Pharmacy zones">
         <button type="button" className="learn-zone-step" aria-label="Previous Zone" disabled={activeZoneIdx === 0} onClick={() => selectZone(activeZoneIdx - 1)}><ArrowLeft size={13} /></button>
-        <button ref={zoneButtonRef} type="button" data-onboarding-target="zone-selector" className={`pharmacy-mastery-pill ${unitMastery?.isUnitMastered ? "platinum" : ""}`} aria-expanded={zoneMenuOpen} aria-haspopup="menu" aria-controls="learn-zone-menu" onClick={() => { playNavTapSound(); setIsZoneMenuOpen((open) => !open); }}>
-            {activeClass ? <span>Class Zone: {activeClass.title}</span> : <span>Zone {zone.unitNumber}: {zone.zoneName} · {unitMastery?.earnedStars ?? 0}/{unitMastery?.maxStars ?? 24} <AppIcon name="star" size={12} tone={unitMastery?.isUnitMastered ? "platinum" : "gold"} filled /> Platinum</span>}{isMobileViewport ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        <button ref={zoneButtonRef} type="button" data-onboarding-target="zone-selector" className={`pharmacy-mastery-pill has-zone-thumb ${unitMastery?.isUnitMastered ? "platinum" : ""}`} aria-expanded={zoneMenuOpen} aria-haspopup="dialog" aria-controls="learn-zone-menu" onClick={() => { playNavTapSound(); setIsZoneMenuOpen((open) => !open); }}>
+            {!activeClass && currentZoneArt && <img src={currentZoneArt} alt="" aria-hidden="true" className="learn-zone-trigger-thumb" />}
+            {activeClass ? <span>Class Zone: {activeClass.title}</span> : <span>Zone {zone.unitNumber}: {zone.zoneName} · {unitMastery?.earnedStars ?? 0}/{unitMastery?.maxStars ?? 24} <AppIcon name="star" size={12} tone={unitMastery?.isUnitMastered ? "platinum" : "gold"} filled /></span>}{isMobileViewport ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
         </button>
         <button type="button" className="learn-zone-step" aria-label="Next Zone" disabled={activeZoneIdx === PHARMACY_ZONES.length - 1} onClick={() => selectZone(activeZoneIdx + 1)}><ArrowRight size={13} /></button>
-        {zoneMenuOpen && <div id="learn-zone-menu" className={`learn-zone-menu${isMobileViewport ? " drop-up" : ""}`} role="menu" aria-label="Choose pharmacy zone">
-            {PHARMACY_ZONES.map((entry, index) => {
-                const mastery = units[index] ? getUnitMasteryStatus(units[index], user) : { earnedStars: 0, maxStars: 24, isUnitMastered: false };
-                const unlocked = adminPreview || index === 0 || Boolean(units[index - 1] && getUnitMasteryStatus(units[index - 1], user).isUnitMastered);
-                return <button role="menuitem" data-onboarding-target={`zone-tab-${entry.unitNumber}`} key={entry.unitId} type="button" onClick={() => selectZone(index)} aria-current={!activeClass && index === activeZoneIdx ? "location" : undefined} className={`learn-zone-tab ${!activeClass && index === activeZoneIdx ? "selected" : ""}`} style={{ "--zone-accent": entry.accentColor }}>
-                    <span className="learn-zone-color-dot" /><span className="learn-zone-tab-name">{entry.unitNumber}. {entry.zoneName}</span>
-                    {mastery.isUnitMastered ? <AppIcon name="check-seal" size={15} className="learn-zone-platinum" /> : !unlocked ? <AppIcon name="lock" size={14} aria-label="Locked zone preview" /> : null}
-                    <span className="learn-zone-tab-stars">{mastery.earnedStars}/{mastery.maxStars || 24} <AppIcon name="star" size={12} tone={mastery.isUnitMastered ? "platinum" : "gold"} filled /></span>
-                </button>;
-            })}
-            {classZonesEnabled && <div className="learn-class-menu-section"><strong>CLASS ZONES <span className="beta-feature-pill">BETA</span></strong>{joinedClasses.map(m => <button key={m.code} role="menuitem" className={`learn-zone-tab${activeClass?.code === m.code ? " selected" : ""}`} aria-current={activeClass?.code === m.code ? "location" : undefined} onClick={() => { setSelectedClass(m.code); setIsZoneMenuOpen(false); navigate(`/learn?activeClass=${m.code}`); }}><span className="learn-zone-tab-name">{m.title}</span><span>{m.code} · {Object.keys(getClassStageProgress(m.code,m.revision)).length}/{m?.frozenSnapshot?.stages?.length ?? 0}</span></button>)}<button role="menuitem" className="learn-zone-tab" onClick={() => { setIsZoneMenuOpen(false); setClassJoinOpen(true); }}><img src={emblemClassPortal} alt="" aria-hidden="true" className="learn-zone-emblem" />+ Enter Class Code</button></div>}
-        </div>}
     </nav>;
+    const mobileToolsBar = !activeClass && unit && zone && (
+        <div className="learn-mobile-tools-bar" role="group" aria-label="Mobile map tools">
+            <button type="button" className="learn-mobile-tool-pill is-briefing" data-onboarding-target="mobile-briefing-tool" onClick={() => { playNavTapSound(); openMapTool("briefing"); }}><AppIcon name="briefing" size={14} /><span>Briefing</span></button>
+            <button type="button" className="learn-mobile-tool-pill" data-onboarding-target="mobile-zone-info-tool" onClick={() => { playNavTapSound(); openMapTool("overview"); }}><AppIcon name="overview" size={14} /><span>Zone Info</span></button>
+            <button type="button" className="learn-mobile-tool-pill" data-onboarding-target="mobile-field-guide-tool" onClick={() => { playNavTapSound(); openMapTool("guidebook"); }}><AppIcon name="guidebook" size={14} /><span>Field Guide</span></button>
+        </div>
+    );
 
     const previewControls = adminPreview && !activeClass && <div className="pharmacy-zone-actions educator-preview-pill"><span>Admin Preview ON</span><button type="button" onClick={() => setAdminZonePreviewEnabled(false)}>Exit Preview</button></div>;
     const classControls = activeClass && <div className="pharmacy-zone-actions class-zone-controls"><button type="button" onClick={() => { setSelectedClass(null); setIsZoneMenuOpen(false); navigate("/learn"); }}>← Core Zones</button><button type="button" onClick={() => { const result = leaveClassZone(activeClass.code); if (!result.ok) setClassNotice(result.error); else { setSelectedClass(null); setIsZoneMenuOpen(false); navigate("/learn"); } }}>Leave Class</button></div>;
@@ -434,19 +437,12 @@ function Learn() {
                 <div key={zone.zoneKey} className="ui-zone-enter"><PharmacyMap unit={unit} unitIdx={activeZoneIdx} zone={zone} user={user} isUnitUnlocked={isUnitUnlocked} unitMastery={unitMastery} prevUnitMastery={prevUnitMastery}
                     activeProgressionQuests={progressionQuests.filter((quest) => zone.progressionQuestIds.includes(quest.id) && !quest.isClaimed)}
                     onPreviewOpenChange={setIsNodePreviewOpen} hotspotsDisabled={Boolean(modalOpen || onboardingActive || narrativeBeat)}
-                    bottomSlot={isMobileViewport ? <>{zoneSelector}{previewControls}</> : null}
+                    bottomSlot={isMobileViewport ? <>{zoneSelector}{mobileToolsBar}{previewControls}</> : null}
                     onAttemptLevel={handleAttemptLevel}
                     onSelectNpc={(pin) => setSelectedNpc({ ...pin, unitId: unit.id })} /></div>
 
             </> : <p className="learn-loading">The pharmacy map could not be loaded. Please refresh to try again.</p>}
-            {((!isMobileViewport && unit && zone) || objective) && <div className="learn-bottom-dock">
-                {!isMobileViewport && unit && zone && (
-                    <div className="pharmacy-zone-actions is-bottom-tools" onClick={(event) => { if (event.target.closest("button,a")) playNavTapSound(); }}>
-                        {(activeClass || isUnitUnlocked) && <button type="button" className="pharmacy-briefing-button" aria-label="Zone Briefing" onClick={() => openMapTool("briefing")}><AppIcon name="briefing" size={15} /><span>BRIEFING</span></button>}
-                        <button type="button" aria-label="Zone Overview" onClick={() => openMapTool("overview")}><AppIcon name="overview" size={15} /><span>ZONE INFO</span></button>
-                        <button type="button" aria-label="Zone Guidebook" onClick={() => openMapTool("guidebook")}><AppIcon name="guidebook" size={15} /><span>FIELD GUIDE</span></button>
-                    </div>
-                )}
+            {objective && <div className="learn-bottom-dock">
                 {objective && <aside className="learn-objective-bar" aria-label="Current Objective">
                     <div className="learn-objective-copy"><span className="learn-objective-label">Current Objective</span><strong>{objective.badge}</strong><p><IconText>{objective.title}</IconText></p></div>
                     {objective.route ? <Link className="duo-button duo-button-primary" to={objective.route} onClick={(event) => { playNavTapSound(); if (objective.kind === "stage" || objective.kind === "class_stage") handleAttemptLevel(event, objective.level); }}>{objective.ctaLabel} <ArrowRight size={15} /></Link>
@@ -454,11 +450,25 @@ function Learn() {
                 </aside>}
             </div>}
             {classZonesEnabled && activeClass && classBriefingOpen && <ClassZoneBriefing manifest={activeClass} onClose={closeClassBriefing} />}
-            {classZonesEnabled && classJoinOpen && <EnterClassCodeModal onClose={closeClassJoin} onJoined={(manifest,warnings) => { setJoinedClasses(getJoinedClassZones()); setSelectedClass(manifest.code); setClassJoinOpen(false); setClassNotice(`Joined "${manifest.title}" (${manifest.code})${warnings?.length ? " · " + warnings.join(" ") : ""}`); navigate(`/learn?activeClass=${manifest.code}`); }} />}
+            {classZonesEnabled && classJoinOpen && <EnterClassCodeModal onClose={closeClassJoin} onJoined={(manifest, warnings) => { setJoinedClasses(getJoinedClassZones()); setSelectedClass(manifest.code); setClassJoinOpen(false); setClassNotice(`Joined "${manifest.title}" (${manifest.code})${warnings?.length ? " · " + warnings.join(" ") : ""}`); navigate(`/learn?activeClass=${manifest.code}`); }} />}
             {npcGuideActive && <VNDialogueBox sceneMode stageCast={NPC_GUIDE_STAGE_CAST} lines={NPC_GUIDE_WELCOME_LINES} badgeText="QUICK ORIENTATION · SAFE TRIAL" allowSkip showLogButton onComplete={() => finishNpcGuide(true)} onSkip={() => finishNpcGuide()} onClose={() => finishNpcGuide()} topSlot={({ lineIndex, totalLines }) => lineIndex === totalLines - 1 ? <div className="npc-guide-trial-actions"><button type="button" className="duo-button duo-button-primary" onClick={() => finishNpcGuide(true)}>START TRIAL SHIFT</button><button type="button" className="duo-button duo-button-secondary" onClick={() => finishNpcGuide()}>SKIP TO MAP</button></div> : null} />}
-            {onboardingActive && <OnboardingTour key={user?.id || "anon"} onStepChange={(_, step) => setOnboardingStepId(step?.id || null)} />}
+            <ZonePickerModal
+                isOpen={zoneMenuOpen}
+                units={units}
+                activeZoneIdx={activeZoneIdx}
+                activeClass={activeClass}
+                user={user}
+                classZonesEnabled={classZonesEnabled}
+                joinedClasses={joinedClasses}
+                onboardingLocked={onboardingActive}
+                onSelectZone={selectZone}
+                onSelectClass={(code) => { setSelectedClass(code); setIsZoneMenuOpen(false); navigate(`/learn?activeClass=${code}`); }}
+                onOpenClassJoin={() => { setIsZoneMenuOpen(false); setClassJoinOpen(true); }}
+                onClose={() => { setIsZoneMenuOpen(false); zoneButtonRef.current?.focus(); }}
+            />
+            {onboardingActive && <OnboardingTour key={manualOnboardingOpen ? "manual-replay" : (user?.id || "anon")} persistOnFinish={!manualOnboardingOpen} onStepChange={(_, step) => setOnboardingStepId(step?.id || null)} onComplete={() => setManualOnboardingOpen(false)} />}
             {narrativeBeat && <PillyDialogueBox key={`${user?.id || "anon"}:${narrativeBeat.beatId}:${replayBeat?.key || "automatic"}`} lines={narrativeBeat.lines} badgeText={narrativeBeat.title} allowSkip onComplete={dismissNarrative} onSkip={dismissNarrative} />}
-            <GuidebookModal zone={zone} onStartNpcGuide={() => { setGuidebookState((prev) => ({ ...prev, isOpen: false })); setNpcGuideManualOpen(true); }} isOpen={guidebookState.isOpen} onClose={() => setGuidebookState((previous) => ({ ...previous, isOpen: false }))} levelId={guidebookState.levelId} levelTitle={guidebookState.levelTitle} />
+            <GuidebookModal zone={zone} onReplayTutorial={startTutorialReplay} onStartNpcGuide={() => { setGuidebookState((prev) => ({ ...prev, isOpen: false })); setNpcGuideManualOpen(true); }} isOpen={guidebookState.isOpen} onClose={() => setGuidebookState((previous) => ({ ...previous, isOpen: false }))} levelId={guidebookState.levelId} levelTitle={guidebookState.levelTitle} />
             <UnitDescriptionModal isOpen={Boolean(selectedUnitForModal)} onClose={() => setSelectedUnitForModal(null)} unit={selectedUnitForModal} />
             <OutOfHeartsModal isOpen={remediationModal.isOpen} levelTitle={remediationModal.title} onClose={() => setRemediationModal({ isOpen: false, title: "" })} />
             {selectedNpc && npcZone && <NpcEncounterModal key={selectedNpc.id} npcPin={selectedNpc} zoneName={npcZone.zoneName} zoneAccent={npcZone.accentColor} onCompleted={(nextLevelId, rewardInfo) => { if (rewardInfo?.completedNodeId && rewardInfo?.diamondsEarned > 0) setPendingNpcReward({ token: rewardInfo.token || `npc:${rewardInfo.completedNodeId}:${rewardInfo.diamondsEarned}:${Date.now()}`, completedNodeId: rewardInfo.completedNodeId, diamondsEarned: rewardInfo.diamondsEarned }); if (nextLevelId && npcUnit?.levels.some((level) => level.id === nextLevelId)) requestAnimationFrame(() => window.dispatchEvent(new CustomEvent("duoclongo:navigate-level", { detail: { levelId: nextLevelId } }))); }} unit={npcUnit} isUnitUnlocked={npcUnitUnlocked} user={user} onClose={() => setSelectedNpc(null)} />}

@@ -393,12 +393,235 @@
 .trial-complete-cast > img, .trial-complete-cast > svg { width: 100px; height: 100px; object-fit: contain; }
 .trial-complete-card .duo-button { text-decoration: none; width: 100%; box-sizing: border-box; }
 
-.lesson-runner-content.has-trial-hint { padding-bottom: 15rem; }
+.lesson-runner-content.has-trial-hint-collapsed { padding-bottom: calc(var(--lesson-footer-height, 5.75rem) + 4.75rem + env(safe-area-inset-bottom, 0px)); }
+.lesson-runner-content.has-trial-hint-expanded { padding-bottom: calc(var(--lesson-footer-height, 5.75rem) + 13.5rem + env(safe-area-inset-bottom, 0px)); }
+
+.trial-tip-dock {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--lesson-footer-height, 5.75rem) + 0.65rem + env(safe-area-inset-bottom, 0px));
+    z-index: 90;
+    width: min(680px, calc(100vw - 1.5rem));
+    box-sizing: border-box;
+    pointer-events: auto;
+}
+
+.trial-tip-pill-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.45rem 0.35rem 0.55rem;
+    border-radius: 999px;
+    border: 1.5px solid color-mix(in srgb, var(--color-primary) 55%, var(--border-color));
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-md);
+}
+
+.trial-tip-pill-btn {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.25rem 0.35rem;
+    background: transparent;
+    color: var(--text-white);
+    text-align: left;
+    cursor: pointer;
+}
+
+.trial-tip-mini-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--bg-page);
+    border: 1px solid var(--color-primary);
+    display: grid;
+    place-items: center;
+}
+
+.trial-tip-mini-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+}
+
+.trial-tip-pill-label {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.78rem;
+    color: var(--ui-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.trial-tip-pill-label strong {
+    color: var(--text-white);
+    font-weight: 800;
+}
+
+.trial-tip-pill-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+    padding: 0.25rem 0.55rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-primary) 16%, var(--bg-page));
+    color: var(--ui-accent-ink);
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+.trial-tip-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    padding: 0.85rem 1rem;
+    border-radius: 18px;
+    border: 2px solid var(--color-primary);
+    background: var(--bg-surface);
+    color: var(--text-white);
+    box-shadow: var(--shadow-md);
+}
+
+.trial-tip-portrait {
+    width: 64px;
+    height: 74px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--bg-page);
+    border: 1.5px solid var(--border-color);
+    display: grid;
+    place-items: center;
+}
+
+.trial-tip-portrait img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+}
+
+.trial-tip-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.trial-tip-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.trial-tip-nameplate {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--color-primary) 16%, var(--bg-page));
+    border: 1px solid color-mix(in srgb, var(--color-primary) 45%, var(--border-color));
+}
+
+.trial-tip-nameplate strong {
+    font-size: 0.82rem;
+    color: var(--text-white);
+}
+
+.trial-tip-nameplate span {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--ui-accent-ink);
+}
+
+.trial-tip-badge {
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: var(--ui-accent-ink);
+}
+
+.trial-tip-controls {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.trial-tip-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 28px;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--text-white);
+    font-size: 0.7rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.trial-tip-dismiss-btn {
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    min-height: 28px;
+    border-radius: 50%;
+    color: var(--ui-muted);
+    background: transparent;
+    cursor: pointer;
+}
+
+.trial-tip-toggle-btn:hover,
+.trial-tip-dismiss-btn:hover,
+.trial-tip-pill-btn:hover {
+    color: var(--ui-accent-ink);
+}
+
+.trial-tip-text {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.48;
+    color: var(--text-white);
+}
+
+.trial-tip-prompt {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--ui-accent-ink);
+}
 
 /* Mobile viewport clearance and compact layout. */
+@media (max-width: 768px) {
+    .trial-tip-dock {
+        bottom: calc(var(--lesson-footer-height, 4.75rem) + 0.55rem + env(safe-area-inset-bottom, 0px));
+        width: calc(100vw - 1.25rem);
+    }
+    .trial-tip-portrait {
+        width: 48px;
+        height: 56px;
+    }
+    .trial-tip-text {
+        font-size: 0.8rem;
+    }
+}
 @media (max-width: 680px) {
     .lesson-runner-content { padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); width: 100%; box-sizing: border-box; min-width: 0; }
-    .lesson-runner-content.has-trial-hint { padding-bottom: calc(15rem + env(safe-area-inset-bottom, 0px)); }
+    .lesson-runner-content.has-trial-hint-collapsed { padding-bottom: calc(var(--lesson-footer-height, 4.75rem) + 4.75rem + env(safe-area-inset-bottom, 0px)); }
+    .lesson-runner-content.has-trial-hint-expanded { padding-bottom: calc(var(--lesson-footer-height, 4.75rem) + 13.5rem + env(safe-area-inset-bottom, 0px)); }
     .lesson-runner-header .lesson-runner-progress-track { min-width: 0; }
 }
 

@@ -1,0 +1,315 @@
+.zone-picker-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 800;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: color-mix(in srgb, var(--bg-page) 78%, transparent);
+    backdrop-filter: blur(6px);
+}
+
+.zone-picker-backdrop.is-onboarding {
+    background: transparent;
+    backdrop-filter: none;
+}
+
+.zone-picker-sheet {
+    width: min(720px, 100%);
+    max-height: calc(100dvh - 2rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 1.15rem 1.25rem;
+    border-radius: 22px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-white);
+    box-shadow: var(--shadow-lg);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    scrollbar-width: thin;
+}
+
+.zone-picker-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.zone-picker-eyebrow {
+    display: block;
+    font-size: 0.66rem;
+    font-weight: 900;
+    letter-spacing: 0.09em;
+    color: var(--ui-accent-ink);
+}
+
+.zone-picker-header h2 {
+    margin: 0.15rem 0 0;
+    font-size: 1.28rem;
+    font-weight: 900;
+    color: var(--text-white);
+}
+
+.zone-picker-close-btn {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: var(--ui-muted);
+    background: var(--bg-page);
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.zone-picker-close-btn:hover {
+    color: var(--text-white);
+    border-color: var(--color-primary);
+}
+
+.zone-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.zone-picker-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 136px;
+    padding: 0.85rem 0.95rem;
+    border-radius: 16px;
+    border: 1.5px solid color-mix(in srgb, var(--zone-accent, var(--color-primary)) 35%, var(--border-color));
+    background: var(--bg-page);
+    color: var(--text-white);
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.zone-picker-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-md);
+}
+
+.zone-picker-card.is-current {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 30%, transparent), var(--shadow-md);
+}
+
+.zone-picker-card-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    opacity: 0.52;
+    pointer-events: none;
+    transition: transform 220ms ease, opacity 160ms ease;
+}
+
+.zone-picker-card:hover .zone-picker-card-art {
+    transform: scale(1.04);
+    opacity: 0.66;
+}
+
+.zone-picker-card-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--bg-page) 38%, transparent) 0%,
+        color-mix(in srgb, var(--bg-page) 90%, transparent) 72%,
+        color-mix(in srgb, var(--bg-page) 96%, transparent) 100%
+    );
+    pointer-events: none;
+}
+
+.zone-picker-card-body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    width: 100%;
+}
+
+.zone-picker-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    margin-bottom: 0.25rem;
+}
+
+.zone-picker-badge {
+    padding: 0.18rem 0.5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--zone-accent, var(--color-primary)) 22%, var(--bg-surface));
+    border: 1px solid color-mix(in srgb, var(--zone-accent, var(--color-primary)) 55%, var(--border-color));
+    color: var(--text-white);
+    font-size: 0.62rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+}
+
+.zone-picker-card-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.zone-picker-current-pill {
+    padding: 0.16rem 0.45rem;
+    border-radius: 999px;
+    background: var(--color-primary);
+    color: var(--ui-on-primary);
+    font-size: 0.62rem;
+    font-weight: 900;
+}
+
+.zone-picker-platinum-seal {
+    color: var(--ui-accent-ink);
+}
+
+.zone-picker-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22rem;
+    padding: 0.18rem 0.5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+    border: 1px solid var(--border-color);
+    color: var(--text-white);
+    font-size: 0.7rem;
+    font-weight: 800;
+}
+
+.zone-picker-card-title {
+    font-size: 1rem;
+    font-weight: 900;
+    color: var(--text-white);
+    line-height: 1.25;
+}
+
+.zone-picker-card-subtitle {
+    margin: 0;
+    font-size: 0.76rem;
+    color: var(--ui-muted);
+    line-height: 1.35;
+}
+
+.zone-picker-class-section {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.zone-picker-class-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.74rem;
+    color: var(--ui-muted);
+}
+
+.zone-picker-class-join-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 36px;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 45%, var(--border-color));
+    background: var(--bg-page);
+    color: var(--ui-accent-ink);
+    font-size: 0.74rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.zone-picker-class-emblem {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.zone-picker-class-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.45rem;
+}
+
+.zone-picker-class-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 40px;
+    padding: 0.45rem 0.75rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--text-white);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+}
+
+.zone-picker-class-item.is-current {
+    border-color: var(--color-primary);
+    color: var(--ui-accent-ink);
+}
+
+.zone-picker-class-meta {
+    font-size: 0.7rem;
+    color: var(--ui-muted);
+    flex-shrink: 0;
+}
+
+.zone-picker-sheet :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+    .zone-picker-backdrop {
+        align-items: end;
+        padding: 0.5rem;
+    }
+    .zone-picker-sheet {
+        max-height: calc(100dvh - 1rem);
+        padding: 0.95rem;
+        border-radius: 18px;
+    }
+    .zone-picker-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .zone-picker-card {
+        min-height: 112px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .zone-picker-card,
+    .zone-picker-card-art {
+        transition: none;
+    }
+}

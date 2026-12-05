@@ -59,6 +59,7 @@ function MobileNav() {
 
             <NavLink
                 to="/shop"
+                data-onboarding-target="mobile-shop-nav-link"
                 className={({ isActive }) =>
                     `mobile-nav-item ${isActive ? "active" : ""}`
                 }

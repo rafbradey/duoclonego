@@ -54,7 +54,10 @@ for (const [index, zone] of PHARMACY_ZONES.entries()) {
         if (question.type === "tall_man") {
             assert.equal(question.prefix + question.expectedSegment + question.suffix, question.tallManName);
             assert.equal(evaluateAnswer(question, question.expectedSegment).isCorrect, true);
-            assert.equal(evaluateAnswer(question, question.expectedSegment.toLowerCase()).isCorrect, false);
+            assert.equal(evaluateAnswer(question, question.expectedSegment.toLowerCase()).isCorrect, true);
+            assert.equal(evaluateAnswer(question, "WRONG").isCorrect, false);
+            assert.equal(evaluateAnswer({ ...question, isFinalTask: true }, question.tallManName.toLowerCase()).isCorrect, true);
+            assert.equal(evaluateAnswer({ ...question, isFinalTask: true }, "wrongdrug").isCorrect, false);
             assert.ok(question.orderContext.dosage && question.orderContext.quantity && question.orderContext.indication);
         }
         if (question.type === "sound_alike") {

@@ -1,0 +1,145 @@
+.first-diamond-nudge-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 8800;
+    pointer-events: none;
+}
+
+.first-diamond-shop-ring {
+    position: fixed;
+    border-radius: 14px;
+    border: 2.5px solid var(--color-primary);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 24%, transparent), 0 0 20px color-mix(in srgb, var(--color-primary) 35%, transparent);
+    pointer-events: none;
+    animation: firstDiamondPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes firstDiamondPulse {
+    50% {
+        box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-primary) 28%, transparent), 0 0 26px var(--color-primary);
+    }
+}
+
+.first-diamond-nudge-card {
+    position: fixed;
+    pointer-events: auto;
+    box-sizing: border-box;
+    padding: 0.85rem 0.9rem;
+    border-radius: 18px;
+    border: 2px solid var(--color-primary);
+    background: var(--bg-surface);
+    color: var(--text-white);
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.first-diamond-nudge-close {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.45rem;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: var(--ui-muted);
+    background: transparent;
+    cursor: pointer;
+}
+
+.first-diamond-nudge-close:hover {
+    color: var(--text-white);
+    background: var(--bg-surface-hover);
+}
+
+.first-diamond-nudge-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding-right: 1.25rem;
+}
+
+.first-diamond-nudge-pilly {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    border-radius: 12px;
+    background: var(--bg-page);
+    border: 1px solid var(--border-color);
+    flex-shrink: 0;
+}
+
+.first-diamond-nudge-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.64rem;
+    font-weight: 900;
+    letter-spacing: 0.07em;
+    color: var(--ui-accent-ink);
+    margin-bottom: 0.25rem;
+}
+
+.first-diamond-nudge-copy {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.42;
+    color: var(--text-white);
+}
+
+.first-diamond-nudge-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.first-diamond-nudge-dismiss {
+    min-height: 36px;
+    padding: 0.35rem 0.7rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--ui-muted);
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.first-diamond-nudge-dismiss:hover {
+    color: var(--text-white);
+    border-color: var(--color-primary);
+}
+
+.first-diamond-nudge-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 36px;
+    padding: 0.35rem 0.85rem;
+    border-radius: 10px;
+    border: 1px solid var(--color-primary-shadow);
+    background: var(--color-primary);
+    color: var(--ui-on-primary);
+    font-size: 0.76rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--color-primary-shadow);
+}
+
+.first-diamond-nudge-cta:hover {
+    background: var(--color-primary-hover);
+}
+
+.first-diamond-nudge-card :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .first-diamond-shop-ring {
+        animation: none;
+    }
+}

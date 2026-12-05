@@ -1,6 +1,7 @@
 import { ZONE_BACKDROPS, ZONE_MOBILE_BACKDROPS } from "../config/zoneAssets.js";
 import { NPC_PORTRAITS } from "../config/npcAssets.js";
 import { PILLY_PORTRAITS, PILLY_COSTUME_PORTRAITS } from "../config/pillyAssets.js";
+import { preloadStudioSfx } from "./sfxBankService.js";
 
 const preloadedSessionKeys = new Set();
 const preloadedImageCache = new Map();
@@ -104,6 +105,9 @@ export function preloadImageAssets(
         emit(total, 100);
         return Promise.resolve({ loaded: total, total, timedOut: false, cancelled: false });
     }
+
+    // Warm up the studio SFX bank in parallel so UI/reward audio plays with <2ms latency
+    preloadStudioSfx().catch(() => {});
 
     return new Promise((resolve) => {
         let settledCount = 0;

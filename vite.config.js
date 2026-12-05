@@ -1,6 +1,8 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { Buffer } from 'node:buffer';
+import fs from 'node:fs';
+import path from 'node:path';
 
 /**
  * Dev-only middleware plugin for testing Azure AI Speech in /test-tts.
@@ -11,6 +13,67 @@ function azureTtsDevPlugin() {
     name: 'azure-tts-dev-plugin',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
+        // Dev-only archived Azure audio status & streaming for /test-audio A/B comparisons
+        if (req.url?.startsWith('/api/dev-archive/status')) {
+          const archiveDir = path.join(server.config.root, 'archive', 'audio', 'azure-jenny-v1', 'lasa');
+          let count = 0;
+          try {
+            if (fs.existsSync(archiveDir)) {
+              count = fs.readdirSync(archiveDir).filter((f) => f.endsWith('.mp3')).length;
+            }
+          } catch { /* ignore */ }
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ available: count > 0, count }));
+          return;
+        }
+
+        if (req.url?.startsWith('/api/dev-archive/azure/')) {
+          const rawName = decodeURIComponent(req.url.slice('/api/dev-archive/azure/'.length).split('?')[0]);
+          if (!/^lasa\d{3}_[a-z0-9_]+\.mp3$/i.test(rawName)) {
+            res.statusCode = 400;
+            res.end('Invalid filename');
+            return;
+          }
+          const filePath = path.join(server.config.root, 'archive', 'audio', 'azure-jenny-v1', 'lasa', rawName);
+          if (!fs.existsSync(filePath)) {
+            res.statusCode = 404;
+            res.end('Archived Azure clip not found');
+            return;
+          }
+          const buf = fs.readFileSync(filePath);
+          res.setHeader('Content-Type', 'audio/mpeg');
+          res.setHeader('Content-Length', buf.byteLength);
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(buf);
+          return;
+        }
+
+        if (req.url?.startsWith('/api/dev-archive/before/')) {
+          const rest = decodeURIComponent(req.url.slice('/api/dev-archive/before/'.length).split('?')[0]);
+          const parts = rest.split('/');
+          const voiceKey = parts[0] || '';
+          const rawName = parts[1] || '';
+          if (!['jenny', 'eric', 'matilda', 'brian'].includes(voiceKey) || !/^lasa\d{3}_[a-z0-9_]+\.mp3$/i.test(rawName)) {
+            res.statusCode = 400;
+            res.end('Invalid voice or filename');
+            return;
+          }
+          const filePath = voiceKey === 'jenny'
+            ? path.join(server.config.root, 'archive', 'audio', 'azure-jenny-v1', 'lasa', rawName)
+            : path.join(server.config.root, 'archive', 'audio', 'elevenlabs-turbo-v2-ipa', voiceKey, rawName);
+          if (!fs.existsSync(filePath)) {
+            res.statusCode = 404;
+            res.end('Archived before clip not found');
+            return;
+          }
+          const buf = fs.readFileSync(filePath);
+          res.setHeader('Content-Type', 'audio/mpeg');
+          res.setHeader('Content-Length', buf.byteLength);
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(buf);
+          return;
+        }
+
         // Status endpoint: reports if key & region are set without exposing key value
         if (req.url?.startsWith('/api/dev-tts/status')) {
           const env = loadEnv(server.config.mode, server.config.root, '');

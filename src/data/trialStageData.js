@@ -3,12 +3,12 @@ import lasaData from "./lasaData.json" with { type: "json" };
 
 export const NPC_GUIDE_STAGE_CAST = {
     left: { speakerName: "Pilly", speakerRole: "Pharmacy Mentor" },
-    right: { speakerName: "Alex", speakerRole: "Storage Lead", npcId: "npc_storage_assistant" }
+    right: { speakerName: "Alex", speakerRole: "Zone Guide", npcId: "npc_storage_assistant" }
 };
 export const NPC_GUIDE_WELCOME_LINES = [
-    { speakerName: "Alex", speakerRole: "Storage Lead", text: "Welcome to your first pharmacy shift! I’m Alex—let’s make sure look-alike labels never slip past us." },
+    { speakerName: "Alex", speakerRole: "Zone Guide", text: "Welcome to your first pharmacy shift! I’m Alex—let’s make sure look-alike labels never slip past us." },
     { speakerName: "Pilly", expression: "guide", text: "Tall Man lettering highlights the exact letters that differ—like predniSONE vs prednisoLONE." },
-    { speakerName: "Alex", speakerRole: "Storage Lead", text: "You start with 5 Hearts. Clear stages with zero errors for Platinum, or restore Hearts free in Practice." },
+    { speakerName: "Alex", speakerRole: "Zone Guide", text: "You start with 5 Hearts. Clear stages with zero errors for Platinum, or restore Hearts free in Practice." },
     { speakerName: "Pilly", expression: "happy", text: "Ready for a quick 3-question Trial Shift? No Hearts lost and zero risk—let’s try one together!" }
 ];
 
@@ -20,8 +20,8 @@ export const TRIAL_Q1_SPOTLIGHT_STEPS = [
         "lines": [
             {
                 "speakerName": "Alex",
-                "speakerRole": "Pharmacy Mentor",
-                "portraitAlt": "Alex · Pharmacy Mentor",
+                "speakerRole": "Zone Guide",
+                "portraitAlt": "Alex · Zone Guide",
                 "text": "Look at prednisone—it looks almost identical to prednisolone! Tall Man lettering capitalizes SONE vs LONE so your eye catches the ending fast."
             }
         ]
@@ -34,8 +34,8 @@ export const TRIAL_Q1_SPOTLIGHT_STEPS = [
         "lines": [
             {
                 "speakerName": "Alex",
-                "speakerRole": "Pharmacy Mentor",
-                "portraitAlt": "Alex · Pharmacy Mentor",
+                "speakerRole": "Zone Guide",
+                "portraitAlt": "Alex · Zone Guide",
                 "text": "Now try it yourself! Click predniSONE right here—the capitalized SONE makes it stand out immediately."
             }
         ]
@@ -48,8 +48,8 @@ export const TRIAL_Q1_SPOTLIGHT_STEPS = [
         "lines": [
             {
                 "speakerName": "Alex",
-                "speakerRole": "Pharmacy Mentor",
-                "portraitAlt": "Alex · Pharmacy Mentor",
+                "speakerRole": "Zone Guide",
+                "portraitAlt": "Alex · Zone Guide",
                 "text": "Awesome pick! Now click CHECK below to verify your answer and view the clinical safety takeaway."
             }
         ]
@@ -59,14 +59,14 @@ export const TRIAL_Q1_SPOTLIGHT_STEPS = [
 const TRIAL_HINTS = [
     {
         "speakerName": "Alex",
-        "speakerRole": "Pharmacy Mentor",
-        "portraitAlt": "Alex · Pharmacy Mentor",
+        "speakerRole": "Zone Guide",
+        "portraitAlt": "Alex · Zone Guide",
         "text": "Your turn! Both names start with 'hydr-'—pick hydrALAZINE’s look-alike partner, then press CHECK."
     },
     {
         "speakerName": "Alex",
-        "speakerRole": "Pharmacy Mentor",
-        "portraitAlt": "Alex · Pharmacy Mentor",
+        "speakerRole": "Zone Guide",
+        "portraitAlt": "Alex · Zone Guide",
         "text": "Last warm-up! Type the capitalized middle letters (PROP) that separate buPROPion from busPIRone, then press CHECK."
     }
 ].map((line) => ({ ...line, portraitSrc: getNpcPortraitAsset("npc_storage_assistant") }));

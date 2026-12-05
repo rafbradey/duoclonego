@@ -1,3 +1,5 @@
+import { playStudioSfx } from "../services/sfxBankService.js";
+
 const MUTE_KEY = "duoclongo_completion_muted";
 export const STAR_INTERVAL_MS = 180;
 export const getStarRevealDelayMs = (index) => 160 + Math.min(3, Math.max(0, Math.trunc(Number(index)) || 0)) * STAR_INTERVAL_MS;
@@ -28,6 +30,12 @@ export function setCelebrationMuted(muted) {
 // Each playback owns its nodes/context, including suspended autoplay attempts.
 export function playVictorySound(stars, { muted = isCelebrationMuted() } = {}) {
     if (muted || typeof window === "undefined") return () => {};
+    const tier = getCelebrationTier(stars);
+    if (tier.stars >= 2) {
+        const studioCue = tier.stars >= 3 ? "victory_platinum" : "victory_standard";
+        const studio = playStudioSfx(studioCue, { muted });
+        if (studio.played) return studio.stop;
+    }
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return () => {};
     const requestedAt = Date.now();

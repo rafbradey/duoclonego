@@ -152,11 +152,16 @@ function normalizeUserData(raw) {
     const costumes = inventory(PILLY_COSTUMES_CATALOG, raw.owned_pilly_costumes);
     const borders = inventory(PROFILE_BORDERS_CATALOG, raw.owned_borders);
 
+    const rawDisplayName = String(raw.display_name || "").trim();
+    const displayName = /^(pharmacy\s+student|pharmacy\s+intern)$/i.test(rawDisplayName)
+        ? "Learner"
+        : (rawDisplayName || raw.username || raw.email?.split("@")[0] || "Learner");
+
     return {
         id: raw.id,
         email: raw.email || "",
         username: raw.username || raw.email?.split("@")[0] || "learner",
-        display_name: raw.display_name || raw.username || raw.email?.split("@")[0] || "Learner",
+        display_name: displayName,
         role: raw.role === "admin" ? "admin" : "student",
         is_active: raw.is_active !== false,
         avatar: raw.avatar || "default_male",

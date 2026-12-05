@@ -17,6 +17,10 @@ import { Outlet, Link, useLocation, useNavigate } from "react-router";
 import { Menu, X, ArrowRight } from "lucide-react";
 import Sidebar from "../Sidebar/Sidebar.jsx";
 import MobileNav from "../MobileNav/MobileNav.jsx";
+import FirstDiamondShopNudge, {
+    hasSeenFirstDiamondShopGuide,
+    markFirstDiamondShopGuideSeen
+} from "../ShopNudge/FirstDiamondShopNudge.jsx";
 import { getCurrentUser, claimQuestReward } from "../../services/userService.js";
 import { getAllQuests, getHudActiveQuests } from "../../services/questService.js";
 import "./AppLayout.css";
@@ -51,6 +55,8 @@ function AppLayout() {
     const mobileQuestsTriggerRef = useRef(null);
     const [claimingKey, setClaimingKey] = useState(null);
     const [user, setUser] = useState(null);
+    const [showFirstDiamondNudge, setShowFirstDiamondNudge] = useState(false);
+    const prevDiamondsRef = useRef({ userId: null, diamonds: null });
     const today = useLocalToday();
     const leveling = getLevelProgress(user?.xp);
     const location = useLocation();
@@ -147,11 +153,35 @@ function AppLayout() {
     // Load and listen to user updates for mobile header stats
     useEffect(() => {
         let isMounted = true;
+        const getZeroDiamondsKey = (userId) => `lasa_zero_diamonds_seen_${userId || "guest"}`;
+        const applyUserSnapshot = (nextUser) => {
+            if (!isMounted || !nextUser) return;
+            const nextDiamonds = Number(nextUser.diamonds ?? 0);
+            const prev = prevDiamondsRef.current;
+            const zeroKey = getZeroDiamondsKey(nextUser.id);
+            let sawZeroInSession = false;
+            try {
+                if (nextDiamonds === 0) {
+                    window.sessionStorage?.setItem(zeroKey, "true");
+                }
+                sawZeroInSession = window.sessionStorage?.getItem(zeroKey) === "true";
+            } catch { /* ignore */ }
+            if (
+                nextDiamonds > 0 &&
+                !hasSeenFirstDiamondShopGuide() &&
+                ((prev.userId === nextUser.id && prev.diamonds === 0) || sawZeroInSession)
+            ) {
+                setShowFirstDiamondNudge(true);
+            }
+            prevDiamondsRef.current = { userId: nextUser.id, diamonds: nextDiamonds };
+            setUser(nextUser);
+        };
+
         async function loadUser() {
             try {
                 const data = await getCurrentUser();
                 if (isMounted && data) {
-                    setUser(data);
+                    applyUserSnapshot(data);
                 }
             } catch (err) {
                 console.error("Failed to load user in AppLayout:", err);
@@ -161,7 +191,7 @@ function AppLayout() {
 
         const handleUserUpdated = (e) => {
             if (e.detail?.user) {
-                setUser(e.detail.user);
+                applyUserSnapshot(e.detail.user);
             }
         };
         window.addEventListener("duoclongo:user-updated", handleUserUpdated);
@@ -423,6 +453,20 @@ function AppLayout() {
 
             {/* Mobile Bottom Navigation Bar */}
             <MobileNav />
+            <FirstDiamondShopNudge
+                isOpen={showFirstDiamondNudge && !isAdminRoute && location.pathname !== "/shop"}
+                onDismiss={() => {
+                    markFirstDiamondShopGuideSeen();
+                    try { window.sessionStorage?.removeItem(`lasa_zero_diamonds_seen_${user?.id || "guest"}`); } catch { /* ignore */ }
+                    setShowFirstDiamondNudge(false);
+                }}
+                onGoToShop={() => {
+                    markFirstDiamondShopGuideSeen();
+                    try { window.sessionStorage?.removeItem(`lasa_zero_diamonds_seen_${user?.id || "guest"}`); } catch { /* ignore */ }
+                    setShowFirstDiamondNudge(false);
+                    navigate("/shop");
+                }}
+            />
         </div>
     );
 }

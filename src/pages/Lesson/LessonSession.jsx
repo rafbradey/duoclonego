@@ -4,7 +4,6 @@ import { getNewTermsForLesson, buildTermBriefingCard, extractLessonPairIds, buil
 import { getPlayableClassZone, buildClassStageLesson, recordClassStageResult, normalizeClassCode } from "../../services/classZoneService.js";
 import { synchronizeMatchingQuestion, getMatchingFeedback, isMatchingSelectionComplete, gradeMatchingSelection } from "../../services/questionGenerator.js";
 import { buildTrialStageLesson, TRIAL_Q1_SPOTLIGHT_STEPS } from "../../data/trialStageData.js";
-import PillyDialogueBox from "../../components/PillyDialogue/PillyDialogueBox.jsx";
 import NpcPortraitArt from "../../components/VNDialogue/NpcPortraitArt.jsx";
 import { getPillyAsset } from "../../config/pillyAssets.js";
 import AppIcon from "../../components/icons/AppIcon.jsx";
@@ -21,7 +20,7 @@ import { shouldShowGuide, getChallengeModeGuideId } from "../../services/pillySe
 import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import { useParams, useNavigate, Link, useSearchParams } from "react-router";
-import { X, Wrench, Check } from "lucide-react";
+import { X, Wrench, Check, ChevronUp, ChevronDown } from "lucide-react";
 import { getLessonById, isLevelUnlocked } from "../../services/lessonService.js";
 import { getMasteryLevelByUnitId } from "../../services/unitService.js";
 import { createSession, recordSessionAnswer, prepareSessionLesson, evaluateAnswer } from "../../services/lessonEngine.js";
@@ -33,6 +32,93 @@ import QuestionRenderer from "../../components/QuestionCard/QuestionRenderer.jsx
 import FeedbackDrawer from "../../components/FeedbackDrawer/FeedbackDrawer.jsx";
 import LessonCompletion from "../../components/LessonCompletion/LessonCompletion.jsx";
 import "./LessonSession.css";
+
+function TrialTipDock({ hint, stepIndex, initialExpanded, expanded, onToggle, onDismiss }) {
+    const speakerName = hint.speakerName || "Alex";
+    const speakerRole = hint.speakerRole || "Zone Guide";
+    const isExpanded = expanded ?? initialExpanded;
+    return (
+        <section
+            data-trial-tip-dock
+            className={`trial-tip-dock ${isExpanded ? "is-expanded" : "is-collapsed"}`}
+            aria-label={`${speakerName}, ${speakerRole} tip`}
+        >
+            {isExpanded ? (
+                <div className="trial-tip-card">
+                    <div className="trial-tip-portrait">
+                        {hint.portraitSrc ? (
+                            <img src={hint.portraitSrc} alt={hint.portraitAlt || `${speakerName} · ${speakerRole}`} />
+                        ) : (
+                            <NpcPortraitArt npcId="npc_storage_assistant" alt={`${speakerName} · ${speakerRole}`} />
+                        )}
+                    </div>
+                    <div className="trial-tip-body">
+                        <div className="trial-tip-header">
+                            <div className="trial-tip-nameplate">
+                                <strong>{speakerName}</strong>
+                                <span>{speakerRole}</span>
+                            </div>
+                            <span className="trial-tip-badge">Safe Trial · Q{stepIndex + 1}</span>
+                            <div className="trial-tip-controls">
+                                <button
+                                    type="button"
+                                    className="trial-tip-toggle-btn"
+                                    aria-expanded="true"
+                                    onClick={() => { playNavTapSound(); onToggle(false); }}
+                                >
+                                    <span>Hide Tip</span>
+                                    <ChevronDown size={14} />
+                                </button>
+                                <button
+                                    type="button"
+                                    className="trial-tip-dismiss-btn"
+                                    aria-label="Dismiss tip"
+                                    onClick={() => { playNavTapSound(); onDismiss(); }}
+                                >
+                                    <X size={14} />
+                                </button>
+                            </div>
+                        </div>
+                        <p className="trial-tip-text">{hint.text}</p>
+                        <p className="trial-tip-prompt">Select or type your answer above, then click CHECK.</p>
+                    </div>
+                </div>
+            ) : (
+                <div className="trial-tip-pill-row">
+                    <button
+                        type="button"
+                        className="trial-tip-pill-btn"
+                        aria-expanded="false"
+                        onClick={() => { playNavTapSound(); onToggle(true); }}
+                    >
+                        <span className="trial-tip-mini-avatar">
+                            {hint.portraitSrc ? (
+                                <img src={hint.portraitSrc} alt="" aria-hidden="true" />
+                            ) : (
+                                <NpcPortraitArt npcId="npc_storage_assistant" alt="" />
+                            )}
+                        </span>
+                        <span className="trial-tip-pill-label">
+                            <strong>{speakerName}</strong> · Safe Trial Tip
+                        </span>
+                        <span className="trial-tip-pill-action">
+                            <span>Show Tip</span>
+                            <ChevronUp size={14} />
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        className="trial-tip-dismiss-btn"
+                        aria-label="Dismiss tip"
+                        onClick={() => { playNavTapSound(); onDismiss(); }}
+                    >
+                        <X size={14} />
+                    </button>
+                </div>
+            )}
+        </section>
+    );
+}
 
 function LessonSession() {
     const { lessonId, unitId, classCode, stageId } = useParams();
@@ -56,6 +142,10 @@ function LessonSession() {
     const [trialGuideDone, setTrialGuideDone] = useState(false);
     const handleTrialGuideComplete = useCallback(() => setTrialGuideDone(true), []);
     const [dismissedTrialHintIndex, setDismissedTrialHintIndex] = useState(-1);
+    const [trialTipState, setTrialTipState] = useState(() => ({
+        questionIndex: -1,
+        expanded: typeof window !== "undefined" ? !window.matchMedia?.("(max-width: 768px)").matches : true
+    }));
     const [currentEvaluation, setCurrentEvaluation] = useState(null);
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [hearts, setHearts] = useState(5);
@@ -590,6 +680,10 @@ function LessonSession() {
     const hasCheckableAnswer = currentQuestion?.type === "matching" ? isMatchingSelectionComplete(currentQuestion, selectedAnswer) : typeof selectedAnswer === "string" ? selectedAnswer.trim().length > 0 : Boolean(selectedAnswer);
     const showTrialGuide = isTrialMode && !loading && session?.currentIndex === 0 && !isSubmitted && !currentEvaluation && !trialGuideDone && !guideModalOpen;
     const showTrialHint = isTrialMode && !loading && session?.currentIndex > 0 && !isSubmitted && !currentEvaluation && currentQuestion?.trialHint && dismissedTrialHintIndex !== session.currentIndex && !guideModalOpen;
+    const defaultTrialTipExpanded = typeof window !== "undefined" ? !window.matchMedia?.("(max-width: 768px)").matches : true;
+    const trialTipExpanded = trialTipState.questionIndex === session?.currentIndex
+        ? trialTipState.expanded
+        : defaultTrialTipExpanded;
 
     return (
         <div className="lesson-runner-root">
@@ -611,7 +705,7 @@ function LessonSession() {
                 />
             )}
             {modeGuideActive && <ContextualGuide key={`${user.id}:${activeModeGuideId}`} guideId={activeModeGuideId} steps={CONTEXTUAL_GUIDES[activeModeGuideId]} badgePrefix="Mode Guide" />}
-            <header inert={termBriefingActive} data-guide-target="lesson-progress-header" className="lesson-runner-header">
+            <header inert={termBriefingActive} className="lesson-runner-header">
                 <button
                     type="button"
                     onClick={handleExit}
@@ -621,7 +715,7 @@ function LessonSession() {
                     <X size={26} />
                 </button>
 
-                <div className="lesson-runner-progress-track">
+                <div data-guide-target="lesson-progress-header" className="lesson-runner-progress-track">
                     <div
                         className="lesson-runner-progress-bar"
                         style={{ width: `${progressPercent}%` }}
@@ -694,8 +788,8 @@ function LessonSession() {
                 </aside>
             )}
 
-            <main inert={stageIntroActive || modeGuideActive} data-guide-target="lesson-question-stage" className={`lesson-runner-content ${showTrialHint ? "has-trial-hint" : ""}`}>
-                <div inert={termBriefingActive} className="lesson-question-column">
+            <main inert={stageIntroActive || modeGuideActive} className={`lesson-runner-content ${showTrialHint ? (trialTipExpanded ? "has-trial-hint-expanded" : "has-trial-hint-collapsed") : ""}`}>
+                <div inert={termBriefingActive} data-guide-target="lesson-question-stage" className="lesson-question-column">
                 {lesson.audioFallbackNote && <p className="class-audio-notice" role="status">{lesson.audioFallbackNote}</p>}
                 <QuestionRenderer
                     trialTargetChoice={isTrialMode && session.currentIndex === 0 ? "predniSONE" : null}
@@ -726,7 +820,17 @@ function LessonSession() {
             )}
 
             {showTrialGuide && <ContextualGuide key="trial-q1-spotlight" guideId="trial_q1_spotlight" steps={TRIAL_Q1_SPOTLIGHT_STEPS} badgePrefix="Safe Trial" persistOnFinish={false} allowSkip onComplete={handleTrialGuideComplete} />}
-            {showTrialHint && <PillyDialogueBox key={`trial-hint:${session.currentIndex}`} lines={[currentQuestion.trialHint]} badgeText={`Safe Trial · Question ${session.currentIndex + 1} of ${session.initialQuestionCount}`} actionPrompt="Select or type your answer above, then click CHECK" hideContinueButton allowSkip position="bottom" style={{ bottom: "calc(var(--lesson-footer-height, 5.75rem) + 0.75rem)", zIndex: 90 }} onSkip={() => setDismissedTrialHintIndex(session.currentIndex)} />}
+            {showTrialHint && (
+                <TrialTipDock
+                    key={`trial-hint:${session.currentIndex}`}
+                    hint={currentQuestion.trialHint}
+                    stepIndex={session.currentIndex}
+                    initialExpanded={defaultTrialTipExpanded}
+                    expanded={trialTipExpanded}
+                    onToggle={(next) => setTrialTipState({ questionIndex: session.currentIndex, expanded: next })}
+                    onDismiss={() => setDismissedTrialHintIndex(session.currentIndex)}
+                />
+            )}
             {currentEvaluation && (matchingFeedback ? <section className={`feedback-drawer lesson-matching-feedback ${currentEvaluation.isCorrect ? "feedback-correct" : "feedback-incorrect"}`} role="status" aria-live="polite">
                 <div className="matching-feedback-content">
                     <h2><AppIcon name={currentEvaluation.isCorrect ? "check-seal" : "alert-seal"} size={22} />{matchingFeedback.message}</h2>

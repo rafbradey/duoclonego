@@ -38,7 +38,7 @@ export function advancePillyDialogue(state, lines, { hideContinueButton = false,
         : { state, complete: true };
 }
 
-export function getSpotlightGeometry(rect, viewportWidth, viewportHeight, padding = 8) {
+export function getSpotlightGeometry(rect, viewportWidth, viewportHeight, padding = 6) {
     const left = Math.min(viewportWidth, Math.max(0, rect.left - padding));
     const top = Math.min(viewportHeight, Math.max(0, rect.top - padding));
     const right = Math.max(0, Math.min(viewportWidth, rect.right + padding));

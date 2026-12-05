@@ -1,0 +1,524 @@
+.audio-lab-page {
+    min-height: 100dvh;
+    background: var(--bg-page);
+    color: var(--text-white);
+    padding: 1.5rem clamp(1rem, 3vw, 2.25rem) 3rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.audio-lab-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.audio-lab-header-left {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.audio-lab-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: fit-content;
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--ui-muted);
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.audio-lab-back-btn:hover {
+    color: var(--text-white);
+    border-color: var(--color-primary);
+}
+
+.audio-lab-title {
+    margin: 0;
+    font-size: clamp(1.35rem, 2.8vw, 1.85rem);
+    font-weight: 900;
+}
+
+.audio-lab-subtitle {
+    margin: 0.25rem 0 0;
+    color: var(--ui-muted);
+    font-size: 0.88rem;
+}
+
+.audio-lab-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.audio-lab-chip-btn,
+.audio-lab-clear-btn,
+.audio-lab-stop-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 38px;
+    padding: 0.45rem 0.85rem;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.audio-lab-clear-btn {
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--ui-muted);
+}
+
+.audio-lab-clear-btn:hover {
+    color: var(--text-white);
+    border-color: var(--color-primary);
+}
+
+.audio-lab-chip-btn {
+    border: 1px solid color-mix(in srgb, var(--ui-gold) 50%, var(--border-color));
+    background: color-mix(in srgb, var(--ui-gold) 14%, var(--bg-surface));
+    color: var(--ui-gold);
+}
+
+.audio-lab-stop-btn {
+    border: 1px solid color-mix(in srgb, var(--color-danger) 55%, var(--border-color));
+    background: color-mix(in srgb, var(--color-danger) 14%, var(--bg-surface));
+    color: var(--ui-danger-ink);
+}
+
+.audio-lab-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.audio-lab-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    padding: 0.55rem 1.05rem;
+    border-radius: 14px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--ui-muted);
+    font-size: 0.86rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.audio-lab-tab.is-active {
+    background: color-mix(in srgb, var(--color-primary) 18%, var(--bg-surface));
+    border-color: var(--color-primary);
+    color: var(--text-white);
+}
+
+.audio-lab-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.audio-lab-info-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.65rem 1.25rem;
+    padding: 0.75rem 1rem;
+    border-radius: 14px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--ui-muted);
+    font-size: 0.8rem;
+}
+
+.audio-lab-info-bar strong {
+    color: var(--text-white);
+}
+
+.audio-lab-sfx-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 0.85rem;
+}
+
+.audio-lab-card,
+.audio-lab-pair-card {
+    padding: 1rem;
+    border-radius: 16px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.audio-lab-card.is-flagged,
+.audio-lab-drug-box.is-flagged {
+    border-color: color-mix(in srgb, var(--ui-gold) 70%, var(--border-color));
+}
+
+.audio-lab-card-top,
+.audio-lab-drug-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.audio-lab-card h2 {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 800;
+}
+
+.audio-lab-meta {
+    margin: 0.2rem 0 0;
+    font-size: 0.75rem;
+    color: var(--ui-muted);
+}
+
+.audio-lab-flag-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--ui-muted);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.audio-lab-flag-btn.is-flagged {
+    color: var(--ui-gold);
+    border-color: var(--ui-gold);
+    background: color-mix(in srgb, var(--ui-gold) 15%, var(--bg-page));
+}
+
+.audio-lab-btn-row,
+.audio-lab-voice-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.audio-lab-voice-group {
+    display: inline-flex;
+    align-items: stretch;
+    border-radius: 10px;
+}
+
+.audio-lab-voice-group .audio-lab-play-btn {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    border-right: none;
+}
+
+.audio-lab-voice-flag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    padding: 0 0.4rem;
+    border-top-right-radius: 10px;
+    border-bottom-right-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--ui-muted);
+    cursor: pointer;
+    transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.audio-lab-voice-flag:hover {
+    color: var(--ui-gold);
+    border-color: color-mix(in srgb, var(--ui-gold) 55%, var(--border-color));
+}
+
+.audio-lab-voice-flag.is-flagged {
+    color: var(--ui-gold);
+    border-color: var(--ui-gold);
+    background: color-mix(in srgb, var(--ui-gold) 18%, var(--bg-page));
+}
+
+.audio-lab-voice-group.is-flagged .audio-lab-play-btn {
+    border-color: var(--ui-gold);
+}
+
+.audio-lab-play-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 34px;
+    padding: 0.35rem 0.7rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--text-white);
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.audio-lab-play-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.audio-lab-play-btn.is-old {
+    border-color: color-mix(in srgb, var(--ui-gold) 45%, var(--border-color));
+}
+
+.audio-lab-play-btn.is-new {
+    border-color: color-mix(in srgb, var(--color-primary) 42%, var(--border-color));
+}
+
+.audio-lab-play-btn.is-ab {
+    background: color-mix(in srgb, var(--color-primary) 16%, var(--bg-page));
+    border-color: var(--color-primary);
+    color: var(--ui-accent-ink);
+}
+
+.audio-lab-play-btn.is-playing {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--ui-on-primary);
+}
+
+.audio-lab-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.audio-lab-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1 1 240px;
+    min-height: 40px;
+    padding: 0 0.8rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--ui-muted);
+}
+
+.audio-lab-search input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text-white);
+    font-size: 0.85rem;
+    outline: none;
+}
+
+.audio-lab-filters,
+.audio-lab-speed {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.audio-lab-pill {
+    min-height: 36px;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--ui-muted);
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.audio-lab-pill.is-active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--ui-on-primary);
+}
+
+.audio-lab-pairs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.audio-lab-pair-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.audio-lab-pair-id {
+    padding: 0.15rem 0.5rem;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--color-primary) 16%, var(--bg-page));
+    color: var(--ui-accent-ink);
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+}
+
+.audio-lab-pair-tip {
+    font-size: 0.8rem;
+    color: var(--ui-muted);
+}
+
+.audio-lab-pair-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.audio-lab-drug-box {
+    padding: 0.8rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: color-mix(in srgb, var(--bg-page) 65%, var(--bg-surface));
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.audio-lab-drug-name {
+    font-size: 1.05rem;
+    font-weight: 900;
+}
+
+.audio-lab-updated-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    gap: 0.9rem;
+}
+
+.audio-lab-updated-card {
+    padding: 0.95rem 1rem;
+    border-radius: 16px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.audio-lab-updated-card.is-flagged {
+    border-color: var(--ui-gold);
+    background: color-mix(in srgb, var(--ui-gold) 7%, var(--bg-surface));
+}
+
+.audio-lab-updated-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.audio-lab-ref-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.6rem;
+    padding: 0.55rem 0.7rem;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 42%, var(--border-color));
+    background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-page));
+}
+
+.audio-lab-ref-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.74rem;
+    font-weight: 900;
+    color: var(--ui-accent-ink);
+    white-space: nowrap;
+}
+
+.audio-lab-ref-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.audio-lab-play-btn.is-ref {
+    border-color: color-mix(in srgb, var(--color-primary) 65%, var(--border-color));
+    background: color-mix(in srgb, var(--color-primary) 18%, var(--bg-page));
+    color: var(--ui-accent-ink);
+}
+
+.audio-lab-play-btn.is-ref-ab {
+    border-color: color-mix(in srgb, var(--color-primary) 55%, var(--border-color));
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--bg-page));
+    color: var(--text-white);
+}
+
+.audio-lab-changed-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.audio-lab-changed-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem 0.65rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: color-mix(in srgb, var(--bg-page) 70%, var(--bg-surface));
+}
+
+.audio-lab-changed-row.is-flagged {
+    border-color: var(--ui-gold);
+    background: color-mix(in srgb, var(--ui-gold) 10%, var(--bg-page));
+}
+
+.audio-lab-changed-voice {
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: var(--text-white);
+    min-width: 82px;
+}
+
+.audio-lab-changed-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.audio-lab-flag-btn.is-compact {
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0 0.45rem;
+}
+
+@media (max-width: 720px) {
+    .audio-lab-pair-grid,
+    .audio-lab-updated-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

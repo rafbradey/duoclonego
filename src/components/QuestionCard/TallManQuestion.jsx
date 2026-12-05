@@ -59,7 +59,10 @@ function TallManQuestion({
 
     const handleInputChange = (e) => {
         if (isSubmitted) return;
-        onSelect(e.target.value);
+        const raw = e.target.value;
+        // Guided inline blank isolates the uppercase Tall Man segment: store uppercase
+        // directly in React state so visual display and submitted value always match.
+        onSelect(isMastery ? raw : raw.toUpperCase());
     };
 
     const updateCapsLock = (e) => {
@@ -85,7 +88,7 @@ function TallManQuestion({
             {/* Single Concise Directive */}
             <h2 className="tm-prompt">
                 {isMastery
-                    ? "Type the exact Tall Man capitalization:"
+                    ? "Type the Tall Man medication name:"
                     : "Type the distinguishing Tall Man letters:"}
             </h2>
 
@@ -121,13 +124,14 @@ function TallManQuestion({
                             aria-label="Complete medication name with Tall Man capitalization"
                             className="tm-full-input"
                             autoComplete="off"
+                            autoCapitalize="none"
                             autoCorrect="off"
-                            spellCheck="false"
+                            spellCheck={false}
                         />
                     </div>
                     <div className="tm-live-bar">
                         <div className="tm-live-cue">
-                            {hasTyped ? <span className="tm-live-preview" aria-live="polite">{Array.from(currentValue, (char, index) => /[A-Z]/.test(char) ? <strong key={index} className="tm-live-upper">{char}</strong> : <span key={index}>{char}</span>)}</span> : <span className="tm-hint-note">Case-sensitive · capitalize the distinguishing letters</span>}
+                            {hasTyped ? <span className="tm-live-preview" aria-live="polite">{Array.from(currentValue, (char, index) => /[A-Z]/.test(char) ? <strong key={index} className="tm-live-upper">{char}</strong> : <span key={index}>{char}</span>)}</span> : <span className="tm-hint-note">Lowercase or Tall Man capitals both accepted</span>}
                         </div>
                         <span className={`tm-caps-badge ${capsLockOn || hasUpper ? "is-active" : ""}`}>{capsLockOn ? "CAPS ON" : "SHIFT / CAPS"}</span>
                     </div>
@@ -150,8 +154,9 @@ function TallManQuestion({
                                 className="tm-segment-input"
                                 style={{ "--tm-seg-len": Math.max(4, expectedSegment.length || 5) }}
                                 autoComplete="off"
+                                autoCapitalize="characters"
                                 autoCorrect="off"
-                                spellCheck="false"
+                                spellCheck={false}
                             />
                         </div>
                         {suffix && <span className="tm-affix tm-suffix">{suffix}</span>}

@@ -350,7 +350,7 @@ const definitions = {
 // The original sixteen clinical cases retain their full rationales in the checkpoint pools.
 const extraCases = {
     npc_storage_assistant: [
-        spotter("npc_storage_tramadol", "lasa_004", "Last stockroom crate before the final check—traZODone sits right across the aisle. Check the manifest for our intake item.", ["buPROPion", "busPIRone"]),
+        spotter("npc_storage_tramadol", "lasa_004", "Last crate before the final check—traZODone sits across the aisle. Check the manifest for our intake item.", ["buPROPion", "busPIRone"]),
         spotter("npc_storage_clozapine_audit", "lasa_007", "Final tray audit! Both clonazePAM and cloZAPine labels came in today—check the manifest to verify this bin request.", ["predniSONE", "prednisoLONE"])
     ],
     npc_shelving_nurse: [

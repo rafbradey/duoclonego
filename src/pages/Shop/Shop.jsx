@@ -43,8 +43,10 @@ function Shop() {
         const hud = document.querySelector(".desktop-hud-cluster");
         const clearHud = () => {
             if (!hud || !filterBar.current || media.matches) return;
-            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-            const clearance = Math.max(26 * rem, filterBar.current.getBoundingClientRect().right - hud.getBoundingClientRect().left + 12);
+            const host = filterSentinel.current || filterBar.current.parentElement || filterBar.current;
+            const hostRight = host.getBoundingClientRect().right;
+            const hudLeft = hud.getBoundingClientRect().left;
+            const clearance = Math.max(0, Math.ceil(hostRight - hudLeft + 16));
             filterBar.current.style.setProperty("--shop-hud-clearance", `${clearance}px`);
         };
         let observer;

@@ -33,18 +33,21 @@ const OUTPUT_FORMAT = "mp3_22050_32";
 
 export const HVPT_VOICES = [
     {
-        key: "bella",
-        elevenLabsId: "hpp4J3VqNfWAUOO0d1Us",
-        label: "Bella",
+        key: "jenny",
+        provider: "Azure AI Speech",
+        elevenLabsId: null,
+        fallbackElevenLabsId: "EXAVITQu4vr4xnSDxMaL",
+        label: "Jenny (Azure)",
         gender: "female",
         accent: "American",
-        role: "Standard American Educator",
+        role: "Azure Clinical Baseline",
         isDefault: true
     },
     {
         key: "eric",
+        provider: "ElevenLabs",
         elevenLabsId: "cjVigY5qzO86Huf0OWal",
-        label: "Eric",
+        label: "Eric (IPA)",
         gender: "male",
         accent: "American",
         role: "Standard American Clear",
@@ -52,8 +55,9 @@ export const HVPT_VOICES = [
     },
     {
         key: "matilda",
+        provider: "ElevenLabs",
         elevenLabsId: "XrExE9yKIg1WjnnlVkGX",
-        label: "Matilda",
+        label: "Matilda (IPA)",
         gender: "female",
         accent: "American",
         role: "Standard American Professional",
@@ -61,8 +65,9 @@ export const HVPT_VOICES = [
     },
     {
         key: "brian",
+        provider: "ElevenLabs",
         elevenLabsId: "nPczCjzI2devNBz1zQrb",
-        label: "Brian",
+        label: "Brian (IPA)",
         gender: "male",
         accent: "American",
         role: "Standard American Narrator",
@@ -73,6 +78,22 @@ export const HVPT_VOICES = [
 const args = process.argv.slice(2);
 const force = args.includes("--force");
 const voiceFilter = args.find((a) => a.startsWith("--voice="))?.split("=")[1]?.trim().toLowerCase() || "";
+const onlyArg = args.find((a) => a.startsWith("--only="))?.slice("--only=".length).trim() || "";
+const onlyTargets = new Set();
+if (onlyArg) {
+    for (const rawToken of onlyArg.split(",")) {
+        const token = rawToken.trim().toLowerCase();
+        if (!token) continue;
+        if (token.includes(":")) {
+            onlyTargets.add(token);
+        } else {
+            for (const v of HVPT_VOICES) {
+                onlyTargets.add(`${token}:${v.key}`);
+            }
+        }
+    }
+}
+const isTargetedMode = onlyTargets.size > 0;
 
 if (!ELEVENLABS_API_KEY) {
     console.error("ERROR: ELEVENLABS_API_KEY not found in .env.local or environment.");
@@ -80,6 +101,7 @@ if (!ELEVENLABS_API_KEY) {
 }
 
 const lasaPairsPath = path.join(rootDir, "src", "data", "lasaPairs.json");
+const ipaDictPath = path.join(rootDir, "src", "data", "lasaIpaDictionary.json");
 const pronunciationPath = path.join(rootDir, "src", "data", "rawLasaSource_PRONUNCIATION_VERIFIED_SOURCES_FIXED.json");
 const outputRoot = path.join(rootDir, "public", "audio", "lasa");
 const manifestPath = path.join(rootDir, "src", "data", "audioManifest.json");
@@ -87,10 +109,37 @@ const mappingPath = path.join(rootDir, "src", "data", "audioMapping.json");
 const voicesConfigPath = path.join(rootDir, "src", "data", "audioVoices.json");
 
 const lasaData = JSON.parse(fs.readFileSync(lasaPairsPath, "utf8"));
+const ipaDict = JSON.parse(fs.readFileSync(ipaDictPath, "utf8"));
 const pairs = Array.isArray(lasaData.pairs) ? lasaData.pairs : [];
 const pronunciationData = fs.existsSync(pronunciationPath)
     ? JSON.parse(fs.readFileSync(pronunciationPath, "utf8"))
     : [];
+
+function buildPhonemeSynthesisPayload(spokenText) {
+    const key = String(spokenText || "").trim().toLowerCase();
+    const entry = ipaDict[key];
+    if (!entry) {
+        throw new Error(`Missing verified pronunciation entry in lasaIpaDictionary.json for "${spokenText}"`);
+    }
+    if (Array.isArray(entry.arpabetParts) && entry.arpabetParts.length > 0) {
+        return (
+            entry.arpabetParts
+                .map(([word, ph]) => `<phoneme alphabet="cmu-arpabet" ph="${ph}">${word}</phoneme>`)
+                .join(" ") + "."
+        );
+    }
+    if (entry.arpabet) {
+        return `<phoneme alphabet="cmu-arpabet" ph="${entry.arpabet}">${spokenText}</phoneme>.`;
+    }
+    if (Array.isArray(entry.parts) && entry.parts.length > 0) {
+        return (
+            entry.parts
+                .map(([word, ph]) => `<phoneme alphabet="ipa" ph="${ph}">${word}</phoneme>`)
+                .join(" ") + "."
+        );
+    }
+    return `<phoneme alphabet="ipa" ph="${entry.ipa}">${spokenText}</phoneme>.`;
+}
 
 function cleanMedSlug(drug) {
     let name = drug.genericName || drug.tallManName || drug.displayName || "";
@@ -163,7 +212,7 @@ async function synthesizeElevenLabs(text, voiceId, attempt = 1) {
             text,
             model_id: MODEL_ID,
             voice_settings: {
-                stability: 0.85,
+                stability: 0.78,
                 similarity_boost: 0.80,
                 style: 0.0,
                 use_speaker_boost: true
@@ -222,12 +271,20 @@ for (const voice of activeVoices) {
     fs.mkdirSync(voiceDir, { recursive: true });
     console.log(`\n--- Voice: ${voice.label} (${voice.key}, ${voice.accent} ${voice.gender}) ---`);
 
+    const synthVoiceId = voice.elevenLabsId || (isTargetedMode ? voice.fallbackElevenLabsId : null);
+    if (!synthVoiceId) {
+        const existingCount = fs.readdirSync(voiceDir).filter((f) => f.endsWith(".mp3")).length;
+        console.log(`  Using pre-archived ${voice.provider || "static"} baseline (${existingCount} MP3s on disk).`);
+        totalSkipped += existingCount;
+        continue;
+    }
+
     // Cache by spoken text within this voice so duplicate drug names across pairs
     // (e.g., clonazepam, fluoxetine, ceftriaxone) reuse the exact clip without double-spending credits.
     const spokenCache = new Map();
 
-    // Pre-populate spokenCache from any already-existing valid clips on disk (when not --force)
-    if (!force) {
+    // Pre-populate spokenCache from any already-existing valid clips on disk (when not --force and not targeted)
+    if (!force && !isTargetedMode) {
         for (const item of items) {
             const fileName = getDescriptiveFileName(item.pair, item.drug);
             const filePath = path.join(voiceDir, fileName);
@@ -240,12 +297,19 @@ for (const voice of activeVoices) {
 
     let voiceGenerated = 0;
     for (const item of items) {
+        const canonicalId = `${item.pair.id}_${item.side}`.toLowerCase();
+        const targetKey = `${canonicalId}:${voice.key}`;
         const fileName = getDescriptiveFileName(item.pair, item.drug);
         const filePath = path.join(voiceDir, fileName);
         const spoken = resolveSpokenDrugText(item.drug);
         const cacheKey = spoken.toLowerCase();
 
-        if (!force && fs.existsSync(filePath) && fs.statSync(filePath).size >= 1000) {
+        if (isTargetedMode && !onlyTargets.has(targetKey)) {
+            totalSkipped += 1;
+            continue;
+        }
+
+        if (!force && !isTargetedMode && fs.existsSync(filePath) && fs.statSync(filePath).size >= 1000) {
             totalSkipped += 1;
             continue;
         }
@@ -256,7 +320,8 @@ for (const voice of activeVoices) {
             continue;
         }
 
-        const audioBuf = await synthesizeElevenLabs(spoken, voice.elevenLabsId);
+        const phonemePayload = buildPhonemeSynthesisPayload(spoken);
+        const audioBuf = await synthesizeElevenLabs(phonemePayload, synthVoiceId);
         fs.writeFileSync(filePath, audioBuf);
         spokenCache.set(cacheKey, filePath);
         totalApiCalls += 1;
@@ -326,24 +391,27 @@ for (const item of items) {
     if (spoken) newMapping[spoken.toLowerCase()] = primaryWebPath;
 
     const primaryStat = fs.existsSync(primaryDiskPath) ? fs.statSync(primaryDiskPath) : { size: 0 };
+    const ipaMeta = ipaDict[spoken.toLowerCase()] || null;
     newManifest[canonicalId] = {
         pairId: pair.id,
         numericId: pair.numericId,
         side: side.toUpperCase(),
         medicationName: drug.tallManName || drug.displayName || spoken,
         genericName: drug.genericName || spoken,
-        referencePronunciation: pronMeta.referencePronunciation,
+        referencePronunciation: ipaMeta?.guide || pronMeta.referencePronunciation,
+        ipa: ipaMeta?.ipa || "",
+        arpabet: ipaMeta?.arpabet || "",
         pronunciationSource: pronMeta.pronunciationSource,
         verified: pronMeta.verified,
         audioFile: primaryWebPath,
         variants,
         format: "mp3",
         synthesisInput: spoken,
-        synthesisMode: "RAW",
+        synthesisMode: "CMU-ARPABET",
         voice: defaultVoice.label,
         voices: Object.keys(variants),
         locale: "en-US",
-        provider: "ElevenLabs",
+        provider: "Azure AI Speech (Jenny) + ElevenLabs CMU-Arpabet (Sarah/Eric/Matilda/Brian)",
         model: MODEL_ID,
         fileSizeBytes: primaryStat.size,
         generatedAt: nowIso,

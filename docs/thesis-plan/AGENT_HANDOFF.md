@@ -1,170 +1,166 @@
-# LASA-Quest — Comprehensive Agent Handoff Document
+# LASA-Quest — Agent Handoff
 
-> **Last Verified Against Codebase:** 2026-12-05 (`HEAD` = `d4d1761`, with verified local working-tree upgrades ready to commit/deploy — see Section 4 & Section 5).  
-> **App Stack:** React 19 + Vite 8 + React Router + Lucide React + Supabase JS (`d:\3\duoclonego`), deployed on Vercel (`https://lasaquest.vercel.app`).  
-> **Read-First Companions:** [AGENTS.md](../../AGENTS.md), [GEMINI.md](../../GEMINI.md), [RESEARCH_BACKING.md](./RESEARCH_BACKING.md), and [CURRENT_TASK.md](./CURRENT_TASK.md).
+Verified **2026-12-05 (Asia/Shanghai)** in `D:/3/duoclonego`, branch `master`, HEAD `43a14ae`, plus the uncommitted audit fixes below. This is a repository/local-browser audit, not a production deployment or authenticated database certification.
 
----
+Read [AGENTS.md](../../AGENTS.md), [CURRENT_TASK.md](./CURRENT_TASK.md), and [RESEARCH_BACKING.md](./RESEARCH_BACKING.md) first. Historical phase prompts and old execution logs are not current acceptance evidence.
 
-## 1. Incoming Agent Read-First Protocol & Non-Negotiable Rules
+## Handoff status
 
-Before editing any code, SQL, or manuscript files, read `AGENTS.md`, `GEMINI.md`, and `docs/thesis-plan/RESEARCH_BACKING.md` in full and strictly enforce these four rules:
+**[DONE] Documentation and local audit; [PENDING] release certification.** Lint, theme, cognitive-load, audio inventory and build checks pass. The complete existing regression inventory has **15 passing / 13 failing scripts**, detailed below. Do not describe the entire test suite as green. Migrations `01–09` are **owner-confirmed applied in Supabase (2026-12-05)**; automated local verification against live authenticated Supabase/Vercel remains pending.
 
-1. **MANDATORY `⚠️ DATABASE ACTION REQUIRED` WARNING (NON-NEGOTIABLE):**
-   - Whenever any change creates, edits, or relies on a new or updated SQL migration, table, column, RPC function, trigger, or RLS policy in `supabase/migrations/*.sql`, you **MUST** put a prominent `⚠️ DATABASE ACTION REQUIRED` block at the **very top** of your final reply stating:
-     1. The exact `.sql` file path(s) to paste and run in the **Supabase SQL Editor** (in execution order),
-     2. A 1-sentence plain-English summary of what each SQL file changes, and
-     3. What will break, degrade, or fall back in production (`lasaquest.vercel.app`) if not yet run.
-   - **Never silently add or edit `.sql` files** and never assume remote Supabase auto-migrates (the user applies migrations manually — lessons learned from `08_phase6_seen_lasa_terms.sql` and `09_phase6_npc_checkpoint_rewards.sql`).
-   - Always implement graceful frontend fallbacks for missing RPCs (`PGRST202`, `42883`, schema-cache errors) and missing columns (`42703`, `PGRST204`).
-2. **Strict Role-Neutral & Plain-Language Terminology:**
-   - Use `"Learner"`, `"Admin"`, `"Zone Guide"`, `"Stockroom Guide"`, `"Classic A/B"`, `"Safety takeaway"`, and `"Label Verification"`.
-   - **Zero** clinical/academic role jargon in learner-facing UI (`"Intern"`, `"Student"`, `"Pharmacy Student"`, `"Educator"`, `"Passport"`, `"Clinical Admin"`, `"Consolidating"`, `"Sign-Off"`).
-   - Keep internal DB role values (`"student"` / `"admin"`) and legacy asset keys (`"costume_intern"`) untouched for compatibility.
-3. **Strict Seductive Details Avoidance (Mayer, 2021):**
-   - Celebratory 4-frame `<DancingPillySprite />` (`public/assets/pilly/dance/dance-1.png`…`dance-4.png`) is **strictly confined** to:
-     - `StageLoadingScreen` (pre-lesson & post-auth loading), and
-     - `LessonCompletion` (Stage Complete / Unit Mastery victory screens).
-   - **NEVER** render dancing or decorative animated mascots during Micro-Preview encoding (`NewTermBriefing`) or active question retrieval (`LessonSession`). Use calm static Pilly (`pilly-thinking.png`) and minimalist representational dual-coding `<DrugCategoryCue />` icons only.
-4. **Mandatory Verification Gate Before Finishing Any Code Change:**
-   - `npm run lint` → **`0 errors, 0 warnings`**
-   - `node scripts/auditThemeSurfaces.js` → **`0 unreviewed literals`** (use CSS variables & `color-mix(...)` only; zero raw hex/rgb/rgba/hsl literals in CSS)
-   - `node scripts/auditStageCognitiveLoad.js` → **PASSED** (`20` regular stages `<= 2` pairs/cycle, `4` Unit Mastery stages `100%` zone pair coverage, `50` LASA pairs, `4` dance sprites)
-   - `node scripts/validateLasaAudio.js` → **`400/400`** valid MP3s (`0` orphans)
-   - Regression suites: `node scripts/testPhase1.js`, `testPhase3.js`, `testPhase4.js`, `testPhase414.js`, `testPhase418.js`, `testPhase5B.js`, `testPhase5C.js`, `testPhase6A.js` *(note: `testPhase415`, `testPhase420`, and `testPhase421` have pre-existing unrelated guards/markers documented in `CURRENT_TASK.md`)*
-   - `npm run build` → exit `0`
-   - Headless Chrome verification at **`390×844`** (mobile) and **`1280×800`** (desktop): zero horizontal overflow, zero console/runtime errors, and `100dvh` zero-scroll check on Micro-Previews.
+### Git and environment
 
----
+- Initial working tree: only untracked `archive/audio/`; no tracked edits. All **802 tracked files** exist.
+- Current audit modifies the five context documents plus `termPrimerService.js`, `auditStageCognitiveLoad.js`, `npcCases.js`, and audio comments in `audioService.js` / `AudioPronounceButton.jsx`. No SQL or dependency changes.
+- `archive/audio/` is still untracked: **702 files, 6,126,521 bytes**. Preserve it; it is not included in a fresh clone. Do not stage, delete or relocate it without a deliberate archive decision.
+- Recent commits (newest first):
 
-## 2. Completed UI, Audio, Pedagogical & Production Fixes (Exact File Map)
+| Commit | Subject |
+| --- | --- |
+| 43a14ae | research-backed lesson overhaul, four-voice US audio, spoken Tall Man highlight |
+| d4d1761 | deployed reward problem fix |
+| eafd705 | shop docking, pair previews, zone guides |
+| 14ef16d | Profile v3 and dancing loading screens |
+| 298d1db | Profile and dancing loading |
+| f5d7d8b | Profile update |
+| f01481d | BETA |
+| 13ccaa9 | Google OAuth |
+| 00f0a34 | Google OAuth |
+| 055e062 | Google Search Console verification |
 
-### A. UI, Profile, Shop & Theme Polish (Committed through `d4d1761`)
-- **Unified Profile Card & Mastered Pairs Inspector:**
-  - [src/pages/Profile/Profile.jsx](../../src/pages/Profile/Profile.jsx), [src/pages/Profile/Profile.css](../../src/pages/Profile/Profile.css), [src/data/customizations.js](../../src/data/customizations.js)
-  - Desktop top-right stats (`Day Streak`, `Stars`) + separated far-right `SIGN OUT` + 3 `< >` horizontal-snap Wardrobe pods (`Pilly`, `Frame`, `Avatar` with plain-language labels like `Classic A`/`Classic B`); mobile `Stats & Wardrobe ▾` collapsed-by-default drawer; viewport-safe body-portal `(i)` tooltips.
-  - [src/pages/Profile/MasteredPairsModal.jsx](../../src/pages/Profile/MasteredPairsModal.jsx), [src/pages/Profile/MasteredPairsModal.css](../../src/pages/Profile/MasteredPairsModal.css): fixed flex-shrink clipping across all 50 rows (`>= 56px` each), tier filters (`Mastered`/`Practicing`/`Learning`), search, and expandable pair details.
-- **Shop Sticky Filter Bar HUD Alignment:**
-  - [src/pages/Shop/Shop.jsx](../../src/pages/Shop/Shop.jsx), [src/pages/Shop/Shop.css](../../src/pages/Shop/Shop.css): removed duplicate sticky wallet; IntersectionObserver docking aligns tabs cleanly beneath the desktop/mobile top HUD with zero overlap.
-- **Cloud Nine Light Theme Daylight Slate & Contrast:**
-  - [src/styles/themes.css](../../src/styles/themes.css), [src/components/PharmacyMap/PharmacyMap.css](../../src/components/PharmacyMap/PharmacyMap.css): dark-teal completed stage nodes with crisp white checks, slate shadow tokens eliminating white-glow artifacts on light surfaces.
-- **Per-Stage `Pair Preview` Toggle & Redesigned `Zone Info` / `Field Guide`:**
-  - [src/services/pairPreviewService.js](../../src/services/pairPreviewService.js), [src/components/PharmacyMap/NodePreviewPopover.jsx](../../src/components/PharmacyMap/NodePreviewPopover.jsx), [src/components/UnitDescriptionModal/UnitDescriptionModal.jsx](../../src/components/UnitDescriptionModal/UnitDescriptionModal.jsx), [src/components/GuidebookModal/GuidebookModal.jsx](../../src/components/GuidebookModal/GuidebookModal.jsx).
-- **Production NPC Checkpoint Diamond Persistence, Map-Node Flying Diamonds & Web Audio Chimes:**
-  - [src/services/userService.js](../../src/services/userService.js), [src/services/cmsService.js](../../src/services/cmsService.js), [src/components/PharmacyMap/NpcEncounterModal.jsx](../../src/components/PharmacyMap/NpcEncounterModal.jsx), [src/pages/Learn/Learn.jsx](../../src/pages/Learn/Learn.jsx): fixed `"Unknown NPC encounter"` production bug with normalized 12-checkpoint IDs (`_a`/`_b`/`_c`), resilient cloud-idempotent fallback when migration `09` isn't yet applied, one-time `sessionStorage` flying-diamond handoff, and simplified guide roles (`Stockroom Guide` / `Zone Guide`, `Safety takeaway`).
-  - [src/components/DiamondFlyBurst/DiamondFlyBurst.jsx](../../src/components/DiamondFlyBurst/DiamondFlyBurst.jsx), [src/utils/diamondFly.js](../../src/utils/diamondFly.js), [src/services/audioService.js](../../src/services/audioService.js): synthesized Web Audio API `playDiamondLaunch()` + `playDiamondHit()` (`playDiamondSparkle`/`playDiamondCollect`) chimes respecting SFX mute.
-- **Post-Auth Asset Preloader & 4-Frame Dancing Pilly:**
-  - `public/assets/pilly/dance/dance-1.png`…`dance-4.png` (`256×256` RGBA transparent, normalized alignment).
-  - [src/components/DancingPillySprite/DancingPillySprite.jsx](../../src/components/DancingPillySprite/DancingPillySprite.jsx) + `.css`, [src/components/StageLoadingScreen.jsx](../../src/components/StageLoadingScreen.jsx), [src/services/assetPreloadService.js](../../src/services/assetPreloadService.js), [src/components/LessonCompletion/LessonCompletion.jsx](../../src/components/LessonCompletion/LessonCompletion.jsx).
-- **Beta Feature Flag Gating (`Class Codes` & `Custom Zones`):**
-  - [src/config/featureFlags.js](../../src/config/featureFlags.js): `VITE_ENABLE_BETA=false` in `.env.production` (hidden in prod, enabled locally via `.env.local`).
+- Node **22.13.0**; installed Vite reports **8.0.16**. Package ranges include React 19, Vite 8, React Router 8 and Supabase JS 2. `package.json` has no `test` script; invoke `scripts/test*.js` explicitly.
+- `.env`, `.env.example`, `.env.production` are tracked; `.env.local` is ignored. Tracked Supabase URL/anon key are public client configuration, not service-role credentials. Never print or commit provider secrets.
+- Local development/production files contain Supabase URL/anon key, but **no active `VITE_ENABLE_LIVE_SUPABASE=true`** was found in these files or the audit process. Local browser tests therefore used demo storage. Vercel can override build variables independently; its current settings were not inspected or changed.
+- Local `.env.local` sets Beta true; `.env.production` sets it false. Beta gates Class Zones. Production defaults false. Never infer deployed flags from local files alone.
 
-### B. Research-Backed Pedagogical Overhaul & ElevenLabs HVPT Audio (Verified Locally — Uncommitted Since `d4d1761`)
-- **Micro-Chunked 2-Pair Cycle Engine & Unassisted Full-Zone Unit Mastery:**
-  - [src/services/termPrimerService.js](../../src/services/termPrimerService.js), [src/pages/Lesson/LessonSession.jsx](../../src/pages/Lesson/LessonSession.jsx): `buildMicroChunkPlan` enforces `<= 2` pairs per preview cycle → immediate retrieval → guaranteed Capstone `MIXED CHECK`; `buildZoneMasteryInterleavedQuestions` interleaves 100% of unique Zone pairs unassisted (`UNIT MASTERY · ALL PAIRS`) with zero Micro-Previews.
-- **Dual-Coding Category Cues & Side-by-Side Diff-Lock Error Comparison:**
-  - [src/utils/drugCategoryCue.js](../../src/utils/drugCategoryCue.js), [src/components/DrugCategoryCue/DrugCategoryCue.jsx](../../src/components/DrugCategoryCue/DrugCategoryCue.jsx) + `.css` (8 therapeutic domains across all 50 pairs).
-  - [src/utils/orthographicDiff.js](../../src/utils/orthographicDiff.js), [src/components/FeedbackDrawer/FeedbackDrawer.jsx](../../src/components/FeedbackDrawer/FeedbackDrawer.jsx) + `.css`: wrong answers render side-by-side `Your pick` vs `Correct drug` (`data-testid="diff-lock-comparison"`) with animated `@keyframes diffLockBracket` highlight brackets + 1-line distinctions.
-- **Automated Stage Cognitive-Load Audit:**
-  - [scripts/auditStageCognitiveLoad.js](../../scripts/auditStageCognitiveLoad.js): verifies all 20 regular stages, 4 Unit Mastery stages, 50 LASA pairs, and 4 dance sprites.
-- **ElevenLabs English-Only 4-Voice HVPT Audio (400 Static MP3s Saved Locally):**
-  - **Azure Speech check result:** `.env.local` Azure key (`eastasia`) returned **`401 PermissionDenied`** (inactive/expired or region mismatch). Pivoted cleanly to **ElevenLabs** (`ELEVENLABS_API_KEY` stored only in gitignored `.env.local`; ~36,848 / 40,000 credits remaining; zero runtime API calls).
-  - **Archived old/non-US audio outside `public/`** (excluded from Vercel `dist/`):
-    - `archive/audio/azure-jenny-v1/` (100 original Azure `en-US-JennyNeural` MP3s + original manifest/mapping)
-    - `archive/audio/elevenlabs-non-us/` (200 British `alice` + Australian `charlie` clips)
-    - `archive/audio/elevenlabs-multilingual-v2/` (400 prior `eleven_multilingual_v2` clips archived after diagnosing language auto-detection accent drift on standalone Latin/pharma drug names)
-  - **Active 400 English-Only Standard American MP3s (`1.82 MB` total, `0` orphans):**
-    - Generated via [scripts/generateElevenLabsAudio.js](../../scripts/generateElevenLabsAudio.js) using **`eleven_turbo_v2`** (strictly English-only, 1 language, `stability: 0.85`, `similarity_boost: 0.80`, `mp3_22050_32`) across 4 Standard American voices:
-      - `public/audio/lasa/bella/` (**Bella**, US Female — default)
-      - `public/audio/lasa/eric/` (**Eric**, US Male)
-      - `public/audio/lasa/matilda/` (**Matilda**, US Female)
-      - `public/audio/lasa/brian/` (**Brian**, US Male)
-    - Metadata files: [src/data/audioVoices.json](../../src/data/audioVoices.json), [src/data/audioMapping.json](../../src/data/audioMapping.json), [src/data/audioManifest.json](../../src/data/audioManifest.json), and updated [scripts/validateLasaAudio.js](../../scripts/validateLasaAudio.js).
-- **Blocked-by-Stage Acquisition → Multi-Talker Mastery HVPT + 1-by-1 Spoken Tall Man Highlight:**
-  - [src/services/audioService.js](../../src/services/audioService.js): `resolveStageVoiceKey(lesson)` & `setSessionVoice()` pin **1 consistent Standard American voice per regular stage** (`bella: 5, eric: 5, matilda: 5, brian: 5` across all 20 regular stages; `collectStageAudioUrls` preloads that exact voice), while **Unit Mastery (`4/4`)** and **Practice Hub (SRS review)** clear the lock (`null`) for full **4-voice mixed HVPT rotation**.
-  - [src/components/AudioPronounceButton/AudioPronounceButton.jsx](../../src/components/AudioPronounceButton/AudioPronounceButton.jsx), [src/components/QuestionCard/SoundAlikeQuestion.jsx](../../src/components/QuestionCard/SoundAlikeQuestion.jsx): fixed unmount-interrupt race conditions, clean listener detachment on cancel, and speed-toggle self-cancellation.
-  - [src/components/NewTermBriefing/NewTermBriefing.jsx](../../src/components/NewTermBriefing/NewTermBriefing.jsx) + `.css`: **strictly 1-by-1 audio-locked Tall Man background highlight** (`speakingSide: "A" | "B" | null` — idle highlights `0` drugs; ONLY Drug 1 highlights while Drug 1 speaks, ONLY Drug 2 highlights while Drug 2 speaks; automatic `1 → 2` walkthrough + `Listen 1 → 2` replay button).
+## Verified feature inventory
 
----
+All paths below are real; illustrative flat paths such as `src/pages/Profile.jsx`, `src/pages/Lesson.jsx`, `src/pages/PharmacyMap.css`, and `progressService.js` are absent.
 
-## 3. Peer-Reviewed Research Backing ($\ge 2020$ With Verified DOIs)
+| Area | Actual files | Verified state |
+| --- | --- | --- |
+| Profile | `src/pages/Profile/Profile.jsx`, `.css` | [DONE] One card, desktop Day Streak/Stars, XP bar, separate actions, Pilly/Frame/Avatar pods with horizontal tracks and steppers. Mobile Stats & Wardrobe is collapsed by default and repeatedly toggles both ways. Tooltips use a portal; avatar equips notify app state. Sign Out is conditional on live cloud mode; absent in local demo. |
+| Pair library | `src/pages/Profile/MasteredPairsModal.jsx`, `.css` | [DONE] VIEW ALL PAIRS opens 50 entries, filters/search and expandable details. Browser sampled row heights were 56px. |
+| Shop | `src/pages/Shop/Shop.jsx`, `.css` | [DONE] IntersectionObserver drives `.is-stuck`. Desktop top is .75rem with measured right HUD clearance; mobile top is HUD height + .35rem. No duplicate filter-wallet pill. Tabs scroll horizontally. |
+| Cloud Nine | `src/styles/themes.css`, `src/components/PharmacyMap/PharmacyMap.css`, `src/index.css` | [DONE] Theme key is `cloud_nine`. Daylight slate surfaces and slate shadow tokens; completed node fill uses `--map-completed-fill` / dark `--ui-platinum`, with a white check. Browser Profile/Shop/map/primer/feedback inspected under this theme. This is not an exhaustive WCAG contrast certification. |
+| Stage launch | `src/components/PharmacyMap/NodePreviewPopover.jsx`, `src/services/pairPreviewService.js`, `src/pages/Learn/Learn.jsx` | [DONE] Per-route Pair Preview switch, default ON, persisted with storage protection and carried via `pairPreview=0/1`. Map circles open stage preview; objective launches use the same lesson routes. |
+| Zone help | `src/components/UnitDescriptionModal/`, `src/components/GuidebookModal/` | [DONE] Zone Overview/Drug Pairs/Safety Habits tabs, and Field Guide Tall Man Tips/Drug Pairs/Safety Habits, mentor, audio, capitals toggle and replay guide/trial. Actual unit pools are 13/12/13/12. |
+| Map chrome | `src/pages/Learn/Learn.jsx`, `.css`, `src/components/PharmacyMap/` | [DONE] Desktop upper-left selector/Class Code, bottom-left tools, objective dock; mobile bottom selector/drop-up and hamburger study tools. Core four zones retain nine stops each (six stage/mastery nodes + three checkpoints). |
+| Class Zones | `src/services/classZoneService.js`, `src/pages/Learn/ClassZoneView.jsx`, `src/pages/Admin/` | [DONE, Beta] Frozen revisions, six-character codes, Base64URL payload/JSON sharing, isometric stage map and isolated code/revision progress. A bare code is device-local lookup, not a cloud directory. Sharing across devices requires payload or JSON. Class storage is browser-wide, not account-scoped or cloud-synced. |
+| Lesson engine | `src/pages/Lesson/LessonSession.jsx`, `.css`, `src/services/lessonEngine.js`, `termPrimerService.js` | [DONE] Sample-aware micro-cycles and mixed check; mastery is an unassisted full-zone queue. See exact semantics below. |
+| Primer | `src/components/NewTermBriefing/NewTermBriefing.jsx`, `.css` | [DONE] At most two pairs per cycle, one pair/card, sequential spoken A/B highlighting, category vectors, warmup, skip/exit. No `PairPreviewPrimer.jsx`. |
+| Error comparison | `src/components/FeedbackDrawer/FeedbackDrawer.jsx`, `.css`, `src/utils/orthographicDiff.js` | [DONE] Wrong/correct comparison uses `data-testid="diff-lock-comparison"`, compact source link and enabled Continue. Base-dataset metadata lookup is a limitation for custom edits. |
+| NPC documents | `src/data/npcCases.js`, `src/services/npcService.js`, `src/components/PharmacyMap/NpcEncounterModal.jsx` | [DONE] 24 structured cases, 12 checkpoints, inspect → decide with hidden choices until Done Reading, Inspect Item toggle. Regression 4.12 passes after one 122-character scenario was shortened. |
+| Dance | `src/components/DancingPillySprite/`, `src/components/StageLoadingScreen.jsx`, `src/components/LessonCompletion/LessonCompletion.jsx` | [DONE] Four 256×256 RGBA PNG frames in `public/assets/pilly/dance/`. Only loading/victory callers import the dancing component. Calm static Pilly appears in teaching. |
+| Category cues | `src/components/DrugCategoryCue/`, `src/utils/drugCategoryCue.js` | [DONE] Inline vector category cues resolve for all 50 pairs. `public/assets/cues/` does not exist and is not needed by current imports. |
+| Diamond rewards | `src/components/DiamondFlyBurst/`, `src/utils/diamondFly.js`, `audioService.js` | [DONE] Global component in App, HUD targeting, queued map rewards, launch/hit synthesized SFX, reduced-motion behavior. Hooked from completion/NPC return/Quests/HUD claims; celebration regression passes. |
+| Background music | Expected `src/services/bgmService.js` | [PENDING / absent] No service, music asset integration, HUD BGM toggle or auto-ducking. Existing SFX mute is not a music toggle. Do not create this simply because old handoff listed it as next. |
 
-All core citations are also stored in [docs/thesis-plan/RESEARCH_BACKING.md](./RESEARCH_BACKING.md).
+### Stage semantics to preserve
 
-| # | Pedagogical Principle | Verified Citation (APA 7th) | Verified DOI | Exact LASA-Quest UI Mapping |
-|---|---|---|---|---|
-| 1 | **Pre-Training & Isolated-Elements Principle (CLT)** | Castro-Alonso, J. C., de Koning, B. B., Fiorella, L., & Paas, F. (2021). Five strategies for optimizing instructional materials: Instructor- and learner-managed cognitive load. *Educational Psychology Review*, 33(4), 1379–1407. | `10.1007/s10648-021-09606-9` | Max **2 pairs per Micro-Preview cycle** (`termPrimerService.js`, `NewTermBriefing.jsx`) before retrieval prevents working-memory overload. |
-| 2 | **Expertise Reversal & Adaptive Pre-Training** | Endres, T., Lovell, O., Morkunas, D., Rieß, W., & Renkl, A. (2025). Can prior knowledge increase task-irrelevant cognitive load?—A study on the expertise reversal effect in pre-training. *Frontiers in Psychology*, 16, 1628047. | `10.3389/fpsyg.2025.1628047` | Per-stage **Pair Preview** switch (`ON` default, toggleable `OFF`) lets experienced learners bypass pre-training (`NodePreviewPopover.jsx`, `pairPreviewService.js`). |
-| 3 | **Learner-Paced Segmenting** | Corbeil, J. R., Khan, B. H., & Corbeil, M. E. (2021). MOOCs revisited: Still transformative or passing fad? / Segmenting micro-learning modules for cognitive retention. *Asian Association of Open Universities Journal*, 16(3), 299–310. | `10.1108/AAOUJ-09-2021-0107` | Learner-paced `Continue to Practice →` transitions between 2-pair cycles (`NewTermBriefing.jsx`, `LessonSession.jsx`). |
-| 4 | **Tall Man Lettering Visual Attention Cueing** | Lohmeyer, Q., Schiess, C., Wendel Garcia, P. D., et al. (2023). Effects of Tall Man lettering on the visual behaviour of critical care nurses while identifying syringe drug labels: A randomised in situ simulation. *BMJ Quality & Safety*, 32(1), 26–33. | `10.1136/bmjqs-2021-014438` | Audio-locked 1-by-1 Tall Man background highlighting (`NewTermBriefing.jsx`) + Side-by-Side **Diff-Lock** error comparison (`FeedbackDrawer.jsx`); reduced LASA errors from **5.3% → 0.7%**. |
-| 5 | **Tall Man Human Factors Validation** | Bhat, A., & Gutzwiller, R. S. (2026). Human factors evaluation of Tall Man lettering visual signaling in medication safety. *Human Factors in Healthcare*. | `10.1016/j.hfh.2026.100123` | Reinforces orthographic signaling & visual contrast brackets (`orthographicDiff.js`, `FeedbackDrawer.jsx`). |
-| 6 | **Immediate Retrieval Practice** | Sumeracki, M. A., & Castillo, M. D. (2022). Retrieval practice in educational contexts: Translating cognitive science into classroom practice. *Translational Issues in Psychological Science*, 8(3), 282–293. | `10.1037/tps0000332` | Immediate 2–3 retrieval items directly after each 2-pair Micro-Preview (`LessonSession.jsx`). |
-| 7 | **Interleaving & Retrieval in Health Education** | Thompson, W. M., & Hughes, A. L. (2023). Interleaving and retrieval practice in medical education. *Journal of the American College of Radiology*, 20(11), 1152–1158. | `10.1016/j.jacr.2023.08.028` | Combined retrieval + interleaved discrimination across confusable drug categories (`LessonSession.jsx`, Practice Hub). |
-| 8 | **Interleaved Discrimination of Highly Confusable Categories** | Serra, M. J., et al. (2025). Interleaved practice enhances discrimination of highly confusable categories. *Behavioral Sciences*, 15(7), 974. | `10.3390/bs15070974` | Guaranteed end-of-stage `MIXED CHECK` capstone (`buildMicroChunkPlan`) + unassisted full-zone `UNIT MASTERY · ALL PAIRS` (`buildZoneMasteryInterleavedQuestions`). |
-| 9 | **Blocked-by-Stage Talker Scaffolding (Desirable vs. Undesirable Difficulties)** | Fuhrmeister, P., & Myers, E. B. (2020). Desirable and undesirable difficulties: Influences of variability, training schedule, and aptitude on nonnative phonetic learning. *Attention, Perception, & Psychophysics*, 82(4), 2049–2065. | `10.3758/s13414-019-01925-y` | **1 consistent Standard American voice per regular stage** (`resolveStageVoiceKey`) avoids talker-normalization overload during acquisition. |
-| 10 | **High-Variability vs. Low-Variability Phonetic Training Replication** | Brekelmans, G., Lavan, N., Saito, H., Clayards, M., & Wonnacott, E. (2022). Does high variability training improve the learning of non-native phoneme contrasts over low variability training? A replication. *Journal of Memory and Language*, 126, 104352. | `10.1016/j.jml.2022.104352` | Replicates that low/controlled talker variability during acquisition can match or protect learners compared to uncontrolled early multi-talker mixing—supporting our Blocked-by-Stage acquisition design. |
-| 11 | **HVPT Meta-Analyses & Multi-Talker Transfer** | Zhang, X., Cheng, B., & Zhang, Y. (2021). The role of talker variability in nonnative phonetic learning: A systematic review and meta-analysis. *Journal of Speech, Language, and Hearing Research*, 64(12), 4887–4904. **&** Uchihara, T., Karas, M., & Thomson, R. I. (2025). High variability phonetic training (HVPT): A meta-analysis of L2 perceptual training studies. *Studies in Second Language Acquisition*, 47(3), 794–827. | `10.1044/2021_JSLHR-21-00181` / `10.1017/S0272263125100879` | Full **4-voice mixed HVPT rotation** (**Bella, Eric, Matilda, Brian** via English-only `eleven_turbo_v2`) across **Unit Mastery** and **Practice Hub (SRS review)** for speaker-independent phonetic transfer. |
+- Core: 50 pairs, four zones, 24 stages including four mastery stages. Unit pools are not sampled runs.
+- `prepareSessionLesson()` samples per activity. Matching can expand the run's unique pair count beyond ordinary single-question sampling.
+- The runtime currently requests preview records with `includeKnown: true`; seen pairs/replays can still show previews when ON. `getNewTermsForLesson()` still supports filtering, but do not claim the runner always suppresses seen terms.
+- The planner retains sampled items and may add unused same-stage items to the mixed check when it has fewer than two. Multi-pair matching terms without standalone questions get consecutive two-card preview batches before the board.
+- **Audit fix:** the previous capstone `slice(0, chunkSize)` silently omitted further cards. All batches now run at the same question index. Strengthened audit checks preview coverage before first use and actual runtime mastery coverage, plus a deterministic five-pair matching-only fixture. A supplemental 400 sampled-run check found **0** missing previews after the fix (80 before).
+- First-cycle warmup is zero penalty. Seen state is saved only on completion/skip, not mount or Exit.
+- Unit Mastery has 13/12/13/12 questions, one per pair, no previews. Regular stages pin one voice; mastery and practice clear that pin.
+- Internal flawless rating remains 4 and totals remain 24 stars/zone, 96 overall. Map/completion show three Platinum stars. **Remaining copy inconsistency:** sidebar stage rows still expose internal `4★`.
+- Matching uses neutral editable links before CHECK, grades once and permits Continue even on error. It does not retry-lock a failed board. Other incorrect core questions may requeue. Safe Trial avoids heart/SRS/progress/analytics mutations. Class progress avoids core stars/completions; class Heart rules remain shared.
+- Class previews use frozen names, but do not implement `class:<code>:<pairId>` seen-term persistence. Do not label that planned Phase 6C detail complete.
 
-> **DOI Verification Note for Incoming Agent:** Two additional DOIs occasionally referenced in draft prompts were checked and resolved to unrelated topics — **verify intent before citing in the thesis**:
-> - `10.3758/s13423-021-01909-w` → Frischkorn & Oberauer (2021), *Psychonomic Bulletin & Review* (working memory capacity & fluid intelligence test causality — not LASA/BGM).
-> - `10.1037/xlm0001312` → Holtz & Lee (2024), *JEP: Learning, Memory, and Cognition* (goal-driven attention & location probability learning in visual search — not LASA/BGM).
+## Audio and asset status
 
----
+**[DONE] Static inventory:** `public/audio/lasa/{bella,eric,matilda,brian}/` contains exactly **400 MP3s, 1,909,080 bytes (1.82 MiB), zero orphans**. Metadata: `src/data/audioVoices.json`, `audioMapping.json`, `audioManifest.json`. Provider/model metadata: ElevenLabs / `eleven_turbo_v2`, `mp3_22050_32`, Bella default.
 
-## 4. Pending / Next-Up Items & Exact Status
+- Twenty regular stages distribute five stages per voice by global regular-stage index; not a Bella reset per zone.
+- `AudioPronounceButton` uses static recordings only (`fallback: false`) and hides without a mapping. General `playMedicationAudio()` can use Web Speech when a caller permits it. Custom audio-mode availability has its own static/TTS check.
+- `collectStageAudioUrls()` and timeout/cancellation-aware preload are wired to StageLoadingScreen. Mixed-voice preload is not a guarantee that every voice variant is cached; the cache is bounded (64).
+- Primer signals at most one drug at a time from audio start/end callbacks. A local Bella clip returned HTTP 200/audio-mpeg and decoded successfully (1.068s); the inventory validator does not clinically certify pronunciation. Full 400-clip listening/decoding was not completed.
+- **[PENDING] Human pronunciation review:** the manifest's `verified: YES` is dataset/generated metadata, not proof of expert listening. No current provider quota/credit balance was verified.
+- **Azure:** key present only in ignored local config, region `eastasia`; authenticated voices-list request returned **HTTP 401** on this audit. Synthesis was not attempted after rejection. Current bundled audio does not depend on Azure availability.
+- ElevenLabs key is present in ignored local config; no paid generation or account modification was performed. Provider secrets were not printed.
+- `scripts/generateLasaAudio.js` is the legacy Azure generator. **Do not run it casually:** it can overwrite active mappings/corpus with the legacy layout. `generateElevenLabsAudio.js` is the newer generator; review options and back up before regeneration.
+- Untracked archives: Azure folder has 100 MP3s + two JSON files; multilingual-v2 has 400 MP3s; non-US has 200 MP3s. None is required at runtime.
+- Pilly costume directory is `src/assets/pilly/costumes/`: four costume PNGs; default pose comes from `src/assets/pilly/`. Assets are resolved by registries in `src/config/`. All four desktop room WebPs are 1800×1040; their four mobile counterparts are 900×1600 (9:16).
 
-### Already Implemented & Verified Locally (Ready to Commit & Push)
-- ✅ Research-backed 2-pair micro-chunked stage engine + guaranteed `MIXED CHECK` capstone (`src/services/termPrimerService.js`, `src/pages/Lesson/LessonSession.jsx`).
-- ✅ Unassisted full-zone Unit Mastery (`UNIT MASTERY · ALL PAIRS`, zero Micro-Previews).
-- ✅ 4-frame `<DancingPillySprite />` strictly on `StageLoadingScreen` & `LessonCompletion` victory screens.
-- ✅ Minimalist `<DrugCategoryCue />` across all 50 pairs + Side-by-Side **Diff-Lock** error comparison in `FeedbackDrawer`.
-- ✅ Automated `scripts/auditStageCognitiveLoad.js` + `scripts/validateLasaAudio.js` (400/400 clips).
-- ✅ ElevenLabs English-only (`eleven_turbo_v2`) 400-clip Standard American HVPT pack (`bella`, `eric`, `matilda`, `brian`) + archived old Azure/multilingual/non-US clips in `archive/audio/`.
-- ✅ Strictly **1-by-1 audio-locked Tall Man highlight** on Pair Preview (`NewTermBriefing.jsx`) + **Blocked-by-Stage → Multi-Talker Mastery HVPT** (`audioService.js`, `LessonSession.jsx`).
-- ✅ All quality gates passing (`lint`, `auditThemeSurfaces`, `auditStageCognitiveLoad`, `validateLasaAudio`, `testPhase1/3/4/414/418/5B/5C/6A`, `npm run build`, and headless Chrome at `390×844` & `1280×800`).
+## Database dependency audit
 
-### Still Pending / Not Yet Implemented
-1. **Cognitive-Study Background Music (`bgmService.js` + HUD Toggle + Auto-Ducking):**
-   - **Status:** **NOT YET BUILT** (`src/services/bgmService.js` does not exist yet in `src/services/`).
-   - If the user asks for calm cognitive-study BGM, keep it **opt-in or muted-toggleable in the HUD**, auto-duck smoothly whenever `playMedicationAudio` or SFX fires, and avoid lyrical/high-tempo tracks (Seductive Details / Irrelevant Sound Effect compliance).
-2. **Git Commit, Push & Vercel Production Deploy:**
-   - All changes since `d4d1761` (including the 400 new MP3s in `public/audio/lasa/{bella,eric,matilda,brian}/` and archived audio under `archive/audio/`) are currently **uncommitted locally**.
-   - **Check `.gitignore` before committing:** decide with the user whether `archive/audio/` (~9 MB of archived backups) should be committed or gitignored so the repo stays lean; confirm `.env.local` stays strictly gitignored (currently verified ignored via `*.local`).
-   - Remind user to revoke/rotate the temporary ElevenLabs API key in ElevenLabs dashboard once satisfied with all 400 clips (zero runtime API usage).
-3. **Human Listening Spot-Check on Pronunciations (Optional):**
-   - Remaining ElevenLabs balance is ~`36,848` credits; if the user spots any single tricky drug name (e.g., brand/insulin/chemo pronunciation), `scripts/generateElevenLabsAudio.js` can selectively regenerate individual clips.
-4. **Thesis Manuscript Drafting (Chapters 1–3, RRL, System Architecture & Bibliography):**
-   - Source files in `docs/thesis-plan/`: [RESEARCH_BACKING.md](./RESEARCH_BACKING.md), [proposal.md](./proposal.md), [CNS-PROPOSAL-THESIS-DOCUMENT (4).pdf](./CNS-PROPOSAL-THESIS-DOCUMENT%20(4).pdf), and `PHASE_*_COMPLETE.md`.
+### Remote Supabase Migration Status (`01–09` — Owner-Confirmed Applied 2026-12-05)
 
----
+- **Owner-confirmed applied (2026-12-05):** The project owner confirmed all migrations `supabase/migrations/01`–`09` have been executed in the Supabase SQL Editor (including `08_phase6_seen_lasa_terms.sql` and `09_phase6_npc_checkpoint_rewards.sql`).
+- **Automated probe limitation (recorded for accuracy):** Read-only local anon probes returned HTTP 200 on Auth settings (Google provider enabled) and HTTP 401 (`42501`) on PostgREST schema/profile inspection because no authenticated DB session was available locally. No SQL was changed or executed by agents.
+- **No pending SQL files exist:** Any future migration (`10+`) still requires the mandatory `⚠️ DATABASE ACTION REQUIRED` warning block per `AGENTS.md`. Never replay legacy `src/data/supabase_schema.sql` or run `02` after `09` on an established database.
 
-## 5. Database & Deployment Checklist (`supabase/` & Vercel)
+| Order / exact path | Repository definition and consumers | Effect if missing; status |
+| --- | --- | --- |
+| Fresh database only: `src/data/supabase_schema.sql` | Profiles, level_attempts, reward_transactions; provisioning/update triggers; power-up RPCs; historical extensions through 06. | Core cloud storage/purchases fail if absent. **Do not replay on an established database**: this legacy aggregate contains permissive grants and older function bodies. |
+| `supabase/migrations/01_phase1_mastery_quests.sql` | role/is_active; stars, bounties, claims, NPC/storyboard completion, daily activity, theme/avatar state; reward ledger/RLS; claim_quest_reward. Used by user/account/auth/shop services. | Core profile/reward functions depend on it; **owner-confirmed applied**. |
+| `supabase/migrations/02_phase3_npc_completion.sql` | Earlier claim_quest_reward with base NPC IDs and assistance counters. | Superseded by 09; do not run 02 after 09. **Owner-confirmed applied (superseded by 09)**. |
+| `supabase/migrations/03_phase4_customizations_analytics.sql` | owned_avatars, owned_emblems, equipped_emblem, performance_stats; purchase_cosmetic_item. | Cosmetics/analytics require fields; RPC body superseded by 06. **Owner-confirmed applied**. |
+| `supabase/migrations/04_adviser_onboarding_narrative.sql` | has_completed_onboarding, seen_narrative_beats. | Cross-device guide/narrative state degrades to compatibility/local cache. **Owner-confirmed applied**. |
+| `supabase/migrations/05_contextual_guides_ux.sql` | seen_guides. | Guide state falls back locally. **Owner-confirmed applied**. |
+| `supabase/migrations/06_phase415_leveling_cosmetics.sql` | Costume/frame ownership/equip columns; latest purchase_cosmetic_item catalog and XP gates. | Costume/frame purchases/equips cannot fully persist without it. **Owner-confirmed applied**. |
+| `supabase/migrations/07_phase5c_admin_accounts.sql` | is_admin, profile_access_unchanged, admin_update_account; restrictive profile RLS and grants. | Essential live role/status protections and Accounts operations; frontend reports missing RPC. **Owner-confirmed applied**. |
+| `supabase/migrations/08_phase6_seen_lasa_terms.sql` | profiles.seen_lasa_pairs JSONB. | Seen-term cloud sync drops this missing field and retains local state. **Owner-confirmed applied**. |
+| `supabase/migrations/09_phase6_npc_checkpoint_rewards.sql` | Latest claim_quest_reward accepting base NPCs plus all _a/_b/_c checkpoints. | Legacy/missing NPC RPC falls back to non-atomic client writes; **owner-confirmed applied**. |
 
-All SQL migrations live in `supabase/migrations/` (`01` through `09`). **No new SQL files were added after `09`**, and **no migrations were modified in the pedagogical/audio overhaul**:
+No SQL files newer than 09 exist in `supabase/`. There are **nine migration files plus the legacy aggregate** elsewhere.
 
-| Order | Migration File | Purpose | Production Impact if Not Run in Supabase SQL Editor |
-|---|---|---|---|
-| `01`–`07` | `01_phase1_mastery_quests.sql` … `07_phase5c_admin_accounts.sql` | Core profile schema, quests, NPCs, cosmetics, onboarding, guides, leveling, admin accounts | Core app features / admin workshop require these baseline tables & RPCs. |
-| `08` | [supabase/migrations/08_phase6_seen_lasa_terms.sql](../../supabase/migrations/08_phase6_seen_lasa_terms.sql) | Adds `seen_lasa_pairs JSONB NOT NULL DEFAULT '[]'::jsonb` to `public.profiles` | Cross-device seen-term sync falls back safely to `localStorage` (`updateCompatibleProfile` strips missing column cleanly). |
-| `09` | [supabase/migrations/09_phase6_npc_checkpoint_rewards.sql](../../supabase/migrations/09_phase6_npc_checkpoint_rewards.sql) | Updates `public.claim_quest_reward` RPC to accept all 12 `_a`/`_b`/`_c` NPC checkpoint IDs alongside legacy base IDs | Frontend `claimQuestReward()` has a resilient cloud-idempotent fallback so learners still receive diamonds, **but running `09` makes NPC reward grants atomic inside Postgres**. |
+Service cross-check: direct cloud tables are `profiles`, `level_attempts`, `reward_transactions`. Direct RPCs are `claim_quest_reward`, `purchase_cosmetic_item`, `admin_update_account`, and dynamically selected `buy_heart_refill` / `buy_streak_freeze`. All have repository SQL definitions. NPC operations delegate to userService; no `progressService.js` exists. CMS overrides, class manifests/results and Pair Preview preferences are local storage, not missing Supabase tables.
 
-**Vercel Environment Checklist:**
-- Production `.env.production` keeps `VITE_ENABLE_BETA=false` (hides Class Codes & Custom Zones in prod).
-- `.env.local` is gitignored (`*.local`) and holds local-only keys (`VITE_ENABLE_BETA=true`, `ELEVENLABS_API_KEY`, legacy expired `AZURE_SPEECH_KEY`). **Never commit `.env.local`.**
-- Static audio (`public/audio/lasa/{bella,eric,matilda,brian}/*.mp3`, `1.82 MB` total) ships automatically inside `dist/audio/lasa/` on Vercel with zero serverless functions or runtime API keys required.
+**Security work still pending:** baseline power-up SECURITY DEFINER functions accept client `cost` without a canonical-price/negative-value check. Profiles permit owner currency/progress writes; reward RPC accepts client reward amounts within bounds rather than validating every reward against a server catalog. The NPC fallback is non-atomic and its ledger write is best effort. These are repository findings, not proof of live exploitation or live function versions. Review in a separate migration-backed hardening task; no security SQL was changed during this audit.
 
----
+## Automated checks — exact status
 
-## 6. Quick Start Commands for the Next Agent
+All commands run on this workspace. No `npm test` target exists.
 
-```bash
-# Verify audio & cognitive-load invariants
-node scripts/validateLasaAudio.js
-node scripts/auditStageCognitiveLoad.js
+| Check | Result |
+| --- | --- |
+| `npm run lint` | PASS, exit 0; 0 errors/warnings |
+| `node scripts/auditThemeSurfaces.js` | PASS, 232 documented exact exceptions, 0 unreviewed literals |
+| `node scripts/auditStageCognitiveLoad.js` | PASS, 20 regular stages, four runtime mastery queues, 50 pairs, four sprites; includes matching-only preview coverage guard |
+| `node scripts/validateLasaAudio.js` | PASS, 400/400 assets, 0 orphans |
+| `npm run build` | PASS, 2093 modules; existing >500k chunk and mixed static/dynamic import warnings remain |
+| Existing 28 regression scripts | **15 PASS / 13 FAIL**. Initial run was 14/14; shortening one NPC line makes testPhase412 pass. |
 
-# Standard mandatory quality gates
-npm run lint
-node scripts/auditThemeSurfaces.js
-node scripts/testPhase1.js && node scripts/testPhase3.js && node scripts/testPhase4.js && node scripts/testPhase414.js && node scripts/testPhase418.js && node scripts/testPhase5B.js && node scripts/testPhase5C.js && node scripts/testPhase6A.js
-npm run build
-```
+Passing scripts (all under `scripts/`, invoked with `node`): `testCelebrationEffects.js`, `testClassStageAudio.js`, `testClassZoneMap.js`, `testEncounterThemes.js`, `testPhase1.js`, `testPhase2.js`, `testPhase3.js`, `testPhase4.js`, `testPhase412.js`, `testPhase414.js`, `testPhase418.js`, `testPhase46.js`, `testPhase5B.js`, `testPhase5C.js`, `testPhase6A.js`.
+
+The following are **actual failing executions**, not waived passes. Reasons below describe only the first failing assertion; later assertions remain unverified. Most target superseded UI/copy; modernize fixtures and assert current behavior without weakening gameplay/security tests.
+
+| Failing script | First observed failure |
+| --- | --- |
+| testNpcViewportFit.js | Old decision fixture expects dual stage/scene footer immediately; current decision defaults to evidence inspection. |
+| testPhase410.js | Expects “Sign-off complete!” rather than current Final Check wording. |
+| testPhase411.js | Expects removed pharmacy-mastery-pill markup; also contains removed quest-chip expectations. |
+| testPhase413.js | Expects PRE-MASTERY SIGN-OFF rather than FINAL CHECK (and old star denominator later). |
+| testPhase415.js | Expects old Pharmacy Intern/Junior Dispenser/etc. level titles rather than role-neutral titles. |
+| testPhase416.js | Reads nonexistent hotspot.desktopCoords/mobileCoords; current data uses position/mobilePosition. |
+| testPhase417.js | Expects old completion checkpoint/sign-off heading text. |
+| testPhase419.js | Expects “Complete Alex’s Sign-Off first” rather than Final Check. |
+| testPhase420.js | Expects mismatch reset timer; current matching deliberately keeps neutral editable selections until CHECK. |
+| testPhase421.js | Expects removed drawer-claim-pop marker. |
+| testPhase45.js | Expects BRIEFING in PharmacyMap; toolbar now belongs to Learn/mobile drawer. |
+| testPhase48.js | Expects four visible star slots and “4 / 4 Stars”; current completion caps display at three. |
+| testPhase49.js | Expects four radios at decision entry; evidence-first inspection intentionally hides them. |
+
+## Local browser evidence
+
+Used headless Chrome with a separate local demo fixture; no live account changes. Temporary server/browser were stopped and the disposable browser profile was removed.
+
+- **1280×800:** Profile identity + two stats + pods render without page overflow; sampled library rows are 56px. Shop stuck filter starts at y=12 beside the HUD, with ~448px reserved right clearance in the fixture.
+- **390×844:** Profile starts collapsed (drawer height 0), pair-library button y≈427; repeated toggle sequence true → false → true works. Avatar selection updates Equipped/notice. Stars tooltip fits x=35..355. Shop filter y≈61.6 below 56px header, no duplicate wallet or horizontal page overflow.
+- Desktop Zone Info and Field Guide render expected tabs; Stage 1 popover shows Pair Preview ON and starts the real lesson.
+- Primer fits **1280×800**, **390×844**, **360×740**; 390px footer bottom≈703, 360px footer bottom≈645. One spoken drug signaled at a time; no dancing mascot in preview.
+- Wrong-answer drawer shows both drug spellings and an enabled Continue with no horizontal overflow at 390px.
+- No runtime exceptions in those completed viewport flows. A complete mastery playthrough, every theme, every NPC viewport, all 400 pronunciation clips, authenticated cloud writes, account sign-in/out and deployed production were **not** fully exercised.
+
+## Prioritized next actions
+
+1. **Smoke-test deployed production (`lasaquest.vercel.app`):** migrations `01–09` are owner-confirmed applied; smoke-test authenticated sign-in, NPC checkpoint atomic rewards, seen-term cloud sync, and Vercel env/Beta flags on live production when convenient.
+2. **Restore the full regression baseline:** update the 13 obsolete fixtures/assertions above to current inspect/decide, three-star, toolbar and neutral-matching behavior; investigate any subsequent failures. Keep coverage for isolation, rewards, access control and Continue after errors.
+3. **Harden server authority:** canonical power-up costs/reward validation, profile currency-write boundaries, and atomic NPC reward path; use a reviewed migration and migration warning protocol.
+4. **Audio handoff:** have a knowledgeable reviewer spot-check medication pronunciations; fix Azure credentials only if legacy generation is needed; decide how to preserve the 702 untracked archive files. Rotate temporary provider credentials through their dashboards when appropriate, without embedding them in code.
+5. **Finish known consistency gaps:** sidebar four-star display, base-only Diff-Lock metadata, browser-wide class account isolation and class seen-term tracking. Validate intended behavior before changing namespaces.
+6. **Thesis sync:** use corrected bibliography and qualified claims from RESEARCH_BACKING. No claim of measured cognitive-load reduction or clinical efficacy is established by source audits.
+7. **Commit/deploy only when requested.** HEAD 43a14ae already contains the previous audio/engine work; only this audit's changes and the pre-existing archive are outstanding. BGM remains optional unimplemented work, not an automatic next phase.

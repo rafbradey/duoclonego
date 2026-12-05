@@ -17,6 +17,7 @@ import Shop from "./pages/Shop/Shop.jsx";
 import Profile from "./pages/Profile/Profile.jsx";
 import LessonSession from "./pages/Lesson/LessonSession.jsx";
 import TtsTestPage from "./pages/TtsTestPage/TtsTestPage.jsx";
+import AudioTestPage from "./pages/AudioTestPage/AudioTestPage.jsx";
 import CompletionPreview from "./pages/CompletionPreview/CompletionPreview.jsx";
 import ThemePreview from "./pages/ThemePreview/ThemePreview.jsx";
 import NotFound from "./pages/NotFound/NotFound.jsx";
@@ -48,6 +49,7 @@ function App() {
                 <Route path="/auth/confirm" element={<AuthConfirm />} />
                 <Route path="/completion-preview" element={<CompletionPreview />} />
                 <Route path="/theme-preview" element={<ThemePreview />} />
+                <Route path="/test-audio" element={<AudioTestPage />} />
 
                 {/* Authenticated routes guarded by ProtectedRoute */}
                 <Route element={<ProtectedRoute />}>

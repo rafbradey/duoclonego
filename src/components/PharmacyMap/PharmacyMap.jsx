@@ -1,8 +1,9 @@
 import { isAdminZonePreviewEnabled } from "../../services/adminPreviewService.js";
 import AppIcon from "../icons/AppIcon.jsx";
-import NodePreviewPopover, { buildStagePreviewModel, buildNpcPreviewModel } from "./NodePreviewPopover.jsx";
+import NodePreviewPopover, { buildStagePreviewModel, buildNpcPreviewModel, computePopoverPlacement } from "./NodePreviewPopover.jsx";
 import { playNodePopSound, playLockThudSound, playHotspotChimeSound, playNavTapSound } from "../../utils/uiSfx.js";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { X, Star, Check, Compass, Lock } from "lucide-react";
 import { isNpcAvailable, getNpcCaseById } from "../../services/npcService.js";
@@ -31,11 +32,13 @@ function StarBadge({ stars }) {
     );
 }
 
-export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked: unitUnlocked, prevUnitMastery, activeProgressionQuests = [], onAttemptLevel, onSelectNpc, hotspotsDisabled = false, onPreviewOpenChange, bottomSlot = null, classZone = null }) {
+export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked: unitUnlocked, activeProgressionQuests = [], onAttemptLevel, onSelectNpc, hotspotsDisabled = false, onPreviewOpenChange, bottomSlot = null, classZone = null }) {
     const [, refreshPreview] = useState(0);
     const isUnitUnlocked = unitUnlocked || (!classZone && isAdminZonePreviewEnabled(user));
     const [observation, setObservation] = useState(null);
+    const [observationPlacement, setObservationPlacement] = useState(null);
     const observationRef = useRef(null);
+    const observationAnchorRef = useRef(null);
     const [selectedNode, setSelectedNode] = useState(null);
     useEffect(() => { const update = () => { refreshPreview(n => n + 1); setSelectedNode(null); }; window.addEventListener("duoclongo:admin-preview-updated", update); return () => window.removeEventListener("duoclongo:admin-preview-updated", update); }, []);
     const [shakingId, setShakingId] = useState(null);
@@ -65,16 +68,42 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked:
     }, [observation]);
     useEffect(() => {
         if (!observation || suppressHotspots) return;
-        const objectiveBar = document.querySelector(".learn-bottom-dock") || document.querySelector(".learn-objective-bar");
-        const updateClearance = () => {
-            const rect = objectiveBar?.getBoundingClientRect();
-            if (rect?.height) observationRef.current?.style.setProperty("--hotspot-callout-bottom", `${window.innerHeight - rect.top + 12}px`);
+        const updatePlacement = () => {
+            const anchorEl = observationAnchorRef.current;
+            const anchorRect = anchorEl?.getBoundingClientRect?.() || observation.anchorRect;
+            if (!anchorRect) return;
+            const objective = (document.querySelector(".learn-bottom-dock") || document.querySelector(".learn-objective-bar"))?.getBoundingClientRect();
+            const mobileNav = document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect();
+            const reservedBottom = [objective, mobileNav]
+                .filter((r) => r && r.width > 0 && r.height > 0 && r.top > 0)
+                .map((r) => window.innerHeight - r.top + 12);
+            const isMobile = window.innerWidth <= 768;
+            const bubbleHeight = observationRef.current?.offsetHeight || 116;
+            const next = computePopoverPlacement({
+                anchorRect,
+                popoverWidth: isMobile ? Math.min(348, window.innerWidth - 32) : 340,
+                popoverHeight: bubbleHeight,
+                viewportWidth: window.innerWidth,
+                viewportHeight: window.innerHeight,
+                topClearance: isMobile ? 64 : 16,
+                bottomClearance: Math.max(16, ...reservedBottom),
+                edgeMargin: 16,
+                preferSide: "above"
+            });
+            setObservationPlacement(next);
         };
-        updateClearance();
-        const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateClearance) : null;
+        updatePlacement();
+        const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updatePlacement) : null;
+        if (observationRef.current) observer?.observe(observationRef.current);
+        const objectiveBar = document.querySelector(".learn-bottom-dock") || document.querySelector(".learn-objective-bar");
         if (objectiveBar) observer?.observe(objectiveBar);
-        window.addEventListener("resize", updateClearance);
-        return () => { observer?.disconnect(); window.removeEventListener("resize", updateClearance); };
+        window.addEventListener("resize", updatePlacement);
+        window.addEventListener("scroll", updatePlacement, true);
+        return () => {
+            observer?.disconnect();
+            window.removeEventListener("resize", updatePlacement);
+            window.removeEventListener("scroll", updatePlacement, true);
+        };
     }, [observation, suppressHotspots]);
     const classState = classZone ? getClassZoneMapState(classZone) : null;
     const levels = classState?.stages || unit.levels || [];
@@ -107,7 +136,7 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked:
             style={{ "--node-x": `${pin.x}%`, "--node-y": `${pin.y}%`, "--mobile-x": `${pin.mobilePos?.x ?? pin.x}%`, "--mobile-y": `${pin.mobilePos?.y ?? pin.y}%`, "--node-order": pathPoints.findIndex((point) => point.pin?.id === pin.id) }} onClick={(event) => openPreview(event, { id: pin.id, pin, model: buildNpcPreviewModel({ pin, availability, completed: npcCompleted, caseDef: getNpcCaseById(pin.id), isUnitUnlocked, unitIdx }) })}
             aria-label={`${pin.name}: ${!npcAvailable ? availability.statusLabel : npcCompleted ? "Assisted · Replay" : pin.checkpointLabel}`}>
             <span className="pharmacy-station-shadow" aria-hidden="true" /><span className="pharmacy-npc-medallion">
-                <span className="pharmacy-npc-node-portrait">{!npcAvailable ? <Lock size={22} strokeWidth={2} stroke="#94a3b8" className="pharmacy-node-lock-glyph" aria-hidden="true" /> : <NpcPortraitArt npcId={pin.id} alt="" className="pharmacy-npc-portrait-art" />}</span>
+                <span className="pharmacy-npc-node-portrait">{!npcAvailable ? <Lock size={22} strokeWidth={2} stroke="currentColor" className="pharmacy-node-lock-glyph" aria-hidden="true" /> : <NpcPortraitArt npcId={pin.id} alt="" className="pharmacy-npc-portrait-art" />}</span>
                 <span className="pharmacy-checkpoint-badge">{pin.gatesMastery ? "Final Check" : pin.checkpointKey?.toUpperCase()}</span>
                 {npcAvailable && npcCompleted && <AppIcon name="check-seal" className="pharmacy-npc-completed-mark" size={16} />}
             </span>
@@ -118,13 +147,6 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked:
 
     return (
         <section className={`pharmacy-zone${classZone ? " pharmacy-class-zone" : ""}`} style={{ "--zone-accent": zone.accentColor }} aria-label={classZone ? `${classZone.title} Class Zone pharmacy learning map` : `${zone.zoneName} pharmacy learning map`}>
-            {unitIdx > 0 && !isUnitUnlocked && prevUnitMastery && (
-                <div className="pharmacy-gate-banner" role="status">
-                    <AppIcon name="lock" size={20} />
-                    <p>Earn 3-Star Platinum (0 errors) in all {prevUnitMastery.totalLevels} stages of Zone {unitIdx} (<strong>{prevUnitMastery.earnedStars}/{prevUnitMastery.maxStars} Stars</strong>) to unlock {zone.zoneName}.</p>
-                </div>
-            )}
-
             <div className={`pharmacy-map-canvas ${!isUnitUnlocked ? "zone-locked" : ""}`}>
                 <PharmacyZoneBackdrop zoneKey={zone.zoneKey} isLocked={!isUnitUnlocked} />
                 {renderFloorPaths(pathPoints)}
@@ -133,7 +155,21 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked:
                     const desktopPos = hotspot.position || hotspot.desktopCoords || { x: hotspot.x, y: hotspot.y };
                     const mobilePos = hotspot.mobilePosition || hotspot.mobileCoords || desktopPos;
                     const selected = observation?.id === hotspot.id;
-                    return <button key={hotspot.id} type="button" className={`pharmacy-room-hotspot${selected ? " is-selected" : ""}`} style={{ "--hotspot-x": `${desktopPos.x}%`, "--hotspot-y": `${desktopPos.y}%`, "--hotspot-mobile-x": `${mobilePos.x}%`, "--hotspot-mobile-y": `${mobilePos.y}%` }} aria-label={`Inspect ${hotspot.label}${hotspot.mobileLabel ? ` / ${hotspot.mobileLabel}` : ""}`} aria-pressed={selected} onClick={() => { setSelectedNode(null); if (selected) playNavTapSound(); else playHotspotChimeSound(); setObservation((prev) => prev?.id === hotspot.id ? null : { ...hotspot, zoneKey: zone.zoneKey }); }}><AppIcon name="hotspot" size={14} /><span>{hotspot.label}</span></button>;
+                    const labelPosClass = `${desktopPos.y < 24 ? " is-flip-below" : ""}${desktopPos.x < 18 ? " is-align-left" : desktopPos.x > 82 ? " is-align-right" : ""}`;
+                    return <button key={hotspot.id} type="button" data-hotspot-id={hotspot.id} className={`pharmacy-room-hotspot${selected ? " is-selected" : ""}${labelPosClass}`} style={{ "--hotspot-x": `${desktopPos.x}%`, "--hotspot-y": `${desktopPos.y}%`, "--hotspot-mobile-x": `${mobilePos.x}%`, "--hotspot-mobile-y": `${mobilePos.y}%` }} aria-label={`Inspect ${hotspot.label}${hotspot.mobileLabel ? ` / ${hotspot.mobileLabel}` : ""}`} aria-pressed={selected} onClick={(event) => {
+                        setSelectedNode(null);
+                        if (selected) {
+                            playNavTapSound();
+                            observationAnchorRef.current = null;
+                            setObservation(null);
+                            setObservationPlacement(null);
+                        } else {
+                            playHotspotChimeSound();
+                            observationAnchorRef.current = event.currentTarget;
+                            const rect = event.currentTarget.getBoundingClientRect();
+                            setObservation({ ...hotspot, zoneKey: zone.zoneKey, anchorRect: rect });
+                        }
+                    }}><AppIcon name="hotspot" size={14} /><span>{hotspot.label}</span></button>;
                 })}
 
                 {levels.map((level, index) => {
@@ -148,9 +184,9 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked:
                     const previewData = { id: level.id, level, route, model: buildStagePreviewModel({ level, index, zone, done, stars, unlocked, isUnitUnlocked, unitIdx, needsSignOff, preMasteryNpcName: pins.find((pin) => pin.gatesMastery)?.name.split(" (")[0] }) };
                     const state = !unlocked ? "locked" : done ? "completed" : "active";
                     const nodeGlyph = done
-                        ? <Check size={25} strokeWidth={2.75} stroke="#ffffff" className="pharmacy-node-check-glyph" />
+                        ? <Check size={25} strokeWidth={2.75} stroke="currentColor" className="pharmacy-node-check-glyph" />
                         : mastery ? <AppIcon name="trophy" size={26} />
-                        : <Star size={25} strokeWidth={2.2} stroke="#ffffff" fill="none" className="pharmacy-node-star-glyph" />;
+                            : <Star size={25} strokeWidth={2.2} stroke="currentColor" fill="none" className="pharmacy-node-star-glyph" />;
                     return (
                         <Fragment key={level.id}><div id={classZone ? `class-${classZone.code}-${level.id}` : level.id} data-node-id={level.id} data-before-npc={pins.some((pin) => pin.pathInsertAfterIndex === index) || undefined} tabIndex={-1} className={`pharmacy-map-node ${state}${shakingId === level.id ? " is-shaking" : ""}${done && stars === 4 ? " platinum" : ""} ${mastery ? "capstone" : ""}`} style={{ "--node-x": `${pos.x}%`, "--node-y": `${pos.y}%`, "--mobile-x": `${mobileNodePositions[index]?.x ?? pos.x}%`, "--mobile-y": `${mobileNodePositions[index]?.y ?? pos.y}%`, "--node-order": pathPoints.findIndex((point) => point.levelIndex === index), "--node-column": index % 2 + 1 }} onFocus={() => { if (!classZone) window.dispatchEvent(new CustomEvent("duoclongo:active-level", { detail: { levelId: level.id } })); }}>
                             <span className="pharmacy-station-shadow" aria-hidden="true" /><div className="pharmacy-node-control">
@@ -159,7 +195,7 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked:
                                         {nodeGlyph}
                                     </Link>
                                 ) : (
-                                    <button type="button" className="pharmacy-node-circle" aria-disabled="true" onClick={(event) => openPreview(event, previewData)} aria-label={mastery && needsSignOff ? `${level.title}: Final Check Needed with ${pins.find((pin) => pin.gatesMastery)?.name}` : `${level.title} is locked`}><Lock size={24} strokeWidth={2} stroke="#94a3b8" className="pharmacy-node-lock-glyph" aria-hidden="true" /></button>
+                                    <button type="button" className="pharmacy-node-circle" aria-disabled="true" onClick={(event) => openPreview(event, previewData)} aria-label={mastery && needsSignOff ? `${level.title}: Final Check Needed with ${pins.find((pin) => pin.gatesMastery)?.name}` : `${level.title} is locked`}><Lock size={24} strokeWidth={2} stroke="currentColor" className="pharmacy-node-lock-glyph" aria-hidden="true" /></button>
                                 )}
                                 {targetQuests.length > 0 && <span className="pharmacy-node-quest" role="img" aria-label={`Quest: ${targetQuests.map((quest) => quest.title).join(", ")}`} title={targetQuests.map((quest) => quest.title).join(" · ")}><Compass size={13} /></span>}
                             </div>
@@ -177,7 +213,15 @@ export default function PharmacyMap({ unit, unitIdx, zone, user, isUnitUnlocked:
                 if (selectedNode.level) { const level = selectedNode.level; onAttemptLevel?.(event, level); }
                 else { const pin = selectedNode.pin; onSelectNpc?.(pin); }
             }} />}
-            {observation && !suppressHotspots && <aside ref={observationRef} className="pharmacy-hotspot-bubble" role="status"><img src={getPillyAsset("thinking")} alt="Pilly" /><div><strong><span className="hotspot-desktop-copy">{observation.label}</span><span className="hotspot-mobile-copy">{observation.mobileLabel || observation.label}</span></strong><p><span className="hotspot-desktop-copy">{observation.observation}</span><span className="hotspot-mobile-copy">{observation.mobileObservation || observation.observation}</span></p></div><button type="button" onClick={() => { playNavTapSound(); setObservation(null); }} aria-label="Close observation"><X size={15} /></button></aside>}
+            {observation && !suppressHotspots && (() => {
+                const bubble = <aside ref={observationRef} data-hotspot-tooltip data-side={observationPlacement?.side || "above"} className={`pharmacy-hotspot-bubble is-anchored side-${observationPlacement?.side || "above"}`} style={observationPlacement ? { left: observationPlacement.left, top: observationPlacement.top, width: observationPlacement.width, maxHeight: observationPlacement.maxHeight, "--caret-x": `${observationPlacement.caretX}px` } : undefined} role="status">
+                    <span className="pharmacy-hotspot-caret" aria-hidden="true" />
+                    <img src={getPillyAsset("thinking")} alt="Pilly" />
+                    <div><strong><span className="hotspot-desktop-copy">{observation.label}</span><span className="hotspot-mobile-copy">{observation.mobileLabel || observation.label}</span></strong><p><span className="hotspot-desktop-copy">{observation.observation}</span><span className="hotspot-mobile-copy">{observation.mobileObservation || observation.observation}</span></p></div>
+                    <button type="button" onClick={() => { playNavTapSound(); observationAnchorRef.current = null; setObservation(null); setObservationPlacement(null); }} aria-label="Close observation"><X size={15} /></button>
+                </aside>;
+                return typeof document === "undefined" ? bubble : createPortal(bubble, document.body);
+            })()}
         </section>
     );
 }

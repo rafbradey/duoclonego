@@ -1,0 +1,63 @@
+import { isCelebrationMuted, setCelebrationMuted } from "./celebrationEffects.js";
+export const isSfxMuted = () => isCelebrationMuted();
+export const setSfxMuted = (muted) => setCelebrationMuted(muted);
+export const toggleSfxMuted = () => { const muted = !isSfxMuted(); setSfxMuted(muted); return muted; };
+let context, owner, lastTypeTick = -Infinity;
+const active = new Set();
+function stopActive() { active.forEach((stop) => stop()); }
+function onMute(event) { if (event.detail?.muted) stopActive(); }
+function cue(notes, { forceUnmuted = false } = {}) {
+    if ((!forceUnmuted && isSfxMuted()) || typeof window === "undefined") return;
+    const requestedAt = Date.now();
+    try {
+        if (owner !== window) { owner?.removeEventListener?.("duoclongo:sfx-mute-changed", onMute); stopActive(); context = null; owner = window; owner.addEventListener?.("duoclongo:sfx-mute-changed", onMute); }
+        if (!context || context.state === "closed") { const Audio = window.AudioContext || window.webkitAudioContext; if (!Audio) return; context = new Audio(); }
+        const ctx = context;
+        const schedule = () => {
+            if (ctx.state !== "running" || Date.now() - requestedAt > 150 || (!forceUnmuted && isSfxMuted())) return;
+            notes.forEach(([from, to, duration, gain, delay = 0, type = "sine"]) => {
+                let osc, volume;
+                const cleanup = () => { try { osc?.disconnect(); } catch { /* Already released. */ } try { volume?.disconnect(); } catch { /* Already released. */ } active.delete(stop); };
+                const stop = () => { try { osc?.stop(); } catch { /* Already ended. */ } cleanup(); };
+                try {
+                    osc = ctx.createOscillator(); volume = ctx.createGain(); active.add(stop);
+                    const start = ctx.currentTime + delay;
+                    osc.type = type; osc.frequency.setValueAtTime(from, start); osc.frequency.exponentialRampToValueAtTime(to, start + duration);
+                    volume.gain.setValueAtTime(.0001, start); volume.gain.exponentialRampToValueAtTime(gain, start + .006); volume.gain.exponentialRampToValueAtTime(.0001, start + duration);
+                    osc.connect(volume); volume.connect(ctx.destination); osc.onended = cleanup; osc.start(start); osc.stop(start + duration + .01);
+                } catch { stop(); }
+            });
+        };
+        if (ctx.state === "running") schedule();
+        else if (ctx.state === "suspended") Promise.resolve(ctx.resume()).then(schedule).catch(() => {});
+    } catch { /* Autoplay, unavailable and interrupted audio must never break a UI action. */ }
+}
+export const playNavTapSound = (options) => cue([[780, 980, .045, .045]], options);
+export const playNodePopSound = (options) => cue([[420, 660, .085, .07]], options);
+export const playLockThudSound = (options) => cue([[155, 105, .12, .065, 0, "triangle"], [95, 95, .06, .025, .065]], options);
+export const playQuestClaimSound = (options) => cue([523.25, 659.25, 783.99, 1046.5].map((n,i) => [n,n,.16,.08,i*.08]), options);
+export const playPurchaseSound = (options) => cue([[987.77,987.77,.16,.075], [1318.51,1318.51,.17,.06,.11], [2637.02,2637.02,.15,.015,.11]], options);
+export const playEquipWhooshSound = (options) => cue([[260,720,.15,.06,0,"triangle"], [1046.5,1046.5,.1,.03,.11]], options);
+export function playDialogueBlipSound({ side = "left", kind = "type", ...options } = {}) {
+    if (kind === "type") { if (Date.now() - lastTypeTick < 55) return; lastTypeTick = Date.now(); }
+    const frequency = kind === "advance" ? 620 : side === "right" ? 460 : 540;
+    cue([[frequency,frequency,kind === "advance" ? .04 : .026,kind === "advance" ? .04 : .02]], options);
+}
+export const playHotspotChimeSound = (options) => cue([[659.25,659.25,.11,.055], [987.77,987.77,.1,.04,.06]], options);
+
+// Matching owns its internal feedback; no grading or heart side effects.
+export const playMatchSelectSound = (options) => cue([[660, 880, .05, .035]], options);
+export function getMatchChimeNotes(matchedCount = 1, totalPairs = 4) {
+    const total = Number.isFinite(Number(totalPairs)) ? Math.max(1, Number(totalPairs)) : 4;
+    const count = Number.isFinite(Number(matchedCount)) ? Math.min(total, Math.max(1, Number(matchedCount))) : 1;
+    const pitch = 2 ** ((total > 1 ? (count - 1) / (total - 1) * 3 : 0) / 12);
+    return [523.25 * pitch, 659.25 * pitch];
+}
+export function playMatchSuccessSound({ matchedCount = 1, totalPairs = 4, ...options } = {}) {
+    cue(getMatchChimeNotes(matchedCount, totalPairs).map((n, index) => [n, n, .13, .045, index * .07]), options);
+}
+export const playMatchMismatchSound = (options) => cue([[135, 85, .065, .04, 0, "triangle"], [115, 75, .075, .035, .09, "triangle"]], options);
+export const playHeartLossSound = (options) => cue([[310, 190, .13, .03, 0, "triangle"]], options);
+
+// Final board resolution replaces (rather than layers over) the intermediate pair chime.
+export const playMatchCompleteFlourish = (options) => cue([523.25, 659.25, 783.99, 1046.5].map((n, index) => [n, n, .13, .065, index * .07]), options);

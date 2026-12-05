@@ -1,4 +1,5 @@
 import { isCelebrationMuted, setCelebrationMuted } from "./celebrationEffects.js";
+import { playStudioSfx } from "../services/sfxBankService.js";
 export const isSfxMuted = () => isCelebrationMuted();
 export const setSfxMuted = (muted) => setCelebrationMuted(muted);
 export const toggleSfxMuted = () => { const muted = !isSfxMuted(); setSfxMuted(muted); return muted; };
@@ -32,12 +33,30 @@ function cue(notes, { forceUnmuted = false } = {}) {
         else if (ctx.state === "suspended") Promise.resolve(ctx.resume()).then(schedule).catch(() => {});
     } catch { /* Autoplay, unavailable and interrupted audio must never break a UI action. */ }
 }
-export const playNavTapSound = (options) => cue([[780, 980, .045, .045]], options);
-export const playNodePopSound = (options) => cue([[420, 660, .085, .07]], options);
-export const playLockThudSound = (options) => cue([[155, 105, .12, .065, 0, "triangle"], [95, 95, .06, .025, .065]], options);
-export const playQuestClaimSound = (options) => cue([523.25, 659.25, 783.99, 1046.5].map((n,i) => [n,n,.16,.08,i*.08]), options);
-export const playPurchaseSound = (options) => cue([[987.77,987.77,.16,.075], [1318.51,1318.51,.17,.06,.11], [2637.02,2637.02,.15,.015,.11]], options);
-export const playEquipWhooshSound = (options) => cue([[260,720,.15,.06,0,"triangle"], [1046.5,1046.5,.1,.03,.11]], options);
+export const playNavTapSound = (options) => {
+    if (playStudioSfx("nav_tap", options).played) return;
+    cue([[780, 980, .045, .045]], options);
+};
+export const playNodePopSound = (options) => {
+    if (playStudioSfx("nav_tap", { ...options, playbackRate: 1.12, gain: 0.36 }).played) return;
+    cue([[420, 660, .085, .07]], options);
+};
+export const playLockThudSound = (options) => {
+    if (playStudioSfx("incorrect", { ...options, gain: 0.42 }).played) return;
+    cue([[155, 105, .12, .065, 0, "triangle"], [95, 95, .06, .025, .065]], options);
+};
+export const playQuestClaimSound = (options) => {
+    if (playStudioSfx("quest_claim", options).played) return;
+    cue([523.25, 659.25, 783.99, 1046.5].map((n,i) => [n,n,.16,.08,i*.08]), options);
+};
+export const playPurchaseSound = (options) => {
+    if (playStudioSfx("purchase", options).played) return;
+    cue([[987.77,987.77,.16,.075], [1318.51,1318.51,.17,.06,.11], [2637.02,2637.02,.15,.015,.11]], options);
+};
+export const playEquipWhooshSound = (options) => {
+    if (playStudioSfx("equip_whoosh", options).played) return;
+    cue([[260,720,.15,.06,0,"triangle"], [1046.5,1046.5,.1,.03,.11]], options);
+};
 export function playDialogueBlipSound({ side = "left", kind = "type", ...options } = {}) {
     if (kind === "type") { if (Date.now() - lastTypeTick < 55) return; lastTypeTick = Date.now(); }
     const frequency = kind === "advance" ? 620 : side === "right" ? 460 : 540;
@@ -46,7 +65,10 @@ export function playDialogueBlipSound({ side = "left", kind = "type", ...options
 export const playHotspotChimeSound = (options) => cue([[659.25,659.25,.11,.055], [987.77,987.77,.1,.04,.06]], options);
 
 // Matching owns its internal feedback; no grading or heart side effects.
-export const playMatchSelectSound = (options) => cue([[660, 880, .05, .035]], options);
+export const playMatchSelectSound = (options) => {
+    if (playStudioSfx("nav_tap", { ...options, playbackRate: 1.08, gain: 0.28 }).played) return;
+    cue([[660, 880, .05, .035]], options);
+};
 export function getMatchChimeNotes(matchedCount = 1, totalPairs = 4) {
     const total = Number.isFinite(Number(totalPairs)) ? Math.max(1, Number(totalPairs)) : 4;
     const count = Number.isFinite(Number(matchedCount)) ? Math.min(total, Math.max(1, Number(matchedCount))) : 1;
@@ -54,10 +76,23 @@ export function getMatchChimeNotes(matchedCount = 1, totalPairs = 4) {
     return [523.25 * pitch, 659.25 * pitch];
 }
 export function playMatchSuccessSound({ matchedCount = 1, totalPairs = 4, ...options } = {}) {
+    const total = Number.isFinite(Number(totalPairs)) ? Math.max(1, Number(totalPairs)) : 4;
+    const count = Number.isFinite(Number(matchedCount)) ? Math.min(total, Math.max(1, Number(matchedCount))) : 1;
+    const pitch = 2 ** ((total > 1 ? (count - 1) / (total - 1) * 3 : 0) / 12);
+    if (playStudioSfx("match_success", { ...options, playbackRate: pitch }).played) return;
     cue(getMatchChimeNotes(matchedCount, totalPairs).map((n, index) => [n, n, .13, .045, index * .07]), options);
 }
-export const playMatchMismatchSound = (options) => cue([[135, 85, .065, .04, 0, "triangle"], [115, 75, .075, .035, .09, "triangle"]], options);
-export const playHeartLossSound = (options) => cue([[310, 190, .13, .03, 0, "triangle"]], options);
+export const playMatchMismatchSound = (options) => {
+    if (playStudioSfx("incorrect", { ...options, gain: 0.44 }).played) return;
+    cue([[135, 85, .065, .04, 0, "triangle"], [115, 75, .075, .035, .09, "triangle"]], options);
+};
+export const playHeartLossSound = (options) => {
+    if (playStudioSfx("heart_loss", options).played) return;
+    cue([[310, 190, .13, .03, 0, "triangle"]], options);
+};
 
 // Final board resolution replaces (rather than layers over) the intermediate pair chime.
-export const playMatchCompleteFlourish = (options) => cue([523.25, 659.25, 783.99, 1046.5].map((n, index) => [n, n, .13, .065, index * .07]), options);
+export const playMatchCompleteFlourish = (options) => {
+    if (playStudioSfx("match_complete", options).played) return;
+    cue([523.25, 659.25, 783.99, 1046.5].map((n, index) => [n, n, .13, .065, index * .07]), options);
+};

@@ -3,12 +3,13 @@ import { playNavTapSound } from "../../utils/uiSfx.js";
 import "./SidebarNav.css"
 import {NavLink} from "react-router";
 
-function SidebarNav({ icon: Icon, iconName, iconSize = 24, link, text, badgeCount = 0, badgeLabel, onClick }) {
+function SidebarNav({ icon: Icon, iconName, iconSize = 24, link, text, badgeCount = 0, badgeLabel, dataOnboardingTarget, onClick }) {
     const badgeText = badgeCount > 99 ? "99+" : String(badgeCount);
     return (
         <div className="bar-link-item">
             <NavLink
                 to={link}
+                data-onboarding-target={dataOnboardingTarget || undefined}
                 onClick={(event) => { playNavTapSound(); onClick?.(event); }}
                 aria-label={badgeCount > 0 && badgeLabel ? `${text}, ${badgeLabel}` : undefined}
                 className={({ isActive }) =>

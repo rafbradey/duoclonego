@@ -15,9 +15,6 @@
 .pharmacy-zone-actions .pharmacy-briefing-button { color: var(--ui-accent-ink); }
 .pharmacy-zone-actions button:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
 .pharmacy-action-emblem { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
-.pharmacy-gate-banner { position: absolute; top: 7rem; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: .5rem; width: min(490px, calc(100% - 2rem)); padding: .6rem .8rem; border-radius: 14px; background: var(--bg-surface); backdrop-filter: blur(15px); color: var(--ui-ink); }
-.pharmacy-gate-banner p { margin: 0; font-size: .75rem; line-height: 1.5; }
-.pharmacy-gate-banner svg { flex-shrink: 0; }
 .pharmacy-path-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
 .pharmacy-path-overlay path { fill: none; stroke-width: 3px; stroke-linecap: round; }
 .pharmacy-path-overlay .segment-completed { stroke: var(--zone-accent); filter: drop-shadow(0 0 4px var(--zone-accent)); }
@@ -25,19 +22,24 @@
 .pharmacy-path-overlay .segment-locked { stroke: var(--ui-accent-ink); stroke-dasharray: 2 7; opacity: 0.48; }
 .mobile-path { display: none; }
 .pharmacy-map-node { position: absolute; left: var(--node-x); top: var(--node-y); transform: translate(-50%, -50%); width: 106px; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; scroll-margin-block: 130px; border-radius: 12px; }
-.pharmacy-map-node:focus-visible { outline: 3px solid var(--zone-accent); outline-offset: 7px; }
+.pharmacy-map-node:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 7px; }
 .pharmacy-node-control { position: relative; flex-shrink: 0; }
 .pharmacy-station-shadow { position: absolute; top: 47px; left: 50%; transform: translateX(-50%); width: 76px; height: 16px; border-radius: 50%; background: var(--bg-page); filter: blur(4px); pointer-events: none; }
-.pharmacy-node-circle { display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border: 3px solid var(--border-color); outline: 2px solid color-mix(in srgb, var(--ui-ink) 9%, transparent); outline-offset: 3px; border-radius: 50%; background: var(--bg-surface); color: var(--ui-ink); text-decoration: none; box-shadow: 0 5px 0 var(--color-primary), 0 10px 16px #0005; }
-.pharmacy-map-node.active .pharmacy-node-circle { background: var(--color-primary); border-color: var(--color-primary); color: var(--ui-on-primary); animation: pharmacy-node-pulse 2.4s ease-in-out infinite; }
-.pharmacy-map-node.completed .pharmacy-node-circle { background: var(--ui-soft); border-color: var(--color-primary); color: var(--ui-ink); }
-.pharmacy-map-node.platinum .pharmacy-node-circle { background: linear-gradient(145deg, var(--bg-surface), var(--bg-surface)); border-color: var(--color-primary); color: var(--ui-accent-ink); box-shadow: 0 4px 0 var(--color-primary), 0 0 20px color-mix(in srgb, var(--color-primary) 33%, transparent); }
-.pharmacy-map-node.locked .pharmacy-node-circle { cursor: not-allowed; opacity: .75; }
-.pharmacy-map-node.capstone .pharmacy-node-circle { outline-color: var(--color-primary); }
-.pharmacy-node-circle[href]:hover { filter: brightness(1.15); }
-.pharmacy-node-circle[href]:focus-visible { outline: 3px solid var(--text-white); outline-offset: 5px; }
+.pharmacy-node-circle { display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border: 3px solid var(--border-color); outline: 2px solid color-mix(in srgb, var(--ui-ink) 10%, transparent); outline-offset: 3px; border-radius: 50%; background: var(--bg-surface); color: var(--ui-ink); text-decoration: none; box-shadow: 0 5px 0 var(--color-primary-shadow), var(--shadow-md); transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease, box-shadow 160ms ease; }
+.pharmacy-map-node.active .pharmacy-node-circle { background: var(--color-primary); border-color: var(--color-primary-hover); color: var(--ui-on-primary); box-shadow: 0 5px 0 var(--color-primary-shadow), 0 0 18px color-mix(in srgb, var(--color-primary) 32%, transparent); animation: pharmacy-node-pulse 2.4s ease-in-out infinite; }
+.pharmacy-map-node.active .pharmacy-node-circle[href]:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); color: var(--ui-on-primary); }
+.pharmacy-map-node.completed .pharmacy-node-circle { background: color-mix(in srgb, var(--color-primary) 22%, var(--bg-surface)); border-color: var(--color-primary); color: var(--ui-accent-ink); box-shadow: 0 4px 0 var(--color-primary-shadow), var(--shadow-md); }
+.pharmacy-map-node.completed .pharmacy-node-circle[href]:hover { background: color-mix(in srgb, var(--color-primary) 32%, var(--bg-surface)); border-color: var(--color-primary-hover); }
+.pharmacy-map-node.platinum .pharmacy-node-circle { background: linear-gradient(145deg, color-mix(in srgb, var(--color-primary) 26%, var(--bg-surface)), color-mix(in srgb, var(--color-secondary) 24%, var(--bg-surface))); border-color: var(--color-secondary); color: var(--ui-accent-ink); box-shadow: 0 4px 0 var(--color-primary-shadow), 0 0 20px color-mix(in srgb, var(--color-primary) 36%, transparent); }
+.pharmacy-map-node.platinum .pharmacy-node-circle[href]:hover { border-color: var(--color-secondary-hover, var(--color-primary-hover)); }
+.pharmacy-map-node.locked .pharmacy-node-circle { cursor: not-allowed; opacity: .82; background: color-mix(in srgb, var(--bg-surface) 92%, var(--bg-page)); border-color: var(--border-color); color: var(--ui-muted); box-shadow: 0 4px 0 var(--border-color), var(--shadow-md); }
+.pharmacy-map-node.capstone .pharmacy-node-circle { outline-color: var(--color-secondary); }
+.pharmacy-node-circle[href]:hover { transform: translateY(-1px); }
+.pharmacy-node-circle[href]:focus-visible { outline: 3px solid var(--color-primary-hover); outline-offset: 5px; }
 .pharmacy-node-quest { position: absolute; top: -6px; right: -7px; width: 22px; height: 22px; display: grid; place-items: center; background: var(--color-primary); border: 2px solid var(--bg-surface); border-radius: 50%; color: var(--ui-on-primary); }
-.pharmacy-stage-label, .pharmacy-star-badge, .pharmacy-xp-tag, .pharmacy-locked-label { padding: 2px 6px; border-radius: 7px; background: var(--bg-surface); backdrop-filter: blur(4px); color: var(--text-white); font-size: .58rem; font-weight: 800; line-height: 1.4; }
+.pharmacy-stage-label, .pharmacy-star-badge, .pharmacy-xp-tag, .pharmacy-locked-label { padding: 2px 6px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent); background: var(--bg-surface); backdrop-filter: blur(4px); color: var(--text-white); font-size: .58rem; font-weight: 800; line-height: 1.4; }
+.pharmacy-map-node.active .pharmacy-stage-label { border-color: color-mix(in srgb, var(--color-primary) 55%, var(--border-color)); color: var(--ui-accent-ink); }
+.pharmacy-map-node.platinum .pharmacy-stage-label { border-color: color-mix(in srgb, var(--color-secondary) 55%, var(--border-color)); }
 .pharmacy-stage-label { letter-spacing: .06em; }
 .pharmacy-class-stage-caption { max-width: 100%; padding: 2px 6px; border-radius: 7px; background: var(--bg-surface); color: var(--text-white); font-size: .58rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .pharmacy-map-node:hover, .pharmacy-map-node:focus-within { z-index: 4; }
@@ -55,7 +57,7 @@
 .pharmacy-npc-node.active .pharmacy-npc-node-portrait { animation: pharmacy-npc-pulse 2.2s ease-in-out infinite; }
 .pharmacy-npc-node.premastery .pharmacy-npc-node-portrait { border-color: var(--color-primary); box-shadow: 0 4px 0 #8d7327; }
 .pharmacy-npc-node.locked { cursor: not-allowed; }
-.pharmacy-npc-node.locked .pharmacy-npc-node-portrait { border-style: dashed; border-color: var(--border-color); box-shadow: 0 3px 0 var(--border-color); opacity: .78; }
+.pharmacy-npc-node.locked .pharmacy-npc-node-portrait { border-style: dashed; border-color: var(--border-color); box-shadow: 0 3px 0 var(--border-color); color: var(--ui-muted); opacity: .78; }
 .pharmacy-npc-node.completed .pharmacy-npc-node-portrait { border-color: var(--color-primary); }
 .pharmacy-checkpoint-badge { position: absolute; top: -6px; right: -8px; min-width: 22px; height: 20px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-primary); color: var(--ui-on-primary); border: 2px solid var(--bg-page); font-size: .56rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
 .pharmacy-npc-node.premastery .pharmacy-checkpoint-badge { background: var(--color-primary); color: var(--ui-on-primary); }
@@ -69,19 +71,26 @@
 
 .pharmacy-room-hotspot { position: absolute; left: var(--hotspot-x); top: var(--hotspot-y); z-index: 2; transform: translate(-50%, -50%); display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid color-mix(in srgb, var(--ui-ink) 27%, transparent); border-radius: 50%; color: var(--ui-accent-ink); background: var(--bg-surface); backdrop-filter: blur(8px); cursor: pointer; animation: pharmacy-prop-pulse 3s ease-in-out infinite; }
 .pharmacy-room-hotspot.is-selected { border-color: var(--zone-accent); background: color-mix(in srgb, var(--zone-accent) 32%, var(--bg-surface)); color: var(--ui-ink); }
-.pharmacy-room-hotspot > span { position: absolute; bottom: calc(100% + 5px); padding: 3px 6px; border-radius: 6px; background: var(--bg-surface); font-size: .65rem; white-space: nowrap; opacity: 0; pointer-events: none; }
+.pharmacy-room-hotspot > span { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 3px 6px; border-radius: 6px; background: var(--bg-surface); font-size: .65rem; white-space: nowrap; opacity: 0; pointer-events: none; border: 1px solid var(--border-color); }
+.pharmacy-room-hotspot.is-flip-below > span { bottom: auto; top: calc(100% + 6px); }
+.pharmacy-room-hotspot.is-align-left > span { left: 0; transform: none; }
+.pharmacy-room-hotspot.is-align-right > span { left: auto; right: 0; transform: none; }
 .pharmacy-room-hotspot:is(:hover,:focus-visible) > span { opacity: 1; }
 .pharmacy-room-hotspot:focus-visible { outline: 3px solid var(--zone-accent); outline-offset: 3px; }
-.pharmacy-hotspot-bubble { pointer-events: none; position: absolute; left: 1rem; bottom: 7.5rem; z-index: 54; display: flex; align-items: center; gap: .5rem; width: min(380px, calc(100% - 2rem)); padding: .65rem; border: 1px solid color-mix(in srgb, var(--ui-ink) 13%, transparent); border-radius: 16px; background: var(--bg-surface); backdrop-filter: blur(16px); color: var(--text-white); box-shadow: 0 8px 30px #0004; }
+.pharmacy-hotspot-bubble { pointer-events: auto; position: fixed; z-index: 8850; box-sizing: border-box; display: flex; align-items: flex-start; gap: .55rem; width: min(340px, calc(100vw - 32px)); padding: .7rem .75rem; border: 1px solid color-mix(in srgb, var(--ui-ink) 18%, var(--border-color)); border-radius: 16px; background: var(--bg-surface); backdrop-filter: blur(16px); color: var(--text-white); box-shadow: var(--shadow-md); }
+.pharmacy-hotspot-bubble > div { min-width: 0; flex: 1; }
+.pharmacy-hotspot-caret { position: absolute; left: var(--caret-x, 50%); width: 12px; height: 12px; background: var(--bg-surface); border: solid color-mix(in srgb, var(--ui-ink) 18%, var(--border-color)); transform: translateX(-50%) rotate(45deg); }
+.pharmacy-hotspot-bubble.side-below .pharmacy-hotspot-caret { top: -7px; border-width: 1px 0 0 1px; }
+.pharmacy-hotspot-bubble.side-above .pharmacy-hotspot-caret { bottom: -7px; border-width: 0 1px 1px 0; }
 .pharmacy-hotspot-bubble img { width: 32px; height: 32px; object-fit: contain; border-radius: 50%; background: color-mix(in srgb, var(--ui-ink) 3%, transparent); flex-shrink: 0; }
-.pharmacy-hotspot-bubble strong { font-size: .65rem; color: var(--ui-accent-ink); }
-.pharmacy-hotspot-bubble p { font-size: .75rem; line-height: 1.45; margin: .2rem 0 0; }
+.pharmacy-hotspot-bubble strong { font-size: .68rem; color: var(--ui-accent-ink); }
+.pharmacy-hotspot-bubble p { font-size: .75rem; line-height: 1.45; margin: .2rem 0 0; overflow-wrap: anywhere; }
 .pharmacy-hotspot-bubble button { pointer-events: auto; align-self: flex-start; flex-shrink: 0; display: grid; place-items: center; min-width: 28px; min-height: 28px; color: var(--ui-muted); cursor: pointer; }
 .hotspot-mobile-copy { display: none; }
 .pharmacy-mobile-zone-footer { display: none; }
 
 @keyframes floorPathFlow { to { stroke-dashoffset: -28; } }
-@keyframes pharmacy-node-pulse { 50% { box-shadow: 0 4px 0 var(--color-primary), 0 0 0 8px color-mix(in srgb, var(--color-primary) 13%, transparent); } }
+@keyframes pharmacy-node-pulse { 50% { box-shadow: 0 5px 0 var(--color-primary-shadow), 0 0 0 8px color-mix(in srgb, var(--color-primary) 18%, transparent); } }
 @keyframes pharmacy-prop-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-primary) 6%, transparent); } }
 
 @media (min-width: 769px) { .pharmacy-zone { min-height: 100dvh; } }
@@ -106,10 +115,8 @@
     .pharmacy-room-hotspot > span { display: none; }
     .hotspot-desktop-copy { display: none; }
     .hotspot-mobile-copy { display: inline; }
-    .pharmacy-hotspot-bubble { position: fixed; left: 0.75rem; right: 0.75rem; width: auto; max-width: 420px; margin-inline: auto; bottom: var(--hotspot-callout-bottom, calc(var(--mobile-nav-height, 64px) + 5.5rem + env(safe-area-inset-bottom, 0px))); max-height: max(44px, calc(100dvh - var(--hotspot-callout-bottom, 10rem) - 64px)); overflow-y: auto; pointer-events: auto; z-index: 62; padding: 0.65rem 0.75rem; box-sizing: border-box; }
-    .pharmacy-hotspot-bubble > div { min-width: 0; flex: 1; }
-    .pharmacy-hotspot-bubble p { overflow-wrap: anywhere; font-size: 0.76rem; line-height: 1.42; }
-    .pharmacy-gate-banner { position: static; transform: none; top: auto; left: auto; width: calc(100% - 1rem); margin: .6rem auto .5rem; z-index: auto; box-sizing: border-box; }
+    .pharmacy-hotspot-bubble { overflow-y: auto; z-index: 8850; padding: 0.65rem 0.75rem; }
+    .pharmacy-hotspot-bubble p { font-size: 0.76rem; line-height: 1.42; }
 }
 @media (prefers-reduced-motion: reduce) { .pharmacy-path-overlay .segment-active, .pharmacy-map-node.active .pharmacy-node-circle, .pharmacy-npc-node.active .pharmacy-npc-node-portrait, .pharmacy-room-hotspot { animation: none; } }
 @media (max-width: 768px) and (prefers-reduced-motion: reduce) { .pharmacy-room-hotspot::after { animation: none; opacity: .25; } }

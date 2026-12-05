@@ -846,8 +846,13 @@
 
 /* Mobile viewport clearance and compact layout. */
 .shop-filter-sentinel { height: 1px; flex-shrink: 0; margin-bottom: -1.75rem; }
-.shop-storefront-bar { top: 0.75rem; z-index: 35; box-sizing: border-box; transition: background-color 0.2s ease, box-shadow 0.2s ease, padding-right 0.2s ease; }
-@media (min-width: 769px) { .shop-storefront-bar.is-stuck { padding-right: var(--shop-hud-clearance, 26rem); } }
+.shop-storefront-bar { top: 0.75rem; z-index: 35; box-sizing: border-box; width: 100%; transition: background-color 0.2s ease, box-shadow 0.2s ease, width 0.2s ease, max-width 0.2s ease; }
+@media (min-width: 769px) {
+    .shop-storefront-bar.is-stuck {
+        width: calc(100% - var(--shop-hud-clearance, 26rem));
+        max-width: calc(100% - var(--shop-hud-clearance, 26rem));
+    }
+}
 @media (max-width: 768px) { .shop-storefront-bar { top: calc(var(--mobile-hud-height, 56px) + 0.35rem); } }
 @media (prefers-reduced-motion: reduce) { .shop-storefront-bar { transition: none; } }
 

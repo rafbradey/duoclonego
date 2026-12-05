@@ -87,9 +87,9 @@ export function evaluateAnswer(question, selectedAnswer) {
         const targetTallMan = String(question.tallManName || "").trim();
 
         if (isMastery) {
-            // Unit Mastery Mode: Learner must independently produce the full Tall Man name.
-            // Capitalization is strictly evaluated (case-sensitive) to test orthographic retrieval.
-            const isCorrect = inputTrimmed === targetTallMan;
+            // Unit Mastery Mode: Evaluate free-text medication retrieval case-insensitively
+            // so lowercase and mixed Tall Man typing are both accepted reliably.
+            const isCorrect = inputTrimmed.toLowerCase() === targetTallMan.toLowerCase();
 
             return {
                 isCorrect,
@@ -103,19 +103,27 @@ export function evaluateAnswer(question, selectedAnswer) {
             };
         }
 
-        // Guided Mode: Scaffolding requires exact canonical Tall Man capitalization of the segment
+        // Guided Mode: The inline blank specifically isolates the Tall Man segment, so
+        // normalize typed input to uppercase and evaluate case-insensitively.
         const expectedSegment = String(question.expectedSegment || "").trim();
-        const fullReconstructed = `${question.prefix || ""}${inputTrimmed}${question.suffix || ""}`;
+        const inputUpper = inputTrimmed.toUpperCase();
+        const prefix = question.prefix || "";
+        const suffix = question.suffix || "";
+        const fullReconstructed = `${prefix}${inputUpper}${suffix}`;
 
         const isCorrect = Boolean(
-            (expectedSegment && inputTrimmed === expectedSegment) ||
-            (targetTallMan && inputTrimmed === targetTallMan) ||
-            (targetTallMan && fullReconstructed === targetTallMan)
+            (expectedSegment && inputUpper === expectedSegment.toUpperCase()) ||
+            (targetTallMan && inputUpper === targetTallMan.toUpperCase()) ||
+            (targetTallMan && fullReconstructed.toUpperCase() === targetTallMan.toUpperCase())
         );
+
+        const displayPick = (prefix || suffix) && inputUpper && inputUpper !== targetTallMan.toUpperCase()
+            ? fullReconstructed
+            : inputUpper;
 
         return {
             isCorrect,
-            selectedAnswer: inputTrimmed,
+            selectedAnswer: displayPick,
             correctAnswer: question.tallManName || expectedSegment,
             tallManName: question.tallManName || "",
             isMastery: false,

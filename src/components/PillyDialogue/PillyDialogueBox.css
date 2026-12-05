@@ -16,6 +16,9 @@
 .pilly-dialogue-text:focus-visible, .pilly-dialogue-actions button:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; border-radius: 5px; }
 .pilly-dialogue-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.6rem; }
 .pilly-next-button { min-height: 38px; border: 1px solid var(--color-primary); border-radius: 9px; padding: 0.4rem 0.85rem; background: var(--color-primary); color: var(--ui-on-primary); font-size: 0.8rem; font-weight: 800; cursor: pointer; }
+.pilly-back-button { min-height: 38px; border: 1px solid var(--border-color); border-radius: 9px; padding: 0.4rem 0.75rem; background: var(--bg-page); color: var(--text-white); font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.pilly-back-button:hover:not(:disabled) { border-color: var(--color-primary); color: var(--ui-accent-ink); }
+.pilly-back-button:disabled { opacity: 0.4; cursor: not-allowed; }
 .pilly-skip-button { min-height: 38px; padding: 0.4rem 0.6rem; color: var(--ui-muted); font-size: 0.8rem; cursor: pointer; }
 .pilly-action-prompt { color: var(--ui-accent-ink); font-size: 0.8rem; line-height: 1.4; font-weight: 800; animation: pillyPromptPulse 1.8s ease-in-out infinite; }
 .pilly-screen-reader-text { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

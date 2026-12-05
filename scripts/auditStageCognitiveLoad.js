@@ -11,7 +11,8 @@ import {
     getNewTermsForLesson,
     buildTermBriefingCard,
     buildMicroChunkPlan,
-    MAX_PAIRS_PER_CYCLE
+    MAX_PAIRS_PER_CYCLE,
+    buildZoneMasteryInterleavedQuestions
 } from "../src/services/termPrimerService.js";
 import { resolveDrugCategoryCue } from "../src/utils/drugCategoryCue.js";
 import { getDistinguishingSegments } from "../src/utils/orthographicDiff.js";
@@ -65,6 +66,13 @@ for (const unit of allUnits) {
                 failures.push(`Stage ${level.id} Cycle ${cycle.cycleNumber}: expected 1..${MAX_PAIRS_PER_CYCLE} pairs, got ${cycle.cards.length}`);
             }
         }
+        for (const card of cards) {
+            const previews = plan.cycles.filter(cycle => cycle.cards.some(item => item.id === card.id));
+            const firstQuestion = plan.orderedQuestions.findIndex(q => extractQuestionPairs([q]).has(card.id));
+            if (previews.length !== 1 || previews[0].triggerIndex > firstQuestion) {
+                failures.push(`Stage ${level.id}: pair ${card.id} must be previewed exactly once before its first question`);
+            }
+        }
 
         const offPlan = buildMicroChunkPlan(prepared, [], { rawPoolQuestions: level.questions });
         if (offPlan.cycles.length !== 0) {
@@ -77,13 +85,23 @@ for (const unit of allUnits) {
         failures.push(`Unit ${unit.id}: missing Unit Mastery stage`);
     } else {
         masteryStageCount += 1;
-        const masteryPairs = extractQuestionPairs(unit.masteryLevel.questions);
+        const masteryPairs = extractQuestionPairs(buildZoneMasteryInterleavedQuestions(unit.masteryLevel, unit));
         const missing = [...zoneRegularPairs].filter((id) => !masteryPairs.has(id));
         if (missing.length > 0) {
             failures.push(`Unit ${unit.id} Mastery (${unit.masteryLevel.id}): missing zone pairs [${missing.join(", ")}]`);
         }
     }
 }
+
+// Matching-only runs can introduce more pairs than fit in a single preview.
+// All batches must finish at the same question index before the board opens.
+const capstoneCards = Array.from({ length: 5 }, (_, i) => ({ id: `fixture_${i}` }));
+const matchingOnly = { questions: [{ id: "matching-only", type: "matching", pairs: capstoneCards.map(card => ({ lasaId: card.id })) }] };
+const capstonePlan = buildMicroChunkPlan(matchingOnly, capstoneCards);
+assert.deepEqual(capstonePlan.cycles.map(cycle => cycle.cards.length), [2, 2, 1]);
+assert.deepEqual(capstonePlan.cycles.flatMap(cycle => cycle.pairIds), capstoneCards.map(card => card.id));
+assert.ok(capstonePlan.cycles.every(cycle => cycle.triggerIndex === 0));
+assert.equal(capstonePlan.orderedQuestions.length, 1);
 
 // 2. Audit all 50 LASA pairs: Tall Man segments, audio keys & files, concise plain-English riskSummary, category cue
 let auditedPairs = 0;

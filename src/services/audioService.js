@@ -1,4 +1,5 @@
 import { isCelebrationMuted } from "../utils/celebrationEffects.js";
+import { playStudioSfx } from "./sfxBankService.js";
 import audioMapping from "../data/audioMapping.json" with { type: "json" };
 import audioVoicesConfig from "../data/audioVoices.json" with { type: "json" };
 
@@ -10,8 +11,8 @@ import audioVoicesConfig from "../data/audioVoices.json" with { type: "json" };
  *    - Incorrect: Low-pitched, dissonant descending error buzzer.
  *
  * 2. Static Pre-generated Audio for Medication Pronunciations:
- *    - All 50 canonical LASA pairs (100 medications) pre-generated via Azure AI Speech
- *      (Raw Mode, en-US-JennyNeural) into public/audio/lasa/.
+ *    - All 50 canonical LASA pairs (100 medications), with four pre-generated
+ *      ElevenLabs voices in public/audio/lasa/{bella,eric,matilda,brian}/.
  *    - Zero runtime Azure API calls, zero credential exposure in client builds.
  *    - Uses standard HTML5 Audio with speed control and fallback to Web Speech API.
  */
@@ -69,6 +70,7 @@ function withRunningAudioContext(callback) {
  */
 export function playCorrectSound() {
     if (isCelebrationMuted()) return;
+    if (playStudioSfx("correct").played) return;
     try {
         const ctx = getAudioContext();
         if (!ctx || ctx.state !== "running") return;
@@ -117,6 +119,7 @@ export function playCorrectSound() {
  */
 export function playIncorrectSound() {
     if (isCelebrationMuted()) return;
+    if (playStudioSfx("incorrect").played) return;
     try {
         const ctx = getAudioContext();
         if (!ctx || ctx.state !== "running") return;
@@ -169,6 +172,8 @@ const DIAMOND_HIT_MIN_GAP_MS = 45;
  * around 880Hz -> 1320Hz, ~120ms) when a flying-diamond burst launches.
  */
 export function playDiamondLaunch() {
+    if (isCelebrationMuted()) return false;
+    if (playStudioSfx("diamond_launch").played) return true;
     return withRunningAudioContext((ctx) => {
         const now = ctx.currentTime;
 
@@ -277,7 +282,7 @@ function resolveAssetPath(relPath) {
 }
 
 const HVPT_VOICES = Array.isArray(audioVoicesConfig?.voices) ? audioVoicesConfig.voices : [];
-const DEFAULT_VOICE_KEY = audioVoicesConfig?.defaultVoice || HVPT_VOICES[0]?.key || "bella";
+const DEFAULT_VOICE_KEY = audioVoicesConfig?.defaultVoice || HVPT_VOICES[0]?.key || "jenny";
 const voiceRotationIndexByDrug = new Map();
 let globalHvptRotationCursor = 0;
 let sessionPinnedVoiceKey = null;
@@ -380,7 +385,7 @@ function resolveRawMappingPath(identifier) {
  *
  * @param {string|Object} identifier - Medication key (e.g., "lasa_001_a", "bupropion", "buPROPion")
  * @param {Object} [options]
- * @param {string} [options.voiceId] - Optional HVPT voice key (e.g., "matilda", "roger", "alice", "charlie")
+ * @param {string} [options.voiceId] - Optional voice key ("bella", "eric", "matilda", "brian")
  * @returns {string|null} Resolved audio asset URL or null
  */
 export function getMedicationAudioUrl(identifier, { voiceId = null } = {}) {

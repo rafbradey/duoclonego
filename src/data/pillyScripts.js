@@ -3,24 +3,36 @@ export const ONBOARDING_STEPS = [
         id: "onb_welcome", targetSelector: '[data-onboarding-target="zone-selector"]', requireTargetClick: false, expression: "excited",
         lines: [
             { text: "Hi there! I’m Pilly, your safety guide. Let’s learn to spot look-alike and sound-alike drug names together.", expression: "excited" },
-            { text: "Your stations: Storage → Shelving → Prescription Counter → Counseling Booth. Each zone builds on the last.", expression: "guide" }
+            { text: "Your stations: Storage → Shelving → Prescription Counter → Counseling Booth. You can preview any zone here anytime.", expression: "guide" }
         ]
     },
     {
         id: "onb_inspect_shelving", targetSelector: '[data-onboarding-target="zone-tab-2"]', requireTargetClick: true, expression: "guide",
-        actionPrompt: "Click Zone 2 (Shelving) to inspect the clearance gate.",
-        lines: [{ text: "Click 2. Shelving to inspect the next station and its safety-clearance requirement.", expression: "guide" }]
+        actionPrompt: "Click Zone 2 (Shelving) to preview another zone.",
+        lines: [{ text: "Click Zone 2 (Shelving) to switch stations and explore its layout and safety theme anytime.", expression: "guide" }]
     },
     {
         id: "onb_return_storage", targetSelector: '[data-onboarding-target="zone-tab-1"]', requireTargetClick: true, expression: "alert",
-        actionPrompt: "Click Zone 1 (Storage) to return to your station.",
-        lines: [{ text: "The next zone needs 3-Star Platinum in all 6 stages: 24/24 stars. Click 1. Storage to return to your station.", expression: "alert" }]
+        actionPrompt: "Click Zone 1 (Storage) to return to your starting zone.",
+        lines: [{ text: "Now click Zone 1 (Storage) to head back to your starting station, where Stages 1–6 await.", expression: "alert" }]
     },
     {
         id: "onb_hud_safety", targetSelector: '[data-onboarding-target="hud-stats-bar"]', mobileTargetSelector: '[data-onboarding-target="mobile-hud-stats"]', requireTargetClick: false, expression: "default",
         lines: [
             { text: "Your HUD keeps 5 Hearts, Diamonds, and Active Quests close by. Check it as your skills and rewards grow.", expression: "default" },
             { text: "Low on hearts? The Practice Hub restores them with zero penalty. Practice is always part of safe learning.", expression: "proud" }
+        ]
+    },
+    {
+        id: "onb_zone_info", targetSelector: '[data-onboarding-target="zone-info-tool"]', mobileTargetSelector: '[data-onboarding-target="mobile-zone-info-tool"]', requireTargetClick: false, expression: "guide",
+        lines: [
+            { text: "Zone Info shows the exact medication pairs, stages, and safety themes you’ll practice in your current zone.", expression: "guide" }
+        ]
+    },
+    {
+        id: "onb_field_guide", targetSelector: '[data-onboarding-target="field-guide-tool"]', mobileTargetSelector: '[data-onboarding-target="mobile-field-guide-tool"]', requireTargetClick: false, expression: "proud",
+        lines: [
+            { text: "Field Guide covers Tall Man Lettering rules, pair spotlights, and lets you replay this tutorial anytime.", expression: "proud" }
         ]
     },
     {

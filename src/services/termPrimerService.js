@@ -36,12 +36,12 @@ export function buildTermBriefingCard(pairRecord) {
 export const MAX_PAIRS_PER_CYCLE = 2;
 
 /**
- * Organizes a prepared stage into research-backed micro-chunked 2-pair cycles
- * followed by an end-of-stage Interleaved Discrimination Check
- * (Castro-Alonso et al., 2021; Corbeil et al., 2021; Serra et al., 2025).
+ * Organizes a prepared stage into at-most-two-pair previews and retrieval cycles,
+ * followed by an end-of-stage interleaved check. The two-pair budget is a product
+ * constraint, not a clinically validated threshold; see RESEARCH_BACKING.md.
  *
  * Guarantees:
- * - Zero questions are dropped or duplicated.
+ * - Every sampled question is retained once; unused pool items may supplement the final check.
  * - Every micro-preview cycle shows at most `maxPairsPerCycle` (default 2) pairs.
  * - When `cards` is empty (e.g. Pair Preview toggled OFF), `cycles` is empty.
  *
@@ -130,7 +130,7 @@ export function buildMicroChunkPlan(lesson, cards = [], { maxPairsPerCycle = MAX
     capstoneItems.forEach((q) => { if (q?.id) usedQuestionIds.add(q.id); });
 
     // Ensure multi-pair regular stages always finish with a 2-item Interleaved Mixed Check
-    // drawing across earlier micro-chunks from the stage's own question pool (Serra et al., 2025).
+    // drawing across earlier micro-chunks from the stage's own question pool.
     if (interleavedPool.length < 2 && pairOrder.length >= 2 && Array.isArray(rawPoolQuestions) && rawPoolQuestions.length > 0) {
         const needed = 2 - interleavedPool.length;
         const introducedSet = new Set(pairOrder);
@@ -170,8 +170,8 @@ export function buildMicroChunkPlan(lesson, cards = [], { maxPairsPerCycle = MAX
     if (interleavedPool.length > 0) {
         const interleavedStart = orderedQuestions.length;
         const remainingCapstoneCards = safeCards.filter((c) => !scheduledCardIds.has(c.id));
-        if (remainingCapstoneCards.length > 0) {
-            const previewSubset = remainingCapstoneCards.slice(0, chunkSize);
+        for (let i = 0; i < remainingCapstoneCards.length; i += chunkSize) {
+            const previewSubset = remainingCapstoneCards.slice(i, i + chunkSize);
             rawCycles.push({
                 cycleIndex: rawCycles.length,
                 cycleNumber: rawCycles.length + 1,
@@ -191,19 +191,21 @@ export function buildMicroChunkPlan(lesson, cards = [], { maxPairsPerCycle = MAX
     }
 
     if (orderedQuestions.length < questions.length) {
-        const fallbackCards = safeCards.slice(0, chunkSize);
+        const fallbackCycles = [];
+        for (let i = 0; i < safeCards.length; i += chunkSize) {
+            const fallbackCards = safeCards.slice(i, i + chunkSize);
+            fallbackCycles.push({
+                cycleIndex: fallbackCycles.length,
+                cycleNumber: fallbackCycles.length + 1,
+                totalCycles: Math.ceil(safeCards.length / chunkSize),
+                triggerIndex: 0,
+                pairIds: fallbackCards.map((c) => c.id),
+                cards: fallbackCards
+            });
+        }
         return {
             orderedQuestions: questions,
-            cycles: fallbackCards.length > 0
-                ? [{
-                    cycleIndex: 0,
-                    cycleNumber: 1,
-                    totalCycles: 1,
-                    triggerIndex: 0,
-                    pairIds: fallbackCards.map((c) => c.id),
-                    cards: fallbackCards
-                }]
-                : []
+            cycles: fallbackCycles
         };
     }
 
@@ -220,7 +222,7 @@ export function buildMicroChunkPlan(lesson, cards = [], { maxPairsPerCycle = MAX
 
 /**
  * Builds an unassisted, fully interleaved question queue for a Zone's Unit Mastery
- * stage covering 100% of all unique LASA pairs taught across that Zone (Serra et al., 2025).
+ * stage covering all unique LASA pairs with candidate questions across that Zone.
  *
  * @param {Object} rawMasteryLevel - Full Unit Mastery definition with candidate pool
  * @param {Object} unit - Parent Unit definition with `normalLevels`

@@ -16,7 +16,11 @@ import { playCorrectSound, playIncorrectSound, stopSpeech } from "../../services
 import { queueMapDiamondReward } from "../../utils/diamondFly.js";
 import "./NpcEncounterModal.css";
 
-export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(--color-primary)", unit, isUnitUnlocked, user, onClose, onCompleted }) {
+export default function NpcEncounterModal(props) {
+    return <NpcEncounterModalInner key={props.npcPin?.id} {...props} />;
+}
+
+function NpcEncounterModalInner({ npcPin, zoneName, zoneAccent = "var(--color-primary)", unit, isUnitUnlocked, user, onClose, onCompleted }) {
     const mountedRef = useRef(false);
     const submittedRef = useRef(false);
     const rewardPendingRef = useRef(false);
@@ -27,6 +31,7 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
     const [activeQuestion, setActiveQuestion] = useState(() => selectRandomNpcQuestion(npcPin.id));
     const [stage, setStage] = useState("intro");
     const [decisionSubStep, setDecisionSubStep] = useState("inspect");
+    const [showSituationRef, setShowSituationRef] = useState(false);
     const [sceneTranscript, setSceneTranscript] = useState([]);
     const [selectedAnswer, setSelectedAnswer] = useState("");
     const [evaluation, setEvaluation] = useState(null);
@@ -79,9 +84,10 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
         const result = evaluateAnswer(activeQuestion, selectedAnswer);
         recordAnswerAnalytics({ driver: classifyQuestionDriver(activeQuestion), isCorrect: result.isCorrect });
         const scene = buildNpcVnScene({ definition, question: activeQuestion, npcPortraitSrc: getNpcPortraitAsset(npcPin.id), accentColor: zoneAccent });
-        setSceneTranscript((previous) => [...buildDialogueTranscript(previous, scene.decisionLine, 0), {
-            kind: "choice", speakerName: "You", speakerRole: "Learner", text: selectedAnswer, isCorrect: result.isCorrect
+        setSceneTranscript((previous) => [...buildDialogueTranscript(previous, scene.decisionLine, scene.decisionLine.length - 1, { stageLabel: "Decision" }), {
+            kind: "choice", speakerName: "You", speakerRole: "Learner", stageLabel: "Decision", text: selectedAnswer, isCorrect: result.isCorrect
         }]);
+        setShowSituationRef(false);
         setEvaluation(result);
         setStage("debrief");
         if (result.isCorrect) {
@@ -93,6 +99,7 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
     };
     const tryAnotherCase = () => {
         setDecisionSubStep("inspect");
+        setShowSituationRef(false);
         setActiveQuestion(selectRandomNpcQuestion(npcPin.id, { excludeQuestionId: activeQuestion.id }));
         setSelectedAnswer("");
         setSceneTranscript([]);
@@ -115,9 +122,11 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
     };
     if (!available || !activeQuestion) return <VNDialogueBox sceneMode badgeText={`Encounter locked · ${npcPin.challengeMode}`} lines={[{ text: `Encounter locked. ${availability.reason || "This encounter is unavailable."}`, expression: "guide" }]} onClose={onClose} onComplete={onClose} footerSlot={<button type="button" className="duo-button duo-button-primary" onClick={onClose}>Close</button>} />;
     const scene = buildNpcVnScene({ definition, question: activeQuestion, npcPortraitSrc: getNpcPortraitAsset(npcPin.id), accentColor: zoneAccent });
-    const advanceToDecision = () => {
+    const advanceToDecision = (reachedIndex) => {
+        const endIndex = Number.isFinite(reachedIndex) ? Math.min(scene.introLines.length - 1, Math.max(0, reachedIndex)) : scene.introLines.length - 1;
         setDecisionSubStep("inspect");
-        setSceneTranscript((previous) => buildDialogueTranscript(previous, scene.introLines, scene.introLines.length - 1));
+        setShowSituationRef(false);
+        setSceneTranscript((previous) => buildDialogueTranscript(previous, scene.introLines, endIndex, { stageLabel: "Briefing" }));
         setStage("decision");
     };
     const phaseIndex = ["intro", "decision", "debrief"].indexOf(stage);
@@ -145,7 +154,12 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
         </>}
     </ClinicalPropCard>;
     const challengeLabel = { multiple_choice: "Label Verification", tall_man: "Tall Man Practice", dispensing_defense: "Order Verification", sound_alike: "Medication Read-Back" }[activeQuestion.type] || "Label Verification";
-    const briefingCard = ({ lineIndex, totalLines }) => <section className="npc-briefing-card" aria-label="Checkpoint briefing and stakes">
+    const situationReferencePanel = <div className="npc-situation-ref-panel" role="region" aria-label="Request and situation reference">
+        {artifact}
+    </div>;
+    const briefingCard = ({ lineIndex, totalLines }) => showSituationRef
+        ? <>{statusBar}{situationReferencePanel}</>
+        : <section className="npc-briefing-card" aria-label="Checkpoint briefing and stakes">
         {statusBar}
         <p className="npc-briefing-tag">{zoneName} • {npcPin.checkpointLabel || "Checkpoint"}</p>
         <h2>{npcPin.sceneTitle || npcPin.challengeMode}</h2>
@@ -169,7 +183,9 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
         footerSlot = decisionSubStep === "inspect" ? <button type="button" className="duo-button duo-button-primary vn-embedded-cta" onClick={() => { playNavTapSound(); setDecisionSubStep("decide"); }}>Done Reading — Answer Question →</button> : <button type="button" className="duo-button duo-button-primary" disabled={!String(selectedAnswer).trim()} onClick={handleSubmit}>{submitLabels[activeQuestion.type]}</button>;
     } else if (stage === "debrief" && evaluation) {
         lines = scene.buildDebriefLines(evaluation, reward);
-        topSlot = <>{statusBar}<section className="npc-debrief-card" role="status">
+        topSlot = showSituationRef
+            ? <>{statusBar}{situationReferencePanel}</>
+            : <>{statusBar}<section className="npc-debrief-card" role="status">
             <div className="npc-debrief-header"><span className={`npc-status-pill ${evaluation.isCorrect ? "is-correct" : "is-review"}`}>{evaluation.isCorrect ? <AppIcon name="check-seal" size={15} /> : <AppIcon name="alert-seal" size={15} />}{evaluation.isCorrect ? "Medication Verified" : "Double-Check Needed"}</span>
                 <a className="npc-source-chip" href={activeQuestion.sourceUrl} target="_blank" rel="noreferrer"><ExternalLink size={12} /><span>FDA / ISMP</span></a></div>
             <div className="npc-debrief-chips"><span className="npc-drug-pill"><span>Verified</span><TallManText name={evaluation.correctAnswer} /></span>
@@ -183,9 +199,17 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
             ? <button type="button" className="duo-button duo-button-primary" disabled={!reward || saving} onClick={closeScene}>{availability.nextLevelId ? `Continue to ${availability.nextLevelLabel}` : "Return to Pharmacy Map"}</button>
             : <><button type="button" className="duo-button duo-button-primary" onClick={tryAnotherCase}>Try Another Case</button><button type="button" className="npc-return-map" onClick={onClose}>Return to Map</button></>;
     }
-    return <VNDialogueBox key={`${activeQuestion.id}:${stage}:${stage === "decision" ? decisionSubStep : ""}`} sceneMode sceneClassName={`npc-encounter-overlay npc-encounter-${stage}${stage === "decision" ? ` is-${decisionSubStep}` : ""}`} stageCast={{ left: { speakerName: "Pilly", speakerRole: "Pharmacy Mentor", accentColor: "var(--color-primary)" }, right: { speakerName: npcPin.name.split(" (")[0], speakerRole: npcPin.role, npcId: npcPin.id, portraitAlt: npcPin.name, accentColor: zoneAccent } }} lines={lines} transcript={sceneTranscript} badgeText={`${zoneName} · ${npcPin.checkpointLabel || npcPin.challengeMode} · ${npcPin.sceneTitle || ""}`} topSlot={topSlot} choices={choices} onSelectChoice={setSelectedAnswer}
+    const stageLabels = { intro: "Briefing", decision: "Decision", debrief: "Debrief" };
+    const isSituationOpen = stage === "decision" ? decisionSubStep === "inspect" : showSituationRef;
+    const toggleSituation = () => {
+        playNavTapSound();
+        if (stage === "decision") setDecisionSubStep((prev) => prev === "inspect" ? "decide" : "inspect");
+        else setShowSituationRef((prev) => !prev);
+    };
+    const situationToggleButton = <button type="button" className={`vn-header-pill vn-inspect-button ${isSituationOpen ? "is-active" : ""}`} onClick={toggleSituation} aria-pressed={isSituationOpen} aria-label={stage === "decision" ? (decisionSubStep === "inspect" ? "Return to answer choices" : "View request and situation") : (showSituationRef ? "Hide request and situation" : "View request and situation")}><AppIcon name="overview" size={13} /><span>{stage === "decision" ? (decisionSubStep === "inspect" ? "Back to Choices" : "View Request / Situation") : (showSituationRef ? "Hide Situation" : "View Request / Situation")}</span></button>;
+    return <VNDialogueBox key={`${npcPin.id}:${activeQuestion.id}:${stage}`} sceneMode allowBack allowMinimize logTitle={`${npcPin.checkpointLabel || npcPin.challengeMode} · ${npcPin.sceneTitle || npcPin.name}`} stageLabel={stageLabels[stage] || ""} sceneClassName={`npc-encounter-overlay npc-encounter-${stage}${stage === "decision" ? ` is-${decisionSubStep}` : ""}`} stageCast={{ left: { speakerName: "Pilly", speakerRole: "Pharmacy Mentor", accentColor: "var(--color-primary)" }, right: { speakerName: npcPin.name.split(" (")[0], speakerRole: npcPin.role, npcId: npcPin.id, portraitAlt: npcPin.name, accentColor: zoneAccent } }} lines={lines} transcript={sceneTranscript} badgeText={`${zoneName} · ${npcPin.checkpointLabel || npcPin.challengeMode} · ${npcPin.sceneTitle || ""}`} topSlot={topSlot} choices={choices} onSelectChoice={setSelectedAnswer}
         embedDecisionInBox={stage === "decision"} decisionBodySlot={decisionBodySlot} bareTopSlot={stage === "decision" && decisionSubStep === "decide"}
-        headerActionSlot={stage === "decision" ? <button type="button" className={`vn-header-pill vn-inspect-button ${decisionSubStep === "inspect" ? "is-active" : ""}`} onClick={() => { playNavTapSound(); setDecisionSubStep((prev) => prev === "inspect" ? "decide" : "inspect"); }} aria-pressed={decisionSubStep === "inspect"} aria-label={decisionSubStep === "inspect" ? "Return to answer choices" : "Inspect verification item"}><AppIcon name="overview" size={13} /><span>{decisionSubStep === "inspect" ? "Back to Choices" : "Inspect Item"}</span></button> : null}
+        headerActionSlot={situationToggleButton}
         hideContinueButton={stage === "decision"} allowSkip={stage === "intro"} actionPrompt="Choose your answer above."
-        footerSlot={footerSlot} onClose={closeScene} onSkip={advanceToDecision} onComplete={() => { if (stage === "intro") advanceToDecision(); else if (stage === "debrief" && reward) closeScene(); }} />;
+        footerSlot={footerSlot} onClose={closeScene} onSkip={advanceToDecision} onComplete={(reachedIndex) => { if (stage === "intro") advanceToDecision(reachedIndex); else if (stage === "debrief" && reward) closeScene(); }} />;
 }

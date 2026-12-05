@@ -77,18 +77,29 @@ export default function ContextualGuide({ guideId, steps = [], onComplete, onSte
                 if (target) scrollTimer = setTimeout(invalidate, 320);
             }
             const rect = target?.getBoundingClientRect();
-            const candidateRect = rect && rect.height > window.innerHeight * .45
-                ? { left: rect.left, right: rect.right, top: Math.max(70, rect.top), bottom: Math.max(70, rect.top) + window.innerHeight * .3, height: window.innerHeight * .3 } : rect;
-            const visualRect = candidateRect ? { left: Math.max(0, Math.min(window.innerWidth, candidateRect.left)), right: Math.max(0, Math.min(window.innerWidth, candidateRect.right)), top: Math.max(0, Math.min(window.innerHeight, candidateRect.top)), bottom: Math.max(0, Math.min(window.innerHeight, candidateRect.bottom)) } : null;
+            const isTallBlock = rect && rect.height > window.innerHeight * 0.45;
+            const candidateRect = isTallBlock
+                ? { left: rect.left, right: rect.right, top: Math.max(70, rect.top), bottom: Math.min(window.innerHeight - 120, Math.max(70, rect.top) + window.innerHeight * 0.34) }
+                : rect;
+            const visualRect = candidateRect
+                ? {
+                    left: Math.max(0, Math.min(window.innerWidth, candidateRect.left)),
+                    right: Math.max(0, Math.min(window.innerWidth, candidateRect.right)),
+                    top: Math.max(0, Math.min(window.innerHeight, candidateRect.top)),
+                    bottom: Math.max(0, Math.min(window.innerHeight, candidateRect.bottom))
+                }
+                : null;
             if (visualRect) { visualRect.width = visualRect.right - visualRect.left; visualRect.height = visualRect.bottom - visualRect.top; }
-            const geometry = visualRect ? getSpotlightGeometry(visualRect, window.innerWidth, window.innerHeight) : null;
+            const geometry = visualRect ? getSpotlightGeometry(visualRect, window.innerWidth, window.innerHeight, 6) : null;
             if (geometry) {
                 const footerRect = document.querySelector(".lesson-runner-footer")?.getBoundingClientRect();
                 const footerClearance = footerRect && footerRect.height > 0 ? Math.ceil(footerRect.height) + 12 : 0;
                 geometry.footerClearance = footerClearance;
-                if (footerClearance > 0 && geometry.dialoguePosition === "bottom") {
-                    const roomBetweenTargetAndFooter = window.innerHeight - geometry.bottom - footerClearance - 16;
-                    if (roomBetweenTargetAndFooter < 165 && geometry.top > roomBetweenTargetAndFooter) {
+                if (geometry.dialoguePosition === "bottom") {
+                    const bottomInset = footerClearance > 0 ? footerClearance : 20;
+                    const roomBelow = window.innerHeight - geometry.bottom - bottomInset - 16;
+                    const roomAbove = geometry.top - (window.innerWidth <= 768 ? 64 : 16);
+                    if (roomBelow < 165 && roomAbove > roomBelow) {
                         geometry.dialoguePosition = "top";
                     }
                 }
