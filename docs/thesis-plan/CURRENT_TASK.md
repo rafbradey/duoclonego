@@ -263,3 +263,19 @@ Wire `NewTermBriefing` cleanly into `src/pages/Lesson/LessonSession.jsx`:
   - **Desktop (`1280×800`):** Exact node-center match (`nodeCenter=(952, 252)` === `origin=(952, 252)`), `10` flying diamonds, `.hud-diamonds-pop` triggered, HUD `"565"`, `0` remaining particles, `sessionStorage` cleared, `0` replay particles on refresh, zero console errors.
   - **Mobile (`390×844`):** Exact node-center match (`nodeCenter=(179, 389)` === `origin=(179, 389)`), `10` flying diamonds, `.hud-diamonds-pop` triggered, HUD `"565"`, `0` remaining particles, `sessionStorage` cleared, `0` replay particles on refresh, zero console errors.
 - **Automated Checks:** `npm run lint` (`0 errors, 0 warnings`), `node scripts/auditThemeSurfaces.js` (`0 unreviewed literals`), `testPhase1.js`, `testPhase3.js`, `testPhase4.js`, `testPhase414.js`, `testPhase5B.js`, `testPhase5C.js`, `testPhase6A.js`, and `npm run build` (`✓ built in 1.54s`) all passed.
+
+
+## Beta Feature Flag System (Class Codes & Custom Zones) Log
+
+### Summary of Changes
+- Added centralized feature flag helper `src/config/featureFlags.js` exporting `isBetaEnabled()` and `FEATURE_FLAGS.classZones` (strictly `false` in production builds unless `VITE_ENABLE_BETA="true"` is explicitly set; enabled locally via `.env.local`).
+- Documented `VITE_ENABLE_BETA=false` in `.env.example`, set `VITE_ENABLE_BETA=false` in `.env.production`, and enabled `VITE_ENABLE_BETA=true` in gitignored `.env.local`.
+- Guarded `/class/:classCode/stage/:stageId`, `/class/:classCode`, and `/class/*` in `src/App.jsx` to redirect cleanly to `/learn` when `FEATURE_FLAGS.classZones` is `false`.
+- Gated all Class Code & Custom Class Zone UI surfaces in `src/pages/Learn/Learn.jsx` (desktop `CLASS CODE` button, Zone Selector `CLASS ZONES` section, `?activeClass=`/`?classCode=`/`?classPayload=` query-param stripping, and class modals), `src/components/Layout/AppLayout.jsx` (mobile drawer `Class Code` button), and `src/pages/Admin/AdminConsole.jsx` (`Custom Zones` tab, `+ Create Custom Zone` CTA, and wizard modal, defaulting `/admin` to `Stages & NPCs` when disabled).
+- Added a semantic `.beta-feature-pill` (`BETA`) style in `src/index.css` displayed beside Class Code / Custom Zone controls when beta mode is enabled.
+
+### Verification
+- **Headless Chrome (`1280×800` & `390×844`):**
+  - **`VITE_ENABLE_BETA=false`:** Verified zero `CLASS CODE` buttons on desktop and mobile drawer, zero `CLASS ZONES` options in the Zone Selector dropdown, `?activeClass=TEST99&classCode=TEST99` stripped cleanly to `/learn`, `/class/TEST/stage/stage_1` redirected to `/learn`, and zero console errors.
+  - **`VITE_ENABLE_BETA=true`:** Verified `CLASS CODE` button, Zone Selector `CLASS ZONES` section, and mobile drawer `Class Code` button all render with `"BETA"` pills and zero console errors.
+- **Automated Checks:** `npm run lint` (`0 errors, 0 warnings`), `node scripts/auditThemeSurfaces.js` (`0 unreviewed literals`), `testPhase1.js`, `testPhase4.js`, `testPhase414.js`, `testPhase5B.js`, `testPhase5C.js`, `testPhase6A.js`, and `npm run build` (`✓ built in 854ms`) all passed.

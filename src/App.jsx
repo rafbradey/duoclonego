@@ -1,7 +1,8 @@
 import AdminRoute from "./components/AdminRoute/AdminRoute.jsx";
 import AdminConsole from "./pages/Admin/AdminConsole.jsx";
 import { useEffect } from "react";
-import { Routes, Route } from "react-router";
+import { Routes, Route, Navigate } from "react-router";
+import { FEATURE_FLAGS } from "./config/featureFlags.js";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute.jsx";
 import AppLayout from "./components/Layout/AppLayout.jsx";
@@ -52,7 +53,9 @@ function App() {
                 <Route element={<ProtectedRoute />}>
                     {/* Focused lesson session & Unit Mastery routes (no sidebar) */}
                     <Route path="/lesson/:lessonId" element={<LessonSession />} />
-                    <Route path="/class/:classCode/stage/:stageId" element={<LessonSession />} />
+                    <Route path="/class/:classCode/stage/:stageId" element={FEATURE_FLAGS.classZones ? <LessonSession /> : <Navigate to="/learn" replace />} />
+                    <Route path="/class/:classCode" element={<Navigate to="/learn" replace />} />
+                    <Route path="/class/*" element={<Navigate to="/learn" replace />} />
                     <Route path="/unit/:unitId/mastery" element={<LessonSession />} />
 
                     {/* Application routes wrapped in global AppLayout (Sidebar + MobileNav) */}

@@ -1,4 +1,5 @@
 import emblemClassPortal from "../../assets/ui/emblem-class-portal.png";
+import { FEATURE_FLAGS } from "../../config/featureFlags.js";
 import emblemWorkshopCrest from "../../assets/ui/emblem-workshop-crest.png";
 import { getPillyAsset } from "../../config/pillyAssets.js";
 import AppIcon from "../icons/AppIcon.jsx";
@@ -370,10 +371,11 @@ function AppLayout() {
                         <div className="mobile-drawer-body">
                             <section className="mobile-drawer-tools" aria-labelledby="mobile-map-tools-label">
                                 <h2 id="mobile-map-tools-label" className="mobile-drawer-section-label">MAP &amp; STUDY TOOLS</h2>
-                                {[["briefing", "Briefing", "briefing"], ["overview", "Zone Info", "overview"], ["guidebook", "Field Guide", "guidebook"], ["class-code", "Class Code", null]].map(([tool, label, icon]) => (
+                                {[["briefing", "Briefing", "briefing"], ["overview", "Zone Info", "overview"], ["guidebook", "Field Guide", "guidebook"], ...(FEATURE_FLAGS.classZones ? [["class-code", "Class Code", null]] : [])].map(([tool, label, icon]) => (
                                     <button key={tool} type="button" className="mobile-map-tool-btn" onClick={() => openMapTool(tool)}>
                                         {icon ? <AppIcon name={icon} size={18} /> : <img src={emblemClassPortal} alt="" aria-hidden="true" className="mobile-drawer-emblem" />}
                                         <span>{label}</span>
+                                        {tool === "class-code" && <span className="beta-feature-pill">BETA</span>}
                                     </button>
                                 ))}
                             </section>

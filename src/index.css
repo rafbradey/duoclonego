@@ -296,3 +296,22 @@ a {
 .duo-button.duo-button-primary:hover:not(:disabled) { color: var(--ui-on-hover); }
 :where(button, a, input, select, textarea):focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 3px; }
 :where(.duo-card, [role="dialog"], .completion-breakdown-drawer) { scrollbar-color: var(--ui-scrollbar) transparent; scrollbar-width: thin; }
+
+
+/* Subtle beta feature tag */
+.beta-feature-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.38rem;
+    margin-left: 0.25rem;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in srgb, var(--ui-gold) 42%, transparent);
+    background: color-mix(in srgb, var(--ui-gold) 14%, transparent);
+    color: var(--ui-gold);
+    font-size: 0.56rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    flex-shrink: 0;
+}
