@@ -6,6 +6,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { resetActiveZone, getActiveZoneSnapshot } from "../../services/zoneRouteService.js";
 import { isSfxMuted, setSfxMuted, playNavTapSound, playQuestClaimSound } from "../../utils/uiSfx.js";
 import { launchMiniConfetti } from "../../utils/celebrationEffects.js";
+import { triggerDiamondFly, getDiamondBurstCount } from "../../utils/diamondFly.js";
 import useTransientFeedback from "../../hooks/useTransientFeedback.js";
 import { getLevelProgress } from "../../services/levelingService.js";
 import LevelUpToast from "../LevelUpToast/LevelUpToast.jsx";
@@ -44,6 +45,9 @@ function AppLayout() {
     const [isMobileQuestsOpen, setIsMobileQuestsOpen] = useState(false);
     const [isDesktopQuestsOpen, setIsDesktopQuestsOpen] = useState(false);
     const desktopDrawerRef = useRef(null);
+    const desktopQuestsTriggerRef = useRef(null);
+    const mobileQuestsPopoverRef = useRef(null);
+    const mobileQuestsTriggerRef = useRef(null);
     const [claimingKey, setClaimingKey] = useState(null);
     const [user, setUser] = useState(null);
     const today = useLocalToday();
@@ -95,32 +99,48 @@ function AppLayout() {
     }, [isDrawerOpen, isMobileQuestsOpen, isDesktopQuestsOpen]);
 
     useEffect(() => {
-        if (!isDrawerOpen && !isDesktopQuestsOpen) return;
+        if (!isDrawerOpen) return;
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = "hidden";
         return () => { document.body.style.overflow = previousOverflow; };
-    }, [isDrawerOpen, isDesktopQuestsOpen]);
+    }, [isDrawerOpen]);
 
+    // Close Active Quests popovers on outside click / touch
     useEffect(() => {
-        if (!isDesktopQuestsOpen) return;
-        const previousFocus = document.activeElement;
-        desktopDrawerRef.current?.focus();
-        const trap = (event) => {
-            if (event.key !== "Tab") return;
-            const nodes = [...desktopDrawerRef.current?.querySelectorAll('button:not(:disabled), a[href]') || []];
-            const index = nodes.indexOf(document.activeElement);
-            event.preventDefault();
-            nodes[index < 0 ? (event.shiftKey ? nodes.length - 1 : 0) : (index + (event.shiftKey ? -1 : 1) + nodes.length) % nodes.length]?.focus();
+        if (!isDesktopQuestsOpen && !isMobileQuestsOpen) return;
+        const handleOutsidePointer = (event) => {
+            const target = event.target;
+            if (
+                isDesktopQuestsOpen &&
+                !desktopDrawerRef.current?.contains(target) &&
+                !desktopQuestsTriggerRef.current?.contains(target)
+            ) {
+                setIsDesktopQuestsOpen(false);
+            }
+            if (
+                isMobileQuestsOpen &&
+                !mobileQuestsPopoverRef.current?.contains(target) &&
+                !mobileQuestsTriggerRef.current?.contains(target)
+            ) {
+                setIsMobileQuestsOpen(false);
+            }
         };
-        document.addEventListener("keydown", trap);
-        return () => { document.removeEventListener("keydown", trap); if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true }); };
-    }, [isDesktopQuestsOpen]);
+        document.addEventListener("mousedown", handleOutsidePointer);
+        document.addEventListener("touchstart", handleOutsidePointer, { passive: true });
+        return () => {
+            document.removeEventListener("mousedown", handleOutsidePointer);
+            document.removeEventListener("touchstart", handleOutsidePointer);
+        };
+    }, [isDesktopQuestsOpen, isMobileQuestsOpen]);
 
     useEffect(() => {
         const media = window.matchMedia?.("(min-width: 769px)");
-        const closeOnMobile = (event) => { if (!event.matches) setIsDesktopQuestsOpen(false); };
-        media?.addEventListener("change", closeOnMobile);
-        return () => media?.removeEventListener("change", closeOnMobile);
+        const syncViewportQuests = (event) => {
+            if (event.matches) setIsMobileQuestsOpen(false);
+            else setIsDesktopQuestsOpen(false);
+        };
+        media?.addEventListener("change", syncViewportQuests);
+        return () => media?.removeEventListener("change", syncViewportQuests);
     }, []);
 
     // Load and listen to user updates for mobile header stats
@@ -171,7 +191,14 @@ function AppLayout() {
                 diamondsReward: quest.diamondsReward,
                 questTitle: quest.title
             });
-            if (result.success !== false) { playQuestClaimSound(); launchMiniConfetti(origin, { count: 30 }); pulseClaimed(quest.rewardKey); }
+            if (result.success !== false) {
+                playQuestClaimSound();
+                launchMiniConfetti(origin, { count: 30 });
+                if (quest.diamondsReward > 0) {
+                    triggerDiamondFly({ fromRect: origin, count: getDiamondBurstCount(quest.diamondsReward), diamonds: quest.diamondsReward });
+                }
+                pulseClaimed(quest.rewardKey);
+            }
         } catch (err) {
             console.error("Could not claim quest reward:", err);
         } finally {
@@ -218,17 +245,19 @@ function AppLayout() {
                         <AppIcon name="heart" size={18} className="mobile-stat-icon-heart" />
                         <span className="mobile-stat-value">{user?.hearts ?? 5}</span>
                     </Link>
-                    <Link to="/shop" className="mobile-stat-item diamonds" title="Diamonds Available — Tap to Visit Shop">
+                    <Link to="/shop" data-hud-diamonds className="mobile-stat-item diamonds" title="Diamonds Available — Tap to Visit Shop">
                         <AppIcon name="diamond" size={18} className="mobile-stat-icon-diamond" />
                         <span className="mobile-stat-value">{user?.diamonds ?? 0}</span>
                     </Link>
                     {sfxToggle(true)}
                     <button
+                        ref={mobileQuestsTriggerRef}
                         type="button"
                         className={`mobile-quests-toggle-btn ${isMobileQuestsOpen ? "active" : ""}`}
                         onClick={() => { playNavTapSound(); setIsMobileQuestsOpen((prev) => !prev); }}
                         aria-label="Toggle Active Quests HUD"
                         aria-expanded={isMobileQuestsOpen}
+                        aria-controls="mobile-quests-popover"
                         title="Active Quests"
                     >
                         <AppIcon name="quests" size={19} />
@@ -241,7 +270,7 @@ function AppLayout() {
 
             {/* Collapsible Mobile Active Quests Popover */}
             {!isAdminRoute && isMobileQuestsOpen && (
-                <div className="mobile-quests-popover" role="region" aria-label="Active Quests HUD">
+                <div ref={mobileQuestsPopoverRef} id="mobile-quests-popover" className="mobile-quests-popover" role="region" aria-label="Active Quests HUD">
                     <div className="mobile-quests-popover-header">
                         <div className="mobile-quests-popover-title">
                             <AppIcon name="quests" size={15} />
@@ -371,26 +400,24 @@ function AppLayout() {
                         <Link to="/profile" className="desktop-hud-level-pill" title={`Lv. ${leveling.level} · ${leveling.title} — ${leveling.xpIntoLevel} / ${leveling.xpRequiredForNext} XP`}><strong>Lv. {leveling.level}</strong><span className="hud-xp-copy">{leveling.xpIntoLevel}/{leveling.xpRequiredForNext} XP</span><span className="hud-xp-track" role="progressbar" aria-label="Player level XP" aria-valuemin={0} aria-valuemax={leveling.xpRequiredForNext} aria-valuenow={leveling.xpIntoLevel}><span style={{ width: `${leveling.progressPct}%` }} /></span></Link>
                         <span className="desktop-hud-pill streak" title="Current Day Streak"><AppIcon name="streak" size={15} />{user?.streak ?? 0}</span>
                         <Link to="/shop" className="desktop-hud-pill hearts" title="Hearts Remaining"><AppIcon name="heart" size={15} />{user?.hearts ?? 5}/5</Link>
-                        <Link to="/shop" className="desktop-hud-pill diamonds" title="Diamonds Available"><AppIcon name="diamond" size={15} />{user?.diamonds ?? 0}</Link>
+                        <Link to="/shop" data-hud-diamonds className="desktop-hud-pill diamonds" title="Diamonds Available"><AppIcon name="diamond" size={15} />{user?.diamonds ?? 0}</Link>
                         {sfxToggle(false)}
-                        <button type="button" className={`desktop-quests-trigger ${mobileQuestSummary.claimableCount > 0 ? "ready" : ""}`} aria-expanded={isDesktopQuestsOpen} aria-controls="desktop-quests-drawer" onClick={() => { playNavTapSound(); setIsDesktopQuestsOpen((open) => !open); }}><AppIcon name="quests" size={15} /><span>Quests</span><span className="desktop-quest-count">{mobileQuestSummary.claimableCount > 0 ? `${mobileQuestSummary.claimableCount} ready` : activeUnclaimedCount}</span></button>
+                        <button ref={desktopQuestsTriggerRef} type="button" className={`desktop-quests-trigger ${mobileQuestSummary.claimableCount > 0 ? "ready" : ""} ${isDesktopQuestsOpen ? "active" : ""}`} aria-expanded={isDesktopQuestsOpen} aria-controls="desktop-quests-drawer" onClick={() => { playNavTapSound(); setIsDesktopQuestsOpen((open) => !open); }}><AppIcon name="quests" size={15} /><span>Quests</span><span className="desktop-quest-count">{mobileQuestSummary.claimableCount > 0 ? `${mobileQuestSummary.claimableCount} ready` : activeUnclaimedCount}</span></button>
                     </div>
+                    {isDesktopQuestsOpen && (
+                        <section ref={desktopDrawerRef} id="desktop-quests-drawer" className="desktop-quests-drawer" role="dialog" aria-modal="true" aria-label="Active Quests" tabIndex={-1}>
+                            <header><h2><AppIcon name="quests" size={16} /> Active Quests</h2><button type="button" onClick={() => { playNavTapSound(); setIsDesktopQuestsOpen(false); }} aria-label="Close Active Quests"><X size={18} /></button></header>
+                            <div className="desktop-drawer-quests">{mobileActiveQuests.map((quest) => <article key={quest.id} className={`desktop-drawer-quest ${recentlyClaimedKey === quest.rewardKey ? "is-just-claimed" : ""} ${quest.canClaim ? "claimable" : ""}`}>
+                                <div><strong>{quest.title}</strong><span className="quest-reward-chip">+{quest.diamondsReward}<AppIcon name="diamond" size={13} /></span></div>
+                                <div className="desktop-quest-progress" role="progressbar" aria-label={quest.title} aria-valuenow={quest.current} aria-valuemin={0} aria-valuemax={quest.target}><span style={{ width: `${quest.percentage}%` }} /></div>
+                                <div><small>{quest.current}/{quest.target}</small>{quest.isClaimed ? <AppIcon name="check-seal" size={16} className="desktop-hud-quest-done" /> : quest.canClaim && <button type="button" disabled={Boolean(claimingKey)} onClick={(event) => { lastClaimRectRef.current = event.currentTarget.getBoundingClientRect(); handleMobileQuestClaim(quest); }}>{claimingKey === quest.rewardKey ? "Claiming…" : "Claim"}</button>}</div>
+                            </article>)}</div>
+                            <Link to="/quests" className="desktop-quests-footer" onClick={() => { playNavTapSound(); setIsDesktopQuestsOpen(false); }}>Open Full Quest Board <ArrowRight size={15} /></Link>
+                        </section>
+                    )}
                 </header>}
                 <div key={location.pathname} className="ui-route-enter"><Outlet /></div>
             </main>
-
-            {!isAdminRoute && isDesktopQuestsOpen && <div className="desktop-quests-overlay">
-                <div className="desktop-quests-backdrop" onClick={() => { playNavTapSound(); setIsDesktopQuestsOpen(false); }} aria-hidden="true" />
-                <section ref={desktopDrawerRef} id="desktop-quests-drawer" className="desktop-quests-drawer" role="dialog" aria-modal="true" aria-label="Active Quests" tabIndex={-1}>
-                    <header><h2><AppIcon name="quests" size={18} /> Active Quests</h2><button type="button" onClick={() => { playNavTapSound(); setIsDesktopQuestsOpen(false); }} aria-label="Close Active Quests"><X size={22} /></button></header>
-                    <div className="desktop-drawer-quests">{mobileActiveQuests.map((quest) => <article key={quest.id} className={`desktop-drawer-quest ${recentlyClaimedKey === quest.rewardKey ? "is-just-claimed" : ""}`}>
-                        <div><strong>{quest.title}</strong><span className="quest-reward-chip">+{quest.diamondsReward}<AppIcon name="diamond" size={13} /></span></div>
-                        <div className="desktop-quest-progress" role="progressbar" aria-label={quest.title} aria-valuenow={quest.current} aria-valuemin={0} aria-valuemax={quest.target}><span style={{ width: `${quest.percentage}%` }} /></div>
-                        <div><small>{quest.current}/{quest.target}</small>{quest.isClaimed ? <AppIcon name="check-seal" size={16} /> : quest.canClaim && <button type="button" disabled={Boolean(claimingKey)} onClick={(event) => { lastClaimRectRef.current = event.currentTarget.getBoundingClientRect(); handleMobileQuestClaim(quest); }}>{claimingKey === quest.rewardKey ? "Claiming…" : "Claim"}</button>}</div>
-                    </article>)}</div>
-                    <Link to="/quests" className="desktop-quests-footer" onClick={() => { playNavTapSound(); setIsDesktopQuestsOpen(false); }}>Open Full Quest Board <ArrowRight size={16} /></Link>
-                </section>
-            </div>}
 
             {/* Mobile Bottom Navigation Bar */}
             <MobileNav />

@@ -1,4 +1,5 @@
 import AppIcon from "../icons/AppIcon.jsx";
+import usePracticeDueCount from "../../hooks/usePracticeDueCount.js";
 import useActiveZoneRoute from "../../hooks/useActiveZoneRoute.js";
 import { playNavTapSound } from "../../utils/uiSfx.js";
 import UserAvatar from "../UserAvatar/UserAvatar.jsx";
@@ -19,21 +20,23 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
     const location = useLocation();
     const navigate = useNavigate();
     const { user: authUser } = useAuth();
+    const authUserId = authUser?.id;
     const [profileSnapshot, setProfileSnapshot] = useState(null);
-    const liveUser = profileSnapshot && profileSnapshot.authUser === authUser ? profileSnapshot.user : authUser;
+    const liveUser = profileSnapshot && profileSnapshot.ownerId === authUserId ? profileSnapshot.user : authUser;
+    const practiceDueCount = usePracticeDueCount(liveUser);
     useEffect(() => {
         let mounted = true;
         let receivedUpdate = false;
         const update = (event) => {
             receivedUpdate = true;
-            if (mounted) setProfileSnapshot({ authUser, user: event.detail?.user || null });
+            if (mounted) setProfileSnapshot({ ownerId: authUserId, user: event.detail?.user || null });
         };
         window.addEventListener("duoclongo:user-updated", update);
         getCurrentUser().then((profile) => {
-            if (mounted && !receivedUpdate) setProfileSnapshot({ authUser, user: profile || authUser });
+            if (mounted && !receivedUpdate) setProfileSnapshot({ ownerId: authUserId, user: profile || null });
         }).catch((error) => console.error("Could not refresh zone progress:", error));
         return () => { mounted = false; window.removeEventListener("duoclongo:user-updated", update); };
-    }, [authUser]);
+    }, [authUserId]);
     const isLearnRoute = location.pathname === "/learn";
     const [activeLevelId, setActiveLevelId] = useState("");
     const [isPathExpanded, setIsPathExpanded] = useState(true);
@@ -128,7 +131,15 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
             <nav className="sidebar-main-nav">
                 <ul className="sidebar-links-list">
                     <SidebarNav iconName="learn" iconSize={22} link="/learn" text="LEARN" onClick={onNavigate} />
-                    <SidebarNav iconName="practice" iconSize={22} link="/practice" text="PRACTICE" onClick={onNavigate} />
+                    <SidebarNav
+                        iconName="practice"
+                        iconSize={22}
+                        link="/practice"
+                        text="PRACTICE"
+                        badgeCount={practiceDueCount}
+                        badgeLabel={practiceDueCount > 0 ? `${practiceDueCount} due for review` : undefined}
+                        onClick={onNavigate}
+                    />
                     <SidebarNav iconName="quests" iconSize={22} link="/quests" text="QUESTS" onClick={onNavigate} />
                     <SidebarNav iconName="shop" iconSize={22} link="/shop" text="SHOP" onClick={onNavigate} />
                     <SidebarNav iconName="profile" iconSize={22} link="/profile" text="PROFILE" onClick={onNavigate} />

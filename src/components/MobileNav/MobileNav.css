@@ -46,6 +46,34 @@
     transform: scale(0.95);
 }
 
+.mobile-nav-icon-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mobile-nav-due-badge {
+    position: absolute;
+    top: -5px;
+    right: -10px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9999px;
+    background: var(--color-danger);
+    color: var(--ui-on-danger);
+    border: 2px solid var(--bg-page);
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    pointer-events: none;
+}
+
 @media (max-width: 768px) {
     .mobile-bottom-nav {
         display: flex;

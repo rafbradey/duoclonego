@@ -35,13 +35,25 @@ export async function signIn({ email, password }) {
         return result;
     } catch (error) { return failed(error); }
 }
+const confirmRedirectUrl = () => typeof window !== "undefined" ? `${window.location.origin}/auth/confirm` : undefined;
 export async function signUp({ email, password, username, displayName }) {
     const cleanEmail = (email || "").trim().toLowerCase();
     const cleanUsername = (username || cleanEmail.split("@")[0] || "learner").trim().toLowerCase();
     const cleanName = (displayName || username || cleanEmail.split("@")[0] || "Learner").trim();
     try {
         if (isSupabaseConfigured && supabase) {
-            const { data, error } = await supabase.auth.signUp({ email: cleanEmail, password, options: { data: { username: cleanUsername, display_name: cleanName, avatar: "default_male" } } });
+            const { data, error } = await supabase.auth.signUp({
+                email: cleanEmail,
+                password,
+                options: {
+                    emailRedirectTo: confirmRedirectUrl(),
+                    data: { username: cleanUsername, display_name: cleanName, avatar: "default_male" }
+                }
+            });
+            if (error) return failed(error);
+            if (data?.user && !data?.session) {
+                return { user: data.user, session: null, needsConfirmation: true, error: null };
+            }
             return await acceptLive(data, error);
         }
         if (findDemoAccountByEmail(cleanEmail)) return failed(new Error("This email already has an account. Please sign in."));
@@ -52,6 +64,21 @@ export async function signUp({ email, password, username, displayName }) {
         await listAccounts(await service.getCurrentUser());
         return { ...result, user: { ...result.user, user_metadata: { ...result.user.user_metadata, username: cleanUsername, display_name: cleanName } } };
     } catch (error) { return failed(error); }
+}
+export async function resendConfirmationEmail(email) {
+    const cleanEmail = (email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return { ok: false, error: "Enter a valid email address." };
+    if (!isSupabaseConfigured || !supabase) {
+        return { ok: true, demo: true, error: null, message: "Demo Mode: email confirmation is not required — you can sign in right away." };
+    }
+    try {
+        const { error } = await supabase.auth.resend({
+            type: "signup",
+            email: cleanEmail,
+            options: { emailRedirectTo: confirmRedirectUrl() }
+        });
+        return error ? { ok: false, error: error.message } : { ok: true, error: null, message: `Confirmation link resent to ${cleanEmail}.` };
+    } catch (error) { return { ok: false, error: error.message }; }
 }
 export async function sendPasswordResetEmail(email) {
     const cleanEmail = (email || "").trim().toLowerCase();

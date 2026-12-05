@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import AppIcon from "../icons/AppIcon.jsx";
+import usePracticeDueCount from "../../hooks/usePracticeDueCount.js";
 import { playNavTapSound } from "../../utils/uiSfx.js";
 import { NavLink } from "react-router";
 import "./MobileNav.css";
@@ -10,6 +11,8 @@ function MobileNav() {
     const { user } = useAuth();
     const [snapshot, setSnapshot] = useState(null);
     const liveUser = snapshot && snapshot.owner !== undefined && snapshot.owner === user?.id ? snapshot.user : user;
+    const practiceDueCount = usePracticeDueCount(liveUser);
+    const practiceBadgeText = practiceDueCount > 99 ? "99+" : String(practiceDueCount);
     useEffect(() => { const update = e => setSnapshot({ owner: user?.id, user: e.detail?.user }); window.addEventListener("duoclongo:user-updated", update); return () => window.removeEventListener("duoclongo:user-updated", update); }, [user?.id]);
     return (
         <nav onClick={(event) => { if (event.target.closest("a")) playNavTapSound(); }} className={`mobile-bottom-nav${liveUser?.role === "admin" ? " has-admin" : ""}`} aria-label="Mobile Navigation">
@@ -29,9 +32,16 @@ function MobileNav() {
                 className={({ isActive }) =>
                     `mobile-nav-item ${isActive ? "active" : ""}`
                 }
-                aria-label="Practice"
+                aria-label={practiceDueCount > 0 ? `Practice, ${practiceDueCount} due for review` : "Practice"}
             >
-                <AppIcon name="practice" size={22} />
+                <span className="mobile-nav-icon-wrap">
+                    <AppIcon name="practice" size={22} />
+                    {practiceDueCount > 0 && (
+                        <span className="mobile-nav-due-badge" data-practice-due-badge>
+                            {practiceBadgeText}
+                        </span>
+                    )}
+                </span>
                 <span className="mobile-nav-label">Practice</span>
             </NavLink>
 

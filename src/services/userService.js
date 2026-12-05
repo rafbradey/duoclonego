@@ -195,6 +195,7 @@ function normalizeUserData(raw) {
         has_completed_onboarding: Boolean(raw.has_completed_onboarding || seenGuides.learn),
         seen_guides: seenGuides,
         seen_narrative_beats: cleanNarrativeBeats(raw.seen_narrative_beats),
+        seen_lasa_pairs: cleanSeenLasaPairs(raw.seen_lasa_pairs),
         is_cloud: Boolean(raw.is_cloud),
         created_at: raw.created_at || new Date().toISOString()
     };
@@ -246,7 +247,7 @@ const DEFAULT_GUEST_PROFILE = {
     owned_themes: Array.isArray(SEED_USER.owned_themes) ? SEED_USER.owned_themes : [],
     equipped_theme: SEED_USER.equipped_theme || null,
     ...defaultCustomizationState(),
-    has_completed_onboarding: false, seen_narrative_beats: [], seen_guides: {},
+    has_completed_onboarding: false, seen_narrative_beats: [], seen_guides: {}, seen_lasa_pairs: [],
     is_cloud: false,
     created_at: SEED_USER.created_at || new Date().toISOString()
 };
@@ -337,7 +338,7 @@ async function fetchCloudProfile(authUser) {
         owned_themes: [],
         equipped_theme: null,
         ...defaultCustomizationState(),
-        has_completed_onboarding: false, seen_narrative_beats: [], seen_guides: {},
+        has_completed_onboarding: false, seen_narrative_beats: [], seen_guides: {}, seen_lasa_pairs: [],
         is_cloud: true
     };
 
@@ -531,6 +532,7 @@ async function writeCloudProfile(user, authId) {
             has_completed_onboarding: user.has_completed_onboarding,
             seen_narrative_beats: user.seen_narrative_beats,
             seen_guides: user.seen_guides,
+            seen_lasa_pairs: cleanSeenLasaPairs(user.seen_lasa_pairs),
             updated_at: new Date().toISOString()
         };
 
@@ -1030,7 +1032,7 @@ export async function resetUserProgress() {
         const updates = { xp: 0, level: 1, hearts: MAX_HEARTS, streak: 1, diamonds: 1200,
             completed_lessons: [], unlocked_badges: [], mistakes_queue: [], practice_sessions_completed: 0,
             srs_records: {}, level_stars: {}, level_bounties_claimed: {}, ...defaultCustomizationState(),
-            has_completed_onboarding: false, seen_narrative_beats: [], seen_guides: {}, updated_at: new Date().toISOString() };
+            has_completed_onboarding: false, seen_narrative_beats: [], seen_guides: {}, seen_lasa_pairs: [], updated_at: new Date().toISOString() };
         const { error } = await updateCompatibleProfile(updates, authId);
         if (error) throw new Error(error.message || "Could not reset cloud progress.");
         if (currentAuthUser?.id !== authId) throw new Error("Your account changed. Please reload.");
@@ -1526,16 +1528,22 @@ function cleanNarrativeBeats(value) {
     return [...new Set((Array.isArray(value) ? value : []).filter((id) => typeof id === "string" && id.trim()).map((id) => id.trim()))];
 }
 
+function cleanSeenLasaPairs(value) {
+    return [...new Set((Array.isArray(value) ? value : []).filter(id => typeof id === "string" && id.trim()).map(id => id.trim()))];
+}
+
 function mergeNarrativeCache(profile) {
     if (!profile?.id || typeof localStorage === "undefined") return profile;
     let cachedOnboarding = false;
     let cachedBeats = [];
+    let cachedTerms = [];
     let cachedGuides = {};
     try { cachedOnboarding = localStorage.getItem(`duoclongo_onboarding_completed_${profile.id}`) === "true"; } catch { /* Storage may be unavailable. */ }
     try { cachedBeats = cleanNarrativeBeats(JSON.parse(localStorage.getItem(`duoclongo_seen_beats_${profile.id}`) || "[]")); } catch { /* Ignore corrupt cache. */ }
     try { cachedGuides = normalizeSeenGuides(JSON.parse(localStorage.getItem(`duoclongo_seen_guides_${profile.id}`) || "{}")); } catch { /* Ignore corrupt cache. */ }
+    try { cachedTerms = cleanSeenLasaPairs(JSON.parse(localStorage.getItem(`duoclongo_seen_terms_${profile.id}`) || "[]")); } catch { /* Ignore corrupt cache. */ }
     const seenGuides = normalizeSeenGuides({ ...profile.seen_guides, ...cachedGuides }, profile.has_completed_onboarding || cachedOnboarding);
-    return { ...profile, seen_guides: seenGuides, has_completed_onboarding: Boolean(profile.has_completed_onboarding || cachedOnboarding || seenGuides.learn),
+    return { ...profile, seen_lasa_pairs: cleanSeenLasaPairs([...(profile.seen_lasa_pairs || []), ...cachedTerms]), seen_guides: seenGuides, has_completed_onboarding: Boolean(profile.has_completed_onboarding || cachedOnboarding || seenGuides.learn),
         seen_narrative_beats: cleanNarrativeBeats([...(profile.seen_narrative_beats || []), ...cachedBeats]) };
 }
 
@@ -1543,6 +1551,7 @@ function cacheNarrativeState(user) {
     if (!user?.id || typeof localStorage === "undefined") return;
     try { localStorage.setItem(`duoclongo_onboarding_completed_${user.id}`, JSON.stringify(user.has_completed_onboarding)); } catch { /* Keep in-memory state available. */ }
     try { localStorage.setItem(`duoclongo_seen_guides_${user.id}`, JSON.stringify(user.seen_guides)); } catch { /* Keep in-memory state available. */ }
+    try { localStorage.setItem(`duoclongo_seen_terms_${user.id}`, JSON.stringify(user.seen_lasa_pairs)); } catch { /* Keep in-memory state available. */ }
     try { localStorage.setItem(`duoclongo_seen_beats_${user.id}`, JSON.stringify(user.seen_narrative_beats)); } catch { /* Keep in-memory state available. */ }
 }
 
@@ -1550,6 +1559,7 @@ function clearNarrativeCache(userId) {
     if (!userId || typeof localStorage === "undefined") return;
     try { localStorage.removeItem(`duoclongo_onboarding_completed_${userId}`); } catch { /* Storage may be unavailable. */ }
     try { localStorage.removeItem(`duoclongo_seen_guides_${userId}`); } catch { /* Storage may be unavailable. */ }
+    try { localStorage.removeItem(`duoclongo_seen_terms_${userId}`); } catch { /* Storage may be unavailable. */ }
     try { localStorage.removeItem(`duoclongo_seen_beats_${userId}`); } catch { /* Storage may be unavailable. */ }
 }
 
@@ -1599,13 +1609,29 @@ export async function markGuideSeen(guideId) {
     });
 }
 
-// Preserve the rest of the profile while migrations 04 and/or 05 are pending.
+export async function markLasaPairsSeen(pairIds = []) {
+    const incoming = cleanSeenLasaPairs(pairIds);
+    await authReadyPromise;
+    const accountId = currentUser?.id;
+    return enqueueCloudWrite(() => {
+        if (!currentUser || currentUser.id !== accountId) throw new Error("Your account changed. Please try again.");
+        const merged = cleanSeenLasaPairs([...currentUser.seen_lasa_pairs, ...incoming]);
+        if (merged.length === currentUser.seen_lasa_pairs.length) return currentUser;
+        const user = setUserProfileCache({ seen_lasa_pairs: merged }, { syncCloud: true });
+        cacheNarrativeState(user);
+        return user;
+    });
+}
+
+// Preserve the rest of the profile while migrations 04, 05 and/or 08 are pending.
 async function updateCompatibleProfile(payload, authId) {
     const compatible = { ...payload };
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < 4; attempt++) {
         const result = await supabase.from("profiles").update(compatible).eq("id", authId);
         if (!result.error) return result;
-        if (/seen_guides/i.test(result.error.message || "") && "seen_guides" in compatible) delete compatible.seen_guides;
+        if (/seen_lasa_pairs/i.test(result.error.message || "") && "seen_lasa_pairs" in compatible
+            && (["42703", "PGRST204"].includes(result.error.code) || /column|schema cache/i.test(result.error.message || ""))) delete compatible.seen_lasa_pairs;
+        else if (/seen_guides/i.test(result.error.message || "") && "seen_guides" in compatible) delete compatible.seen_guides;
         else if (isNarrativeColumnMissing(result.error) && "has_completed_onboarding" in compatible) {
             delete compatible.has_completed_onboarding;
             delete compatible.seen_narrative_beats;
@@ -1645,7 +1671,7 @@ export function activateDemoAccount(account) {
     const identity = account || { ...DEFAULT_GUEST_PROFILE, id: "demo_guest", email: "guest@lasa-demo.edu", role: "student", is_active: true };
     const profile = saved[identity.id] || { ...DEFAULT_GUEST_PROFILE, xp: 0, level_stars: {}, completed_lessons: [], completed_npcs: [] };
     setAdminZonePreviewEnabled(false);
-    const result = setUserProfileCache({ ...profile, id: identity.id, email: identity.email, display_name: identity.display_name, username: identity.username, role: identity.role, is_active: identity.is_active !== false, is_cloud: false });
+    const result = setUserProfileCache(mergeNarrativeCache({ ...profile, id: identity.id, email: identity.email, display_name: identity.display_name, username: identity.username, role: identity.role, is_active: identity.is_active !== false, is_cloud: false }));
     saved[identity.id] = result;
     for (const [id, value] of Object.entries(saved)) demoProfiles.set(id, value);
     if (typeof window !== "undefined") window.localStorage.setItem(key, JSON.stringify(saved));

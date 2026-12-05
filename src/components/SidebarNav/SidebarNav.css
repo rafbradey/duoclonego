@@ -38,3 +38,21 @@
     border: 2px solid var(--color-secondary);
     color: var(--ui-secondary-ink);
 }
+
+.sidebar-nav-due-badge {
+    margin-left: auto;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9999px;
+    background: var(--color-danger);
+    color: var(--ui-on-danger);
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-sizing: border-box;
+}

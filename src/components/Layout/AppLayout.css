@@ -179,15 +179,24 @@
         display: flex;
         flex-direction: column;
         gap: 0.65rem;
-        position: sticky;
-        top: 56px;
+        position: fixed;
+        top: calc(56px + 0.5rem);
+        right: 0.75rem;
+        left: auto;
         z-index: 115;
-        margin: 0.5rem 0.75rem 0;
+        width: min(360px, calc(100vw - 1.5rem));
+        max-height: min(460px, calc(100dvh - 5.5rem));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        box-sizing: border-box;
+        margin: 0;
         padding: 0.85rem;
         background: var(--bg-surface);
-        border: 2px solid var(--border-color);
-        border-radius: 14px;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        border: 1.5px solid var(--border-color);
+        border-radius: 16px;
+        box-shadow: var(--shadow-lg, 0 14px 36px color-mix(in srgb, var(--bg-page) 65%, transparent));
+        transform-origin: top right;
+        animation: desktopQuestsEnter 180ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .mobile-quests-popover-header {
@@ -434,56 +443,56 @@
     .mobile-stat-item { gap: 0.3rem; font-size: 0.96rem; min-height: 36px; flex-shrink: 0; }
     .mobile-stat-value { max-width: 6ch; overflow: hidden; text-overflow: ellipsis; }
     .mobile-quests-toggle-btn { width: 36px; height: 36px; flex-shrink: 0; }
-    .mobile-quests-popover { position: relative; top: auto; }
 }
 
-/* Every hub shares the compact floating HUD and quest drawer. */
+/* Every hub shares the compact floating HUD and anchored quests popover. */
 .desktop-learn-hud-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; max-width: 1280px; margin: 0 auto; padding: .65rem 1.25rem; min-height: 50px; }
 .desktop-learn-map-label { display: inline-flex; align-items: center; gap: .4rem; font-size: .65rem; font-weight: 900; letter-spacing: .08em; color: var(--ui-muted); }
-.desktop-hud-cluster { display: flex; align-items: center; gap: .4rem; flex-shrink: 0; }
+.desktop-hud-cluster { position: relative; z-index: 2; display: flex; align-items: center; gap: .4rem; flex-shrink: 0; }
 .desktop-hud-pill, .desktop-quests-trigger { display: inline-flex; align-items: center; gap: .35rem; min-height: 32px; padding: .3rem .55rem; border-radius: 20px; background: var(--bg-surface); color: var(--text-white); text-decoration: none; font-size: .75rem; font-weight: 800; }
 .desktop-hud-pill.streak { color: var(--ui-gold); }
 .desktop-hud-pill.hearts { color: var(--ui-danger-ink); }
 .desktop-hud-pill.diamonds { color: var(--ui-secondary-ink); }
-.desktop-quests-trigger { cursor: pointer; border: 1px solid var(--border-color); }
+.desktop-quests-trigger { cursor: pointer; border: 1px solid var(--border-color); transition: border-color 0.15s ease, background-color 0.15s ease; }
 .desktop-quests-trigger.ready { color: var(--ui-gold); border-color: var(--color-primary); }
+.desktop-quests-trigger.active { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 14%, var(--bg-surface)); }
 .desktop-quest-count { padding: .1rem .35rem; border-radius: 12px; font-size: .6rem; background: var(--bg-page); }
 .desktop-quests-trigger.ready .desktop-quest-count { background: color-mix(in srgb, var(--color-primary) 16%, var(--bg-page)); color: var(--ui-accent-ink); }
-.desktop-quests-overlay { position: fixed; inset: 0; z-index: 410; }
-.desktop-quests-backdrop { position: absolute; inset: 0; background: #0007; }
-.desktop-quests-drawer { position: absolute; right: 0; top: 0; width: min(360px, 92vw); height: 100dvh; display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; border-left: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-white); box-shadow: -12px 0 40px #0003; animation: desktopQuestsEnter 220ms ease-out; }
-.desktop-quests-drawer > header, .desktop-quests-drawer h2 { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.desktop-quests-drawer h2 { margin: 0; font-size: 1rem; }
-.desktop-quests-drawer header button { display: grid; place-items: center; width: 36px; height: 36px; color: var(--ui-muted); cursor: pointer; }
-.desktop-drawer-quests { display: flex; flex-direction: column; gap: 1rem; min-height: 0; flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--ui-scrollbar) transparent; }
-.desktop-drawer-quest { padding: .85rem; border-radius: 12px; background: var(--bg-page); }
-.desktop-drawer-quest > div:not(.desktop-quest-progress) { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .75rem; }
-.desktop-drawer-quest > div:last-child { min-height: 32px; }
+.desktop-quests-drawer { position: absolute; top: calc(100% + 0.5rem); right: 0; z-index: 1; pointer-events: auto; width: min(360px, calc(100vw - 1.5rem)); max-height: min(460px, calc(100dvh - 5.5rem)); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; display: flex; flex-direction: column; gap: .7rem; padding: .9rem; border: 1px solid var(--border-color); border-radius: 16px; background: var(--bg-surface); color: var(--text-white); box-shadow: var(--shadow-lg, 0 14px 36px color-mix(in srgb, var(--bg-page) 65%, transparent)); transform-origin: top right; animation: desktopQuestsEnter 180ms cubic-bezier(0.16, 1, 0.3, 1); scrollbar-width: thin; scrollbar-color: var(--ui-scrollbar) transparent; }
+.desktop-quests-drawer > header, .desktop-quests-drawer h2 { display: flex; align-items: center; justify-content: space-between; gap: .45rem; }
+.desktop-quests-drawer h2 { margin: 0; font-size: .92rem; color: var(--ui-gold); }
+.desktop-quests-drawer header button { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: var(--ui-muted); cursor: pointer; }
+.desktop-quests-drawer header button:hover { background: var(--bg-surface-hover); color: var(--text-white); }
+.desktop-drawer-quests { display: flex; flex-direction: column; gap: .6rem; min-height: 0; flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--ui-scrollbar) transparent; }
+.desktop-drawer-quest { padding: .7rem .8rem; border-radius: 12px; background: var(--bg-page); border: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent); }
+.desktop-drawer-quest.claimable { border-color: color-mix(in srgb, var(--color-primary) 55%, transparent); }
+.desktop-drawer-quest > div:not(.desktop-quest-progress) { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .76rem; }
+.desktop-drawer-quest > div:last-child { min-height: 28px; }
 .desktop-drawer-quest strong { min-width: 0; }
 .desktop-drawer-quest > div > span { flex-shrink: 0; color: var(--ui-gold); font-size: .7rem; }
 .desktop-drawer-quest small { color: var(--ui-muted); }
-.desktop-quest-progress { height: 5px; margin: .65rem 0; background: var(--border-color); border-radius: 4px; overflow: hidden; }
+.desktop-hud-quest-done { color: var(--ui-accent-ink); flex-shrink: 0; }
+.desktop-quest-progress { height: 5px; margin: .5rem 0; background: var(--border-color); border-radius: 4px; overflow: hidden; }
 .desktop-quest-progress > span { display: block; height: 100%; background: var(--color-primary); }
-.desktop-drawer-quest button { min-height: 32px; padding: .3rem .65rem; border-radius: 8px; color: var(--ui-on-primary); background: var(--color-primary); cursor: pointer; font-size: .7rem; font-weight: 800; }
+.desktop-drawer-quest button { min-height: 28px; padding: .25rem .65rem; border-radius: 8px; color: var(--ui-on-primary); background: var(--color-primary); cursor: pointer; font-size: .72rem; font-weight: 800; }
 .desktop-drawer-quest button:disabled { opacity: .6; cursor: wait; }
-.desktop-quests-footer { display: flex; align-items: center; justify-content: center; gap: .4rem; padding-block: .65rem; color: var(--ui-accent-ink); font-size: .8rem; text-decoration: none; }
+.desktop-quests-footer { display: flex; align-items: center; justify-content: center; gap: .4rem; padding-top: .55rem; padding-bottom: .1rem; border-top: 1px solid var(--border-color); color: var(--ui-accent-ink); font-size: .78rem; font-weight: 800; text-decoration: none; }
 .desktop-learn-hud-bar :is(button, a):focus-visible, .desktop-quests-drawer :is(button, a):focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
-@keyframes desktopQuestsEnter { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes desktopQuestsEnter { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (min-width: 769px) and (max-width: 1100px) { .desktop-learn-map-label { font-size: .58rem; letter-spacing: .04em; } .desktop-learn-hud-bar { gap: .5rem; } .desktop-hud-cluster { gap: .25rem; } .desktop-hud-pill, .desktop-quests-trigger { padding-inline: .4rem; } }
-@media (max-width: 768px) { .desktop-learn-hud-bar, .desktop-quests-overlay { display: none; } }
-@media (prefers-reduced-motion: reduce) { .desktop-quests-drawer { animation: none; } }
+@media (max-width: 768px) { .desktop-learn-hud-bar { display: none; } }
+@media (prefers-reduced-motion: reduce) { .desktop-quests-drawer, .mobile-quests-popover { animation: none; } }
 
 /* The learning room fills the viewport; all map chrome floats above its artwork. */
 .app-layout-root.learn-map-shell { height: 100dvh; overflow: hidden; }
 .app-main-viewport.is-learn-map { height: 100dvh; min-height: 0; padding: 0; position: relative; overflow: hidden; }
 .is-learn-map > .ui-route-enter { height: 100%; min-height: 0; animation: none; }
-.desktop-learn-hud-bar { position: absolute; top: .75rem; right: 1rem; z-index: 60; width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; pointer-events: none; background: transparent; }
+.desktop-learn-hud-bar { position: absolute; top: .75rem; right: 1rem; z-index: 90; width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; pointer-events: none; background: transparent; }
 .desktop-learn-map-label { display: none; }
 .desktop-hud-cluster { pointer-events: auto; padding: .25rem; border: 1px solid color-mix(in srgb, var(--ui-ink) 11%, transparent); border-radius: 999px; background: var(--bg-surface); backdrop-filter: blur(18px); box-shadow: 0 6px 25px #0004; }
 .desktop-hud-pill { background: transparent; }
 @media (max-width: 768px) {
     .app-main-viewport.is-learn-map { height: calc(100dvh - 56px - var(--mobile-nav-height, 64px) - env(safe-area-inset-bottom, 0px)); padding: 0; }
-    .learn-map-shell .mobile-quests-popover { position: fixed; top: 56px; right: .5rem; left: .5rem; max-height: 65dvh; overflow-y: auto; }
 }
 
 /* Non-map hubs share the floating HUD and reserve its rail above their heroes. */

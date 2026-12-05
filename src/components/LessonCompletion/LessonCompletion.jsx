@@ -19,6 +19,7 @@ import { getPreMasteryNpcPin } from "../../data/pharmacyZones.js";
 import { getNextLevel, getUnitMasteryStatus, isUnitMasterySignedOff } from "../../services/lessonService.js";
 import { allLevels, allUnits } from "../../data/levels/index.js";
 import { getStarRevealDelayMs, getCelebrationTier, launchCelebration, playVictorySound, isCelebrationMuted, setCelebrationMuted } from "../../utils/celebrationEffects.js";
+import { triggerDiamondFly, getDiamondBurstCount, queueMapDiamondReward } from "../../utils/diamondFly.js";
 import useCountUp from "../../hooks/useCountUp.js";
 import { formatSessionDuration, getTriggeredQuestProgress, getPillyCompletionMood } from "../../services/completionSummaryService.js";
 import "./LessonCompletion.css";
@@ -213,6 +214,22 @@ function LessonCompletion({ session, lesson }) {
                         setAwardedXp(balancedRewards.xpEarned);
                         setRewardCapNote(balancedRewards.capNote);
                         setUser(updatedUser);
+                        if (deltaGems > 0) {
+                            if (!isPractice && lesson?.id) {
+                                queueMapDiamondReward({
+                                    completedNodeId: String(lesson.id).replace(/^lesson_/, "level_"),
+                                    diamondsEarned: deltaGems,
+                                    userId: updatedUser.id || prevUser?.id || null
+                                });
+                            }
+                            requestAnimationFrame(() => {
+                                triggerDiamondFly({
+                                    fromRect: starsRef.current?.getBoundingClientRect() || null,
+                                    count: getDiamondBurstCount(deltaGems),
+                                    diamonds: deltaGems
+                                });
+                            });
+                        }
                     }
                     if (isPractice && prevUser && typeof prevUser.hearts === "number" && prevUser.hearts < MAX_HEARTS) {
                         const newHearts = await restoreHeart(1);
@@ -260,6 +277,21 @@ function LessonCompletion({ session, lesson }) {
     const animatedGems = useCountUp(gemsEarned);
     const animatedAccuracy = useCountUp(accuracy);
     const hasClaimableQuest = triggeredQuests.some((quest) => quest.newlyClaimable);
+
+    const completedNodeId = !isPractice && lesson?.id ? String(lesson.id).replace(/^lesson_/, "level_") : null;
+    const mapRewardState = completedNodeId && gemsEarned > 0
+        ? { completedNodeId, diamondsEarned: gemsEarned }
+        : undefined;
+    const primaryReturnTo = user?.hearts === 0 && !isPractice
+        ? "/practice?mode=mistakes"
+        : isPractice
+        ? "/practice"
+        : pendingNpcPin
+        ? `/learn#npc_${pendingNpcPin.id}`
+        : nextLevelInfo?.isUnlocked
+        ? nextLevelInfo.route
+        : "/learn";
+    const primaryReturnsToLearn = primaryReturnTo.startsWith("/learn");
 
     if (!session || !lesson) return null;
 
@@ -358,7 +390,7 @@ function LessonCompletion({ session, lesson }) {
                         {rewardCapNote && <p className="completion-cap-note" role="status">{rewardCapNote}</p>}
                         <div className="completion-stats-ribbon" aria-label="Session metrics">
                             <div className="stat-item xp-accent"><AppIcon name="xp" size={18} /><div className="stat-meta"><strong className="stat-val">+{animatedXp} XP</strong><span className="stat-lbl">Earned</span></div></div>
-                            <div className="stat-item gem-accent"><AppIcon name="diamond" tone="secondary" className="stat-gem-img-tiny" /><div className="stat-meta"><strong className="stat-val">+{animatedGems}</strong><span className="stat-lbl">{isPractice ? "Practice Stipend" : "Diamonds"}</span></div></div>
+                            <div data-hud-diamonds className="stat-item gem-accent"><AppIcon name="diamond" tone="secondary" className="stat-gem-img-tiny" /><div className="stat-meta"><strong className="stat-val">+{animatedGems}</strong><span className="stat-lbl">{isPractice ? "Practice Stipend" : "Diamonds"}</span></div></div>
                             <div className="stat-item target-accent"><AppIcon name="practice" size={18} /><div className="stat-meta"><strong className="stat-val">{animatedAccuracy}%</strong><span className="stat-lbl">Accuracy</span></div></div>
                             <div className="stat-item time-accent"><Clock size={18} /><div className="stat-meta"><strong className="stat-val">{durationInfo.elapsedLabel}</strong><span className="stat-lbl">Duration · {durationInfo.paceLabel}</span></div></div>
                         </div>
@@ -517,10 +549,10 @@ function LessonCompletion({ session, lesson }) {
                 </div>
                 <footer className="completion-footer-actions">
                     <div className="completion-footer-secondary">
-                        <Link to="/learn" className="completion-text-link">Return to Dashboard</Link>
+                        <Link to="/learn" state={mapRewardState} className="completion-text-link">Return to Dashboard</Link>
                         {hasClaimableQuest && <Link to="/quests" className="completion-text-link completion-claim-link">Claim Quests</Link>}
                     </div>
-                    <Link to={user?.hearts === 0 && !isPractice ? "/practice?mode=mistakes" : isPractice ? "/practice" : pendingNpcPin ? `/learn#npc_${pendingNpcPin.id}` : nextLevelInfo?.isUnlocked ? nextLevelInfo.route : "/learn"} className="duo-button duo-button-primary completion-btn-large">
+                    <Link to={primaryReturnTo} state={primaryReturnsToLearn ? mapRewardState : undefined} className="duo-button duo-button-primary completion-btn-large">
                         {user?.hearts === 0 && !isPractice ? <><RotateCcw size={18} /><span>RESTORE HEARTS IN PRACTICE HUB</span></>
                             : isPractice ? <><AppIcon name="practice" size={18} /><span>RETURN TO PRACTICE HUB</span></>
                             : pendingNpcPin ? <><span>MEET {(pendingNpcPin.name.split(" (")[0]).toUpperCase()} ({pendingNpcPin.gatesMastery ? "SIGN-OFF" : pendingNpcPin.checkpointLabel.toUpperCase()})</span><ArrowRight size={18} /></>

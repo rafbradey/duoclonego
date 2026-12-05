@@ -94,7 +94,12 @@ export default function NpcEncounterModal({ npcPin, zoneName, zoneAccent = "var(
     };
 
     const closeScene = () => {
-        if (evaluation?.isCorrect && reward) onCompleted?.(availability.nextLevelId);
+        if (evaluation?.isCorrect && reward) {
+            onCompleted?.(availability.nextLevelId, {
+                completedNodeId: npcPin.id,
+                diamondsEarned: reward.alreadyCompleted ? 0 : (Number(reward.diamondsAwarded) || 0)
+            });
+        }
         onClose();
     };
     if (!available || !activeQuestion) return <VNDialogueBox sceneMode badgeText={`Encounter locked · ${npcPin.challengeMode}`} lines={[{ text: `Encounter locked. ${availability.reason || "This encounter is unavailable."}`, expression: "guide" }]} onClose={onClose} onComplete={onClose} footerSlot={<button type="button" className="duo-button duo-button-primary" onClick={onClose}>Close</button>} />;

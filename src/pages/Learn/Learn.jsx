@@ -10,6 +10,7 @@ import IconText from "../../components/icons/IconText.jsx";
 import AppIcon from "../../components/icons/AppIcon.jsx";
 import { publishActiveZone } from "../../services/zoneRouteService.js";
 import { playNavTapSound } from "../../utils/uiSfx.js";
+import { triggerDiamondFly, getDiamondBurstCount, peekMapDiamondReward, clearMapDiamondReward } from "../../utils/diamondFly.js";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ArrowLeft, ArrowRight, ChevronUp, ChevronDown } from "lucide-react";
@@ -92,6 +93,8 @@ function Learn() {
     const [selectedZoneIdx, setSelectedZoneIdx] = useState(null);
     const [selectedUnitForModal, setSelectedUnitForModal] = useState(null);
     const [selectedNpc, setSelectedNpc] = useState(null);
+    const [pendingNpcReward, setPendingNpcReward] = useState(null);
+    const consumedRewardTokenRef = useRef("");
     useEffect(() => { const update = () => { refreshPreview(n => n + 1); setSelectedNpc(null); }; window.addEventListener("duoclongo:admin-preview-updated", update); return () => window.removeEventListener("duoclongo:admin-preview-updated", update); }, []);
     const [guidebookState, setGuidebookState] = useState({ isOpen: false, levelId: 1, levelTitle: "Level 1" });
     const [remediationModal, setRemediationModal] = useState({ isOpen: false, title: "" });
@@ -306,6 +309,73 @@ function Learn() {
         return () => clearTimeout(timer);
     }, [loading, unit, location.state, location.key, location.pathname, location.search, location.hash, navigate, openMapTool]);
 
+    // Launch one-time flying diamond burst from the just-completed stage/NPC node into the HUD counter.
+    useEffect(() => {
+        if (loading || !unit || !zone || activeClass || modalOpen || onboardingActive || narrativeBeat) return;
+
+        const stateNodeId = typeof location.state?.completedNodeId === "string" ? location.state.completedNodeId.trim() : "";
+        const stateDiamonds = Number(location.state?.diamondsEarned) || 0;
+        const storedReward = peekMapDiamondReward(user?.id || null);
+
+        const activeReward = pendingNpcReward
+            ? pendingNpcReward
+            : stateNodeId && stateDiamonds > 0
+            ? {
+                token: `state:${location.key}:${stateNodeId}:${stateDiamonds}`,
+                completedNodeId: stateNodeId,
+                diamondsEarned: stateDiamonds
+            }
+            : storedReward;
+
+        if (!activeReward || consumedRewardTokenRef.current === activeReward.token) return;
+
+        const timer = setTimeout(() => {
+            if (consumedRewardTokenRef.current === activeReward.token) return;
+            consumedRewardTokenRef.current = activeReward.token;
+
+            clearMapDiamondReward();
+            if (pendingNpcReward?.token === activeReward.token) {
+                setPendingNpcReward(null);
+            }
+            if (stateNodeId || stateDiamonds > 0) {
+                const nextState = { ...(location.state || {}) };
+                delete nextState.completedNodeId;
+                delete nextState.diamondsEarned;
+                navigate(
+                    { pathname: location.pathname, search: location.search, hash: location.hash },
+                    { replace: true, state: Object.keys(nextState).length > 0 ? nextState : null }
+                );
+            }
+
+            const normalizedId = String(activeReward.completedNodeId).replace(/^lesson_/, "level_");
+            const escapedId = typeof CSS !== "undefined" && typeof CSS.escape === "function"
+                ? CSS.escape(normalizedId)
+                : normalizedId.replace(/["\\]/g, "\\$&");
+            const nodeEl = document.querySelector(`[data-node-id="${escapedId}"]`) || document.getElementById(normalizedId);
+            const originEl = nodeEl?.querySelector(".pharmacy-node-circle, .pharmacy-npc-medallion") || nodeEl;
+
+            let originRect = null;
+            if (originEl) {
+                let rect = originEl.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0 && (rect.top < 56 || rect.bottom > window.innerHeight - 64)) {
+                    nodeEl?.scrollIntoView({ behavior: "instant", block: "center" });
+                    rect = originEl.getBoundingClientRect();
+                }
+                if (rect.width > 0 && rect.height > 0) {
+                    originRect = rect;
+                }
+            }
+
+            triggerDiamondFly({
+                fromRect: originRect,
+                count: getDiamondBurstCount(activeReward.diamondsEarned),
+                diamonds: activeReward.diamondsEarned
+            });
+        }, 200);
+
+        return () => clearTimeout(timer);
+    }, [loading, unit, zone, activeClass, modalOpen, onboardingActive, narrativeBeat, pendingNpcReward, location.state, location.key, location.pathname, location.search, location.hash, navigate, user?.id]);
+
     const onboardingNeedsZoneMenu = onboardingActive && (onboardingStepId === "onb_inspect_shelving" || onboardingStepId === "onb_return_storage");
     const zoneMenuOpen = (onboardingActive || isZoneMenuOpen) && (!onboardingActive || onboardingNeedsZoneMenu);
     useEffect(() => {
@@ -378,7 +448,7 @@ function Learn() {
             <GuidebookModal zone={zone} onStartNpcGuide={() => { setGuidebookState((prev) => ({ ...prev, isOpen: false })); setNpcGuideManualOpen(true); }} isOpen={guidebookState.isOpen} onClose={() => setGuidebookState((previous) => ({ ...previous, isOpen: false }))} levelId={guidebookState.levelId} levelTitle={guidebookState.levelTitle} />
             <UnitDescriptionModal isOpen={Boolean(selectedUnitForModal)} onClose={() => setSelectedUnitForModal(null)} unit={selectedUnitForModal} />
             <OutOfHeartsModal isOpen={remediationModal.isOpen} levelTitle={remediationModal.title} onClose={() => setRemediationModal({ isOpen: false, title: "" })} />
-            {selectedNpc && npcZone && <NpcEncounterModal key={selectedNpc.id} npcPin={selectedNpc} zoneName={npcZone.zoneName} zoneAccent={npcZone.accentColor} onCompleted={(nextLevelId) => { if (nextLevelId && npcUnit?.levels.some((level) => level.id === nextLevelId)) requestAnimationFrame(() => window.dispatchEvent(new CustomEvent("duoclongo:navigate-level", { detail: { levelId: nextLevelId } }))); }} unit={npcUnit} isUnitUnlocked={npcUnitUnlocked} user={user} onClose={() => setSelectedNpc(null)} />}
+            {selectedNpc && npcZone && <NpcEncounterModal key={selectedNpc.id} npcPin={selectedNpc} zoneName={npcZone.zoneName} zoneAccent={npcZone.accentColor} onCompleted={(nextLevelId, rewardInfo) => { if (rewardInfo?.completedNodeId && rewardInfo?.diamondsEarned > 0) setPendingNpcReward({ token: `npc:${rewardInfo.completedNodeId}:${rewardInfo.diamondsEarned}:${Date.now()}`, completedNodeId: rewardInfo.completedNodeId, diamondsEarned: rewardInfo.diamondsEarned }); if (nextLevelId && npcUnit?.levels.some((level) => level.id === nextLevelId)) requestAnimationFrame(() => window.dispatchEvent(new CustomEvent("duoclongo:navigate-level", { detail: { levelId: nextLevelId } }))); }} unit={npcUnit} isUnitUnlocked={npcUnitUnlocked} user={user} onClose={() => setSelectedNpc(null)} />}
         </div>
     );
 }

@@ -1,0 +1,50 @@
+.term-briefing-overlay {
+    position: fixed;
+    inset: 0;
+    height: 100dvh;
+    z-index: 9020;
+    display: grid;
+    place-items: center;
+    padding: max(1rem, env(safe-area-inset-top)) 1.25rem max(1rem, env(safe-area-inset-bottom));
+    background: var(--bg-page);
+    color: var(--text-white);
+    overflow-y: auto;
+}
+.term-briefing { width: 100%; max-width: 780px; min-width: 0; display: flex; flex-direction: column; gap: 1.25rem; }
+.term-briefing button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; }
+.term-briefing-header, .term-briefing-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.term-briefing-exit, .term-briefing-skip, .term-briefing-previous { color: var(--ui-muted); font-weight: 800; font-size: 0.85rem; min-height: 44px; }
+.term-briefing-exit { display: inline-flex; align-items: center; gap: 0.35rem; }
+.term-briefing button:disabled { opacity: 0.4; cursor: default; }
+.term-briefing-heading { text-align: center; display: grid; gap: 0.5rem; }
+.term-briefing-heading h1 { font-size: clamp(1.4rem, 3vw, 2rem); }
+.term-briefing-heading > p:last-child { font-size: 0.85rem; color: var(--ui-muted); }
+.term-briefing-counter { color: var(--ui-accent-ink); font-size: 0.75rem; font-weight: 900; letter-spacing: 0.05em; }
+.term-briefing-progress { height: 5px; border-radius: 6px; overflow: hidden; background: var(--border-color); }
+.term-briefing-progress span { display: block; height: 100%; background: var(--color-primary); transition: width 200ms ease; }
+.term-briefing-card { padding: 1.5rem; border: 1px solid var(--border-color); border-radius: 20px; background: var(--bg-surface); display: grid; gap: 1.5rem; min-width: 0; }
+.term-briefing-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; font-size: 0.75rem; font-weight: 800; color: var(--ui-muted); }
+.term-briefing-alert { color: var(--ui-danger-ink); }
+.term-briefing-comparison { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+.term-briefing-drug { min-width: 0; text-align: center; display: grid; align-content: start; gap: 0.75rem; }
+.term-briefing-name { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.5rem; font-size: clamp(1.25rem, 2.5vw, 1.7rem); font-weight: 900; overflow-wrap: anywhere; }
+.term-briefing-drug p { color: var(--ui-muted); font-size: 0.85rem; line-height: 1.5; overflow-wrap: anywhere; }
+.term-briefing-divider { position: absolute; top: 0.5rem; left: 50%; transform: translateX(-50%); color: var(--ui-muted); }
+.term-briefing-pearl { display: flex; align-items: center; gap: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--border-color); }
+.term-briefing-pearl img { flex-shrink: 0; object-fit: contain; }
+.term-briefing-pearl p { font-size: 0.85rem; line-height: 1.5; overflow-wrap: anywhere; }
+.term-briefing-footer .duo-button { min-width: 0; font-size: 0.85rem; padding: 0.8rem 1rem; }
+@media (max-width: 600px) {
+    .term-briefing { gap: 0.9rem; }
+    .term-briefing-card { padding: 1rem; gap: 1rem; }
+    .term-briefing-comparison { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+    .term-briefing-divider { top: 50%; transform: translate(-50%, -50%); }
+    .term-briefing-drug { gap: 0.35rem; }
+    .term-briefing-heading h1 { font-size: 1.4rem; }
+}
+@media (max-height: 740px) {
+    .term-briefing { gap: 0.65rem; }
+    .term-briefing-card { gap: 0.75rem; }
+    .term-briefing-pearl { padding-top: 0.75rem; }
+}
+@media (prefers-reduced-motion: reduce) { .term-briefing-progress span { transition: none; } }

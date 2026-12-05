@@ -7,6 +7,8 @@ import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute.jsx";
 import AppLayout from "./components/Layout/AppLayout.jsx";
 import Home from "./pages/Home/Home.jsx";
 import Login from "./pages/Login/Login.jsx";
+import AuthConfirm from "./pages/AuthConfirm/AuthConfirm.jsx";
+import DiamondFlyBurst from "./components/DiamondFlyBurst/DiamondFlyBurst.jsx";
 import Learn from "./pages/Learn/Learn.jsx";
 import Practice from "./pages/Practice/Practice.jsx";
 import Quests from "./pages/Quests/Quests.jsx";
@@ -37,10 +39,12 @@ function App() {
     return (
 
         <AuthProvider>
+            <DiamondFlyBurst />
             <Routes>
                 {/* Public routes & UI Test Environments */}
                 <Route path="/" element={<Home />} />
                 <Route path="/login" element={<Login />} />
+                <Route path="/auth/confirm" element={<AuthConfirm />} />
                 <Route path="/completion-preview" element={<CompletionPreview />} />
                 <Route path="/theme-preview" element={<ThemePreview />} />
 

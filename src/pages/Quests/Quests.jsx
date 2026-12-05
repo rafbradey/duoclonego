@@ -3,6 +3,7 @@ import IconText from "../../components/icons/IconText.jsx";
 import AppIcon from "../../components/icons/AppIcon.jsx";
 import { playQuestClaimSound } from "../../utils/uiSfx.js";
 import { launchMiniConfetti } from "../../utils/celebrationEffects.js";
+import { triggerDiamondFly, getDiamondBurstCount } from "../../utils/diamondFly.js";
 import useTransientFeedback from "../../hooks/useTransientFeedback.js";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
@@ -138,7 +139,14 @@ function Quests() {
                 diamondsReward: quest.diamondsReward,
                 questTitle: quest.title
             });
-            if (result.success !== false) { playQuestClaimSound(); launchMiniConfetti(rect, { count: 30 }); pulseClaimed(quest.rewardKey); }
+            if (result.success !== false) {
+                playQuestClaimSound();
+                launchMiniConfetti(rect, { count: 30 });
+                if (quest.diamondsReward > 0) {
+                    triggerDiamondFly({ fromRect: rect, count: getDiamondBurstCount(quest.diamondsReward), diamonds: quest.diamondsReward });
+                }
+                pulseClaimed(quest.rewardKey);
+            }
             setToast({
                 type: "success",
                 message: result.message

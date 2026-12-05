@@ -119,7 +119,12 @@ try {
     const live=await vite.ssrLoadModule("/src/services/authService.js");
     const denied=await live.signIn({email:"student@example.edu",password:"wrong"});
     assert.equal(denied.user,null);assert.match(denied.error.message,/Invalid login/);
-    assert.match((await live.signUp({email:"new@example.edu",password:"secret"})).error.message,/confirm your account/);
+    const pendingSignup=await live.signUp({email:"new@example.edu",password:"secret"});
+    assert.equal(pendingSignup.needsConfirmation,true);assert.equal(pendingSignup.error,null);assert.equal(pendingSignup.session,null);
+    const {default:AuthConfirm}=await vite.ssrLoadModule("/src/pages/AuthConfirm/AuthConfirm.jsx");
+    assert.match(renderToStaticMarkup(createElement(MemoryRouter,{initialEntries:["/auth/confirm?state=pending&email=new@example.edu"]},createElement(AuthConfirm))),/Check your inbox/);
+    assert.match(renderToStaticMarkup(createElement(MemoryRouter,{initialEntries:["/auth/confirm?verified=1"]},createElement(AuthConfirm))),/Email Confirmed!/);
+    assert.match(renderToStaticMarkup(createElement(MemoryRouter,{initialEntries:["/auth/confirm?error=access_denied"]},createElement(AuthConfirm))),/Link expired or already used/);
     globalThis.phase5cCloud.auth.signInWithPassword=async()=>({data:{user:{id:"inactive"},session:{user:{id:"inactive"}}},error:null});
     assert.match((await live.signIn({email:"inactive@example.edu",password:"secret"})).error.message,/deactivated/);
     assert.ok((await live.sendPasswordResetEmail("student@example.edu")).ok);assert.equal(globalThis.phase5cReset.email,"student@example.edu");

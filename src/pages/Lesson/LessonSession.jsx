@@ -1,3 +1,5 @@
+import NewTermBriefing from "../../components/NewTermBriefing/NewTermBriefing.jsx";
+import { getNewTermsForLesson, buildTermBriefingCard } from "../../services/termPrimerService.js";
 import { getPlayableClassZone, buildClassStageLesson, recordClassStageResult, normalizeClassCode } from "../../services/classZoneService.js";
 import { synchronizeMatchingQuestion, getMatchingFeedback, isMatchingSelectionComplete, gradeMatchingSelection } from "../../services/questionGenerator.js";
 import { buildTrialStageLesson, TRIAL_Q1_SPOTLIGHT_STEPS } from "../../data/trialStageData.js";
@@ -22,7 +24,7 @@ import { X, Wrench, Check } from "lucide-react";
 import { getLessonById, isLevelUnlocked } from "../../services/lessonService.js";
 import { getMasteryLevelByUnitId } from "../../services/unitService.js";
 import { createSession, recordSessionAnswer, prepareSessionLesson, evaluateAnswer } from "../../services/lessonEngine.js";
-import { getCurrentUser, deductHeart, classifyQuestionDriver, recordAnswerAnalytics } from "../../services/userService.js";
+import { getCurrentUser, deductHeart, classifyQuestionDriver, recordAnswerAnalytics, markLasaPairsSeen } from "../../services/userService.js";
 import { generatePracticeSession, recordQuestionOutcome } from "../../services/practiceService.js";
 import { playCorrectSound, playIncorrectSound } from "../../services/audioService.js";
 import QuestionRenderer from "../../components/QuestionCard/QuestionRenderer.jsx";
@@ -40,6 +42,7 @@ function LessonSession() {
     const navigate = useNavigate();
 
     const [introDismissedKey, setIntroDismissedKey] = useState(null);
+    const [briefingSnapshot, setBriefingSnapshot] = useState({ runId: null, lessonKey: null, userId: null, cards: [], dismissed: false });
     const guideModalOpen = useGuideModalOpen();
     const [user, setUser] = useState(null);
     const receivedUserUpdate = useRef(false);
@@ -75,6 +78,10 @@ function LessonSession() {
 
     useEffect(() => {
         let isMounted = true;
+        const captureBriefing = (prepared, userData, excluded = Boolean(prepared.isPractice || prepared.isTrial || prepared.isClassZone)) => {
+            setBriefingSnapshot({ runId: crypto.randomUUID(), lessonKey: prepared.id, userId: userData?.id || null,
+                cards: excluded ? [] : getNewTermsForLesson(prepared, userData).map(buildTermBriefingCard), dismissed: excluded });
+        };
         async function loadData() {
             setLoading(true);
             answerRecordedRef.current = false;
@@ -89,6 +96,7 @@ function LessonSession() {
                     if ((userData?.hearts ?? 5) <= 0) throw Error("Out of Hearts — restore a Heart in Practice before starting this class stage.");
                     const prepared = prepareSessionLesson({ ...buildClassStageLesson(manifest, stageId), classAttemptKey: searchParams.toString() });
                     prepared.questions = prepared.questions.map(synchronizeMatchingQuestion);
+                    captureBriefing(prepared, userData, true);
                     setLesson(prepared); setSession(createSession(prepared));
                     setSelectedAnswer(null); setCurrentEvaluation(null); setIsSubmitted(false);
                     if (!receivedUserUpdate.current) { setUser(userData); setHearts(userData?.hearts ?? 5); }
@@ -106,6 +114,7 @@ function LessonSession() {
                         if (masteryData) {
                             const prepared = prepareSessionLesson(masteryData);
                             prepared.questions = prepared.questions.map(synchronizeMatchingQuestion);
+                            captureBriefing(prepared, userData);
                             setLesson(prepared);
                             setSession(createSession(prepared));
                         }
@@ -120,6 +129,7 @@ function LessonSession() {
                     const userData = await getCurrentUser();
                     if (isMounted) {
                         const prepared = buildTrialStageLesson();
+                        captureBriefing(prepared, userData, true);
                         setLesson(prepared); setSession(createSession(prepared));
                         if (!receivedUserUpdate.current) { setUser(userData); setHearts(userData?.hearts ?? 5); }
                         setSelectedAnswer(null); setCurrentEvaluation(null); setIsSubmitted(false);
@@ -135,6 +145,7 @@ function LessonSession() {
                         if (practiceData) {
                             const prepared = prepareSessionLesson(practiceData);
                             prepared.questions = prepared.questions.map(synchronizeMatchingQuestion);
+                            captureBriefing(prepared, userData);
                             setLesson(prepared);
                             setSession(createSession(prepared));
                         }
@@ -157,6 +168,7 @@ function LessonSession() {
                         if (lessonData) {
                             const prepared = prepareSessionLesson(lessonData);
                             prepared.questions = prepared.questions.map(synchronizeMatchingQuestion);
+                            captureBriefing(prepared, userData);
                             setLesson(prepared);
                             setSession(createSession(prepared));
                         }
@@ -182,12 +194,23 @@ function LessonSession() {
     const introScene = useMemo(() => buildStageIntroScene({ lesson, unit: lessonUnit, zone: lessonZone }), [lesson, lessonUnit, lessonZone]);
     const currentLessonKey = lesson?.id || unitId || lessonId || "";
     const stageIntroActive = Boolean(!loading && lesson && !isPracticeMode && !isTrialMode && !isClassZoneMode && !session?.isCompleted && introScene && introDismissedKey !== currentLessonKey);
+    const termBriefingActive = Boolean(!loading && lesson && !isPracticeMode && !isTrialMode && !isClassZoneMode
+        && !session?.isCompleted && !stageIntroActive && briefingSnapshot.lessonKey === lesson.id
+        && briefingSnapshot.userId === user?.id && briefingSnapshot.cards.length > 0 && !briefingSnapshot.dismissed);
+    const handleFinishTermBriefing = () => {
+        const snapshot = briefingSnapshot;
+        setBriefingSnapshot(previous => previous.runId === snapshot.runId ? { ...previous, dismissed: true } : previous);
+        getCurrentUser().then(current => {
+            if (current?.id !== snapshot.userId) return;
+            return markLasaPairsSeen(snapshot.cards.map(card => card.id));
+        }).catch(error => console.warn("Could not save seen terms:", error));
+    };
     const currentQuestion = lesson?.questions[session?.currentIndex];
     const matchingFeedback = currentEvaluation && currentQuestion?.type === "matching" ? getMatchingFeedback(currentQuestion, selectedAnswer, currentEvaluation.isCorrect) : null;
     if (isClassZoneMode && matchingFeedback) { matchingFeedback.pearl = currentEvaluation.isCorrect ? currentQuestion.feedbackFact || currentQuestion.riskSummary || matchingFeedback.pearl : ""; matchingFeedback.sourceUrl = currentQuestion.sourceUrl || ""; matchingFeedback.sourceCitation = currentQuestion.sourceCitation || ""; }
     const activeModeGuideId = !loading && lesson && session && !session.isCompleted && !currentEvaluation && currentQuestion
         ? getChallengeModeGuideId({ lesson, question: currentQuestion, user }) : null;
-    const modeGuideActive = !isTrialMode && !isClassZoneMode && shouldShowGuide({ user, guideId: activeModeGuideId, modalOpen: guideModalOpen || stageIntroActive });
+    const modeGuideActive = !isTrialMode && !isClassZoneMode && shouldShowGuide({ user, guideId: activeModeGuideId, modalOpen: guideModalOpen || stageIntroActive || termBriefingActive });
 
     const persistClassResult = useCallback(() => {
         if (!lesson?.isClassZone || !session?.isCompleted || classSaved.current || lesson.classCode !== normalizeClassCode(classCode) || lesson.classStageId !== stageId || lesson.classAttemptKey !== searchParams.toString()) return;
@@ -225,6 +248,7 @@ function LessonSession() {
 
     const handleCheckAnswer = () => {
         if (stageIntroActive) return;
+        if (termBriefingActive) return;
         if (modeGuideActive || !selectedAnswer || isSubmitted || answerRecordedRef.current || !lesson || !session) return;
         if (typeof selectedAnswer === "string" && !selectedAnswer.trim()) return;
         const currentQuestion = lesson.questions[session.currentIndex];
@@ -301,6 +325,7 @@ function LessonSession() {
      */
     const handleDeveloperOverride = (forcedOutcome) => {
         if (stageIntroActive) return;
+        if (termBriefingActive) return;
         if (modeGuideActive || isSubmitted || answerRecordedRef.current || !lesson || !session) return;
 
         const currentQuestion = lesson.questions[session.currentIndex];
@@ -407,7 +432,7 @@ function LessonSession() {
     };
 
     const handleContinue = () => {
-        if (!session || !isSubmitted || stageIntroActive || modeGuideActive) return;
+        if (!session || !isSubmitted || stageIntroActive || termBriefingActive || modeGuideActive) return;
         playNavTapSound();
 
         // If completed, keep session state and clear evaluation drawer so completion screen renders
@@ -478,8 +503,9 @@ function LessonSession() {
     return (
         <div className="lesson-runner-root">
             {stageIntroActive && <VNDialogueBox key={`stage-intro:${currentLessonKey}`} sceneMode stageCast={introScene.stageCast} lines={introScene.lines} badgeText={introScene.badgeText} allowSkip showLogButton onComplete={() => setIntroDismissedKey(currentLessonKey)} onSkip={() => setIntroDismissedKey(currentLessonKey)} onClose={() => setIntroDismissedKey(currentLessonKey)} />}
+            {termBriefingActive && <NewTermBriefing key={briefingSnapshot.runId} cards={briefingSnapshot.cards} zoneName={lessonZone?.zoneName} stageLabel={lesson.isMasteryLevel ? "Unit Mastery" : "Stage " + (lesson.levelNumber || 1)} onComplete={handleFinishTermBriefing} onSkip={handleFinishTermBriefing} onExit={() => navigate("/learn")} />}
             {modeGuideActive && <ContextualGuide key={`${user.id}:${activeModeGuideId}`} guideId={activeModeGuideId} steps={CONTEXTUAL_GUIDES[activeModeGuideId]} badgePrefix="Mode Guide" />}
-            <header data-guide-target="lesson-progress-header" className="lesson-runner-header">
+            <header inert={termBriefingActive} data-guide-target="lesson-progress-header" className="lesson-runner-header">
                 <button
                     type="button"
                     onClick={handleExit}
@@ -523,7 +549,7 @@ function LessonSession() {
             </header>
 
             {/* Temporary Developer Testing Override Panel (Dev Mode Only) */}
-            {import.meta.env.DEV && (
+            {import.meta.env.DEV && !termBriefingActive && (
                 <aside className="dev-controls-panel duo-card" aria-label="Developer Testing Controls">
                     <div className="dev-controls-header">
                         <Wrench size={14} className="dev-controls-icon" />
@@ -533,7 +559,7 @@ function LessonSession() {
                         <button
                             type="button"
                             onClick={() => handleDeveloperOverride("correct")}
-                            disabled={isSubmitted || modeGuideActive || stageIntroActive}
+                            disabled={isSubmitted || modeGuideActive || stageIntroActive || termBriefingActive}
                             className="duo-button dev-override-btn dev-btn-correct"
                             title="Force current question to evaluate as Correct"
                         >
@@ -543,7 +569,7 @@ function LessonSession() {
                         <button
                             type="button"
                             onClick={() => handleDeveloperOverride("incorrect")}
-                            disabled={isSubmitted || modeGuideActive || stageIntroActive}
+                            disabled={isSubmitted || modeGuideActive || stageIntroActive || termBriefingActive}
                             className="duo-button dev-override-btn dev-btn-incorrect"
                             title="Force current question to evaluate as Incorrect"
                         >
@@ -555,13 +581,13 @@ function LessonSession() {
             )}
 
             <main inert={stageIntroActive || modeGuideActive} data-guide-target="lesson-question-stage" className={`lesson-runner-content ${showTrialHint ? "has-trial-hint" : ""}`}>
-                <div className="lesson-question-column">
+                <div inert={termBriefingActive} className="lesson-question-column">
                 {lesson.audioFallbackNote && <p className="class-audio-notice" role="status">{lesson.audioFallbackNote}</p>}
                 <QuestionRenderer
                     trialTargetChoice={isTrialMode && session.currentIndex === 0 ? "predniSONE" : null}
                     question={currentQuestion}
                     selectedAnswer={selectedAnswer}
-                    onSelect={(answer) => { if (stageIntroActive) return; if (!modeGuideActive) setSelectedAnswer(answer); }}
+                    onSelect={(answer) => { if (termBriefingActive) return; if (stageIntroActive) return; if (!modeGuideActive) setSelectedAnswer(answer); }}
                     onSubmit={handleCheckAnswer}
                     isSubmitted={isSubmitted}
                     isPracticeMode={isPracticeMode}
@@ -570,11 +596,11 @@ function LessonSession() {
             </main>
 
             {!currentEvaluation && (
-                <footer className="lesson-runner-footer">
+                <footer inert={termBriefingActive} className="lesson-runner-footer">
                     <div className="lesson-runner-footer-inner">
                         <button
                             type="button"
-                            disabled={!hasCheckableAnswer || modeGuideActive || stageIntroActive}
+                            disabled={!hasCheckableAnswer || modeGuideActive || stageIntroActive || termBriefingActive}
                             onClick={handleCheckAnswer}
                             data-guide-target="lesson-check-btn"
                             className="duo-button duo-button-primary lesson-check-btn"
