@@ -5,39 +5,59 @@ import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.js
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
 import { shouldShowGuide } from "../../services/pillyService.js";
 import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { RotateCcw, ArrowRight, Search, X } from "lucide-react";
+import { ArrowDown, ArrowRight, RotateCcw, Search, X, Zap } from "lucide-react";
 import HubHero from "../../components/HubHero/HubHero.jsx";
 import LasaPairCard from "../../components/LasaPairCard/LasaPairCard.jsx";
+import RapidReflexDrill from "../../components/PracticeArena/RapidReflexDrill.jsx";
+import EarTrainingDrill from "../../components/PracticeArena/EarTrainingDrill.jsx";
+import TermInfoBadge from "../../components/TermInfoBadge/TermInfoBadge.jsx";
 import { getCurrentUser, getDueSrsPairs, getMasteredPairsCount } from "../../services/userService.js";
-import { getAllLasaEntries, getLevels, filterLasaEntries } from "../../services/drugService.js";
-import energyIcon from "../../assets/ui/icon-energy.png";
+import {
+    getAllLasaEntries,
+    getLasaCurriculumZones,
+    getLasaStageFilters,
+    getPairZoneStageMeta,
+    filterLasaEntriesByZone
+} from "../../services/drugService.js";
 import "./Practice.css";
+
+function readReflexBest(userId) {
+    try {
+        return Math.max(0, Number(localStorage.getItem(`lasa_rapid_reflex_best_${userId || "guest"}`) || 0) || 0);
+    } catch {
+        return 0;
+    }
+}
 
 function Practice() {
     const guideModalOpen = useGuideModalOpen();
     const [user, setUser] = useState(null);
     const [lasaPairs, setLasaPairs] = useState([]);
-    const [selectedLevel, setSelectedLevel] = useState("all");
+    const [arenaZone, setArenaZone] = useState("all");
+    const [arenaStage, setArenaStage] = useState("all");
+    const [selectedZone, setSelectedZone] = useState("all");
+    const [selectedStage, setSelectedStage] = useState("all");
     const [searchQuery, setSearchQuery] = useState("");
-    const [levels, setLevels] = useState([]);
+    const [activeDrill, setActiveDrill] = useState(null); // "reflex" | "ear" | null
     const [loading, setLoading] = useState(true);
+    const referenceDeckRef = useRef(null);
+    const searchInputRef = useRef(null);
+    const curriculumZones = getLasaCurriculumZones();
 
     useEffect(() => {
         let isMounted = true;
         async function loadHubData() {
             setLoading(true);
             try {
-                const [userData, entries, levelData] = await Promise.all([
+                const [userData, entries] = await Promise.all([
                     getCurrentUser(),
-                    getAllLasaEntries(),
-                    getLevels()
+                    getAllLasaEntries()
                 ]);
                 if (isMounted) {
                     setUser(userData);
                     setLasaPairs(entries || []);
-                    setLevels(levelData || []);
                     setLoading(false);
                 }
             } catch (err) {
@@ -51,14 +71,57 @@ function Practice() {
         return () => { isMounted = false; window.removeEventListener("duoclongo:user-updated", handleUpdate); };
     }, []);
 
+    const arenaStages = useMemo(() => getLasaStageFilters(arenaZone), [arenaZone]);
+    const refStageFilters = useMemo(() => getLasaStageFilters(selectedZone), [selectedZone]);
+
+    const scopedArenaPairs = useMemo(
+        () => filterLasaEntriesByZone(lasaPairs, "", arenaZone, arenaStage),
+        [lasaPairs, arenaZone, arenaStage]
+    );
+    const filteredPairs = useMemo(
+        () => filterLasaEntriesByZone(lasaPairs, searchQuery, selectedZone, selectedStage),
+        [lasaPairs, searchQuery, selectedZone, selectedStage]
+    );
+
+    const activeZone = curriculumZones.find((zone) => String(zone.zoneNumber) === String(selectedZone)) || null;
+    const activeStageObj = selectedStage === "all"
+        ? null
+        : refStageFilters.find((s) => String(s.stageNumber) === String(selectedStage)) || null;
+
+    const activeArenaZoneObj = curriculumZones.find((zone) => String(zone.zoneNumber) === String(arenaZone)) || null;
+    const activeArenaStageObj = arenaStage === "all"
+        ? null
+        : arenaStages.find((s) => String(s.stageNumber) === String(arenaStage)) || null;
+    const arenaScopeLabel = [
+        activeArenaZoneObj ? `Zone ${activeArenaZoneObj.zoneNumber}: ${activeArenaZoneObj.zoneName}` : "All Zones",
+        activeArenaStageObj ? activeArenaStageObj.label : null
+    ].filter(Boolean).join(" · ");
+
     const duePairs = getDueSrsPairs(user);
     const dueLasaIds = new Set(duePairs.map((p) => p.lasaId));
     const dueCount = duePairs.length;
     const masteredCount = getMasteredPairsCount(user);
     const mistakesCount = user?.mistakes_queue?.length || 0;
     const practiceCompletedCount = user?.practice_sessions_completed || 0;
+    const reflexBestScore = readReflexBest(user?.id);
 
-    const filteredPairs = filterLasaEntries(lasaPairs, searchQuery, selectedLevel);
+    const smartRouteParams = new URLSearchParams({ mode: "smart" });
+    if (arenaZone !== "all") smartRouteParams.set("zone", arenaZone);
+    if (arenaStage !== "all") smartRouteParams.set("stage", arenaStage);
+    const smartLaunchRoute = `/lesson/practice?${smartRouteParams.toString()}`;
+
+    const handleCloseDrill = useCallback(() => setActiveDrill(null), []);
+    const handleDrillUserUpdate = useCallback((updated) => {
+        if (updated) setUser(updated);
+    }, []);
+
+    const handleBrowseDeckClick = () => {
+        playNavTapSound();
+        referenceDeckRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.setTimeout(() => {
+            searchInputRef.current?.focus();
+        }, 320);
+    };
 
     if (loading) {
         return (
@@ -72,9 +135,12 @@ function Practice() {
 
     return (
         <div className="practice-hub-container">
-            {shouldShowGuide({ user, guideId: "practice_hub", modalOpen: guideModalOpen, loading }) && <ContextualGuide key={user.id} guideId="practice_hub" steps={CONTEXTUAL_GUIDES.practice_hub} />}
+            {shouldShowGuide({ user, guideId: "practice_hub", modalOpen: guideModalOpen || Boolean(activeDrill), loading }) && (
+                <ContextualGuide key={user.id} guideId="practice_hub" steps={CONTEXTUAL_GUIDES.practice_hub} />
+            )}
+
             {/* Header Section */}
-            <HubHero zoneKey="shelving" eyebrow="PRACTICE & REVIEW" title="Practice Hub" subtitle="Build confidence with daily reviews, mistake drills, and sound-alike checks—no hearts lost." iconName="practice" pillyExpression="thinking" accentColor="#488bd6">
+            <HubHero zoneKey="shelving" eyebrow="PRACTICE ARENA" title="Practice Hub" subtitle="Build rapid recognition and ear precision across Look-Alike and Sound-Alike pairs—zero Hearts lost." iconName="practice" pillyExpression="thinking" accentColor="#488bd6">
                 <span className="hub-kpi-chip">Due Today <strong>{dueCount}</strong></span>
                 <span className="hub-kpi-chip">Mistakes <strong>{mistakesCount}</strong></span>
                 <span className="hub-kpi-chip">Mastered <strong>{masteredCount}</strong></span>
@@ -94,7 +160,7 @@ function Practice() {
                         </p>
                     </div>
                     <Link
-                        to={mistakesCount > 0 ? "/lesson/practice?mode=mistakes" : "/lesson/practice?mode=quick"}
+                        to={mistakesCount > 0 ? "/lesson/practice?mode=mistakes" : smartLaunchRoute}
                         className="duo-button duo-button-primary remediation-alert-action-btn"
                     >
                         <span>START REMEDIATION</span>
@@ -103,170 +169,337 @@ function Practice() {
                 </section>
             )}
 
-            {/* Practice Modes Section */}
+            {/* Practice Arena Section */}
             <section data-guide-target="practice-modes" className="practice-modes-section">
-                <h2 className="practice-section-heading">
-                    <img src={energyIcon} alt="Review Energy" className="practice-energy-heading-icon" />
-                    <span>Choose Review Mode</span>
-                </h2>
+                <div className="practice-arena-header-row">
+                    <h2 className="practice-section-heading">
+                        <span className="practice-arena-heading-badge" aria-hidden="true">
+                            <Zap size={17} strokeWidth={2.5} />
+                        </span>
+                        <span>Training Arena · 4 Modes</span>
+                    </h2>
+
+                    <div className="practice-arena-scope" aria-label="Scope practice drills by Zone and Stage">
+                        <label className="practice-scope-field">
+                            <span>Zone</span>
+                            <select
+                                value={arenaZone}
+                                onChange={(event) => {
+                                    playNavTapSound();
+                                    setArenaZone(event.target.value);
+                                    setArenaStage("all");
+                                }}
+                                aria-label="Filter training modes by Zone"
+                            >
+                                <option value="all">All Zones (50 Pairs)</option>
+                                {curriculumZones.map((zone) => (
+                                    <option key={zone.unitId} value={String(zone.zoneNumber)}>
+                                        {`Zone ${zone.zoneNumber}: ${zone.zoneName}`}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label className="practice-scope-field">
+                            <span>Stage</span>
+                            <select
+                                value={arenaStage}
+                                onChange={(event) => {
+                                    playNavTapSound();
+                                    setArenaStage(event.target.value);
+                                }}
+                                aria-label="Filter training modes by Stage"
+                            >
+                                <option value="all">All Stages</option>
+                                {arenaStages.map((st) => (
+                                    <option key={st.levelId} value={String(st.stageNumber)}>
+                                        {st.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <span className="practice-scope-count-pill">{scopedArenaPairs.length} pairs ready</span>
+                    </div>
+                </div>
 
                 <div className="practice-modes-grid">
-                    {/* Daily Spaced Review Mode Card */}
-                    <div className={`practice-mode-card due-mode duo-card ${dueCount > 0 ? "mode-recommended" : ""}`}>
+                    {/* Mode 1: Smart Weakness Repair */}
+                    <div className={`practice-mode-card due-mode duo-card ${dueCount > 0 || mistakesCount > 0 ? "mode-recommended" : ""}`}>
                         <div className="practice-card-top">
                             <div className="practice-card-header-row">
-                                <div className="practice-mode-icon-pill">
-                                    <img src={getClinicalPropAsset("memory_vial")} alt="" className="practice-prop-icon" />
+                                <div className="practice-mode-icon-dual">
+                                    <div className="practice-mode-icon-pill">
+                                        <img src={getClinicalPropAsset("memory_vial")} alt="" className="practice-prop-icon" />
+                                    </div>
+                                    <img src={getClinicalPropAsset("quarantine_tray")} alt="" className="practice-prop-mini" />
                                 </div>
-                                <span className={`practice-mode-badge ${dueCount > 0 ? "badge-due" : "badge-clean"}`}>
-                                    {dueCount > 0 ? `${dueCount} Due Today` : "Up to Date"}
+                                <span className={`practice-mode-badge ${dueCount > 0 || mistakesCount > 0 ? "badge-due" : "badge-clean"}`}>
+                                    <span>{mistakesCount > 0 ? `${mistakesCount} Mistakes · ${dueCount} Due` : dueCount > 0 ? `${dueCount} Due Today` : "Adaptive SRS · +10 💎"}</span>
+                                    {mistakesCount === 0 && dueCount === 0 && (
+                                        <TermInfoBadge term="Adaptive SRS" label="Explain Adaptive Spaced Repetition in plain English" />
+                                    )}
                                 </span>
                             </div>
                             <div className="practice-mode-info">
-                                <h3 className="practice-mode-title">Daily Spaced Review</h3>
+                                <h3 className="practice-mode-title">Smart Weakness Repair</h3>
                                 <p className="practice-mode-desc">
-                                    {dueCount > 0
-                                        ? `${dueCount} drug pair${dueCount === 1 ? " is" : "s are"} ready for review today—refresh them now to lock them into memory.`
-                                        : "You’re all caught up! Check back later as your memory schedule brings pairs back."}
+                                    Targets your lowest-accuracy and due LASA pairs first using interleaved Look-Alike, Sound-Alike, and Tall Man checks.
                                 </p>
                             </div>
                         </div>
 
                         <Link
-                            to="/lesson/practice?mode=due"
-                            onClick={() => playNavTapSound()} className="duo-button duo-button-primary practice-mode-action-btn"
+                            to={smartLaunchRoute}
+                            onClick={() => playNavTapSound()}
+                            className="duo-button duo-button-primary practice-mode-action-btn"
                         >
-                            <span>START DAILY REVIEW</span>
+                            <span>START SMART REPAIR</span>
                             <ArrowRight size={18} />
                         </Link>
                     </div>
 
-                    {/* Targeted Mistakes Review Mode Card */}
-                    <div className={`practice-mode-card mistakes-mode duo-card ${(user?.hearts ?? 5) === 0 ? "mode-remediation-highlight" : ""}`}>
+                    {/* Mode 2: Tall Man Rapid Reflex */}
+                    <div className="practice-mode-card reflex-mode duo-card">
                         <div className="practice-card-top">
                             <div className="practice-card-header-row">
-                                <div className="practice-mode-icon-pill">
-                                    <img src={getClinicalPropAsset("quarantine_tray")} alt="" className="practice-prop-icon" />
+                                <div className="practice-mode-icon-pill reflex-pill">
+                                    <Zap size={24} />
                                 </div>
-                                <span className={`practice-mode-badge ${mistakesCount === 0 ? "badge-clean" : "badge-mistake"}`}>
-                                    {mistakesCount > 0 ? `${mistakesCount} Flagged` : "Queue Clean"}
+                                <span className="practice-mode-badge badge-reflex">
+                                    {reflexBestScore > 0 ? `60s Challenge · Best ${reflexBestScore}` : "60s Streak · 2x–4x Combo"}
                                 </span>
                             </div>
                             <div className="practice-mode-info">
-                                <h3 className="practice-mode-title">Targeted Mistakes Review</h3>
+                                <h3 className="practice-mode-title">Tall Man Rapid Reflex</h3>
                                 <p className="practice-mode-desc">
-                                    {mistakesCount > 0
-                                        ? `${mistakesCount} missed pair${mistakesCount === 1 ? " is" : "s are"} queued up—clear them now and restore a heart.`
-                                        : "Your mistake tray is spotless! Any tricky pairs you miss on the map will show up here."}
+                                    Race the 60-second clock! Spot distinguishing capitals, pick official Tall Man spellings, and match look-alike partners to stack combo chimes.
                                 </p>
                             </div>
                         </div>
 
-                        <Link
-                            to={mistakesCount > 0 ? "/lesson/practice?mode=mistakes" : "/lesson/practice?mode=quick"}
-                            className={`duo-button ${(user?.hearts ?? 5) === 0 ? "duo-button-primary" : "duo-button-secondary"} practice-mode-action-btn`}
-                        >
-                            <span>{mistakesCount > 0 ? "REVIEW MISTAKES" : "PRACTICE ANYWAY"}</span>
-                            <ArrowRight size={18} />
-                        </Link>
-                    </div>
-
-                    {/* Quick Practice Mode Card */}
-                    <div className="practice-mode-card quick-mode duo-card">
-                        <div className="practice-card-top">
-                            <div className="practice-card-header-row">
-                                <div className="practice-mode-icon-pill">
-                                    <AppIcon name="xp" size={24} />
-                                </div>
-                                <span className="practice-mode-badge">5 Questions · Balanced XP</span>
-                            </div>
-                            <div className="practice-mode-info">
-                                <h3 className="practice-mode-title">Quick Practice</h3>
-                                <p className="practice-mode-desc">
-                                    A fast 5-question mix from your unlocked zones to keep your eye sharp.
-                                </p>
-                            </div>
-                        </div>
-
-                        <Link
-                            to="/lesson/practice?mode=quick"
+                        <button
+                            type="button"
+                            data-testid="launch-rapid-reflex-btn"
+                            onClick={() => {
+                                playNavTapSound();
+                                setActiveDrill("reflex");
+                            }}
                             className="duo-button duo-button-secondary practice-mode-action-btn"
                         >
-                            <span>START QUICK PRACTICE</span>
-                            <ArrowRight size={18} />
-                        </Link>
+                            <span>START 60S CHALLENGE</span>
+                            <Zap size={17} />
+                        </button>
                     </div>
 
-                    {/* Sound-Alike Audio Practice Card */}
+                    {/* Mode 3: Sound-Alike Ear Training */}
                     <div className="practice-mode-card audio-mode duo-card">
                         <div className="practice-card-top">
                             <div className="practice-card-header-row">
                                 <div className="practice-mode-icon-pill audio-pill">
                                     <AppIcon name="audio-wave" size={24} />
                                 </div>
-                                <span className="practice-mode-badge badge-audio">Audio • Read-Back</span>
+                                <span className="practice-mode-badge badge-audio">
+                                    <span>HVPT · 4 Neural Voices</span>
+                                    <TermInfoBadge term="HVPT" label="Explain HVPT multi-voice ear training in plain English" />
+                                </span>
                             </div>
                             <div className="practice-mode-info">
-                                <h3 className="practice-mode-title">Sound-Alike Audio Practice</h3>
+                                <h3 className="practice-mode-title">Sound-Alike Ear Training</h3>
                                 <p className="practice-mode-desc">
-                                    Train your ear on spoken drug names and phone orders so sound-alikes never slip past.
+                                    Hear a spoken medication across rotating voices, pick the exact spelling, and inspect the Tall Man diff reveal.
                                 </p>
                             </div>
                         </div>
 
-                        <Link
-                            to="/lesson/practice?mode=audio"
+                        <button
+                            type="button"
+                            data-testid="launch-ear-training-btn"
+                            onClick={() => {
+                                playNavTapSound();
+                                setActiveDrill("ear");
+                            }}
                             className="duo-button duo-button-secondary practice-mode-action-btn"
                         >
-                            <span>PRACTICE BY EAR</span>
+                            <span>TRAIN YOUR EAR</span>
                             <ArrowRight size={18} />
-                        </Link>
+                        </button>
+                    </div>
+
+                    {/* Mode 4: Confusable Pairs Reference */}
+                    <div className="practice-mode-card reference-mode duo-card">
+                        <div className="practice-card-top">
+                            <div className="practice-card-header-row">
+                                <div className="practice-mode-icon-pill ref-pill">
+                                    <AppIcon name="guidebook" size={24} />
+                                </div>
+                                <span className="practice-mode-badge badge-ref">{lasaPairs.length} Pairs · 4 Zones</span>
+                            </div>
+                            <div className="practice-mode-info">
+                                <h3 className="practice-mode-title">Confusable Pairs Reference</h3>
+                                <p className="practice-mode-desc">
+                                    Browse every Zone and Stage, track mastery tiers, and compare side-by-side medication pronunciations.
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={handleBrowseDeckClick}
+                            className="duo-button duo-button-secondary practice-mode-action-btn"
+                        >
+                            <span>BROWSE REFERENCE DECK</span>
+                            <ArrowDown size={17} />
+                        </button>
                     </div>
                 </div>
             </section>
 
             {/* LASA Pair Flashcards Reference Browser */}
-            <section className="practice-reference-section">
+            <section id="practice-reference-deck" ref={referenceDeckRef} className="practice-reference-section">
                 <div className="practice-ref-header-row">
                     <h2 className="practice-section-heading">
                         <AppIcon name="guidebook" size={20} className="text-accent" />
                         <span>Confusable Medication Pairs Reference</span>
+                        <TermInfoBadge term="Look-Alike Sound-Alike (LASA)" label="Explain Look-Alike Sound-Alike pairs in plain English" />
                     </h2>
 
-                    <div className="practice-ref-filter-tabs" role="tablist" aria-label="Level filters">
-                        {["all", ...levels.map((level) => String(level.id))].map((lvl) => (
-                            <button
-                                key={lvl}
-                                type="button"
-                                role="tab"
-                                aria-selected={selectedLevel === lvl}
-                                className={`practice-ref-tab ${selectedLevel === lvl ? "active" : ""}`}
-                                onClick={() => { playNavTapSound(); setSelectedLevel(lvl); }}
-                            >
-                                {lvl === "all" ? "All Levels" : `Level ${lvl}`}
-                            </button>
-                        ))}
+                    <div className="practice-ref-filter-tabs" role="tablist" aria-label="Zone filters">
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={selectedZone === "all"}
+                            className={`practice-ref-tab ${selectedZone === "all" ? "active" : ""}`}
+                            onClick={() => {
+                                playNavTapSound();
+                                setSelectedZone("all");
+                                setSelectedStage("all");
+                            }}
+                        >
+                            All Zones
+                        </button>
+                        {curriculumZones.map((zone) => {
+                            const zoneValue = String(zone.zoneNumber);
+                            return (
+                                <button
+                                    key={zone.unitId}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={selectedZone === zoneValue}
+                                    className={`practice-ref-tab ${selectedZone === zoneValue ? "active" : ""}`}
+                                    onClick={() => {
+                                        playNavTapSound();
+                                        setSelectedZone(zoneValue);
+                                        setSelectedStage("all");
+                                    }}
+                                >
+                                    {`Zone ${zone.zoneNumber}: ${zone.zoneName}`}
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
 
                 <div data-guide-target="practice-reference-search" className="practice-reference-search" role="search" aria-label="Search medication pairs">
                     <Search size={18} aria-hidden="true" />
-                    <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} aria-label="Search LASA pairs by medication or keyword" placeholder="Medication, therapeutic keyword, or citation…" />
+                    <input
+                        ref={searchInputRef}
+                        type="search"
+                        value={searchQuery}
+                        onChange={(event) => setSearchQuery(event.target.value)}
+                        aria-label="Search LASA pairs by medication or keyword"
+                        placeholder="Medication, therapeutic keyword, or citation…"
+                    />
                     {searchQuery && <button type="button" onClick={() => { playNavTapSound(); setSearchQuery(""); }} aria-label="Clear search"><X size={18} /></button>}
                 </div>
-                <p className="practice-search-count" role="status">Showing {filteredPairs.length} of {lasaPairs.length} pairs{selectedLevel !== "all" ? ` · Level ${selectedLevel}` : ""}</p>
-                {filteredPairs.length === 0 && <div className="practice-search-empty"><p>No LASA pairs match '{searchQuery}'.</p><button type="button" className="duo-button duo-button-secondary" onClick={() => { playNavTapSound(); setSearchQuery(""); setSelectedLevel("all"); }}>Clear Search</button></div>}
+
+                {/* Coupled Stage Filter Pills */}
+                <div className="practice-stage-filter-tabs" role="tablist" aria-label="Stage filters" data-testid="practice-stage-filters">
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={selectedStage === "all"}
+                        className={`practice-stage-tab ${selectedStage === "all" ? "active" : ""}`}
+                        onClick={() => { playNavTapSound(); setSelectedStage("all"); }}
+                    >
+                        All Stages
+                    </button>
+                    {refStageFilters.map((st) => {
+                        const stageVal = String(st.stageNumber);
+                        return (
+                            <button
+                                key={st.levelId}
+                                type="button"
+                                role="tab"
+                                aria-selected={selectedStage === stageVal}
+                                title={st.title}
+                                className={`practice-stage-tab ${selectedStage === stageVal ? "active" : ""}`}
+                                onClick={() => { playNavTapSound(); setSelectedStage(stageVal); }}
+                            >
+                                {st.label}
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <p className="practice-search-count" role="status" data-testid="practice-search-count">
+                    Showing {filteredPairs.length} of {lasaPairs.length} pairs
+                    {activeZone ? ` · Zone ${activeZone.zoneNumber}: ${activeZone.zoneName}` : ""}
+                    {activeStageObj ? ` · ${activeStageObj.label}` : ""}
+                </p>
+                {filteredPairs.length === 0 && (
+                    <div className="practice-search-empty">
+                        <p>No LASA pairs match this filter.</p>
+                        <button
+                            type="button"
+                            className="duo-button duo-button-secondary"
+                            onClick={() => {
+                                playNavTapSound();
+                                setSearchQuery("");
+                                setSelectedZone("all");
+                                setSelectedStage("all");
+                            }}
+                        >
+                            Clear Search &amp; Filters
+                        </button>
+                    </div>
+                )}
                 <div className="practice-pairs-grid">
                     {filteredPairs.map((pair) => {
                         const normalizedId = String(pair.id).replace("-", "_");
                         const srsRecord = user?.srs_records?.[normalizedId] || user?.srs_records?.[pair.id] || null;
                         const isDue = srsRecord ? dueLasaIds.has(srsRecord.lasaId) : false;
                         return (
-                            <LasaPairCard key={pair.id} pair={pair} srsRecord={srsRecord} isDue={isDue} />
+                            <LasaPairCard
+                                key={pair.id}
+                                pair={pair}
+                                srsRecord={srsRecord}
+                                isDue={isDue}
+                                zoneMeta={getPairZoneStageMeta(pair.id)}
+                                activeStageLabel={activeStageObj ? activeStageObj.label : null}
+                            />
                         );
                     })}
                 </div>
             </section>
+
+            {activeDrill === "reflex" && (
+                <RapidReflexDrill
+                    pairs={scopedArenaPairs}
+                    scopeLabel={arenaScopeLabel}
+                    user={user}
+                    onClose={handleCloseDrill}
+                    onCompleteUpdate={handleDrillUserUpdate}
+                />
+            )}
+
+            {activeDrill === "ear" && (
+                <EarTrainingDrill
+                    pairs={scopedArenaPairs}
+                    scopeLabel={arenaScopeLabel}
+                    user={user}
+                    onClose={handleCloseDrill}
+                    onCompleteUpdate={handleDrillUserUpdate}
+                />
+            )}
         </div>
     );
 }

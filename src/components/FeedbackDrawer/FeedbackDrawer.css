@@ -347,6 +347,13 @@
     animation: diffLockBracket 420ms cubic-bezier(0.22, 1.28, 0.36, 1) both;
 }
 
+.diff-lock-use-row {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.15rem;
+}
+
 .diff-lock-use {
     font-size: 0.72rem;
     line-height: 1.28;

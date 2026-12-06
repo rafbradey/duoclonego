@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, Info, Search, Volume2, X } from "lucide-react";
 import lasaPairsData from "../../data/lasaPairs.json";
 import TallManText from "../../components/TallManText/TallManText.jsx";
+import TermInfoBadge from "../../components/TermInfoBadge/TermInfoBadge.jsx";
 import { playMedicationAudio } from "../../services/audioService.js";
+import { getLasaCurriculumZones, getPairZoneStageMeta } from "../../services/drugService.js";
 import { playNavTapSound } from "../../utils/uiSfx.js";
 import "./MasteredPairsModal.css";
 
@@ -20,10 +22,12 @@ const TIER_META = {
 
 export default function MasteredPairsModal({ isOpen, onClose, user, initialFilter = "all" }) {
     const [activeFilter, setActiveFilter] = useState(initialFilter);
+    const [selectedZone, setSelectedZone] = useState("all");
     const [search, setSearch] = useState("");
     const [expandedId, setExpandedId] = useState(null);
     const [showTierHelp, setShowTierHelp] = useState(false);
     const [speakingDrug, setSpeakingDrug] = useState(null);
+    const curriculumZones = useMemo(() => getLasaCurriculumZones(), []);
 
     const [prevOpen, setPrevOpen] = useState(isOpen);
     const [prevInitialFilter, setPrevInitialFilter] = useState(initialFilter);
@@ -32,6 +36,7 @@ export default function MasteredPairsModal({ isOpen, onClose, user, initialFilte
         setPrevInitialFilter(initialFilter);
         if (isOpen) {
             setActiveFilter(initialFilter || "all");
+            setSelectedZone("all");
             setSearch("");
             setExpandedId(null);
             setShowTierHelp(false);
@@ -59,7 +64,7 @@ export default function MasteredPairsModal({ isOpen, onClose, user, initialFilte
         const srsMap = user?.srs_records || {};
         return (lasaPairsData.pairs || []).map((pair) => {
             const record = srsMap[pair.id] || srsMap[pair.id.replace("_", "-")] || null;
-            return { ...pair, tier: getPairTier(record) };
+            return { ...pair, tier: getPairTier(record), zoneMeta: getPairZoneStageMeta(pair.id) };
         });
     }, [user]);
 
@@ -73,6 +78,7 @@ export default function MasteredPairsModal({ isOpen, onClose, user, initialFilte
         const query = search.trim().toLowerCase();
         return enrichedPairs.filter((pair) => {
             if (activeFilter !== "all" && pair.tier !== activeFilter) return false;
+            if (selectedZone !== "all" && String(pair.zoneMeta?.zoneNumber || "") !== String(selectedZone)) return false;
             if (!query) return true;
             return [
                 pair.drugA?.tallManName,
@@ -81,10 +87,11 @@ export default function MasteredPairsModal({ isOpen, onClose, user, initialFilte
                 pair.drugB?.tallManName,
                 pair.drugB?.genericName,
                 pair.drugB?.classOrIndication,
-                pair.riskSummary
+                pair.riskSummary,
+                pair.zoneMeta ? `zone ${pair.zoneMeta.zoneNumber} ${pair.zoneMeta.zoneName}` : ""
             ].join(" ").toLowerCase().includes(query);
         });
-    }, [enrichedPairs, activeFilter, search]);
+    }, [enrichedPairs, activeFilter, selectedZone, search]);
 
     if (!isOpen) return null;
 
@@ -148,7 +155,7 @@ export default function MasteredPairsModal({ isOpen, onClose, user, initialFilte
                 )}
 
                 <div className="pairs-modal-controls">
-                    <div className="pairs-filter-tabs" role="tablist" aria-label="Filter drug pairs by mastery level">
+                    <div className="pairs-filter-tabs" role="tablist" aria-label="Filter drug pairs by mastery status">
                         {[
                             ["all", `All (${counts.all})`],
                             ["mastered", `Mastered (${counts.mastered})`],
@@ -166,6 +173,33 @@ export default function MasteredPairsModal({ isOpen, onClose, user, initialFilte
                                 {label}
                             </button>
                         ))}
+                    </div>
+
+                    <div className="pairs-zone-filter-tabs" role="tablist" aria-label="Filter drug pairs by zone">
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={selectedZone === "all"}
+                            className={`pairs-zone-tab ${selectedZone === "all" ? "active" : ""}`}
+                            onClick={() => { playNavTapSound(); setSelectedZone("all"); }}
+                        >
+                            All Zones
+                        </button>
+                        {curriculumZones.map((zone) => {
+                            const zoneVal = String(zone.zoneNumber);
+                            return (
+                                <button
+                                    key={zone.unitId}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={selectedZone === zoneVal}
+                                    className={`pairs-zone-tab ${selectedZone === zoneVal ? "active" : ""}`}
+                                    onClick={() => { playNavTapSound(); setSelectedZone(zoneVal); }}
+                                >
+                                    {`Zone ${zone.zoneNumber}: ${zone.zoneName}`}
+                                </button>
+                            );
+                        })}
                     </div>
 
                     <div className="pairs-search-box">
@@ -206,10 +240,15 @@ export default function MasteredPairsModal({ isOpen, onClose, user, initialFilte
                                             setExpandedId((prev) => (prev === pair.id ? null : pair.id));
                                         }}
                                     >
-                                        <span className="pairs-item-names">
-                                            <TallManText name={pair.drugA?.tallManName} />
-                                            <span className="pairs-swap-arrow" aria-hidden="true">↔</span>
-                                            <TallManText name={pair.drugB?.tallManName} />
+                                        <span className="pairs-item-main">
+                                            <span className="pairs-item-names">
+                                                <TallManText name={pair.drugA?.tallManName} />
+                                                <span className="pairs-swap-arrow" aria-hidden="true">↔</span>
+                                                <TallManText name={pair.drugB?.tallManName} />
+                                            </span>
+                                            {pair.zoneMeta && (
+                                                <span className="pairs-zone-subtag">{pair.zoneMeta.badgeLabel}</span>
+                                            )}
                                         </span>
                                         <span className="pairs-item-right">
                                             <span className={`pairs-tier-pill tier-${pair.tier}`}>{TIER_META[pair.tier].label}</span>
@@ -219,11 +258,19 @@ export default function MasteredPairsModal({ isOpen, onClose, user, initialFilte
 
                                     {expanded && (
                                         <div className="pairs-item-detail">
+                                            {pair.zoneMeta && (
+                                                <span className="pairs-detail-location">{pair.zoneMeta.detailLabel}</span>
+                                            )}
                                             <div className="pairs-drug-uses">
                                                 <div className="pairs-drug-chip">
                                                     <div>
                                                         <strong><TallManText name={pair.drugA?.tallManName} /></strong>
-                                                        <span>{pair.drugA?.classOrIndication || "Medication"}</span>
+                                                        <span className="pairs-chip-class-row">
+                                                            <span>{pair.drugA?.classOrIndication || "Medication"}</span>
+                                                            {pair.drugA?.classOrIndication && (
+                                                                <TermInfoBadge term={pair.drugA.classOrIndication} />
+                                                            )}
+                                                        </span>
                                                     </div>
                                                     <button
                                                         type="button"
@@ -237,7 +284,12 @@ export default function MasteredPairsModal({ isOpen, onClose, user, initialFilte
                                                 <div className="pairs-drug-chip">
                                                     <div>
                                                         <strong><TallManText name={pair.drugB?.tallManName} /></strong>
-                                                        <span>{pair.drugB?.classOrIndication || "Medication"}</span>
+                                                        <span className="pairs-chip-class-row">
+                                                            <span>{pair.drugB?.classOrIndication || "Medication"}</span>
+                                                            {pair.drugB?.classOrIndication && (
+                                                                <TermInfoBadge term={pair.drugB.classOrIndication} />
+                                                            )}
+                                                        </span>
                                                     </div>
                                                     <button
                                                         type="button"
@@ -249,7 +301,10 @@ export default function MasteredPairsModal({ isOpen, onClose, user, initialFilte
                                                     </button>
                                                 </div>
                                             </div>
-                                            <p className="pairs-detail-summary">{pair.riskSummary}</p>
+                                            <p className="pairs-detail-summary">
+                                                {pair.riskSummary}
+                                                <TermInfoBadge text={pair.riskSummary} maxTerms={2} />
+                                            </p>
                                         </div>
                                     )}
                                 </article>

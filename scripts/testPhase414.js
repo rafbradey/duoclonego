@@ -27,7 +27,6 @@ const vite = await createServer({ server: { middlewareMode: true, hmr: false }, 
             .replace("const [user, setUser] = useState(null);", "const [user, setUser] = useState(globalThis.phase414User);")
             .replace("const [loading, setLoading] = useState(true);", "const [loading, setLoading] = useState(false);")
             .replace("const [lasaPairs, setLasaPairs] = useState([]);", "const [lasaPairs, setLasaPairs] = useState(globalThis.phase414Entries);")
-            .replace("const [levels, setLevels] = useState([]);", "const [levels, setLevels] = useState(globalThis.phase414Levels);")
             .replace("const [isDesktopQuestsOpen, setIsDesktopQuestsOpen] = useState(false);", "const [isDesktopQuestsOpen, setIsDesktopQuestsOpen] = useState(Boolean(globalThis.phase414Drawer));");
     }
 }] });
@@ -65,8 +64,9 @@ try {
         if (name !== "Profile") assert.ok(html.includes("hub-hero"), name);
         for (const target of targets) assert.ok(html.includes(`data-guide-target="${target}"`), target);
         if (name === "Practice") {
-            for (let level = 1; level <= 5; level++) assert.ok(html.includes(`Level ${level}`));
-            assert.ok(html.includes("icon-energy.png"));
+            assert.ok(html.includes("All Zones"));
+            for (const zone of ["Zone 1: Storage", "Zone 2: Shelving", "Zone 3: Prescription Counter", "Zone 4: Counseling Booth"]) assert.ok(html.includes(zone));
+            assert.ok(html.includes("practice-arena-heading-badge"));
             assert.ok(html.includes('type="search"'));
         }
         if (name === "Quests") for (const token of ["Progression Quests", "Daily Quests", "Global One-Time Achievements", "Claimable Rewards"]) assert.ok(html.includes(token));

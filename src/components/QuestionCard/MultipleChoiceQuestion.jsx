@@ -1,5 +1,6 @@
 import TallManText from "../TallManText/TallManText.jsx";
 import AudioPronounceButton from "../AudioPronounceButton/AudioPronounceButton.jsx";
+import TermInfoBadge from "../TermInfoBadge/TermInfoBadge.jsx";
 import "./MultipleChoiceQuestion.css";
 
 function MultipleChoiceQuestion({
@@ -22,13 +23,17 @@ function MultipleChoiceQuestion({
                         <span className="mc-scenario-dot" aria-hidden="true" />
                         Clinical Context
                     </span>
-                    <p className="mc-scenario-text">{question.scenario}</p>
+                    <p className="mc-scenario-text">
+                        {question.scenario}
+                        <TermInfoBadge text={question.scenario} maxTerms={2} />
+                    </p>
                 </div>
             )}
 
             <div className="mc-prompt-row" data-trial-target="question-prompt">
                 <h2 className="mc-question-prompt heading-md">
                     {question.prompt}
+                    <TermInfoBadge text={question.prompt} maxTerms={2} />
                 </h2>
                 {drugToPronounce && (
                     <AudioPronounceButton

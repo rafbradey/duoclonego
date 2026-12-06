@@ -525,7 +525,7 @@ function Profile() {
                                 />
                             </div>
                             <p className="body-text-muted profile-section-subtitle">
-                                Tap any level below to inspect each pair and see why their names get confused.
+                                Tap any mastery tier below to inspect each pair by zone and see why their names get confused.
                             </p>
                         </div>
                     </div>

@@ -1,0 +1,177 @@
+.term-info-wrap {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+.term-info-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 28px;
+    min-block-size: 28px;
+    padding: 0;
+    margin: -3px -1px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ui-accent-ink);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.term-info-pill {
+    display: inline-grid;
+    place-items: center;
+    width: 19px;
+    height: 19px;
+    border-radius: 999px;
+    border: 1.5px solid color-mix(in srgb, var(--color-primary) 42%, var(--border-color));
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--bg-surface));
+    color: var(--ui-accent-ink);
+    transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.term-info-wrap.size-md .term-info-pill {
+    width: 22px;
+    height: 22px;
+}
+
+.term-info-btn:hover .term-info-pill,
+.term-info-btn.is-open .term-info-pill {
+    background: color-mix(in srgb, var(--color-primary) 24%, var(--bg-surface));
+    border-color: var(--color-primary);
+    transform: scale(1.06);
+}
+
+.term-info-btn:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.term-info-popover {
+    position: fixed;
+    z-index: 9500;
+    width: max-content;
+    padding: 0.65rem 0.78rem;
+    border-radius: 14px;
+    border: 1.5px solid color-mix(in srgb, var(--color-primary) 45%, var(--border-color));
+    background: var(--bg-surface);
+    color: var(--ui-ink);
+    box-shadow: var(--shadow-lg, 0 14px 32px color-mix(in srgb, var(--bg-page) 78%, transparent));
+    box-sizing: border-box;
+    pointer-events: auto;
+    opacity: 0;
+    transform: translateY(3px);
+    transition: opacity 130ms ease, transform 130ms ease;
+}
+
+.term-info-popover.is-ready {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.term-info-arrow {
+    position: absolute;
+    left: var(--term-arrow-x, 24px);
+    width: 10px;
+    height: 10px;
+    background: var(--bg-surface);
+    border-right: 1.5px solid color-mix(in srgb, var(--color-primary) 45%, var(--border-color));
+    border-bottom: 1.5px solid color-mix(in srgb, var(--color-primary) 45%, var(--border-color));
+    transform: translateX(-50%) rotate(45deg);
+    pointer-events: none;
+}
+
+.term-info-popover.placement-top .term-info-arrow {
+    bottom: -6px;
+}
+
+.term-info-popover.placement-bottom .term-info-arrow {
+    top: -6px;
+    transform: translateX(-50%) rotate(-135deg);
+}
+
+.term-info-popover-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+}
+
+.term-info-eyebrow {
+    font-size: 0.64rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ui-accent-ink);
+}
+
+.term-info-close {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin: -4px -4px -4px 0;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: var(--ui-muted);
+    cursor: pointer;
+}
+
+.term-info-close:hover {
+    background: color-mix(in srgb, var(--ui-ink) 10%, transparent);
+    color: var(--ui-ink);
+}
+
+.term-info-close:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.term-info-popover-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    max-height: min(44dvh, 280px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+
+.term-info-entry + .term-info-entry {
+    padding-top: 0.4rem;
+    border-top: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent);
+}
+
+.term-info-entry-title {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: var(--text-white);
+    line-height: 1.25;
+    margin-bottom: 0.16rem;
+}
+
+.term-info-entry-desc {
+    margin: 0;
+    font-size: 0.76rem;
+    line-height: 1.4;
+    color: var(--ui-muted);
+    overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .term-info-pill,
+    .term-info-popover {
+        transition: none;
+    }
+
+    .term-info-btn:hover .term-info-pill,
+    .term-info-btn.is-open .term-info-pill {
+        transform: none;
+    }
+}

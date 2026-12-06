@@ -15,6 +15,6 @@ export function buildStageIntroScene({ lesson, unit, zone } = {}) {
         npcBeat("Take a breath and check each full name. You’ve got this!")]
         : [npcBeat(`Welcome to ${zone.zoneName}! Let’s get ready for Stage ${stageNum}.`),
             { speakerName: "Pilly", expression: "guide", text: stageCues[stageNum - 1] || stationCue || "Read the full name and double-check the distinguishing letters." }];
-    return { stageCast: { left: { speakerName: "Pilly", speakerRole: "Pharmacy Mentor", accentColor: "#2ecc71" }, right: { speakerName: name, speakerRole: npc.role, npcId: npc.id, portraitAlt: npc.name, accentColor: zone.accentColor } },
+    return { stageCast: { left: { speakerName: "Pilly", speakerRole: "Zone Guide", accentColor: "#2ecc71" }, right: { speakerName: name, speakerRole: npc.role, npcId: npc.id, portraitAlt: npc.name, accentColor: zone.accentColor } },
         badgeText: `${zone.zoneName} · ${isMastery ? "Unit Mastery" : `Stage ${stageNum}`}`, lines };
 }

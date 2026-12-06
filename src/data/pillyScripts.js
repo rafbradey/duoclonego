@@ -83,7 +83,7 @@ export const CONTEXTUAL_GUIDES = {
     ],
     practice_hub: [
         guideStep("practice_modes", "practice-modes", "Choose Spaced Review, Mistakes, Quick Practice, or Audio. No heart penalties; a completed review restores +1 Heart!", "excited"),
-        guideStep("practice_reference", "practice-reference-search", "Search all 50 FDA/ISMP confusable medication pairs by drug or keyword, and filter across Levels 1–5.")
+        guideStep("practice_reference", "practice-reference-search", "Search all 50 FDA/ISMP confusable medication pairs by drug or keyword, and filter across Zones 1–4.")
     ],
     quests_board: [
         guideStep("quests_progression", "quests-progression", "Progression Quests follow your four Pharmacy Zones. Clear stages and earn Platinum to collect their rewards."),

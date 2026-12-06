@@ -20,7 +20,7 @@ export function buildDialogueTranscript(priorEntries = [], currentLines = [], cu
         const expression = line.expression || "default";
         return {
             speakerName,
-            speakerRole: line.speakerRole || (speakerName === "Pilly" ? "Pharmacy Mentor" : ""),
+            speakerRole: line.speakerRole || (speakerName === "Pilly" ? "Zone Guide" : ""),
             portraitSrc: Object.hasOwn(line, "portraitSrc") ? line.portraitSrc : speakerName === "Pilly" ? getPillyAsset(expression) : null,
             expression,
             accentColor: line.accentColor,
@@ -79,7 +79,7 @@ export default function VNDialogueBox({
     const currentLine = lines[state.lineIndex] || { text: "", expression: "default" };
     const expression = currentLine.expression || "default";
     const speakerName = currentLine.speakerName || "Pilly";
-    const speakerRole = currentLine.speakerRole || (speakerName === "Pilly" ? "Pharmacy Mentor" : "");
+    const speakerRole = currentLine.speakerRole || (speakerName === "Pilly" ? "Zone Guide" : "");
     const portrait = Object.hasOwn(currentLine, "portraitSrc") ? currentLine.portraitSrc : (speakerName === "Pilly" ? getPillyAsset(expression, costumeId) : null);
     const pillyExpression = [...lines.slice(0, state.lineIndex + 1)].reverse().find((line) => (line.speakerName || "Pilly") === "Pilly")?.expression || "guide";
     const speakerSide = stageCast && speakerName !== (stageCast.left?.speakerName || stageCast.left?.name || "Pilly") ? "right" : "left";
@@ -228,7 +228,7 @@ export default function VNDialogueBox({
                 {!embedDecisionInBox && choiceGrid}
             </div>}
             {stageCast && !isMinimized && <div className="vn-dual-stage" aria-label="Scene speakers">
-                <div className={`vn-cast-slot slot-left ${speakerSide === "left" ? "is-speaking" : "is-listening"}`} style={{ "--vn-cast-accent": `color-mix(in srgb, var(--vn-theme-primary, var(--color-primary)) 85%, ${stageCast.left?.accentColor || "var(--color-primary)"} 15%)` }}><img src={getPillyAsset(pillyExpression, costumeId)} alt="Pilly, pharmacy mentor" /></div>
+                <div className={`vn-cast-slot slot-left ${speakerSide === "left" ? "is-speaking" : "is-listening"}`} style={{ "--vn-cast-accent": `color-mix(in srgb, var(--vn-theme-primary, var(--color-primary)) 85%, ${stageCast.left?.accentColor || "var(--color-primary)"} 15%)` }}><img src={getPillyAsset(pillyExpression, costumeId)} alt="Pilly, zone guide" /></div>
                 <div className={`vn-cast-slot slot-right ${speakerSide === "right" ? "is-speaking" : "is-listening"}`} style={{ "--vn-cast-accent": `color-mix(in srgb, var(--vn-theme-secondary, var(--color-secondary)) 85%, ${stageCast.right?.accentColor || "var(--color-secondary)"} 15%)` }}><NpcPortraitArt npcId={stageCast.right?.npcId} alt={stageCast.right?.portraitAlt || stageCast.right?.speakerName || stageCast.right?.name || "Zone NPC"} /></div>
             </div>}
             {card}

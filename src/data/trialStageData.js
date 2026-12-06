@@ -2,7 +2,7 @@ import { getNpcPortraitAsset } from "../config/npcAssets.js";
 import lasaData from "./lasaData.json" with { type: "json" };
 
 export const NPC_GUIDE_STAGE_CAST = {
-    left: { speakerName: "Pilly", speakerRole: "Pharmacy Mentor" },
+    left: { speakerName: "Pilly", speakerRole: "Zone Guide" },
     right: { speakerName: "Alex", speakerRole: "Zone Guide", npcId: "npc_storage_assistant" }
 };
 export const NPC_GUIDE_WELCOME_LINES = [

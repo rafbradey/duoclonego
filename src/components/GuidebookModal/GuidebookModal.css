@@ -101,6 +101,8 @@
 .guidebook-pair-names > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem; min-width: 0; font-size: 1rem; font-weight: 800; overflow-wrap: anywhere; }
 .guidebook-pair-names .tallman-text { white-space: normal; overflow-wrap: anywhere; }
 .guidebook-pair-takeaway { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .45rem; }
+.guidebook-pair-classes { display: flex; flex-wrap: wrap; gap: .35rem .55rem; margin: .1rem 0 .2rem; }
+.guidebook-pair-class-chip { display: inline-flex; align-items: center; gap: .18rem; padding: .15rem .5rem; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-surface); font-size: .72rem; font-weight: 700; color: var(--ui-muted); }
 .guidebook-pair-row p { font-size: .8rem; color: var(--ui-muted); line-height: 1.5; margin: 0; }
 .guidebook-pair-row strong { color: var(--ui-accent-ink); }
 .guidebook-pair-takeaway button, .guidebook-clear-btn { color: var(--ui-accent-ink); font-size: .75rem; font-weight: 800; min-height: 32px; cursor: pointer; }

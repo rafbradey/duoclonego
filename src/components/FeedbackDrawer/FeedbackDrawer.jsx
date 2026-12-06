@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import TallManText from "../TallManText/TallManText.jsx";
 import QuestionInfoModal from "../QuestionCard/QuestionInfoModal.jsx";
+import TermInfoBadge from "../TermInfoBadge/TermInfoBadge.jsx";
 import { getDistinguishingSegments, lookupLasaDrugMeta } from "../../utils/orthographicDiff.js";
 import "./FeedbackDrawer.css";
 
@@ -105,7 +106,10 @@ function FeedbackDrawer({ evaluation, question, onContinue }) {
                                     <span className="diff-lock-tag">Your pick</span>
                                     {renderDiffLockWord(wrongDisplay, correctDisplay, "wrong")}
                                     {selectedMeta?.classOrIndication && (
-                                        <span className="diff-lock-use">{selectedMeta.classOrIndication}</span>
+                                        <span className="diff-lock-use-row">
+                                            <span className="diff-lock-use">{selectedMeta.classOrIndication}</span>
+                                            <TermInfoBadge term={selectedMeta.classOrIndication} />
+                                        </span>
                                     )}
                                 </div>
                                 <span className="diff-lock-vs" aria-hidden="true">↔</span>
@@ -113,7 +117,10 @@ function FeedbackDrawer({ evaluation, question, onContinue }) {
                                     <span className="diff-lock-tag">Correct drug</span>
                                     {renderDiffLockWord(correctDisplay, wrongDisplay, "correct")}
                                     {correctMeta?.classOrIndication && (
-                                        <span className="diff-lock-use">{correctMeta.classOrIndication}</span>
+                                        <span className="diff-lock-use-row">
+                                            <span className="diff-lock-use">{correctMeta.classOrIndication}</span>
+                                            <TermInfoBadge term={correctMeta.classOrIndication} />
+                                        </span>
                                     )}
                                 </div>
                             </div>
@@ -122,6 +129,7 @@ function FeedbackDrawer({ evaluation, question, onContinue }) {
                         {showFallbackExplanation && (
                             <p className="feedback-explanation body-text-sm">
                                 {explanation}
+                                <TermInfoBadge text={explanation} maxTerms={2} />
                             </p>
                         )}
 
@@ -133,6 +141,11 @@ function FeedbackDrawer({ evaluation, question, onContinue }) {
                                 </span>
                                 <p className="feedback-insight-text">
                                     {compactRiskSummary}
+                                    <TermInfoBadge
+                                        text={compactRiskSummary}
+                                        maxTerms={3}
+                                        label="Explain medical terms in this note in plain English"
+                                    />
                                 </p>
                             </div>
                         )}

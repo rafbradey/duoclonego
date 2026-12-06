@@ -122,7 +122,7 @@ function Learn() {
     const [pendingNpcReward, setPendingNpcReward] = useState(null);
     const consumedRewardTokenRef = useRef("");
     useEffect(() => { const update = () => { refreshPreview(n => n + 1); setSelectedNpc(null); }; window.addEventListener("duoclongo:admin-preview-updated", update); return () => window.removeEventListener("duoclongo:admin-preview-updated", update); }, []);
-    const [guidebookState, setGuidebookState] = useState({ isOpen: false, levelId: 1, levelTitle: "Level 1" });
+    const [guidebookState, setGuidebookState] = useState({ isOpen: false, levelId: 1, levelTitle: "Stage 1" });
     const [remediationModal, setRemediationModal] = useState({ isOpen: false, title: "" });
 
     useEffect(() => {

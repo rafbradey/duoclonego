@@ -40,7 +40,7 @@ export function selectRandomNpcQuestion(npcId, { excludeQuestionId = null, rng =
 export function buildNpcVnScene({ definition, question, npcPortraitSrc = null, accentColor = "var(--color-primary)" }) {
     if (!definition || !question) return { introLines: [], decisionLine: [], buildDebriefLines: () => [] };
     const npcLine = (text) => ({ text, speakerName: definition.name.split(" (")[0], speakerRole: definition.role, portraitSrc: npcPortraitSrc, portraitAlt: definition.name, accentColor });
-    const pillyLine = (text, expression) => ({ text, speakerName: "Pilly", speakerRole: "Pharmacy Mentor", expression, accentColor: "var(--color-primary)" });
+    const pillyLine = (text, expression) => ({ text, speakerName: "Pilly", speakerRole: "Zone Guide", expression, accentColor: "var(--color-primary)" });
     return {
         introLines: [npcLine(definition.introDialogue), npcLine(question.scenario), pillyLine(definition.pillyCue, "guide")],
         decisionLine: [npcLine(question.prompt)],

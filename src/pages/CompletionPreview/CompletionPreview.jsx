@@ -11,7 +11,7 @@ const SCENARIOS = {
         id: "standard",
         name: "Standard Lesson (1 Mistake)",
         type: "lesson",
-        title: "Section 1 • Unit 1 • Level 2",
+        title: "Zone 1 • Stage 2",
         subtitle: "Hydromorphone vs Morphine, buPROPion vs busPIRone",
         isPractice: false,
         isMastery: false,
@@ -79,7 +79,7 @@ const SCENARIOS = {
         id: "perfect",
         name: "Perfect Score (100% Accuracy)",
         type: "lesson",
-        title: "Section 1 • Unit 1 • Level 3",
+        title: "Zone 1 • Stage 3",
         subtitle: "High-Alert Chemotherapy & Opioids",
         isPractice: false,
         isMastery: false,
@@ -282,7 +282,7 @@ export default function CompletionPreview() {
                 <div className="preview-lab-toolbar-inner">
                     <div className="preview-brand-block">
                         <span className="preview-badge-pill">UI TEST ENVIRONMENT</span>
-                        <h1 className="preview-toolbar-title">Level Completion Overhaul Concepts</h1>
+                        <h1 className="preview-toolbar-title">Stage Completion Preview</h1>
                     </div>
 
                     <div className="preview-controls-row">
@@ -849,7 +849,7 @@ function ConceptOptionC({
 
                 <div className="concept-c-body">
                     <h2 className="concept-c-title">
-                        {accuracy === 100 ? "Flawless Performance!" : "Level Finished!"}
+                        {accuracy === 100 ? "Flawless Performance!" : "Stage Finished!"}
                     </h2>
                     <p className="concept-c-subtitle">You practiced critical LASA pairs in {scenario.title}</p>
 

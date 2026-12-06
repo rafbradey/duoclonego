@@ -23,6 +23,8 @@
 .unit-pair-names { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
 .unit-pair-names > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; min-width: 0; font-weight: 800; }
 .unit-pair-names .tallman-text { white-space: normal; overflow-wrap: anywhere; }
+.unit-pair-classes { display: flex; flex-wrap: wrap; gap: .3rem .5rem; margin-top: .45rem; }
+.unit-pair-class-chip { display: inline-flex; align-items: center; gap: .18rem; padding: .14rem .5rem; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-page); font-size: .72rem; font-weight: 700; color: var(--ui-muted); }
 .unit-modal-pair-chip details { margin-top: .5rem; color: var(--ui-muted); font-size: .8rem; line-height: 1.5; }
 .unit-modal-pair-chip summary { cursor: pointer; padding: .35rem 0; }
 .unit-modal-habits { padding-left: 1.25rem; display: grid; gap: 1.25rem; color: var(--ui-muted); font-size: .9rem; line-height: 1.5; }

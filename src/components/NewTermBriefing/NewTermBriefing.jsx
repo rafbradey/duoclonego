@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Volume2, X } from "lucide-react";
+import { Check, Volume2, X } from "lucide-react";
 import AudioPronounceButton from "../AudioPronounceButton/AudioPronounceButton.jsx";
 import DrugCategoryCue from "../DrugCategoryCue/DrugCategoryCue.jsx";
+import TermInfoBadge from "../TermInfoBadge/TermInfoBadge.jsx";
 import { getPillyAsset } from "../../config/pillyAssets.js";
-import { getDistinguishingSegments } from "../../utils/orthographicDiff.js";
+import { buildWarmupTiles, getDistinguishingSegments } from "../../utils/orthographicDiff.js";
 import { getHvptVoices, getSessionVoice, hasMedicationAudio, playMedicationAudio, stopSpeech } from "../../services/audioService.js";
+import { playMatchMismatchSound, playMatchSuccessSound, playNavTapSound } from "../../utils/uiSfx.js";
 import "./NewTermBriefing.css";
 
 function renderSignaledName(drugName, peerName) {
@@ -26,6 +28,14 @@ function renderSignaledName(drugName, peerName) {
     );
 }
 
+const DEFAULT_CARD_WARMUP = {
+    step: "A",
+    lockedA: false,
+    lockedB: false,
+    wrongTileId: null,
+    hint: ""
+};
+
 export default function NewTermBriefing({
     cards,
     zoneName,
@@ -40,23 +50,32 @@ export default function NewTermBriefing({
     stageVoiceKey = null
 }) {
     const [index, setIndex] = useState(0);
-    const [warmup, setWarmup] = useState(false);
-    const [warmupDone, setWarmupDone] = useState(false);
-    const [warmupHint, setWarmupHint] = useState("");
+    const [warmupByCard, setWarmupByCard] = useState({});
     // Strictly 1-by-1 audio-locked Tall Man highlight: only "A", "B", or null (never both at once)
     const [speakingSide, setSpeakingSide] = useState(null);
     const sequenceIdRef = useRef(0);
     const sequenceTimerRef = useRef(null);
+    const advanceStepTimerRef = useRef(null);
+    const wrongClearTimerRef = useRef(null);
     const dialog = useRef(null);
 
     const card = cards[index];
     const hvptVoices = getHvptVoices();
-    // Respect the stage's blocked voice when active (1 consistent voice for the entire stage);
-    // fall back to 1 consistent voice per pair if rendered standalone outside a regular stage.
     const activeStageVoice = stageVoiceKey || getSessionVoice();
     const pairVoiceKey = activeStageVoice || (hvptVoices.length > 0
         ? hvptVoices[index % hvptVoices.length]?.key || null
         : null);
+
+    const clearWarmupTimers = useCallback(() => {
+        if (advanceStepTimerRef.current) {
+            window.clearTimeout(advanceStepTimerRef.current);
+            advanceStepTimerRef.current = null;
+        }
+        if (wrongClearTimerRef.current) {
+            window.clearTimeout(wrongClearTimerRef.current);
+            wrongClearTimerRef.current = null;
+        }
+    }, []);
 
     const cancelSequence = useCallback((shouldStopAudio = false) => {
         sequenceIdRef.current += 1;
@@ -121,10 +140,9 @@ export default function NewTermBriefing({
             onEnd: () => {
                 if (sequenceIdRef.current !== seqId) return;
                 setSpeakingSide(null);
-                sequenceTimerRef.current = window.setTimeout(playSecond, 260);
+                sequenceTimerRef.current = window.setTimeout(playSecond, 350);
             },
             onError: () => {
-                // Silent clean exit if browser autoplay policy blocks initial playback
                 if (sequenceIdRef.current === seqId) setSpeakingSide(null);
             }
         });
@@ -134,16 +152,17 @@ export default function NewTermBriefing({
         const previous = document.activeElement;
         dialog.current?.querySelector("button")?.focus();
         return () => {
+            clearWarmupTimers();
             sequenceIdRef.current += 1;
             if (sequenceTimerRef.current) window.clearTimeout(sequenceTimerRef.current);
             stopSpeech();
             if (previous?.isConnected) previous.focus();
         };
-    }, []);
+    }, [clearWarmupTimers]);
 
-    // Automatically walk through Drug 1 -> Drug 2 one-by-one when a pair card enters
     useEffect(() => {
-        if (!card || warmup) {
+        clearWarmupTimers();
+        if (!card) {
             sequenceIdRef.current += 1;
             if (sequenceTimerRef.current) {
                 window.clearTimeout(sequenceTimerRef.current);
@@ -157,6 +176,7 @@ export default function NewTermBriefing({
         }, 220);
         return () => {
             window.clearTimeout(timerId);
+            clearWarmupTimers();
             sequenceIdRef.current += 1;
             if (sequenceTimerRef.current) {
                 window.clearTimeout(sequenceTimerRef.current);
@@ -165,16 +185,89 @@ export default function NewTermBriefing({
             stopSpeech();
             setSpeakingSide(null);
         };
-    }, [card, pairVoiceKey, warmup, playPairSequence]);
+    }, [card, pairVoiceKey, playPairSequence, clearWarmupTimers]);
 
     if (!card) return null;
-    const warmupDrug = [card.drugA, card.drugB].find(drug => /[A-Z]{2}/.test(drug.segments.expectedSegment)) || card.drugA;
+
+    const cardWarmup = warmupByCard[card.id] || DEFAULT_CARD_WARMUP;
+    const isCardDone = !withWarmup || (cardWarmup.lockedA && cardWarmup.lockedB && cardWarmup.step === "done");
     const pairHasAudio = Boolean(
         hasMedicationAudio(card.drugA?.canonicalAudioId || card.drugA?.tallManName) ||
         hasMedicationAudio(card.drugB?.canonicalAudioId || card.drugB?.tallManName)
     );
-    const handleKeyDown = event => {
-        // Keep lesson-level number/Enter shortcuts from receiving dialog events.
+
+    const activeSide = cardWarmup.step === "B" ? "B" : "A";
+    const activeDrug = activeSide === "B" ? card.drugB : card.drugA;
+    const peerDrug = activeSide === "B" ? card.drugA : card.drugB;
+    const activeTiles = withWarmup && cardWarmup.step !== "done"
+        ? buildWarmupTiles(activeDrug.tallManName, peerDrug.tallManName)
+        : [];
+
+    const handleWarmupTileTap = (tile) => {
+        if (!withWarmup || cardWarmup.step === "done") return;
+        if (cardWarmup.step === "A" && cardWarmup.lockedA) return;
+        const targetCardId = card.id;
+        clearWarmupTimers();
+
+        if (tile.isTarget) {
+            if (cardWarmup.step === "A") {
+                playMatchSuccessSound({ matchedCount: 1, totalPairs: 2 });
+                setWarmupByCard((prev) => ({
+                    ...prev,
+                    [targetCardId]: {
+                        ...(prev[targetCardId] || DEFAULT_CARD_WARMUP),
+                        lockedA: true,
+                        wrongTileId: null,
+                        hint: `Nice! Highlighted ${tile.text} in ${card.drugA.tallManName}. Now spot ${card.drugB.tallManName}.`
+                    }
+                }));
+                advanceStepTimerRef.current = window.setTimeout(() => {
+                    setWarmupByCard((prev) => ({
+                        ...prev,
+                        [targetCardId]: {
+                            ...(prev[targetCardId] || DEFAULT_CARD_WARMUP),
+                            lockedA: true,
+                            step: "B",
+                            wrongTileId: null
+                        }
+                    }));
+                }, 260);
+            } else {
+                playMatchSuccessSound({ matchedCount: 2, totalPairs: 2 });
+                setWarmupByCard((prev) => ({
+                    ...prev,
+                    [targetCardId]: {
+                        ...(prev[targetCardId] || DEFAULT_CARD_WARMUP),
+                        lockedA: true,
+                        lockedB: true,
+                        step: "done",
+                        wrongTileId: null,
+                        hint: ""
+                    }
+                }));
+            }
+            return;
+        }
+
+        playMatchMismatchSound();
+        setWarmupByCard((prev) => ({
+            ...prev,
+            [targetCardId]: {
+                ...(prev[targetCardId] || DEFAULT_CARD_WARMUP),
+                wrongTileId: tile.id,
+                hint: `Check which letters set ${activeDrug.tallManName} apart from ${peerDrug.tallManName}—try another chunk.`
+            }
+        }));
+        wrongClearTimerRef.current = window.setTimeout(() => {
+            setWarmupByCard((prev) => {
+                const cur = prev[targetCardId];
+                if (!cur || cur.wrongTileId !== tile.id) return prev;
+                return { ...prev, [targetCardId]: { ...cur, wrongTileId: null } };
+            });
+        }, 420);
+    };
+
+    const handleKeyDown = (event) => {
         event.stopPropagation();
         if (event.key === "Escape") { event.preventDefault(); cancelSequence(true); onExit(); }
         if (event.key === "Tab") {
@@ -187,21 +280,20 @@ export default function NewTermBriefing({
             }
         }
         if (event.target.matches("input, textarea, select, [contenteditable='true']")) return;
-        if (warmup) return;
-        if (event.key === "ArrowRight") { event.preventDefault(); setIndex(i => Math.min(cards.length - 1, i + 1)); }
-        if (event.key === "ArrowLeft") { event.preventDefault(); setIndex(i => Math.max(0, i - 1)); }
+        if (withWarmup && !isCardDone) return;
+        if (event.key === "ArrowRight") { event.preventDefault(); setIndex((i) => Math.min(cards.length - 1, i + 1)); }
+        if (event.key === "ArrowLeft") { event.preventDefault(); setIndex((i) => Math.max(0, i - 1)); }
     };
+
     const isMultiCycle = Number.isInteger(cycleNumber) && Number.isInteger(totalCycles) && totalCycles > 1;
     const counterPrefix = isMultiCycle
         ? `STEP ${cycleNumber} OF ${totalCycles} · PAIR PREVIEW`
         : "PAIR PREVIEW";
-    const headingText = warmup
-        ? "Spot the letters that stand out"
-        : isCapstonePrep
+    const headingText = isCapstonePrep
         ? "Quick preview before the mixed check"
         : isMultiCycle && cycleNumber > 1
         ? "Meet your next pairs"
-        : "Get to know this pair";
+        : "Compare & lock in both names";
     const finalActionLabel = isMultiCycle
         ? "Continue to Practice →"
         : "START STAGE →";
@@ -218,57 +310,76 @@ export default function NewTermBriefing({
                 onKeyDown={handleKeyDown}
             >
                 <header className="term-briefing-header">
-                    <button type="button" className="term-briefing-exit" aria-label="Exit to Map" onClick={() => { cancelSequence(true); onExit(); }}><X size={20} /><span>Exit to Map</span></button>
-                    <button type="button" className="term-briefing-skip" onClick={() => { cancelSequence(true); onSkip(cards.map(c => c.id)); }}>Skip Briefing</button>
+                    <button type="button" className="term-briefing-exit" aria-label="Exit to Map" onClick={() => { cancelSequence(true); onExit(); }}><X size={18} /><span>Exit to Map</span></button>
+                    <button type="button" className="term-briefing-skip" onClick={() => { cancelSequence(true); onSkip(cards.map((c) => c.id)); }}>Skip Briefing</button>
                 </header>
                 <div className="term-briefing-heading">
                     <p className="term-briefing-counter" aria-live="polite">{counterPrefix} · {index + 1} OF {cards.length}</p>
                     <h1 id="new-term-briefing-title">{headingText}</h1>
-                    <p>{[zoneName, stageLabel].filter(Boolean).join(" · ")}</p>
+                    <div className="term-briefing-meta-row">
+                        <p className="term-briefing-subtitle">{[zoneName, stageLabel].filter(Boolean).join(" · ")}</p>
+                        {pairHasAudio && (
+                            <button
+                                type="button"
+                                data-testid="pair-preview-compare-both"
+                                className={`term-briefing-compare-btn${speakingSide ? " is-playing" : ""}`}
+                                onClick={() => playPairSequence(card, pairVoiceKey)}
+                                aria-label={`Compare both: pronounce ${card.drugA.tallManName} then ${card.drugB.tallManName}`}
+                            >
+                                <Volume2 size={14} aria-hidden="true" />
+                                <span>Compare Both (A ↔ B)</span>
+                            </button>
+                        )}
+                    </div>
                 </div>
                 <div className="term-briefing-progress" role="progressbar" aria-label="Pairs briefed" aria-valuenow={index + 1} aria-valuemin={0} aria-valuemax={cards.length}>
                     <span style={{ width: `${((index + 1) / cards.length) * 100}%` }} />
                 </div>
                 <article className="term-briefing-card">
                     <div className="term-briefing-tags">
-                        <span>{card.confusionLabel}</span>
-                        {card.highAlert && <span className="term-briefing-alert">High-Alert</span>}
-                        {pairHasAudio && !warmup && (
-                            <button
-                                type="button"
-                                className={`term-briefing-listen-seq${speakingSide ? " is-playing" : ""}`}
-                                onClick={() => playPairSequence(card, pairVoiceKey)}
-                                aria-label="Listen to both medications one by one"
-                            >
-                                <Volume2 size={14} aria-hidden="true" />
-                                <span>Listen 1 → 2</span>
-                            </button>
+                        <span className="term-briefing-tag-item">
+                            <span>{card.confusionLabel}</span>
+                            <TermInfoBadge term={card.confusionLabel} label={`Explain ${card.confusionLabel}`} />
+                        </span>
+                        {card.highAlert && (
+                            <span className="term-briefing-tag-item term-briefing-alert">
+                                <span>High-Alert</span>
+                                <TermInfoBadge term="High-Alert" label="Explain High-Alert medication risk" />
+                            </span>
                         )}
                     </div>
                     <div className="term-briefing-comparison">
                         {[
-                            { drug: card.drugA, peer: card.drugB, sideKey: "A" },
-                            { drug: card.drugB, peer: card.drugA, sideKey: "B" }
-                        ].map(({ drug, peer, sideKey }) => {
-                            const isSpokenActive = !warmup && speakingSide === sideKey;
+                            { drug: card.drugA, peer: card.drugB, sideKey: "A", locked: withWarmup && cardWarmup.lockedA },
+                            { drug: card.drugB, peer: card.drugA, sideKey: "B", locked: withWarmup && cardWarmup.lockedB }
+                        ].map(({ drug, peer, sideKey, locked }) => {
+                            const isSpokenActive = speakingSide === sideKey;
                             return (
                                 <div
                                     key={`${card.id}-${sideKey}`}
-                                    className={`term-briefing-drug${isSpokenActive ? " is-diff-signaling" : ""}`}
+                                    data-briefing-side={sideKey}
+                                    className={`term-briefing-drug${isSpokenActive ? " is-diff-signaling" : ""}${locked ? ` is-diff-locked is-side-${sideKey.toLowerCase()}` : ""}`}
                                     data-diff-signaling={isSpokenActive ? "true" : "false"}
                                 >
-                                    <div className="term-briefing-name">
-                                        {renderSignaledName(drug.tallManName, peer.tallManName)}
+                                    <div className="term-briefing-drug-top">
+                                        <span className="term-briefing-side-group">
+                                            <span className="term-drug-side-label">Drug {sideKey}</span>
+                                            {locked && (
+                                                <span className="term-drug-locked-chip">
+                                                    <Check size={11} strokeWidth={3} aria-hidden="true" />
+                                                    <span>Locked</span>
+                                                </span>
+                                            )}
+                                        </span>
                                         <AudioPronounceButton
                                             key={drug.canonicalAudioId}
                                             drug={drug.tallManName}
                                             canonicalId={drug.canonicalAudioId}
-                                            size={17}
+                                            size={15}
                                             voiceId={pairVoiceKey}
                                             voiceMode={pairVoiceKey ? "default" : "hvpt"}
                                             isExternallyPlaying={isSpokenActive}
                                             onPlayStart={() => {
-                                                // Cancel any running 1 -> 2 sequence and highlight strictly this spoken drug
                                                 sequenceIdRef.current += 1;
                                                 if (sequenceTimerRef.current) {
                                                     window.clearTimeout(sequenceTimerRef.current);
@@ -281,32 +392,98 @@ export default function NewTermBriefing({
                                             }}
                                         />
                                     </div>
+                                    <div className="term-briefing-name">
+                                        {renderSignaledName(drug.tallManName, peer.tallManName)}
+                                    </div>
                                     <DrugCategoryCue
                                         classOrIndication={drug.classOrIndication}
                                         drugName={drug.tallManName}
                                     />
-                                    <p>{drug.classOrIndication}</p>
+                                    <div className="term-briefing-class-row">
+                                        <p>{drug.classOrIndication}</p>
+                                        <TermInfoBadge
+                                            term={drug.classOrIndication}
+                                            label={`Explain ${drug.classOrIndication} in plain English`}
+                                        />
+                                    </div>
                                 </div>
                             );
                         })}
-                        <span className="term-briefing-divider" aria-hidden="true">↔</span>
                     </div>
-                    {/* Calm, static Pilly during encoding — zero decorative animation (Seductive Details avoidance) */}
-                    <div className="term-briefing-pearl"><img src={getPillyAsset("thinking")} alt="Pilly" width={34} height={34} /><p>{card.clinicalAnchor}</p></div>
-                    {warmup && <div className="term-warmup">
-                        <p>Tap the {/[A-Z]/.test(warmupDrug.segments.expectedSegment) ? "capitalized part" : "name"} of <strong>{warmupDrug.tallManName}</strong>. This is just practice—no Hearts or points involved.</p>
-                        <div className="term-warmup-segments">{Object.entries(warmupDrug.segments).filter(([, value]) => value).map(([part, value]) => <button key={part} type="button" disabled={warmupDone} aria-pressed={warmupDone && part === "expectedSegment"} onClick={() => { const correct = part === "expectedSegment"; setWarmupDone(correct); setWarmupHint(correct ? "That's it! Take another look at both full names before starting." : "Try the capital letters. Take your time—no Hearts used."); }}>{value}</button>)}</div>
-                        <p role="status">{warmupHint}</p>
-                    </div>}
+
+                    {/* Static calm Pilly during encoding — zero decorative animation */}
+                    <div className="term-briefing-pearl">
+                        <img src={getPillyAsset("thinking")} alt="Pilly" width={30} height={30} />
+                        <p>
+                            {card.clinicalAnchor}
+                            <TermInfoBadge text={card.clinicalAnchor} maxTerms={2} />
+                        </p>
+                    </div>
+
+                    {withWarmup && (
+                        <div className="term-warmup" data-testid="pair-warmup-dock">
+                            {cardWarmup.step !== "done" ? (
+                                <>
+                                    <div className="term-warmup-prompt-row">
+                                        <span className="term-warmup-step-pill">{activeSide === "A" ? "1 of 2" : "2 of 2"}</span>
+                                        <p className="term-warmup-prompt">
+                                            {activeSide === "A" ? "Tap the distinguishing Tall Man letters in " : "Now tap the distinguishing Tall Man letters in "}
+                                            <strong>{activeDrug.tallManName}</strong>
+                                        </p>
+                                    </div>
+                                    <div className="term-warmup-segments" role="group" aria-label={`Select distinguishing segment of ${activeDrug.tallManName}`}>
+                                        {activeTiles.map((tile) => (
+                                            <button
+                                                key={`${card.id}:${activeSide}:${tile.id}`}
+                                                type="button"
+                                                data-warmup-target={tile.isTarget ? "true" : "false"}
+                                                className={`term-warmup-tile${cardWarmup.wrongTileId === tile.id ? " is-wrong" : ""}`}
+                                                onClick={() => handleWarmupTileTap(tile)}
+                                            >
+                                                {tile.text}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    {cardWarmup.hint && <p className="term-warmup-hint" role="status">{cardWarmup.hint}</p>}
+                                </>
+                            ) : (
+                                <div className="term-warmup-complete-badge" data-testid="warmup-both-locked" role="status">
+                                    <Check size={16} strokeWidth={2.8} aria-hidden="true" />
+                                    <span>✓ Both Terms Locked In!</span>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </article>
                 <footer className="term-briefing-footer">
-                    <button type="button" className="term-briefing-previous" disabled={!warmup && index === 0} onClick={() => warmup ? setWarmup(false) : setIndex(i => i - 1)}>← Previous</button>
-                    <button type="button" className="duo-button duo-button-primary" disabled={warmup && !warmupDone} onClick={() => {
-                        if (warmup) { cancelSequence(true); onComplete(cards.map(c => c.id)); }
-                        else if (index < cards.length - 1) setIndex(i => i + 1);
-                        else if (withWarmup) { cancelSequence(true); setWarmup(true); setWarmupDone(false); setWarmupHint(""); }
-                        else { cancelSequence(true); onComplete(cards.map(c => c.id)); }
-                    }}>{warmup || (!withWarmup && index === cards.length - 1) ? finalActionLabel : index === cards.length - 1 ? "Quick Warm-Up →" : "Next Pair →"}</button>
+                    <button
+                        type="button"
+                        className="term-briefing-previous"
+                        disabled={index === 0}
+                        onClick={() => {
+                            playNavTapSound();
+                            setIndex((i) => Math.max(0, i - 1));
+                        }}
+                    >
+                        ← Previous
+                    </button>
+                    <button
+                        type="button"
+                        data-testid="pair-preview-continue-btn"
+                        className={`duo-button duo-button-primary${withWarmup && isCardDone ? " is-ready-pulse" : ""}`}
+                        disabled={!isCardDone}
+                        onClick={() => {
+                            playNavTapSound();
+                            if (index < cards.length - 1) {
+                                setIndex((i) => i + 1);
+                            } else {
+                                cancelSequence(true);
+                                onComplete(cards.map((c) => c.id));
+                            }
+                        }}
+                    >
+                        {index === cards.length - 1 ? finalActionLabel : "Next Pair →"}
+                    </button>
                 </footer>
             </section>
         </div>

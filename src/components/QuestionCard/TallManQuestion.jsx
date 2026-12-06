@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import TallManText from "../TallManText/TallManText.jsx";
 import AudioPronounceButton from "../AudioPronounceButton/AudioPronounceButton.jsx";
+import TermInfoBadge from "../TermInfoBadge/TermInfoBadge.jsx";
 import "./TallManQuestion.css";
 
 /**
@@ -90,6 +91,7 @@ function TallManQuestion({
                 {isMastery
                     ? "Type the Tall Man medication name:"
                     : "Type the distinguishing Tall Man letters:"}
+                <TermInfoBadge term="Tall Man Lettering" label="Explain Tall Man Lettering in plain English" />
             </h2>
 
             {/* Target Medication Card */}

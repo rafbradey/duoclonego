@@ -98,3 +98,23 @@ export const playMatchCompleteFlourish = (options) => {
     if (playStudioSfx("match_complete", options).played) return;
     cue([523.25, 659.25, 783.99, 1046.5].map((n, index) => [n, n, .13, .065, index * .07]), options);
 };
+
+const STREAK_COMBO_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+
+/**
+ * Plays a pitch-escalating Web Audio sparkle chime proportional to the current combo streak.
+ *
+ * @param {number} [streakCount=1]
+ * @param {Object} [options]
+ */
+export function playStreakComboChime(streakCount = 1, options = {}) {
+    const idx = Math.min(STREAK_COMBO_NOTES.length - 1, Math.max(0, Math.trunc(Number(streakCount) || 1) - 1));
+    const base = STREAK_COMBO_NOTES[idx];
+    cue(
+        [
+            [base, base, 0.09, 0.048, 0, "sine"],
+            [base * 1.25, base * 1.25, 0.11, 0.038, 0.055, "triangle"]
+        ],
+        options
+    );
+}

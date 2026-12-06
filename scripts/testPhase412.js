@@ -69,7 +69,7 @@ try {
     const lines = [{ text: "Check the name.", expression: "happy" }, { text: "I will hold the tray.", speakerName: "Alex", speakerRole: "Assistant", portraitSrc: null }];
     const first = buildDialogueTranscript([], lines, 0);
     assert.equal(first[0].speakerName, "Pilly");
-    assert.equal(first[0].speakerRole, "Pharmacy Mentor");
+    assert.equal(first[0].speakerRole, "Zone Guide");
     assert.equal(first[0].portraitSrc, getPillyAsset("happy"));
     assert.equal(buildDialogueTranscript([], [{ text: "Check.", portraitSrc: null }])[0].portraitSrc, null);
     assert.deepEqual(buildDialogueTranscript(first, lines, 0), first);

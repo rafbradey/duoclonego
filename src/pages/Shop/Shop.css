@@ -432,7 +432,11 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    max-width: 100%;
+    min-width: 0;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
     padding-bottom: 0.35rem;
     scrollbar-width: thin;
 }
@@ -845,8 +849,51 @@
 
 @media (max-width: 640px) {
     .shop-container { padding: 1.1rem .75rem; min-width: 0; }
+    .hub-hero .shop-balances-group {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 0.5rem;
+    }
+    .hub-hero .shop-balance-badge {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        padding: 0.5rem 0.65rem;
+    }
+    .shop-balance-info { min-width: 0; }
+    .shop-balance-label { overflow-wrap: anywhere; }
+    .hub-hero .shop-dev-diamonds-btn {
+        grid-column: 1 / -1;
+        width: 100%;
+        justify-content: center;
+        box-sizing: border-box;
+    }
     .shop-themes-grid, .shop-cosmetics-grid, .shop-items-list { grid-template-columns: minmax(0, 1fr); }
-    .shop-theme-preview-btn, .shop-theme-buy-btn { padding: 0 .45rem; font-size: .74rem; gap: .35rem; min-width: 0; }
+    .shop-theme-preview-btn,
+    .shop-theme-buy-btn,
+    .shop-theme-equip-btn,
+    .shop-theme-unequip-btn,
+    .shop-theme-equipped-btn {
+        padding: 0 .5rem;
+        font-size: .74rem;
+        gap: .28rem;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+}
+@media (max-width: 370px) {
+    .shop-theme-preview-btn,
+    .shop-theme-buy-btn,
+    .shop-theme-equip-btn,
+    .shop-theme-unequip-btn,
+    .shop-theme-equipped-btn {
+        white-space: normal;
+        line-height: 1.1;
+        height: auto;
+        min-height: 40px;
+        padding: 0.35rem 0.45rem;
+    }
 }
 
 /* ==============================================================================
@@ -863,7 +910,8 @@
     right: 1rem;
     bottom: 1rem;
     z-index: 90;
-    max-width: 900px;
+    box-sizing: border-box;
+    max-width: min(900px, calc(100vw - 1.5rem));
     margin: 0 auto;
     display: flex;
     align-items: center;
@@ -950,6 +998,40 @@
     flex-shrink: 0;
 }
 
+.shop-theme-preview-sound {
+    min-height: 38px;
+    padding: 0 0.85rem;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.38rem;
+    background: color-mix(in srgb, var(--color-secondary) 16%, var(--bg-page));
+    border: 1.5px solid color-mix(in srgb, var(--color-secondary) 52%, var(--border-color));
+    color: var(--ui-ink);
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.shop-theme-preview-sound:hover {
+    border-color: var(--color-secondary);
+    background: color-mix(in srgb, var(--color-secondary) 26%, var(--bg-surface));
+}
+
+.shop-theme-preview-sound.is-playing {
+    border-color: var(--color-primary);
+    color: var(--ui-accent-ink);
+    background: color-mix(in srgb, var(--color-primary) 20%, var(--bg-surface));
+}
+
+.shop-theme-preview-sound:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+}
+
 .shop-theme-preview-cta {
     min-height: 38px;
     padding: 0 0.95rem;
@@ -1007,19 +1089,32 @@
     outline-offset: 2px;
 }
 
+@media (min-width: 769px) and (max-width: 1080px) {
+    .shop-theme-preview-bar {
+        flex-wrap: wrap;
+        gap: 0.65rem;
+    }
+
+    .shop-theme-preview-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+}
+
 @media (max-width: 768px) {
     .shop-container.has-theme-preview {
-        padding-bottom: 11.5rem;
+        padding-bottom: 12.5rem;
     }
 
     .shop-theme-preview-bar {
-        left: 0.75rem;
-        right: 0.75rem;
-        bottom: calc(var(--mobile-nav-height, 68px) + env(safe-area-inset-bottom, 0px) + 0.6rem);
+        left: 0.65rem;
+        right: 0.65rem;
+        max-width: calc(100vw - 1.3rem);
+        bottom: calc(var(--mobile-nav-height, 64px) + env(safe-area-inset-bottom, 0px) + 0.55rem);
         flex-direction: column;
         align-items: stretch;
-        gap: 0.65rem;
-        padding: 0.75rem 0.85rem;
+        gap: 0.55rem;
+        padding: 0.7rem 0.8rem;
     }
 
     .shop-theme-preview-meta {
@@ -1028,21 +1123,34 @@
     }
 
     .shop-theme-preview-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.45rem;
         width: 100%;
-        flex-wrap: wrap;
     }
 
     .shop-theme-preview-sound {
-        flex: 1 1 100%;
+        grid-column: 1 / -1;
+        width: 100%;
+        min-width: 0;
+        padding: 0.35rem 0.65rem;
+        font-size: 0.76rem;
         justify-content: center;
     }
 
     .shop-theme-preview-cta,
     .shop-theme-preview-equipped-pill,
     .shop-theme-preview-exit {
-        flex: 1 1 0;
+        width: 100%;
         min-width: 0;
-        padding: 0 0.65rem;
+        box-sizing: border-box;
+        padding: 0.35rem 0.5rem;
+        font-size: 0.74rem;
+        gap: 0.28rem;
+        white-space: normal;
+        text-align: center;
+        line-height: 1.15;
+        justify-content: center;
     }
 }
 
@@ -1053,7 +1161,7 @@
     }
 }
 
-/* Rarity perk pills & Preview Bar Audio Button (100% semantic tokens) */
+/* Rarity perk pills & Dev Diamonds Button (100% semantic tokens) */
 .theme-card-perks {
     display: flex;
     flex-wrap: wrap;
@@ -1078,40 +1186,6 @@
 .theme-perk-pill svg {
     color: var(--rarity-accent, var(--ui-accent-ink));
     flex-shrink: 0;
-}
-
-.shop-theme-preview-sound {
-    min-height: 38px;
-    padding: 0 0.85rem;
-    border-radius: 12px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.38rem;
-    background: color-mix(in srgb, var(--color-secondary) 16%, var(--bg-page));
-    border: 1.5px solid color-mix(in srgb, var(--color-secondary) 52%, var(--border-color));
-    color: var(--ui-ink);
-    font-size: 0.78rem;
-    font-weight: 800;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.shop-theme-preview-sound:hover {
-    border-color: var(--color-secondary);
-    background: color-mix(in srgb, var(--color-secondary) 26%, var(--bg-surface));
-}
-
-.shop-theme-preview-sound.is-playing {
-    border-color: var(--color-primary);
-    color: var(--ui-accent-ink);
-    background: color-mix(in srgb, var(--color-primary) 20%, var(--bg-surface));
-}
-
-.shop-theme-preview-sound:focus-visible {
-    outline: 2px solid var(--ui-focus);
-    outline-offset: 2px;
 }
 
 .shop-dev-diamonds-btn {

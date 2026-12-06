@@ -1,0 +1,717 @@
+.reflex-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9010;
+    background: var(--bg-page);
+    color: var(--text-white);
+    overflow-y: auto;
+    padding: max(0.75rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+    box-sizing: border-box;
+}
+
+.reflex-shell {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    min-height: calc(100dvh - 2rem);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.reflex-topbar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.reflex-exit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 38px;
+    padding: 0.35rem 0.65rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--ui-muted);
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.reflex-exit-btn:hover {
+    border-color: var(--color-primary);
+    color: var(--text-white);
+}
+
+.reflex-timer-group {
+    flex: 1 1 160px;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+}
+
+.reflex-timer-track {
+    flex: 1;
+    height: 12px;
+    border-radius: 999px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+}
+
+.reflex-timer-track span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--color-secondary), var(--color-primary));
+    transition: width 350ms linear;
+}
+
+.reflex-timer-value {
+    font-size: 0.88rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-accent-ink);
+    min-width: 2.8rem;
+    text-align: right;
+}
+
+.reflex-timer-value.is-urgent {
+    color: var(--ui-danger-ink);
+}
+
+.reflex-hud-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+}
+
+.reflex-combo-pill,
+.reflex-score-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    color: var(--ui-accent-ink);
+}
+
+.reflex-combo-pill.mult-2,
+.reflex-combo-pill.mult-3,
+.reflex-combo-pill.mult-4 {
+    background: color-mix(in srgb, var(--color-accent) 18%, var(--bg-surface));
+    border-color: color-mix(in srgb, var(--color-accent) 55%, var(--border-color));
+    color: var(--ui-gold);
+}
+
+.reflex-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1rem;
+}
+
+.reflex-meta-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.reflex-scope-badge {
+    padding: 0.22rem 0.6rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--bg-surface));
+    border: 1px solid color-mix(in srgb, var(--color-primary) 40%, var(--border-color));
+    color: var(--ui-accent-ink);
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+.reflex-streak-note {
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--ui-muted);
+}
+
+.reflex-pair-banner {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.65rem;
+    padding: 1rem 1.15rem;
+    border-radius: 18px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-surface);
+    text-align: center;
+}
+
+.reflex-pair-banner.is-correct {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 30%, transparent);
+}
+
+.reflex-pair-banner.is-wrong {
+    border-color: var(--color-danger);
+}
+
+.reflex-pair-drug {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.55rem 0.45rem;
+    border-radius: 12px;
+    background: var(--bg-page);
+    border: 1px solid var(--border-color);
+    min-width: 0;
+}
+
+.reflex-pair-drug.is-target {
+    border-color: color-mix(in srgb, var(--color-primary) 55%, var(--border-color));
+    background: color-mix(in srgb, var(--color-primary) 8%, var(--bg-page));
+}
+
+.reflex-pair-role {
+    font-size: 0.6rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: var(--ui-muted);
+}
+
+.reflex-pair-drug strong {
+    font-size: clamp(1rem, 2.5vw, 1.35rem);
+    font-weight: 900;
+    overflow-wrap: anywhere;
+}
+
+.reflex-pair-vs {
+    color: var(--ui-muted);
+    font-weight: 900;
+}
+
+.reflex-score-pop {
+    position: absolute;
+    top: -12px;
+    right: 14px;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: var(--color-primary);
+    color: var(--ui-on-primary);
+    font-size: 0.72rem;
+    font-weight: 900;
+}
+
+.reflex-prompt-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.25rem;
+    border-radius: 18px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-surface);
+    text-align: center;
+}
+
+.reflex-eyebrow {
+    margin: 0;
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: var(--ui-accent-ink);
+}
+
+.reflex-prompt-title {
+    margin: 0;
+    font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+    line-height: 1.3;
+}
+
+.reflex-target-name {
+    color: var(--ui-accent-ink);
+}
+
+.reflex-tiles-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.55rem;
+}
+
+.reflex-tile-btn {
+    min-height: 48px;
+    padding: 0.55rem 1.05rem;
+    border-radius: 12px;
+    border: 2px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--text-white);
+    font-size: 1.05rem;
+    font-weight: 900;
+    white-space: pre;
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--border-color);
+    transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+}
+
+.reflex-tile-btn:hover {
+    border-color: var(--color-primary);
+    transform: translateY(-1px);
+}
+
+.reflex-masked-partner {
+    color: var(--ui-muted);
+    letter-spacing: 0.14em;
+}
+
+.reflex-blank-slot {
+    display: inline-block;
+    padding: 0.06rem 0.45rem;
+    margin: 0 0.12rem;
+    border-radius: 8px;
+    border: 1.5px dashed var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--bg-page));
+    color: var(--ui-accent-ink);
+    font-weight: 900;
+}
+
+.reflex-choices-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.55rem;
+}
+
+.reflex-choice-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 58px;
+    padding: 0.75rem 0.9rem;
+    border-radius: 14px;
+    border: 2px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--text-white);
+    font-size: 1rem;
+    font-weight: 800;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--border-color);
+}
+
+.reflex-choice-key {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    color: var(--ui-muted);
+    font-size: 0.72rem;
+    font-weight: 900;
+    flex-shrink: 0;
+}
+
+.reflex-choice-label {
+    overflow-wrap: anywhere;
+}
+
+.reflex-tile-btn.is-correct,
+.reflex-choice-btn.is-correct,
+.reflex-tile-btn.is-reveal,
+.reflex-choice-btn.is-reveal {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 18%, var(--bg-page));
+    color: var(--ui-accent-ink);
+}
+
+.reflex-tile-btn.is-wrong,
+.reflex-choice-btn.is-wrong {
+    border-color: var(--color-danger);
+    background: color-mix(in srgb, var(--color-danger) 15%, var(--bg-page));
+    color: var(--ui-danger-ink);
+}
+
+.reflex-bottom-actions {
+    display: flex;
+    justify-content: center;
+}
+
+.reflex-finish-early-btn {
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--ui-muted);
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.reflex-summary {
+    margin: auto 0;
+    padding: 1.5rem 1.25rem;
+    border-radius: 22px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: center;
+}
+
+.reflex-summary-eyebrow {
+    font-size: 0.7rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: var(--ui-accent-ink);
+}
+
+.reflex-summary h1 {
+    margin: 0;
+    font-size: clamp(1.5rem, 3.2vw, 2rem);
+}
+
+.reflex-summary-sub {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--ui-muted);
+}
+
+.reflex-summary-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.55rem;
+    margin-top: 0.35rem;
+}
+
+.reflex-summary-grid > div {
+    padding: 0.7rem 0.45rem;
+    border-radius: 12px;
+    background: var(--bg-page);
+    border: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.reflex-summary-grid strong {
+    font-size: 1.15rem;
+    color: var(--ui-accent-ink);
+}
+
+.reflex-summary-grid span {
+    font-size: 0.68rem;
+    color: var(--ui-muted);
+    font-weight: 800;
+}
+
+.reflex-reward-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+}
+
+.reflex-reward-strip > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--bg-page));
+    border: 1px solid color-mix(in srgb, var(--color-primary) 42%, var(--border-color));
+    color: var(--ui-accent-ink);
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.reflex-summary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.65rem;
+    margin-top: 0.45rem;
+    width: 100%;
+}
+
+/* Pre-Round Challenge Type Setup Screen */
+.reflex-setup-panel {
+    margin: auto 0;
+    padding: 1.45rem 1.35rem;
+    border-radius: 22px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.reflex-setup-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.reflex-setup-title {
+    margin: 0.2rem 0 0.25rem;
+    font-size: clamp(1.25rem, 2.6vw, 1.6rem);
+    line-height: 1.2;
+}
+
+.reflex-setup-sub {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.4;
+    color: var(--ui-muted);
+}
+
+.reflex-filter-all-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.42rem 0.85rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--ui-muted);
+    font-size: 0.78rem;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.reflex-filter-all-btn:hover,
+.reflex-filter-all-btn.is-active {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 16%, var(--bg-page));
+    color: var(--ui-accent-ink);
+}
+
+.reflex-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+
+.reflex-filter-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    padding: 0.85rem 0.95rem;
+    border-radius: 14px;
+    border: 2px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--text-white);
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--border-color);
+    transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+}
+
+.reflex-filter-chip:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 55%, var(--border-color));
+    transform: translateY(-1px);
+}
+
+.reflex-filter-chip.is-active {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 13%, var(--bg-page));
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--color-primary) 42%, var(--border-color));
+}
+
+.reflex-filter-chip-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.reflex-filter-chip-top strong {
+    font-size: 0.92rem;
+    font-weight: 900;
+    color: var(--text-white);
+}
+
+.reflex-filter-check {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--ui-on-primary);
+    flex-shrink: 0;
+}
+
+.reflex-filter-chip.is-active .reflex-filter-check {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+}
+
+.reflex-filter-desc {
+    font-size: 0.76rem;
+    line-height: 1.35;
+    color: var(--ui-muted);
+}
+
+.reflex-filter-warning {
+    margin: 0;
+    padding: 0.45rem 0.75rem;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--color-danger) 42%, var(--border-color));
+    background: color-mix(in srgb, var(--color-danger) 12%, var(--bg-page));
+    color: var(--ui-danger-ink);
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-align: center;
+}
+
+.reflex-setup-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    padding-top: 0.25rem;
+}
+
+.reflex-setup-actions .duo-button {
+    min-height: 46px;
+    flex: 1 1 160px;
+}
+
+/* Inline Typing Challenge */
+.reflex-typing-frame {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 14px;
+    border: 2px solid var(--border-color);
+    background: var(--bg-page);
+    font-size: clamp(1.1rem, 3vw, 1.45rem);
+    font-weight: 900;
+}
+
+.reflex-typing-affix {
+    color: var(--text-white);
+    letter-spacing: 0.02em;
+}
+
+.reflex-typing-input {
+    width: calc(var(--reflex-seg-len, 5) * 1.15ch + 1.4rem);
+    min-width: 72px;
+    max-width: 100%;
+    padding: 0.35rem 0.55rem;
+    border-radius: 10px;
+    border: 2px solid var(--color-primary);
+    background: var(--bg-surface);
+    color: var(--ui-accent-ink);
+    font: 900 clamp(1.05rem, 2.8vw, 1.35rem) ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    text-align: center;
+    text-transform: uppercase;
+    outline: none;
+}
+
+.reflex-typing-input:focus-visible {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 30%, transparent);
+}
+
+.reflex-typing-input.is-correct {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 18%, var(--bg-page));
+}
+
+.reflex-typing-input.is-wrong {
+    border-color: var(--color-danger);
+    color: var(--ui-danger-ink);
+    background: color-mix(in srgb, var(--color-danger) 14%, var(--bg-page));
+}
+
+.reflex-typing-submit-btn {
+    align-self: center;
+    min-width: 180px;
+    min-height: 44px;
+}
+
+.reflex-typing-reveal {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--ui-danger-ink);
+    font-weight: 700;
+}
+
+.reflex-typing-reveal strong {
+    color: var(--ui-accent-ink);
+}
+
+@media (max-width: 600px) {
+    .reflex-setup-panel {
+        padding: 1.05rem 0.9rem;
+        gap: 0.8rem;
+    }
+
+    .reflex-filter-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.5rem;
+    }
+
+    .reflex-filter-chip {
+        padding: 0.72rem 0.8rem;
+    }
+
+    .reflex-typing-submit-btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 560px) {
+    .reflex-pair-banner {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.4rem;
+    }
+
+    .reflex-pair-vs {
+        display: none;
+    }
+
+    .reflex-choices-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .reflex-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .reflex-summary-actions > button {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reflex-timer-track span,
+    .reflex-tile-btn,
+    .reflex-filter-chip,
+    .reflex-filter-all-btn {
+        transition: none;
+    }
+}

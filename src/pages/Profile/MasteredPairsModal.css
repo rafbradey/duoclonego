@@ -136,6 +136,39 @@
     color: var(--ui-accent-ink);
 }
 
+.pairs-zone-filter-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.pairs-zone-tab {
+    padding: 0.3rem 0.62rem;
+    border-radius: 9999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--ui-muted);
+    font-size: 0.72rem;
+    font-weight: 800;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.pairs-zone-tab:hover {
+    color: var(--text-white);
+    border-color: color-mix(in srgb, var(--ui-ink) 30%, var(--border-color));
+}
+
+.pairs-zone-tab.active {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 16%, var(--bg-page));
+    color: var(--ui-accent-ink);
+}
+
 .pairs-search-box {
     display: flex;
     align-items: center;
@@ -224,6 +257,14 @@
     background: color-mix(in srgb, var(--ui-ink) 4%, transparent);
 }
 
+.pairs-item-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+    flex: 1;
+}
+
 .pairs-item-names {
     display: inline-flex;
     align-items: center;
@@ -232,6 +273,24 @@
     font-size: 0.9rem;
     font-weight: 800;
     min-width: 0;
+}
+
+.pairs-zone-subtag {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--ui-muted);
+}
+
+.pairs-detail-location {
+    align-self: flex-start;
+    margin-top: 0.55rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, var(--border-color));
+    background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface));
+    color: var(--ui-accent-ink);
+    font-size: 0.7rem;
+    font-weight: 800;
 }
 
 .pairs-swap-arrow {
@@ -317,6 +376,13 @@
     overflow-wrap: anywhere;
 }
 
+.pairs-chip-class-row {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.15rem;
+}
+
 .pairs-drug-chip span {
     font-size: 0.72rem;
     color: var(--ui-muted);
@@ -358,8 +424,23 @@
         max-height: 88dvh;
     }
 
+    .pairs-zone-filter-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 0.15rem;
+        scrollbar-width: thin;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
     .pairs-drug-uses {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .pairs-item-trigger {
+        padding: 0.65rem 0.75rem;
     }
 }
 

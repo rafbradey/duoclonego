@@ -286,8 +286,10 @@ function LessonSession() {
                     }
                 } else if (lessonId === "practice") {
                     const practiceMode = searchParams.get("mode") || "quick";
+                    const scopeZone = searchParams.get("zone") || "all";
+                    const scopeStage = searchParams.get("stage") || "all";
                     const [practiceData, userData] = await Promise.all([
-                        generatePracticeSession({ mode: practiceMode }),
+                        generatePracticeSession({ mode: practiceMode, zone: scopeZone, stage: scopeStage }),
                         getCurrentUser()
                     ]);
                     if (isMounted) {
@@ -692,7 +694,7 @@ function LessonSession() {
             {stageIntroActive && <VNDialogueBox key={`stage-intro:${currentLessonKey}`} sceneMode stageCast={introScene.stageCast} lines={introScene.lines} badgeText={introScene.badgeText} allowSkip showLogButton onComplete={() => setIntroDismissedKey(currentLessonKey)} onSkip={() => setIntroDismissedKey(currentLessonKey)} onClose={() => setIntroDismissedKey(currentLessonKey)} />}
             {termBriefingActive && activeCycleBriefing && (
                 <NewTermBriefing
-                    withWarmup={activeCycleBriefing.cycleNumber === 1}
+                    withWarmup={true}
                     key={`${briefingSnapshot.runId}:cycle:${activeCycleBriefing.cycleIndex}`}
                     cards={activeCycleBriefing.cards}
                     cycleNumber={activeCycleBriefing.cycleNumber}

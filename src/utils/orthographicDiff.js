@@ -102,3 +102,29 @@ export function getDistinguishingSegments(name = "", peerName = "") {
 
     return [{ text: raw, isDiff: true }];
 }
+
+/**
+ * Builds interactive tappable letter-chunk tiles for Pair Preview and Rapid Reflex drills,
+ * guaranteeing at least two chunks and one `isTarget: true` distinguishing chunk.
+ *
+ * @param {string} drugName
+ * @param {string} [peerName=""]
+ * @returns {Array<{ id: string, text: string, isTarget: boolean }>}
+ */
+export function buildWarmupTiles(drugName = "", peerName = "") {
+    const raw = String(drugName || "").trim();
+    if (!raw) return [];
+    const segs = getDistinguishingSegments(raw, peerName);
+    if (segs.length >= 2 && segs.some((seg) => seg.isDiff)) {
+        return segs.map((seg, i) => ({
+            id: `seg_${i}`,
+            text: seg.text,
+            isTarget: Boolean(seg.isDiff)
+        }));
+    }
+    const splitAt = Math.max(1, Math.floor(raw.length / 2));
+    return [
+        { id: "seg_0", text: raw.slice(0, splitAt), isTarget: false },
+        { id: "seg_1", text: raw.slice(splitAt), isTarget: true }
+    ];
+}

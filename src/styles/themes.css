@@ -757,9 +757,11 @@ body[data-theme="default"],
 [data-theme="cloud_nine"] .zone-picker-sheet { box-shadow: var(--shadow-lg); }
 [data-theme="cloud_nine"] .stage-loading-frame { filter: drop-shadow(0 6px 12px var(--cloud-shadow-color)); }
 [data-theme="cloud_nine"] :is(.zone-picker-current-pill, .shop-category-pill.active,
-    .shop-theme-filter-pill.active, .theme-card-equipped-badge,
-    .shop-cosmetic-card .shop-cosmetic-status.is-equipped, .pharmacy-checkpoint-badge,
-    .pharmacy-node-quest, .desktop-drawer-quest button) {
+    .shop-theme-filter-pill.active, .practice-ref-tab.active, .practice-stage-tab.active,
+    .theme-card-equipped-badge, .shop-cosmetic-card .shop-cosmetic-status.is-equipped,
+    .pharmacy-checkpoint-badge, .pharmacy-node-quest, .desktop-drawer-quest button,
+    .unit-modal-btn-primary, .guidebook-replay-cta, .reflex-score-pop,
+    .reflex-filter-chip.is-active .reflex-filter-check) {
     color: var(--ui-on-hover);
 }
 [data-theme="cloud_nine"] .duo-button.duo-button-primary {
