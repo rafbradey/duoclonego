@@ -60,3 +60,9 @@ export function getChallengeModeGuideId({ lesson, question, user } = {}) {
     if ((lesson?.isMasteryLevel || lesson?.type === "unit_mastery") && !hasSeenGuide(user, "mode_unit_mastery")) return "mode_unit_mastery";
     return question ? `mode_${classifyQuestionDriver(question)}` : null;
 }
+
+export function hasCompletedTutorial(user) {
+    if (!user) return false;
+    const completedLessons = Array.isArray(user.completed_lessons) ? user.completed_lessons : [];
+    return Boolean(user.seen_guides?.safe_trial_completed || completedLessons.length > 0);
+}

@@ -86,11 +86,11 @@ All paths below are real; illustrative flat paths such as `src/pages/Profile.jsx
 
 ## Database dependency audit
 
-### Remote Supabase Migration Status (`01–09` — Owner-Confirmed Applied 2026-12-05)
+### Remote Supabase Migration Status (`01–09` Applied; `10` Pending Manual Owner Execution)
 
-- **Owner-confirmed applied (2026-12-05):** The project owner confirmed all migrations `supabase/migrations/01`–`09` have been executed in the Supabase SQL Editor (including `08_phase6_seen_lasa_terms.sql` and `09_phase6_npc_checkpoint_rewards.sql`).
-- **Automated probe limitation (recorded for accuracy):** Read-only local anon probes returned HTTP 200 on Auth settings (Google provider enabled) and HTTP 401 (`42501`) on PostgREST schema/profile inspection because no authenticated DB session was available locally. No SQL was changed or executed by agents.
-- **No pending SQL files exist:** Any future migration (`10+`) still requires the mandatory `⚠️ DATABASE ACTION REQUIRED` warning block per `AGENTS.md`. Never replay legacy `src/data/supabase_schema.sql` or run `02` after `09` on an established database.
+- **Owner-confirmed applied (2026-12-05):** The project owner confirmed migrations `supabase/migrations/01`–`09` (including `08_phase6_seen_lasa_terms.sql` and `09_phase6_npc_checkpoint_rewards.sql`) have been executed in the Supabase SQL Editor.
+- **Pending manual migration (`10`):** `supabase/migrations/10_phase7_profile_registration_fields.sql` was added in Phase 2 (`2026-12-07`) and is **NOT yet applied remotely** — owner must paste and run it in Supabase SQL Editor.
+- **Automated probe limitation (recorded for accuracy):** Read-only local anon probes returned HTTP 200 on Auth settings (Google provider enabled) and HTTP 401 (`42501`) on PostgREST schema/profile inspection because no authenticated DB session was available locally. Never replay legacy `src/data/supabase_schema.sql` or run `02` after `09` on an established database.
 
 | Order / exact path | Repository definition and consumers | Effect if missing; status |
 | --- | --- | --- |
@@ -104,8 +104,9 @@ All paths below are real; illustrative flat paths such as `src/pages/Profile.jsx
 | `supabase/migrations/07_phase5c_admin_accounts.sql` | is_admin, profile_access_unchanged, admin_update_account; restrictive profile RLS and grants. | Essential live role/status protections and Accounts operations; frontend reports missing RPC. **Owner-confirmed applied**. |
 | `supabase/migrations/08_phase6_seen_lasa_terms.sql` | profiles.seen_lasa_pairs JSONB. | Seen-term cloud sync drops this missing field and retains local state. **Owner-confirmed applied**. |
 | `supabase/migrations/09_phase6_npc_checkpoint_rewards.sql` | Latest claim_quest_reward accepting base NPCs plus all _a/_b/_c checkpoints. | Legacy/missing NPC RPC falls back to non-atomic client writes; **owner-confirmed applied**. |
+| `supabase/migrations/10_phase7_profile_registration_fields.sql` | Adds nullable `first_name`, `last_name`, `birthday` (`DATE`), `earned_diamonds` (`INTEGER`), backfills `earned_diamonds`, and updates `handle_new_user()`. | Signup falls back to `user_metadata`; `updateCompatibleProfile` strips missing `42703`/`PGRST204` columns to `localStorage`; **PENDING manual execution in Supabase SQL Editor**. |
 
-No SQL files newer than 09 exist in `supabase/`. There are **nine migration files plus the legacy aggregate** elsewhere.
+There are **ten migration files plus the legacy aggregate**.
 
 Service cross-check: direct cloud tables are `profiles`, `level_attempts`, `reward_transactions`. Direct RPCs are `claim_quest_reward`, `purchase_cosmetic_item`, `admin_update_account`, and dynamically selected `buy_heart_refill` / `buy_streak_freeze`. All have repository SQL definitions. NPC operations delegate to userService; no `progressService.js` exists. CMS overrides, class manifests/results and Pair Preview preferences are local storage, not missing Supabase tables.
 

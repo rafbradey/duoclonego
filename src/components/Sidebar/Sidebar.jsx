@@ -2,12 +2,12 @@ import AppIcon from "../icons/AppIcon.jsx";
 import usePracticeDueCount from "../../hooks/usePracticeDueCount.js";
 import { playNavTapSound } from "../../utils/uiSfx.js";
 import UserAvatar from "../UserAvatar/UserAvatar.jsx";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./Sidebar.css";
 import { Link, useLocation, useNavigate } from "react-router";
 import SidebarNav from "../SidebarNav/SidebarNav.jsx";
 import Mascot from "../Mascot/Mascot.jsx";
-import { getCurrentUser } from "../../services/userService.js";
+import { getCurrentUser, isShopUnlocked, SHOP_LOCK_TOOLTIP } from "../../services/userService.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 function Sidebar({ onNavigate, isMobileDrawer = false }) {
@@ -17,7 +17,16 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
     const authUserId = authUser?.id;
     const [profileSnapshot, setProfileSnapshot] = useState(null);
     const liveUser = profileSnapshot && profileSnapshot.ownerId === authUserId ? profileSnapshot.user : authUser;
+    const shopLocked = Boolean(liveUser && !isShopUnlocked(liveUser));
+    const [lockHint, setLockHint] = useState("");
+    const lockHintTimerRef = useRef(null);
     const practiceDueCount = usePracticeDueCount(liveUser);
+    useEffect(() => () => { if (lockHintTimerRef.current) clearTimeout(lockHintTimerRef.current); }, []);
+    const showShopLockHint = () => {
+        if (lockHintTimerRef.current) clearTimeout(lockHintTimerRef.current);
+        setLockHint(SHOP_LOCK_TOOLTIP);
+        lockHintTimerRef.current = setTimeout(() => setLockHint(""), 3200);
+    };
     useEffect(() => {
         let mounted = true;
         let receivedUpdate = false;
@@ -78,10 +87,24 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
                         onClick={onNavigate}
                     />
                     <SidebarNav iconName="quests" iconSize={22} link="/quests" text="QUESTS" onClick={onNavigate} />
-                    <SidebarNav iconName="shop" iconSize={22} link="/shop" text="SHOP" dataOnboardingTarget="shop-nav-link" onClick={onNavigate} />
+                    <SidebarNav iconName="inventory" iconSize={22} link="/inventory" text="INVENTORY" onClick={onNavigate} />
+                    <SidebarNav
+                        iconName="shop"
+                        iconSize={22}
+                        link="/shop"
+                        text="SHOP"
+                        dataOnboardingTarget="shop-nav-link"
+                        locked={shopLocked}
+                        lockTooltip={SHOP_LOCK_TOOLTIP}
+                        onLockedClick={showShopLockHint}
+                        onClick={onNavigate}
+                    />
                     <SidebarNav iconName="profile" iconSize={22} link="/profile" text="PROFILE" onClick={onNavigate} />
                     {liveUser?.role === "admin" && <SidebarNav iconName="overview" iconSize={22} link="/admin" text="ADMIN" onClick={onNavigate} />}
                 </ul>
+                {shopLocked && lockHint && (
+                    <p className="sidebar-lock-hint" role="status">{lockHint}</p>
+                )}
             </nav>
 
             {/* 3. Map & Study Quick-Access Tools (Replaces archived ZONE ROUTE stage list) */}

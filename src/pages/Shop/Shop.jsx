@@ -1,5 +1,5 @@
 import AppIcon from "../../components/icons/AppIcon.jsx";
-import { playNavTapSound, playPurchaseSound, playEquipWhooshSound } from "../../utils/uiSfx.js";
+import { playNavTapSound, playPurchaseSound } from "../../utils/uiSfx.js";
 import { launchMiniConfetti } from "../../utils/celebrationEffects.js";
 import useTransientFeedback from "../../hooks/useTransientFeedback.js";
 import { getClinicalPropAsset } from "../../config/propAssets.js";
@@ -17,8 +17,8 @@ import { syncLegendaryBgmForTheme, stopLegendaryBgm } from "../../services/bgmSe
 import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
-import { X, Loader2, Eye, Check, Volume2, Sparkles, Film, Music, Crown, Wrench } from "lucide-react";
-import { getCurrentUser, updateUserProgress, equipTheme, equipAvatar, equipEmblem, equipPillyCostume, equipProfileBorder, applyThemeToDocument, getActiveEquippedTheme } from "../../services/userService.js";
+import { X, Loader2, Eye, Check, Volume2, Sparkles, Film, Music, Crown, Wrench, ArrowRight } from "lucide-react";
+import { getCurrentUser, updateUserProgress, applyThemeToDocument, getActiveEquippedTheme, hasCompletedStage1, getEarnedDiamondsCount, isShopUnlocked, SHOP_LOCK_TOOLTIP } from "../../services/userService.js";
 import { getShopCatalog, purchaseShopItem, getThemeShopCatalog, purchaseTheme, getAvatarShopCatalog, getEmblemShopCatalog, purchaseAvatar, purchaseEmblem, getPillyCostumeShopCatalog, getProfileBorderShopCatalog, purchasePillyCostume, purchaseProfileBorder } from "../../services/shopService.js";
 import "./Shop.css";
 
@@ -32,11 +32,9 @@ const DEV_DIAMOND_GRANT = 5000;
 
 function Shop() {
     const [justPurchasedKey, pulsePurchase] = useTransientFeedback(800);
-    const [justEquippedKey, pulseEquip] = useTransientFeedback(700);
     const lastActionRectRef = useRef(null);
-    const feedbackClass = (key) => `${justPurchasedKey === key ? "is-just-purchased" : ""} ${justEquippedKey === key ? "is-just-equipped" : ""}`;
+    const feedbackClass = (key) => (justPurchasedKey === key ? "is-just-purchased" : "");
     const purchaseFeedback = (key, rect) => { playPurchaseSound(); launchMiniConfetti(rect, { count: 24 }); pulsePurchase(key); };
-    const equipFeedback = (key) => { playEquipWhooshSound(); pulseEquip(key); };
     const guideModalOpen = useGuideModalOpen();
     const [user, setUser] = useState(null);
     const [purchasingId, setPurchasingId] = useState(null);
@@ -54,33 +52,27 @@ function Shop() {
     const filterBar = useRef(null);
     const [filterStuck, setFilterStuck] = useState(false);
 
+    const shopLocked = Boolean(user && !isShopUnlocked(user));
+
     useEffect(() => {
+        if (shopLocked) return undefined;
         const media = window.matchMedia("(max-width: 768px)");
-        const hud = document.querySelector(".desktop-hud-cluster");
-        const clearHud = () => {
-            if (!hud || !filterBar.current || media.matches) return;
-            const host = filterSentinel.current || filterBar.current.parentElement || filterBar.current;
-            const hostRight = host.getBoundingClientRect().right;
-            const hudLeft = hud.getBoundingClientRect().left;
-            const clearance = Math.max(0, Math.ceil(hostRight - hudLeft + 16));
-            filterBar.current.style.setProperty("--shop-hud-clearance", `${clearance}px`);
-        };
         let observer;
         const observe = () => {
             observer?.disconnect();
+            if (!filterSentinel.current) return;
             const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-            const top = media.matches ? (document.querySelector(".app-mobile-header")?.getBoundingClientRect().height || 56) + rem * 0.35 : rem * 0.75;
+            const top = media.matches ? (document.querySelector(".app-mobile-header")?.getBoundingClientRect().height || 56) + rem * 0.35 : rem * 4.25;
             observer = new IntersectionObserver(([entry]) => setFilterStuck(!entry.isIntersecting && entry.boundingClientRect.top <= top), { rootMargin: `-${top}px 0px 0px 0px`, threshold: 0 });
             observer.observe(filterSentinel.current);
         };
         observe();
-        clearHud();
-        const resize = new ResizeObserver(clearHud);
-        if (hud) resize.observe(hud);
-        window.addEventListener("resize", clearHud);
         media.addEventListener("change", observe);
-        return () => { observer.disconnect(); resize.disconnect(); window.removeEventListener("resize", clearHud); media.removeEventListener("change", observe); };
-    }, []);
+        return () => {
+            observer?.disconnect();
+            media.removeEventListener("change", observe);
+        };
+    }, [shopLocked]);
 
     useEffect(() => {
         let isMounted = true;
@@ -186,40 +178,6 @@ function Shop() {
         }
     };
 
-    const handleEquipTheme = async (themeId) => {
-        if (actionThemeId || purchasingId || cosmeticAction) return;
-
-        setActionThemeId(themeId);
-        setToast(null);
-
-        try {
-            await equipTheme(themeId);
-            equippedThemeRef.current = themeId === "default" ? null : themeId;
-            if (previewThemeIdRef.current) {
-                previewThemeIdRef.current = null;
-                setPreviewThemeId(null);
-            }
-            equipFeedback(`theme:${themeId}`);
-            const themeName = themeId === "default"
-                ? "Classic LASA-Quest"
-                : (themesCatalog.find((t) => t.id === themeId)?.name || "Theme");
-
-            setToast({
-                type: "success",
-                message: themeId === "default"
-                    ? "Reset to Classic LASA-Quest theme."
-                    : `Equipped "${themeName}" theme!`
-            });
-        } catch (err) {
-            setToast({
-                type: "error",
-                message: err.message || "Failed to equip theme."
-            });
-        } finally {
-            setActionThemeId(null);
-        }
-    };
-
     const handlePurchaseTheme = async (theme) => {
         const rect = lastActionRectRef.current;
         if (actionThemeId || purchasingId || cosmeticAction) return;
@@ -249,19 +207,19 @@ function Shop() {
         }
     };
 
-    const handleCosmeticAction = async (category, item, action) => {
+    const handleCosmeticBuy = async (category, item) => {
         const rect = lastActionRectRef.current;
         if (purchasingId || actionThemeId || cosmeticAction) return;
         setCosmeticAction(`${category}:${item.id}`);
         setToast(null);
         try {
-            let result;
-            if (action === "buy") result = await ({ avatar: purchaseAvatar, emblem: purchaseEmblem, pilly_costume: purchasePillyCostume, border: purchaseProfileBorder }[category])(item.id);
-            else result = await ({ avatar: equipAvatar, emblem: equipEmblem, pilly_costume: equipPillyCostume, border: equipProfileBorder }[category])(action === "unequip" ? category === "avatar" ? "default_male" : null : item.id);
-            if (result.success !== false) { if (action === "buy") purchaseFeedback(`${category}:${item.id}`, rect); else equipFeedback(`${category}:${item.id}`); }
-            setToast({ type: "success", message: result.message || (action === "unequip" ? "Customization removed." : `Equipped ${item.name}!`) });
+            const result = await ({ avatar: purchaseAvatar, emblem: purchaseEmblem, pilly_costume: purchasePillyCostume, border: purchaseProfileBorder }[category])(item.id);
+            if (result.success !== false) {
+                purchaseFeedback(`${category}:${item.id}`, rect);
+            }
+            setToast({ type: "success", message: result.message || `Unlocked ${item.name}! Manage anytime in Inventory.` });
         } catch (error) {
-            setToast({ type: "error", message: error.message || "Could not update your customization." });
+            setToast({ type: "error", message: error.message || "Could not unlock this customization." });
         } finally {
             setCosmeticAction(null);
         }
@@ -325,12 +283,52 @@ function Shop() {
 
     const activeShopThemeId = previewThemeId || user?.equipped_theme || "default";
 
+    if (shopLocked) {
+        const stage1Done = hasCompletedStage1(user);
+        const earnedDiamonds = getEarnedDiamondsCount(user);
+        return (
+            <div className="shop-container">
+                <ThemeAmbientLayer themeId={activeShopThemeId} variant="shop" />
+                <HubHero zoneKey="storage" eyebrow="APOTHECARY SUPPLY" title="Pharmacy Item Shop" subtitle={SHOP_LOCK_TOOLTIP} iconName="shop" pillyExpression="guide" accentColor="#2dab69" />
+                <section className="shop-locked-gate duo-card" data-testid="shop-locked-gate" aria-labelledby="shop-locked-title">
+                    <div className="shop-locked-icon-badge">
+                        <AppIcon name="lock" size={28} />
+                    </div>
+                    <h2 id="shop-locked-title" className="shop-locked-title">Shop Locked Until You Complete Stage 1</h2>
+                    <p className="shop-locked-desc">
+                        {SHOP_LOCK_TOOLTIP}. Any owned starter cosmetics are ready anytime inside My Inventory.
+                    </p>
+                    <ul className="shop-locked-checklist">
+                        <li className={stage1Done ? "is-complete" : ""}>
+                            <AppIcon name={stage1Done ? "check-seal" : "lock"} size={16} />
+                            <span>Complete Stage 1 in Zone 1: Storage</span>
+                        </li>
+                        <li className={earnedDiamonds > 0 ? "is-complete" : ""}>
+                            <AppIcon name={earnedDiamonds > 0 ? "check-seal" : "diamond"} size={16} />
+                            <span>Earn at least 1 Diamond through gameplay ({earnedDiamonds} earned so far)</span>
+                        </li>
+                    </ul>
+                    <div className="shop-locked-actions">
+                        <Link to="/learn" className="duo-button duo-button-primary">
+                            <span>Continue on Map</span>
+                            <ArrowRight size={16} />
+                        </Link>
+                        <Link to="/inventory" className="duo-button duo-button-secondary">
+                            <AppIcon name="inventory" size={16} />
+                            <span>Open My Inventory</span>
+                        </Link>
+                    </div>
+                </section>
+            </div>
+        );
+    }
+
     return (
         <div className={`shop-container${activePreviewTheme ? " has-theme-preview" : ""}`} onClickCapture={(event) => { const button = event.target.closest("button"); if (button) lastActionRectRef.current = button.getBoundingClientRect(); }}>
             <ThemeAmbientLayer themeId={activeShopThemeId} variant="shop" />
             {shouldShowGuide({ user, guideId: "shop", modalOpen: guideModalOpen }) && <ContextualGuide key={user.id} guideId="shop" steps={CONTEXTUAL_GUIDES.shop} />}
             {/* Header with Title and Gem Balance */}
-            <HubHero zoneKey="storage" eyebrow="APOTHECARY SUPPLY" title="Pharmacy Item Shop" subtitle="Spend Diamonds on Heart Refills, Streak Freezes, Pilly outfits, themes, and frames." iconName="shop" pillyExpression="neutral" accentColor="#2dab69">
+            <HubHero zoneKey="storage" eyebrow="APOTHECARY SUPPLY" title="Pharmacy Item Shop" subtitle="Unlock new Heart Refills, Streak Freezes, Pilly outfits, themes, avatars, and emblems — equip them anytime in My Inventory." iconName="shop" pillyExpression="neutral" accentColor="#2dab69">
                 <div data-guide-target="shop-balances" className="shop-balances-group">
                     <div className="shop-balance-badge shop-hearts-badge" title="Your Remaining Hearts">
                         <AppIcon name="heart" size={18} tone="danger" className="shop-balance-icon" aria-label="Hearts" />
@@ -347,6 +345,11 @@ function Shop() {
                             <span className="shop-balance-label">Gems Available</span>
                         </div>
                     </div>
+
+                    <Link to="/inventory" className="duo-button duo-button-secondary shop-open-inventory-btn">
+                        <AppIcon name="inventory" size={16} />
+                        <span>My Inventory</span>
+                    </Link>
 
                     {import.meta.env.DEV && IS_LOCAL_DEV && (
                         <button
@@ -370,7 +373,7 @@ function Shop() {
             <div ref={filterBar} className={`shop-storefront-bar${filterStuck ? " is-stuck" : ""}`}>
                 <div className="shop-category-tabs" role="tablist" aria-label="Store categories" onKeyDown={(event) => {
                     const index = categories.findIndex((category) => category.id === activeCategory);
-                    const next = event.key === "ArrowRight" ? (index + 1) % categories.length : event.key === "ArrowLeft" ? (index + categories.length - 1) % categories.length : event.key === "Home" ? 0 : event.key === "End" ? categories.length - 1 : null;
+                    const next = event.key === "ArrowRight" ? (index + 1) % categories.length : event.key === "ArrowLeft" ? (index - 1 + categories.length) % categories.length : event.key === "Home" ? 0 : event.key === "End" ? categories.length - 1 : null;
                     if (next === null) return;
                     event.preventDefault();
                     event.currentTarget.querySelectorAll('[role="tab"]')[next]?.focus();
@@ -616,37 +619,14 @@ function Shop() {
                                             <span>{isPreviewing ? "Previewing" : "Preview"}</span>
                                         </button>
 
-                                        {theme.isEquipped ? (
-                                            !theme.isDefault ? (
-                                                <button
-                                                    type="button"
-                                                    className="duo-button shop-theme-unequip-btn"
-                                                    disabled={isBusy}
-                                                    onClick={() => handleEquipTheme("default")}
-                                                    title="Revert to Classic LASA-Quest"
-                                                >
-                                                    {isActingThis ? <Loader2 size={14} className="spin-icon" /> : "UNEQUIP"}
-                                                </button>
-                                            ) : (
-                                                <button
-                                                    type="button"
-                                                    className="duo-button shop-theme-equipped-btn"
-                                                    disabled
-                                                >
-                                                    <Check size={14} />
-                                                    <span>EQUIPPED</span>
-                                                </button>
-                                            )
-                                        ) : theme.isOwned ? (
-                                            <button
-                                                type="button"
-                                                className="duo-button duo-button-secondary shop-theme-equip-btn"
-                                                disabled={isBusy}
-                                                onClick={() => handleEquipTheme(theme.id)}
-                                                title={`Equip ${theme.name}`}
+                                        {theme.isOwned || theme.isDefault ? (
+                                            <Link
+                                                to="/inventory"
+                                                className="duo-button duo-button-secondary shop-manage-in-inventory-link"
+                                                title={`Manage ${theme.name} in My Inventory`}
                                             >
-                                                {isActingThis ? <Loader2 size={14} className="spin-icon" /> : "EQUIP"}
-                                            </button>
+                                                INVENTORY →
+                                            </Link>
                                         ) : (
                                             <button
                                                 type="button"
@@ -680,12 +660,12 @@ function Shop() {
                 </div>
                 {[{ category: "pilly_costume", title: "Pilly Costumes", items: costumesCatalog }, { category: "border", title: "Animated Profile Borders", items: bordersCatalog }].filter(({ category }) => activeCategory === "all" || (category === "pilly_costume" ? activeCategory === "costumes" : activeCategory === "frames")).map(({ category, title, items }) => <section key={category} className="shop-wardrobe-section" aria-label={title}>
                     <h3>{title}</h3><div className="shop-cosmetics-grid">
-                        {category === "pilly_costume" && <article className={`shop-cosmetic-card ${feedbackClass("pilly_costume:classic")} ${!user?.equipped_pilly_costume ? "equipped" : ""}`} style={{ "--rarity-accent": RARITY_ACCENTS.common }}><span className={`shop-cosmetic-status ${!user?.equipped_pilly_costume ? "is-equipped" : ""}`}>{!user?.equipped_pilly_costume ? "EQUIPPED" : "OWNED"}</span><span className="shop-cosmetic-rarity common">common</span><div className="shop-costume-stage"><img src={getClinicalPropAsset("shop_pedestal")} alt="" aria-hidden="true" className="shop-pedestal-img" /><img className="shop-costume-preview" src={getPillyCostumeAsset(null)} alt="Classic Pilly" /></div><h3>Classic Pilly (Expressions)</h3><p>Original expressive guide portraits.</p><span className="shop-level-gate">Free default</span><button type="button" className="duo-button duo-button-secondary" disabled={!user || Boolean(purchasingId || actionThemeId || cosmeticAction) || !user.equipped_pilly_costume} onClick={() => handleCosmeticAction(category, { id: "classic", name: "Classic Pilly" }, "unequip")}>{!user?.equipped_pilly_costume ? "EQUIPPED" : "EQUIP"}</button></article>}
+                        {category === "pilly_costume" && <article className={`shop-cosmetic-card ${feedbackClass("pilly_costume:classic")} ${!user?.equipped_pilly_costume ? "equipped" : ""}`} style={{ "--rarity-accent": RARITY_ACCENTS.common }}><span className={`shop-cosmetic-status ${!user?.equipped_pilly_costume ? "is-equipped" : ""}`}>{!user?.equipped_pilly_costume ? "EQUIPPED" : "OWNED"}</span><span className="shop-cosmetic-rarity common">common</span><div className="shop-costume-stage"><img src={getClinicalPropAsset("shop_pedestal")} alt="" aria-hidden="true" className="shop-pedestal-img" /><img className="shop-costume-preview" src={getPillyCostumeAsset(null)} alt="Classic Pilly" /></div><h3>Classic Pilly (Expressions)</h3><p>Original expressive guide portraits.</p><span className="shop-level-gate">Free default</span><Link to="/inventory" className="duo-button duo-button-secondary shop-manage-in-inventory-link">IN INVENTORY →</Link></article>}
                         {items.map((item) => <article key={item.id} className={`shop-cosmetic-card ${feedbackClass(`${category}:${item.id}`)} ${item.isEquipped ? "equipped" : ""}`} style={{ "--rarity-accent": RARITY_ACCENTS[item.rarity] || "#58cc02" }}>
                             {category === "pilly_costume" ? <div className="shop-costume-stage"><img src={getClinicalPropAsset("shop_pedestal")} alt="" aria-hidden="true" className="shop-pedestal-img" /><img className="shop-costume-preview" src={getPillyCostumeAsset(item.id)} alt={item.name} /></div> : <UserAvatar avatarId={user?.equipped_avatar} borderId={item.id} size={56} />}
                             {item.isOwned && <span className={`shop-cosmetic-status ${item.isEquipped ? "is-equipped" : ""}`}>{item.isEquipped ? "EQUIPPED" : "OWNED"}</span>}<span className={`shop-cosmetic-rarity ${item.rarity}`}>{item.rarity}</span><h3>{item.name}</h3><p>{item.description}</p>
                             <span className="shop-level-gate">{item.milestoneOnly ? `Lv. ${item.minLevel} Milestone Exclusive` : item.minLevel > 1 ? `Requires Lv. ${item.minLevel}` : item.cost === 0 ? "Free default" : "Available now"}</span>
-                            <button type="button" className="duo-button duo-button-secondary" disabled={!user || Boolean(purchasingId || actionThemeId || cosmeticAction) || item.isEquipped || (!item.isOwned && !item.canBuy)} title={item.lockReason || item.name} onClick={() => handleCosmeticAction(category, item, item.isOwned ? "equip" : "buy")}>{cosmeticAction === `${category}:${item.id}` ? "Saving…" : item.isEquipped ? "EQUIPPED" : item.isOwned ? "EQUIP" : item.milestoneOnly ? "Earn via Leveling" : <><span>BUY</span><AppIcon name="diamond" size={14} /><span>{item.cost.toLocaleString()}</span></>}</button>
+                            {item.isOwned ? <Link to="/inventory" className="duo-button duo-button-secondary shop-manage-in-inventory-link">IN INVENTORY →</Link> : <button type="button" className="duo-button duo-button-secondary" disabled={!user || Boolean(purchasingId || actionThemeId || cosmeticAction) || !item.canBuy} title={item.lockReason || item.name} onClick={() => handleCosmeticBuy(category, item)}>{cosmeticAction === `${category}:${item.id}` ? "Saving…" : item.milestoneOnly ? "Earn via Leveling" : <><span>BUY</span><AppIcon name="diamond" size={14} /><span>{item.cost.toLocaleString()}</span></>}</button>}
                         </article>)}
                     </div></section>)}
             </section>
@@ -697,16 +677,20 @@ function Shop() {
                         {items.map((item) => {
                             const busy = Boolean(purchasingId || actionThemeId || cosmeticAction || !user);
                             const acting = cosmeticAction === `${category}:${item.id}`;
-                            const action = item.isEquipped ? "unequip" : item.isOwned ? "equip" : "buy";
-                            const canRevert = category === "emblem" || item.id !== "default_male";
                             return <article key={item.id} className={`shop-cosmetic-card ${feedbackClass(`${category}:${item.id}`)} ${item.isEquipped ? "equipped" : ""}`} style={{ "--rarity-accent": RARITY_ACCENTS[item.rarity] || "#58cc02" }}>
                                 <UserAvatar avatarId={category === "avatar" ? item.id : user?.equipped_avatar} emblemId={category === "emblem" ? item.id : null} displayName={item.name} size={70} />
                                 {item.isOwned && <span className={`shop-cosmetic-status ${item.isEquipped ? "is-equipped" : ""}`}>{item.isEquipped ? "EQUIPPED" : "OWNED"}</span>}<span className={`shop-cosmetic-rarity ${item.rarity}`}>{item.rarity}</span>
                                 <h3>{item.name}</h3>
                                 {item.isDefault && <span className="shop-level-gate">Free default</span>}
-                                <button type="button" className="duo-button duo-button-secondary" disabled={busy || (action === "buy" && !item.canBuy) || (item.isEquipped && !canRevert)} onClick={() => handleCosmeticAction(category, item, action)} title={action === "buy" && !item.canBuy ? `Need ${item.missingGems} more diamonds` : item.name}>
-                                    {acting ? <><Loader2 size={15} className="spin-icon" /> Saving…</> : item.isEquipped ? canRevert ? "UNEQUIP" : "EQUIPPED" : item.isOwned ? "EQUIP" : <><span>BUY</span><AppIcon name="diamond" size={14} /><span>{item.cost.toLocaleString()}</span></>}
-                                </button>
+                                {item.isOwned ? (
+                                    <Link to="/inventory" className="duo-button duo-button-secondary shop-manage-in-inventory-link">
+                                        IN INVENTORY →
+                                    </Link>
+                                ) : (
+                                    <button type="button" className="duo-button duo-button-secondary" disabled={busy || !item.canBuy} onClick={() => handleCosmeticBuy(category, item)} title={!item.canBuy ? `Need ${item.missingGems} more diamonds` : item.name}>
+                                        {acting ? <><Loader2 size={15} className="spin-icon" /> Saving…</> : <><span>BUY</span><AppIcon name="diamond" size={14} /><span>{item.cost.toLocaleString()}</span></>}
+                                    </button>
+                                )}
                             </article>;
                         })}
                     </div>
@@ -770,25 +754,14 @@ function Shop() {
                             <span>{soundTesting ? "Playing…" : "Test Theme Sound"}</span>
                         </button>
 
-                        {activePreviewTheme.isEquipped ? (
-                            <span className="shop-theme-preview-equipped-pill">
-                                <Check size={14} />
-                                <span>Equipped</span>
-                            </span>
-                        ) : activePreviewTheme.isOwned ? (
-                            <button
-                                type="button"
+                        {activePreviewTheme.isOwned || activePreviewTheme.isDefault ? (
+                            <Link
+                                to="/inventory"
                                 className="duo-button duo-button-primary shop-theme-preview-cta"
-                                disabled={isAnyActionBusy}
-                                onClick={() => handleEquipTheme(activePreviewTheme.id)}
                             >
-                                {actionThemeId === activePreviewTheme.id ? (
-                                    <Loader2 size={14} className="spin-icon" />
-                                ) : (
-                                    <Check size={14} />
-                                )}
-                                <span>Equip Theme</span>
-                            </button>
+                                <Check size={14} />
+                                <span>{activePreviewTheme.isEquipped ? "Equipped · Inventory" : "Manage in Inventory"}</span>
+                            </Link>
                         ) : (
                             <button
                                 type="button"

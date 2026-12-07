@@ -5,6 +5,7 @@ import { X, LogIn, UserPlus, Cloud, Check, Loader2, LogOut } from "lucide-react"
 import Mascot from "../Mascot/Mascot.jsx";
 import { signIn, signUp, signOut } from "../../services/authService.js";
 import { syncLocalProgressToCloud, getCurrentUser } from "../../services/userService.js";
+import { getLocalTodayDate } from "../../services/streakService.js";
 import "./AuthModal.css";
 
 function AuthModal({ isOpen, onClose, initialMode = "signin" }) {
@@ -14,8 +15,11 @@ function AuthModal({ isOpen, onClose, initialMode = "signin" }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [username, setUsername] = useState("");
-    const [displayName, setDisplayName] = useState("");
+    const [firstName, setFirstName] = useState("");
+    const [lastName, setLastName] = useState("");
+    const [birthday, setBirthday] = useState("");
     const [mergeLocalProgress, setMergeLocalProgress] = useState(true);
+    const maxBirthday = getLocalTodayDate();
     const [isLoading, setIsLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
     const [successMessage, setSuccessMessage] = useState("");
@@ -39,12 +43,15 @@ function AuthModal({ isOpen, onClose, initialMode = "signin" }) {
 
         try {
             if (mode === "signup") {
-                await signUp({
+                const res = await signUp({
                     email: email || "demo@duoclongo.local",
                     password: password || "demo123456",
                     username,
-                    displayName
+                    firstName,
+                    lastName,
+                    birthday
                 });
+                if (res?.error) throw res.error;
                 setSuccessMessage("Account created and ready!");
                 if (mergeLocalProgress) {
                     await syncLocalProgressToCloud();
@@ -207,33 +214,79 @@ function AuthModal({ isOpen, onClose, initialMode = "signin" }) {
                     <form className="auth-form" onSubmit={handleSubmit}>
                         {mode === "signup" && (
                             <>
-                                <div className="auth-form-group">
-                                    <label className="auth-label" htmlFor="auth-username">
-                                        Username
-                                    </label>
-                                    <input
-                                        id="auth-username"
-                                        type="text"
-                                        className="auth-input"
-                                        placeholder="e.g. alex_rx"
-                                        value={username}
-                                        onChange={(e) => setUsername(e.target.value)}
-                                        disabled={isLoading}
-                                    />
+                                <div className="auth-field-row">
+                                    <div className="auth-form-group">
+                                        <label className="auth-label" htmlFor="auth-first-name">
+                                            First Name
+                                        </label>
+                                        <input
+                                            id="auth-first-name"
+                                            name="firstName"
+                                            type="text"
+                                            className="auth-input"
+                                            placeholder="Alex"
+                                            required
+                                            autoComplete="given-name"
+                                            value={firstName}
+                                            onChange={(e) => setFirstName(e.target.value)}
+                                            disabled={isLoading}
+                                        />
+                                    </div>
+                                    <div className="auth-form-group">
+                                        <label className="auth-label" htmlFor="auth-last-name">
+                                            Last Name
+                                        </label>
+                                        <input
+                                            id="auth-last-name"
+                                            name="lastName"
+                                            type="text"
+                                            className="auth-input"
+                                            placeholder="Rivera"
+                                            required
+                                            autoComplete="family-name"
+                                            value={lastName}
+                                            onChange={(e) => setLastName(e.target.value)}
+                                            disabled={isLoading}
+                                        />
+                                    </div>
                                 </div>
-                                <div className="auth-form-group">
-                                    <label className="auth-label" htmlFor="auth-display-name">
-                                        Full Name or Display Name
-                                    </label>
-                                    <input
-                                        id="auth-display-name"
-                                        type="text"
-                                        className="auth-input"
-                                        placeholder="e.g. Jane Doe, PharmD Candidate"
-                                        value={displayName}
-                                        onChange={(e) => setDisplayName(e.target.value)}
-                                        disabled={isLoading}
-                                    />
+                                <div className="auth-field-row">
+                                    <div className="auth-form-group">
+                                        <label className="auth-label" htmlFor="auth-username">
+                                            Username
+                                        </label>
+                                        <input
+                                            id="auth-username"
+                                            name="username"
+                                            type="text"
+                                            className="auth-input"
+                                            placeholder="e.g. alex_rx"
+                                            autoComplete="username"
+                                            autoCorrect="off"
+                                            autoCapitalize="none"
+                                            spellCheck={false}
+                                            value={username}
+                                            onChange={(e) => setUsername(e.target.value)}
+                                            disabled={isLoading}
+                                        />
+                                    </div>
+                                    <div className="auth-form-group">
+                                        <label className="auth-label" htmlFor="auth-birthday">
+                                            Birthday
+                                        </label>
+                                        <input
+                                            id="auth-birthday"
+                                            name="birthday"
+                                            type="date"
+                                            className="auth-input auth-date-input"
+                                            required
+                                            max={maxBirthday}
+                                            autoComplete="bday"
+                                            value={birthday}
+                                            onChange={(e) => setBirthday(e.target.value)}
+                                            disabled={isLoading}
+                                        />
+                                    </div>
                                 </div>
                             </>
                         )}
@@ -244,10 +297,13 @@ function AuthModal({ isOpen, onClose, initialMode = "signin" }) {
                             </label>
                             <input
                                 id="auth-email"
+                                name="email"
                                 type="email"
                                 className="auth-input"
                                 placeholder="name@domain.com"
                                 required
+                                autoComplete="email"
+                                spellCheck={false}
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 disabled={isLoading}
@@ -260,11 +316,13 @@ function AuthModal({ isOpen, onClose, initialMode = "signin" }) {
                             </label>
                             <input
                                 id="auth-password"
+                                name="password"
                                 type="password"
                                 className="auth-input"
                                 placeholder="At least 6 characters"
                                 required
                                 minLength={6}
+                                autoComplete={mode === "signin" ? "current-password" : "new-password"}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 disabled={isLoading}

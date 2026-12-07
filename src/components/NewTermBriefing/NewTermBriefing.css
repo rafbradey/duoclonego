@@ -350,6 +350,26 @@
 }
 
 /* Interactive Dual-Drug Warm-Up Dock */
+.term-briefing-lowercase-note {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--ui-muted);
+    background: color-mix(in srgb, var(--bg-page) 78%, var(--bg-surface));
+    border: 1px solid var(--border-color);
+    width: fit-content;
+    max-width: 100%;
+}
+
+.term-warmup-tile.is-lowercase-confirm {
+    padding-inline: 1rem;
+    border-color: color-mix(in srgb, var(--color-primary) 45%, var(--border-color));
+}
+
 .term-warmup {
     display: grid;
     gap: 0.5rem;

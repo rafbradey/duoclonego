@@ -26,6 +26,7 @@
 .auth-modal {
     width: 100%;
     max-width: 480px;
+    max-height: min(92dvh, 720px);
     background-color: var(--bg-surface);
     border: 2px solid var(--border-color);
     border-radius: 20px;
@@ -86,6 +87,9 @@
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .auth-mascot-row {
@@ -154,10 +158,17 @@
     gap: 1rem;
 }
 
+.auth-field-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
 .auth-form-group {
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
+    min-width: 0;
 }
 
 .auth-label {
@@ -169,15 +180,33 @@
 }
 
 .auth-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    box-sizing: border-box;
     background-color: var(--bg-page);
     border: 2px solid var(--border-color);
     border-radius: 12px;
-    padding: 0.75rem 1rem;
+    padding: 0.7rem 0.95rem;
     color: var(--text-main);
-    font-size: 0.95rem;
+    font-size: 1rem;
     font-family: inherit;
     outline: none;
     transition: border-color 0.15s ease;
+}
+
+.auth-date-input {
+    color-scheme: dark;
+}
+
+[data-theme="cloud_nine"] .auth-date-input {
+    color-scheme: light;
+}
+
+@media (max-width: 440px) {
+    .auth-field-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .auth-input:focus {

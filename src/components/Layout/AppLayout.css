@@ -29,8 +29,9 @@
     flex-direction: column;
 }
 
-/* Mobile header, quests popover & drawer hidden on desktop */
-.app-mobile-header {
+/* Mobile header, floating map tools, quests popover & drawer hidden on desktop */
+.app-mobile-header,
+.mobile-floating-map-tools-btn {
     display: none;
 }
 
@@ -48,6 +49,8 @@
 @media (max-width: 768px) {
     .app-layout-root {
         flex-direction: column;
+        --mobile-header-height: 52px;
+        --mobile-hud-height: 52px;
     }
 
     .app-sidebar-column {
@@ -58,7 +61,7 @@
         padding-bottom: calc(var(--mobile-nav-height) + 1.5rem);
     }
 
-    /* Mobile Header */
+    /* Flagship Frosted-Glass Mobile Header */
     .app-mobile-header {
         display: flex;
         align-items: center;
@@ -66,26 +69,73 @@
         position: sticky;
         top: 0;
         z-index: 120;
-        height: 56px;
-        padding: 0 1rem;
-        background-color: var(--bg-page);
-        border-bottom: 2px solid var(--border-color);
+        min-height: var(--mobile-header-height, 54px);
+        padding: env(safe-area-inset-top, 0px) 0.55rem 0;
+        box-sizing: border-box;
+        width: 100%;
+        background: color-mix(in srgb, var(--bg-page) 84%, var(--bg-surface));
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-bottom: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
+        box-shadow: 0 4px 16px color-mix(in srgb, var(--bg-page) 36%, transparent);
     }
 
-    .mobile-menu-btn {
+    .mobile-floating-map-tools-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.32rem;
+        position: fixed;
+        top: calc(var(--mobile-header-height, 52px) + env(safe-area-inset-top, 0px) + 10px);
+        right: 10px;
+        z-index: 95;
+        height: 36px;
+        padding: 0 0.72rem;
+        border-radius: 999px;
+        border: 1px solid color-mix(in srgb, var(--color-primary) 42%, var(--border-color));
+        background: color-mix(in srgb, var(--bg-surface) 92%, var(--bg-page));
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: var(--shadow-md);
+        color: var(--ui-accent-ink);
+        font-size: 0.75rem;
+        font-weight: 800;
+        cursor: pointer;
+    }
+
+    .mobile-floating-map-tools-btn.active {
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+        color: var(--ui-on-primary);
+    }
+
+    .mobile-admin-bar {
         display: flex;
         align-items: center;
-        justify-content: center;
-        width: 44px;
-        height: 44px;
-        margin-left: -0.5rem;
-        color: var(--text-white);
-        border-radius: 10px;
-        transition: background-color 0.15s ease;
+        justify-content: space-between;
+        gap: 0.5rem;
+        width: 100%;
     }
 
-    .mobile-menu-btn:hover {
-        background-color: var(--bg-surface-hover);
+    .mobile-admin-crest {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+    }
+
+    .mobile-admin-exit-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.36rem 0.7rem;
+        border-radius: 999px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-surface);
+        color: var(--text-white);
+        font-size: 0.76rem;
+        font-weight: 800;
+        text-decoration: none;
     }
 
     .mobile-brand-link {
@@ -98,7 +148,7 @@
 
     .mobile-brand-title {
         font-family: var(--font-heading);
-        font-size: 1.35rem;
+        font-size: 1.05rem;
         font-weight: 900;
         color: var(--ui-accent-ink);
         letter-spacing: -0.02em;
@@ -107,16 +157,49 @@
     .mobile-header-stats {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* Unified compact multi-stat pill (Streak | Hearts | Diamonds) */
+    .mobile-stat-capsules {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 34px;
+        padding: 5px 10px;
+        box-sizing: border-box;
+        border-radius: 999px;
+        border: 1px solid var(--border-color);
+        background: color-mix(in srgb, var(--bg-surface) 92%, var(--bg-page));
+        box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ui-ink) 10%, transparent);
+        min-width: 0;
+        flex: 0 1 auto;
+    }
+
+    .mobile-stat-divider {
+        width: 1px;
+        height: 15px;
+        background: color-mix(in srgb, var(--border-color) 90%, transparent);
+        flex-shrink: 0;
     }
 
     .mobile-stat-item {
         display: inline-flex;
         align-items: center;
-        gap: 0.35rem;
-        font-size: 0.95rem;
+        justify-content: center;
+        gap: 0.24rem;
+        font-size: 12.5px;
         font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
         user-select: none;
+        transition: transform 0.16s ease;
     }
 
     .mobile-stat-item.streak {
@@ -125,24 +208,37 @@
 
     .mobile-stat-icon-streak {
         color: var(--ui-gold);
+        flex-shrink: 0;
     }
 
     .mobile-stat-item.hearts {
         color: var(--ui-danger-ink);
     }
 
+    .mobile-stat-item.hearts.is-low-hearts {
+        animation: mobileLowHeartPulse 1.6s ease-in-out infinite;
+    }
+
     .mobile-stat-icon-heart {
         color: var(--ui-danger-ink);
         fill: currentColor;
+        flex-shrink: 0;
     }
 
     .mobile-stat-item.diamonds {
         color: var(--ui-accent-ink);
-        text-decoration: none;
     }
 
     .mobile-stat-icon-diamond {
         color: var(--ui-accent-ink);
+        flex-shrink: 0;
+    }
+
+    .mobile-hud-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.32rem;
+        flex-shrink: 0;
     }
 
     .mobile-quests-toggle-btn {
@@ -150,29 +246,44 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 34px;
-        height: 34px;
-        border-radius: 10px;
-        border: 1.5px solid var(--border-color);
-        background: var(--bg-surface);
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        border: 1px solid var(--border-color);
+        background: color-mix(in srgb, var(--bg-surface) 92%, var(--bg-page));
+        box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ui-ink) 10%, transparent);
         color: var(--ui-gold);
         cursor: pointer;
+        flex-shrink: 0;
     }
 
     .mobile-quests-toggle-btn.active {
         border-color: var(--color-primary);
-        background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+        background: color-mix(in srgb, var(--color-primary) 16%, var(--bg-surface));
+        color: var(--ui-accent-ink);
     }
 
-    .mobile-quests-badge-dot {
+    .mobile-quests-badge-count {
         position: absolute;
-        top: 4px;
-        right: 4px;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
+        top: -4px;
+        right: -4px;
+        min-width: 17px;
+        height: 17px;
+        padding: 0 4px;
+        border-radius: 999px;
         background: var(--color-primary);
-        box-shadow: 0 0 0 2px var(--bg-surface);
+        color: var(--ui-on-primary);
+        font-size: 0.62rem;
+        font-weight: 900;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 0 2px var(--bg-page);
+    }
+
+    @keyframes mobileLowHeartPulse {
+        0%, 100% { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ui-ink) 10%, transparent), 0 0 0 0 color-mix(in srgb, var(--color-danger) 40%, transparent); }
+        50% { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ui-ink) 10%, transparent), 0 0 0 4px color-mix(in srgb, var(--color-danger) 0%, transparent); }
     }
 
     .mobile-quests-popover {
@@ -180,7 +291,7 @@
         flex-direction: column;
         gap: 0.65rem;
         position: fixed;
-        top: calc(56px + 0.5rem);
+        top: calc(var(--mobile-header-height, 52px) + 0.5rem);
         right: 0.75rem;
         left: auto;
         z-index: 115;
@@ -437,12 +548,31 @@
 }
 
 @media (max-width: 768px) {
-    .app-mobile-header { flex-shrink: 0; justify-content: flex-start; gap: 0.45rem; padding: 0 0.75rem 0 0.4rem; }
-    .mobile-menu-btn { flex-shrink: 0; width: 42px; height: 42px; margin-left: 0; }
-    .mobile-header-stats { flex: 0 1 auto; width: fit-content; max-width: calc(100% - 50px); margin-left: auto; min-width: 0; justify-content: flex-end; gap: 0.45rem; flex-wrap: nowrap; }
-    .mobile-stat-item { gap: 0.3rem; font-size: 0.96rem; min-height: 36px; flex-shrink: 0; }
-    .mobile-stat-value { max-width: 6ch; overflow: hidden; text-overflow: ellipsis; }
-    .mobile-quests-toggle-btn { width: 36px; height: 36px; flex-shrink: 0; }
+    .app-mobile-header {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        height: calc(var(--mobile-header-height, 52px) + env(safe-area-inset-top, 0px));
+        padding: calc(env(safe-area-inset-top, 0px) + 6px) 12px 6px;
+        gap: 8px;
+        box-sizing: border-box;
+    }
+    .mobile-header-stats {
+        flex: 1 1 auto;
+        width: 100%;
+        max-width: 100%;
+        margin-left: 0;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: nowrap;
+    }
+    .mobile-stat-value { max-width: 7ch; overflow: hidden; text-overflow: ellipsis; }
+    .mobile-quests-toggle-btn { flex-shrink: 0; }
 }
 
 /* Every hub shares the compact floating HUD and anchored quests popover. */
@@ -489,7 +619,7 @@
 .is-learn-map > .ui-route-enter { height: 100%; min-height: 0; animation: none; }
 .desktop-learn-hud-bar { position: absolute; top: .75rem; right: 1rem; z-index: 90; width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; pointer-events: none; background: transparent; }
 .desktop-learn-map-label { display: none; }
-.desktop-hud-cluster { pointer-events: auto; padding: .25rem; border: 1px solid color-mix(in srgb, var(--ui-ink) 11%, transparent); border-radius: 999px; background: var(--bg-surface); backdrop-filter: blur(18px); box-shadow: 0 6px 25px #0004; }
+.desktop-hud-cluster { pointer-events: auto; padding: .25rem; border: 1px solid color-mix(in srgb, var(--color-primary) 34%, var(--border-color)); border-radius: 999px; background: var(--bg-surface); backdrop-filter: blur(18px); box-shadow: 0 6px 25px #0004; }
 .desktop-hud-pill { background: transparent; }
 @media (max-width: 768px) {
     .app-main-viewport.is-learn-map { height: calc(100dvh - 56px - var(--mobile-nav-height, 64px) - env(safe-area-inset-bottom, 0px)); padding: 0; }
@@ -506,15 +636,179 @@
 
 @media (min-width: 769px) { .app-main-viewport:not(.is-learn-map) .desktop-learn-hud-bar { position: fixed; } }
 
-.desktop-hud-level-pill { display: grid; grid-template-columns: auto auto; align-items: center; gap: .15rem .4rem; padding: .3rem .5rem; color: var(--ui-accent-ink); text-decoration: none; font-size: .65rem; border-radius: 99px; }
-.hud-xp-copy { font-size: .5rem; color: var(--ui-muted); }
-.hud-xp-track { grid-column: 1 / -1; height: 3px; width: 100%; min-width: 40px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--ui-ink) 8%, transparent); }
-.hud-xp-track > span { display: block; height: 100%; background: linear-gradient(90deg, var(--color-primary), var(--color-primary)); }
-.mobile-level-pill { display: inline-flex; align-items: center; min-height: 32px; padding: .26rem .55rem; color: var(--ui-accent-ink); background: color-mix(in srgb, var(--color-primary) 12%, transparent); border: 1px solid color-mix(in srgb, var(--color-primary) 28%, transparent); border-radius: 99px; font-size: .78rem; font-weight: 900; white-space: nowrap; text-decoration: none; flex-shrink: 0; }
+@media (min-width: 769px) {
+    .desktop-hud-cluster {
+        align-items: center;
+    }
+    .desktop-hud-pill,
+    .desktop-quests-trigger {
+        height: 38px;
+        box-sizing: border-box;
+    }
+    .desktop-hud-sfx-btn {
+        width: 34px;
+        height: 34px;
+    }
+    .desktop-hud-level-pill {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        min-width: 168px;
+        max-width: 196px;
+        height: 38px;
+        padding: 5px 14px;
+        box-sizing: border-box;
+        color: var(--ui-accent-ink);
+        background: transparent;
+        border: none;
+        text-decoration: none;
+        border-radius: 999px;
+        flex-shrink: 0;
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease;
+    }
+    .desktop-hud-level-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        line-height: 1;
+    }
+    .desktop-hud-level-rank {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12.5px;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+    .desktop-hud-level-crest {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--color-primary);
+        flex-shrink: 0;
+    }
+    .hud-xp-copy {
+        font-size: 11px;
+        color: var(--ui-muted);
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    .hud-xp-track {
+        display: block;
+        height: 5px;
+        width: 100%;
+        border-radius: 999px;
+        overflow: hidden;
+        background: color-mix(in srgb, var(--ui-ink) 11%, transparent);
+    }
+    .hud-xp-track > span {
+        display: block;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--color-primary), var(--color-secondary, var(--color-primary)));
+        box-shadow: 0 0 8px color-mix(in srgb, var(--color-primary) 45%, transparent);
+        transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hud-xp-track > span.is-instant { transition: none; }
+}
+
+/* Single-Row Goldilocks Rank & XP Capsule strictly scoped to Mobile (<= 768px) */
+@media (max-width: 768px) {
+    .mobile-level-pill {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        width: clamp(104px, 31vw, 136px);
+        padding: 5px 10px;
+        box-sizing: border-box;
+        color: var(--ui-accent-ink);
+        background: color-mix(in srgb, var(--bg-surface) 92%, var(--bg-page));
+        border: 1px solid color-mix(in srgb, var(--color-primary) 36%, var(--border-color));
+        box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ui-ink) 10%, transparent);
+        border-radius: 12px;
+        font-size: 12px;
+        text-decoration: none;
+        flex-shrink: 0;
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease;
+    }
+
+    .mobile-level-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        width: 100%;
+        line-height: 1;
+    }
+
+    .mobile-level-rank {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        min-width: 0;
+    }
+
+    .mobile-level-crest {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--color-primary);
+        flex-shrink: 0;
+    }
+
+    .mobile-level-num {
+        font-size: 11.5px;
+        font-weight: 900;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+    }
+
+    .mobile-level-xp-text {
+        font-size: 10px;
+        font-weight: 800;
+        color: var(--ui-muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .mobile-xp-track {
+        display: block;
+        width: 100%;
+        height: 5px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: color-mix(in srgb, var(--ui-ink) 11%, transparent);
+    }
+
+    .mobile-xp-fill {
+        display: block;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--color-primary), var(--color-secondary, var(--color-primary)));
+        box-shadow: 0 0 8px color-mix(in srgb, var(--color-primary) 45%, transparent);
+        transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .mobile-xp-fill.is-instant {
+        transition: none;
+    }
+}
+
 @media (min-width: 769px) and (max-width: 1200px) { .hud-xp-copy { display: none; } }
 
-.desktop-hud-sfx-btn, .mobile-sfx-toggle-btn { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border: 1px solid var(--vn-theme-border); border-radius: 50%; color: var(--vn-theme-ink); background: var(--vn-theme-surface); cursor: pointer; }
-.mobile-sfx-toggle-btn { width: 34px; height: 34px; }
+.desktop-hud-sfx-btn, .mobile-sfx-toggle-btn { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border: 1px solid var(--border-color); border-radius: 50%; color: var(--text-white); background: var(--bg-surface); cursor: pointer; }
+.mobile-sfx-toggle-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--bg-surface) 92%, var(--bg-page));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ui-ink) 10%, transparent);
+}
 .desktop-hud-sfx-btn[aria-pressed="true"], .mobile-sfx-toggle-btn[aria-pressed="true"] { color: var(--vn-theme-muted); }
 .desktop-hud-sfx-btn:focus-visible, .mobile-sfx-toggle-btn:focus-visible { outline: 2px solid var(--vn-theme-primary); outline-offset: 2px; }
 .is-just-claimed .mobile-hud-quest-done, .is-just-claimed .desktop-quest-progress { animation: rewardBadgePop 450ms ease-out; }
@@ -525,14 +819,18 @@
 .desktop-drawer-quest strong, .mobile-hud-quest-title { min-width: 0; overflow-wrap: anywhere; }
 .mobile-hud-quest-top .mobile-hud-quest-title, .desktop-drawer-quest > div > strong { flex: 1 1 9rem; }
 
-/* Narrow mobile viewport compact fit (360px safe, zero wrapping/overflow). */
-@media (max-width: 380px) {
-    .app-mobile-header { padding: 0 .5rem 0 .25rem; gap: .3rem; }
-    .mobile-header-stats { gap: .25rem; }
-    .mobile-level-pill { padding: .22rem .45rem; font-size: .72rem; min-height: 30px; }
-    .mobile-stat-item { gap: .2rem; font-size: .88rem; }
-    .mobile-sfx-toggle-btn { width: 32px; height: 32px; }
-    .mobile-quests-toggle-btn { width: 34px; height: 34px; }
+/* Narrow mobile viewport compact fit (360px safe, balanced single-row Goldilocks XP capsule). */
+@media (max-width: 400px) {
+    .app-mobile-header { padding: calc(env(safe-area-inset-top, 0px) + 6px) 10px 6px; }
+    .mobile-header-stats { gap: 6px; }
+    .mobile-level-pill { width: clamp(104px, 30vw, 122px); padding: 4px 8px; }
+    .mobile-level-num { font-size: 11px; }
+    .mobile-level-xp-text { font-size: 9.5px; }
+    .mobile-stat-capsules { height: 32px; gap: 5px; padding: 4px 8px; }
+    .mobile-stat-item { font-size: 11.5px; gap: 3px; }
+    .mobile-hud-actions { gap: 5px; }
+    .mobile-sfx-toggle-btn,
+    .mobile-quests-toggle-btn { width: 32px; height: 32px; border-radius: 10px; }
 }
 
 .admin-mode-badge { display: inline-flex; align-items: center; flex-shrink: 0; padding: .3rem .5rem; color: var(--ui-accent-ink); background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 99px; font-size: .6rem; font-weight: 800; text-decoration: none; }
@@ -561,4 +859,159 @@
 @media (max-width: 768px) {
     .admin-shell .app-mobile-header .mobile-brand-link { display: flex; flex: 1; min-width: 0; }
     .admin-shell .app-mobile-header .mobile-brand-title { display: block; min-width: 0; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+.desktop-hud-pill.is-shop-locked,
+.mobile-stat-item.is-shop-locked {
+    cursor: default;
+}
+
+.desktop-hud-pill.diamonds,
+.mobile-stat-item.diamonds .mobile-stat-value {
+    font-variant-numeric: tabular-nums;
+}
+
+.hud-counter-rolling {
+    transform: scale(1.12);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hud-level-up-pulse {
+    animation: hudLevelUpPulse 640ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes hudLevelUpPulse {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.12); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 35%, transparent); }
+    100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hud-xp-track > span,
+    .mobile-xp-track > span,
+    .hud-counter-rolling {
+        transition: none;
+        transform: none;
+    }
+    .hud-level-up-pulse,
+    .mobile-stat-item.hearts.is-low-hearts {
+        animation: none;
+    }
+}
+
+/* Smooth scroll-hide transition for floating Top HUD (prevents overlap with sticky sub-headers) */
+.desktop-learn-hud-bar,
+.app-mobile-header {
+    transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.desktop-learn-hud-bar.is-scrolled-hidden,
+.app-mobile-header.is-scrolled-hidden {
+    opacity: 0;
+    transform: translateY(-14px);
+    pointer-events: none;
+}
+
+.desktop-learn-hud-bar.is-scrolled-hidden .desktop-hud-cluster,
+.app-mobile-header.is-scrolled-hidden * {
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .desktop-learn-hud-bar,
+    .app-mobile-header {
+        transition: opacity 0.16s ease;
+    }
+    .desktop-learn-hud-bar.is-scrolled-hidden,
+    .app-mobile-header.is-scrolled-hidden {
+        transform: none;
+    }
+}
+
+/* Dual Diamond + XP reward chips in Active Quests quick-drawer */
+.hud-quest-rewards-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.hud-quest-xp-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.16rem 0.44rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 42%, var(--border-color));
+    background: color-mix(in srgb, var(--color-primary) 16%, var(--bg-surface));
+    color: var(--ui-accent-ink);
+    font-size: 0.68rem;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+/* Top HUD Audio Mixer Popover */
+.desktop-hud-sfx-btn.active,
+.mobile-sfx-toggle-btn.active {
+    border-color: var(--color-primary);
+    color: var(--ui-accent-ink);
+    background: color-mix(in srgb, var(--color-primary) 18%, var(--bg-surface));
+}
+
+.hud-audio-mixer-popover {
+    position: fixed;
+    top: 4.15rem;
+    right: 1rem;
+    z-index: 160;
+    width: min(290px, calc(100vw - 1.5rem));
+    padding: 0.9rem;
+    border-radius: 18px;
+    border: 1px solid var(--border-color);
+    background: color-mix(in srgb, var(--bg-surface) 96%, var(--bg-page));
+    backdrop-filter: blur(18px);
+    box-shadow: var(--shadow-lg);
+    display: grid;
+    gap: 0.75rem;
+}
+
+.hud-audio-mixer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.hud-audio-mixer-header h2 {
+    margin: 0;
+    font-size: 0.88rem;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    color: var(--text-white);
+}
+
+.hud-audio-mixer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--ui-muted);
+    cursor: pointer;
+}
+
+.hud-audio-mixer-close:hover {
+    color: var(--text-white);
+    border-color: var(--color-primary);
+}
+
+@media (max-width: 768px) {
+    .hud-audio-mixer-popover {
+        top: calc(var(--mobile-hud-height, 56px) + 0.45rem);
+        right: 0.75rem;
+    }
 }

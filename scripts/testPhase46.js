@@ -62,7 +62,7 @@ try {
     assert.equal(renderToStaticMarkup(createElement(Guide, { guideId: "empty" })), "");
     const analytics = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Analytics, { user: {} })));
     assert.match(analytics, /data-guide-target="profile-analytics"/);
-    assert.match(analytics, /data-guide-target="profile-stage-matrix"/);
+    assert.equal(analytics.includes('data-guide-target="profile-stage-matrix"'), false);
 } finally { await vite.close(); }
 const css = await read("src/components/ContextualGuide/ContextualGuide.css");
 assert.match(css, /spotlight-transitioning/);

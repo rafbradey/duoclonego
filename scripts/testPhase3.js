@@ -54,10 +54,24 @@ for (const [index, zone] of PHARMACY_ZONES.entries()) {
         if (question.type === "tall_man") {
             assert.equal(question.prefix + question.expectedSegment + question.suffix, question.tallManName);
             assert.equal(evaluateAnswer(question, question.expectedSegment).isCorrect, true);
-            assert.equal(evaluateAnswer(question, question.expectedSegment.toLowerCase()).isCorrect, true);
+            const wrongCaseSeg = evaluateAnswer(question, question.expectedSegment.toLowerCase());
+            assert.equal(wrongCaseSeg.isCorrect, false);
+            assert.equal(wrongCaseSeg.isCaseMismatch, true);
             assert.equal(evaluateAnswer(question, "WRONG").isCorrect, false);
-            assert.equal(evaluateAnswer({ ...question, isFinalTask: true }, question.tallManName.toLowerCase()).isCorrect, true);
-            assert.equal(evaluateAnswer({ ...question, isFinalTask: true }, "wrongdrug").isCorrect, false);
+            assert.equal(evaluateAnswer({ ...question, isFinalTask: true }, question.tallManName).isCorrect, true);
+            const wrongCaseFull = evaluateAnswer({ ...question, isFinalTask: true }, question.tallManName.toLowerCase());
+            assert.equal(wrongCaseFull.isCorrect, false);
+            assert.equal(wrongCaseFull.isCaseMismatch, true);
+            const mixedAlt = question.tallManName.replace(/[A-Z]/g, (ch, i) => (i % 2 === 0 ? ch.toLowerCase() : ch));
+            const mixedFlip = mixedAlt === question.tallManName
+                ? question.tallManName.slice(0, 1).toUpperCase() + question.tallManName.slice(1).toLowerCase()
+                : mixedAlt;
+            const mixedCaseEval = evaluateAnswer({ ...question, isFinalTask: true }, mixedFlip);
+            assert.equal(mixedCaseEval.isCorrect, false);
+            assert.equal(mixedCaseEval.isCaseMismatch, true);
+            const wrongDrugEval = evaluateAnswer({ ...question, isFinalTask: true }, "wrongdrug");
+            assert.equal(wrongDrugEval.isCorrect, false);
+            assert.equal(wrongDrugEval.isCaseMismatch, false);
             assert.ok(question.orderContext.dosage && question.orderContext.quantity && question.orderContext.indication);
         }
         if (question.type === "sound_alike") {

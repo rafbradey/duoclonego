@@ -445,7 +445,7 @@
               "prompt": "Which medication is commonly confused with amLODIPine?",
               "choices": [
                 "DAPTOmycin",
-                "SineQUAN",
+                "SINEquan",
                 "Humalog",
                 "aMILoride"
               ],
@@ -470,7 +470,7 @@
                 "amLODIPine",
                 "Humalog",
                 "DAPTOmycin",
-                "SineQUAN"
+                "SINEquan"
               ],
               "correctAnswer": "amLODIPine",
               "explanation": "aMILoride and amLODIPine form a documented ISMP/FDA LASA pair.",
@@ -491,7 +491,7 @@
               "prompt": "Which medication is commonly confused with DULOxetine?",
               "choices": [
                 "FLUOxetine",
-                "LaMISil",
+                "LamISIL",
                 "risperiDONE",
                 "leNALIDomide"
               ],
@@ -515,7 +515,7 @@
               "choices": [
                 "leNALIDomide",
                 "risperiDONE",
-                "LaMISil",
+                "LamISIL",
                 "DULOxetine"
               ],
               "correctAnswer": "DULOxetine",
@@ -539,7 +539,7 @@
                 "PAROxetine",
                 "hydrOXYzine",
                 "Humulin R",
-                "priLOSEC"
+                "PriLOSEC"
               ],
               "correctAnswer": "PAROxetine",
               "explanation": "FLUOxetine and PAROxetine form a documented ISMP/FDA LASA pair.",
@@ -560,7 +560,7 @@
               "prompt": "Which medication is commonly confused with PAROxetine?",
               "choices": [
                 "Humulin R",
-                "priLOSEC",
+                "PriLOSEC",
                 "hydrOXYzine",
                 "FLUOxetine"
               ],
@@ -1001,7 +1001,7 @@
           "prompt": "Which medication is commonly confused with amLODIPine?",
           "choices": [
             "DAPTOmycin",
-            "SineQUAN",
+            "SINEquan",
             "Humalog",
             "aMILoride"
           ],
@@ -1026,7 +1026,7 @@
             "amLODIPine",
             "Humalog",
             "DAPTOmycin",
-            "SineQUAN"
+            "SINEquan"
           ],
           "correctAnswer": "amLODIPine",
           "explanation": "aMILoride and amLODIPine form a documented ISMP/FDA LASA pair.",
@@ -1047,7 +1047,7 @@
           "prompt": "Which medication is commonly confused with DULOxetine?",
           "choices": [
             "FLUOxetine",
-            "LaMISil",
+            "LamISIL",
             "risperiDONE",
             "leNALIDomide"
           ],
@@ -1071,7 +1071,7 @@
           "choices": [
             "leNALIDomide",
             "risperiDONE",
-            "LaMISil",
+            "LamISIL",
             "DULOxetine"
           ],
           "correctAnswer": "DULOxetine",
@@ -1095,7 +1095,7 @@
             "PAROxetine",
             "hydrOXYzine",
             "Humulin R",
-            "priLOSEC"
+            "PriLOSEC"
           ],
           "correctAnswer": "PAROxetine",
           "explanation": "FLUOxetine and PAROxetine form a documented ISMP/FDA LASA pair.",
@@ -1116,7 +1116,7 @@
           "prompt": "Which medication is commonly confused with PAROxetine?",
           "choices": [
             "Humulin R",
-            "priLOSEC",
+            "PriLOSEC",
             "hydrOXYzine",
             "FLUOxetine"
           ],
@@ -6400,7 +6400,7 @@
               "lasaId": "lasa_021",
               "prompt": "Which medication is commonly confused with aMILoride?",
               "choices": [
-                "SineQUAN",
+                "SINEquan",
                 "Humalog",
                 "DAPTOmycin",
                 "amLODIPine"
@@ -6423,7 +6423,7 @@
               "lasaId": "lasa_022",
               "prompt": "Which medication is commonly confused with DULOxetine?",
               "choices": [
-                "LaMISil",
+                "LamISIL",
                 "leNALIDomide",
                 "FLUOxetine",
                 "risperiDONE"
@@ -6446,7 +6446,7 @@
               "lasaId": "lasa_023",
               "prompt": "Which medication is commonly confused with PAROxetine?",
               "choices": [
-                "priLOSEC",
+                "PriLOSEC",
                 "FLUOxetine",
                 "hydrOXYzine",
                 "Humulin R"
@@ -8024,7 +8024,7 @@
           "lasaId": "lasa_021",
           "prompt": "Which medication is commonly confused with aMILoride?",
           "choices": [
-            "SineQUAN",
+            "SINEquan",
             "Humalog",
             "DAPTOmycin",
             "amLODIPine"
@@ -8047,7 +8047,7 @@
           "lasaId": "lasa_022",
           "prompt": "Which medication is commonly confused with DULOxetine?",
           "choices": [
-            "LaMISil",
+            "LamISIL",
             "leNALIDomide",
             "FLUOxetine",
             "risperiDONE"
@@ -8070,7 +8070,7 @@
           "lasaId": "lasa_023",
           "prompt": "Which medication is commonly confused with PAROxetine?",
           "choices": [
-            "priLOSEC",
+            "PriLOSEC",
             "FLUOxetine",
             "hydrOXYzine",
             "Humulin R"

@@ -77,6 +77,9 @@ try {
     }
     const practice = render(Practice,{});
     for (const token of ["prop-memory-vial.png","prop-quarantine-tray.png",'data-guide-target="practice-modes"','data-guide-target="practice-reference-search"',"app-icon"]) assert.ok(practice.includes(token),token);
+    const lockedShop = render(Shop, {});
+    assert.ok(lockedShop.includes('data-testid="shop-locked-gate"'), "Shop stays gated before Stage 1 + first earned Diamond");
+    globalThis.phase418User = { ...globalThis.phase418User, completed_lessons: ["level_001"], earned_diamonds: 65 };
     const shop = render(Shop,{});
     for (const token of ["prop-shop-pedestal.png","shop-costume-stage",'data-guide-target="shop-powerups"','data-guide-target="shop-balances"','data-guide-target="shop-customizations"',"Profile Avatars","Profile Emblems","Pilly Costumes","Requires Lv.","Milestone Exclusive"]) assert.ok(shop.includes(token),token);
     assert.equal((shop.match(/class="shop-pedestal-img"/g)||[]).length,5);

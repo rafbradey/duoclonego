@@ -4,7 +4,7 @@ import AudioPronounceButton from "../AudioPronounceButton/AudioPronounceButton.j
 import DrugCategoryCue from "../DrugCategoryCue/DrugCategoryCue.jsx";
 import TermInfoBadge from "../TermInfoBadge/TermInfoBadge.jsx";
 import { getPillyAsset } from "../../config/pillyAssets.js";
-import { buildWarmupTiles, getDistinguishingSegments } from "../../utils/orthographicDiff.js";
+import { buildWarmupTiles, getDistinguishingSegments, isAllLowercaseBaselineDrug } from "../../utils/orthographicDiff.js";
 import { getHvptVoices, getSessionVoice, hasMedicationAudio, playMedicationAudio, stopSpeech } from "../../services/audioService.js";
 import { playMatchMismatchSound, playMatchSuccessSound, playNavTapSound } from "../../utils/uiSfx.js";
 import "./NewTermBriefing.css";
@@ -43,6 +43,7 @@ export default function NewTermBriefing({
     onComplete,
     onSkip,
     onExit,
+    allowSkip = true,
     withWarmup = false,
     cycleNumber = null,
     totalCycles = null,
@@ -199,6 +200,7 @@ export default function NewTermBriefing({
     const activeSide = cardWarmup.step === "B" ? "B" : "A";
     const activeDrug = activeSide === "B" ? card.drugB : card.drugA;
     const peerDrug = activeSide === "B" ? card.drugA : card.drugB;
+    const isActiveAllLowercase = isAllLowercaseBaselineDrug(activeDrug.tallManName);
     const activeTiles = withWarmup && cardWarmup.step !== "done"
         ? buildWarmupTiles(activeDrug.tallManName, peerDrug.tallManName)
         : [];
@@ -212,13 +214,18 @@ export default function NewTermBriefing({
         if (tile.isTarget) {
             if (cardWarmup.step === "A") {
                 playMatchSuccessSound({ matchedCount: 1, totalPairs: 2 });
+                const nextIsLowercase = isAllLowercaseBaselineDrug(card.drugB.tallManName);
                 setWarmupByCard((prev) => ({
                     ...prev,
                     [targetCardId]: {
                         ...(prev[targetCardId] || DEFAULT_CARD_WARMUP),
                         lockedA: true,
                         wrongTileId: null,
-                        hint: `Nice! Highlighted ${tile.text} in ${card.drugA.tallManName}. Now spot ${card.drugB.tallManName}.`
+                        hint: tile.isAllLowercaseConfirm
+                            ? `Confirmed ${card.drugA.tallManName} stays all-lowercase. Now spot ${card.drugB.tallManName}.`
+                            : nextIsLowercase
+                                ? `Nice! Highlighted ${tile.text} in ${card.drugA.tallManName}. Now confirm ${card.drugB.tallManName} stays all-lowercase.`
+                                : `Nice! Highlighted ${tile.text} in ${card.drugA.tallManName}. Now spot ${card.drugB.tallManName}.`
                     }
                 }));
                 advanceStepTimerRef.current = window.setTimeout(() => {
@@ -310,8 +317,10 @@ export default function NewTermBriefing({
                 onKeyDown={handleKeyDown}
             >
                 <header className="term-briefing-header">
-                    <button type="button" className="term-briefing-exit" aria-label="Exit to Map" onClick={() => { cancelSequence(true); onExit(); }}><X size={18} /><span>Exit to Map</span></button>
-                    <button type="button" className="term-briefing-skip" onClick={() => { cancelSequence(true); onSkip(cards.map((c) => c.id)); }}>Skip Briefing</button>
+                    <button type="button" className="term-briefing-exit" aria-label="Exit to Map" onClick={() => { cancelSequence(true); onExit?.(); }}><X size={18} /><span>Exit to Map</span></button>
+                    {allowSkip && (
+                        <button type="button" className="term-briefing-skip" onClick={() => { cancelSequence(true); onSkip?.(cards.map((c) => c.id)); }}>Skip Briefing</button>
+                    )}
                 </header>
                 <div className="term-briefing-heading">
                     <p className="term-briefing-counter" aria-live="polite">{counterPrefix} · {index + 1} OF {cards.length}</p>
@@ -395,6 +404,11 @@ export default function NewTermBriefing({
                                     <div className="term-briefing-name">
                                         {renderSignaledName(drug.tallManName, peer.tallManName)}
                                     </div>
+                                    {isAllLowercaseBaselineDrug(drug.tallManName) && (
+                                        <span className="term-briefing-lowercase-note" data-testid="lowercase-baseline-note">
+                                            All-lowercase baseline name — contrast with {peer.tallManName}
+                                        </span>
+                                    )}
                                     <DrugCategoryCue
                                         classOrIndication={drug.classOrIndication}
                                         drugName={drug.tallManName}
@@ -427,17 +441,26 @@ export default function NewTermBriefing({
                                     <div className="term-warmup-prompt-row">
                                         <span className="term-warmup-step-pill">{activeSide === "A" ? "1 of 2" : "2 of 2"}</span>
                                         <p className="term-warmup-prompt">
-                                            {activeSide === "A" ? "Tap the distinguishing Tall Man letters in " : "Now tap the distinguishing Tall Man letters in "}
-                                            <strong>{activeDrug.tallManName}</strong>
+                                            {isActiveAllLowercase ? (
+                                                <>
+                                                    Confirm <strong>{activeDrug.tallManName}</strong> stays all-lowercase (no Tall Man capitals)
+                                                </>
+                                            ) : (
+                                                <>
+                                                    {activeSide === "A" ? "Tap the distinguishing Tall Man letters in " : "Now tap the distinguishing Tall Man letters in "}
+                                                    <strong>{activeDrug.tallManName}</strong>
+                                                </>
+                                            )}
                                         </p>
                                     </div>
-                                    <div className="term-warmup-segments" role="group" aria-label={`Select distinguishing segment of ${activeDrug.tallManName}`}>
+                                    <div className="term-warmup-segments" role="group" aria-label={isActiveAllLowercase ? `Confirm ${activeDrug.tallManName} stays all-lowercase` : `Select distinguishing segment of ${activeDrug.tallManName}`}>
                                         {activeTiles.map((tile) => (
                                             <button
                                                 key={`${card.id}:${activeSide}:${tile.id}`}
                                                 type="button"
                                                 data-warmup-target={tile.isTarget ? "true" : "false"}
-                                                className={`term-warmup-tile${cardWarmup.wrongTileId === tile.id ? " is-wrong" : ""}`}
+                                                data-warmup-lowercase={tile.isAllLowercaseConfirm ? "true" : undefined}
+                                                className={`term-warmup-tile${tile.isAllLowercaseConfirm ? " is-lowercase-confirm" : ""}${cardWarmup.wrongTileId === tile.id ? " is-wrong" : ""}`}
                                                 onClick={() => handleWarmupTileTap(tile)}
                                             >
                                                 {tile.text}
@@ -449,7 +472,7 @@ export default function NewTermBriefing({
                             ) : (
                                 <div className="term-warmup-complete-badge" data-testid="warmup-both-locked" role="status">
                                     <Check size={16} strokeWidth={2.8} aria-hidden="true" />
-                                    <span>✓ Both Terms Locked In!</span>
+                                    <span>Both Terms Locked In!</span>
                                 </div>
                             )}
                         </div>

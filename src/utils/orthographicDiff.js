@@ -37,8 +37,25 @@ export function lookupLasaDrugMeta(drugName = "") {
 }
 
 /**
+ * Returns true when a medication's official FDA/ISMP name is written entirely
+ * in lowercase with zero Tall Man uppercase letters (e.g., `morphine` paired
+ * with `HYDROmorphone`).
+ *
+ * @param {string} drugName
+ * @returns {boolean}
+ */
+export function isAllLowercaseBaselineDrug(drugName = "") {
+    const raw = String(drugName || "").trim();
+    return Boolean(raw && !/[A-Z]/.test(raw));
+}
+
+/**
  * Splits a drug name into orthographic tokens highlighting its distinguishing
  * Tall Man letters (Lohmeyer et al., 2023; Bhat & Gutzwiller, 2026).
+ *
+ * All-lowercase baseline drugs (e.g., `morphine` paired with `HYDROmorphone`)
+ * return a single uniform non-highlighted token so they are never given fake
+ * mid-word highlights.
  *
  * Falls back to exact prefix/suffix orthographic diff against `peerName` for
  * brand-name pairs without mid-word Tall Man runs (e.g., Humalog vs Humulin R).
@@ -50,6 +67,11 @@ export function lookupLasaDrugMeta(drugName = "") {
 export function getDistinguishingSegments(name = "", peerName = "") {
     const raw = String(name || "");
     if (!raw) return [];
+
+    // 0. All-lowercase official baseline drugs stay uniform with no fake highlight
+    if (isAllLowercaseBaselineDrug(raw)) {
+        return [{ text: raw, isDiff: false }];
+    }
 
     // 1. Canonical Tall Man runs (2+ consecutive capitals, or capitals after lowercase)
     const regex = /([A-Z]{2,}|(?<=[a-z])[A-Z]+)/g;
@@ -114,6 +136,16 @@ export function getDistinguishingSegments(name = "", peerName = "") {
 export function buildWarmupTiles(drugName = "", peerName = "") {
     const raw = String(drugName || "").trim();
     if (!raw) return [];
+    if (isAllLowercaseBaselineDrug(raw)) {
+        return [
+            {
+                id: "seg_lowercase_confirm",
+                text: `${raw} (all lowercase)`,
+                isTarget: true,
+                isAllLowercaseConfirm: true
+            }
+        ];
+    }
     const segs = getDistinguishingSegments(raw, peerName);
     if (segs.length >= 2 && segs.some((seg) => seg.isDiff)) {
         return segs.map((seg, i) => ({

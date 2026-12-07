@@ -2,9 +2,13 @@ import { playStudioSfx } from "../services/sfxBankService.js";
 import { playThemeSfx } from "../services/audioService.js";
 
 const MUTE_KEY = "duoclongo_completion_muted";
+const SFX_MUTE_KEY = "lasa_sfx_muted";
+const SFX_VOLUME_KEY = "lasa_sfx_volume";
+const DEFAULT_SFX_VOLUME = 0.85;
 export const STAR_INTERVAL_MS = 180;
 export const getStarRevealDelayMs = (index) => 160 + Math.min(3, Math.max(0, Math.trunc(Number(index)) || 0)) * STAR_INTERVAL_MS;
 let fallbackMuted = false;
+let fallbackSfxVolume = DEFAULT_SFX_VOLUME;
 
 export function resolveThemeConfettiPalette(fallbackColors = []) {
     if (
@@ -47,13 +51,59 @@ export function getCelebrationTier(value) {
 }
 
 export function isCelebrationMuted() {
-    try { return typeof localStorage !== "undefined" ? localStorage.getItem(MUTE_KEY) === "true" : fallbackMuted; } catch { return fallbackMuted; }
+    try {
+        if (typeof localStorage !== "undefined") {
+            const explicit = localStorage.getItem(SFX_MUTE_KEY);
+            if (explicit !== null) return explicit === "true";
+            return localStorage.getItem(MUTE_KEY) === "true";
+        }
+        return fallbackMuted;
+    } catch {
+        return fallbackMuted;
+    }
 }
 
 export function setCelebrationMuted(muted) {
-    fallbackMuted = Boolean(muted);
-    try { localStorage.setItem(MUTE_KEY, String(Boolean(muted))); } catch { /* In-memory controls still work. */ }
-    try { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("duoclongo:sfx-mute-changed", { detail: { muted: Boolean(muted) } })); } catch { /* SSR/older hosts may lack events. */ }
+    const next = Boolean(muted);
+    fallbackMuted = next;
+    try {
+        localStorage.setItem(MUTE_KEY, String(next));
+        localStorage.setItem(SFX_MUTE_KEY, String(next));
+    } catch { /* In-memory controls still work. */ }
+    try {
+        if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("duoclongo:sfx-mute-changed", { detail: { muted: next } }));
+            window.dispatchEvent(new CustomEvent("duoclongo:audio-mixer-changed", { detail: { sfxMuted: next, sfxVolume: getSfxVolume() } }));
+        }
+    } catch { /* SSR/older hosts may lack events. */ }
+}
+
+export function getSfxVolume() {
+    try {
+        if (typeof localStorage !== "undefined") {
+            const raw = localStorage.getItem(SFX_VOLUME_KEY);
+            if (raw !== null) {
+                const parsed = Number(raw);
+                if (Number.isFinite(parsed)) return Math.max(0, Math.min(1, parsed));
+            }
+        }
+    } catch { /* ignore */ }
+    return fallbackSfxVolume;
+}
+
+export function setSfxVolume(volume) {
+    const num = Number(volume);
+    const next = Number.isFinite(num) ? Math.max(0, Math.min(1, num)) : DEFAULT_SFX_VOLUME;
+    fallbackSfxVolume = next;
+    try {
+        if (typeof localStorage !== "undefined") localStorage.setItem(SFX_VOLUME_KEY, String(next));
+    } catch { /* ignore */ }
+    try {
+        if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("duoclongo:sfx-volume-changed", { detail: { volume: next } }));
+            window.dispatchEvent(new CustomEvent("duoclongo:audio-mixer-changed", { detail: { sfxMuted: isCelebrationMuted(), sfxVolume: next } }));
+        }
+    } catch { /* ignore */ }
 }
 
 // Each playback owns its nodes/context, including suspended autoplay attempts.

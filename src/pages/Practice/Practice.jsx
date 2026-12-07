@@ -6,14 +6,18 @@ import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
 import { shouldShowGuide } from "../../services/pillyService.js";
 import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
-import { ArrowDown, ArrowRight, RotateCcw, Search, X, Zap } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Link, useNavigate } from "react-router";
+import { ArrowDown, ArrowRight, CalendarCheck, Check, RotateCcw, Search, X, Zap } from "lucide-react";
 import HubHero from "../../components/HubHero/HubHero.jsx";
 import LasaPairCard from "../../components/LasaPairCard/LasaPairCard.jsx";
 import RapidReflexDrill from "../../components/PracticeArena/RapidReflexDrill.jsx";
 import EarTrainingDrill from "../../components/PracticeArena/EarTrainingDrill.jsx";
+import PracticeScopeSelector from "../../components/PracticeArena/PracticeScopeSelector.jsx";
+import { filterUnlockedPairsByScope } from "../../components/PracticeArena/practiceScopeUtils.js";
 import TermInfoBadge from "../../components/TermInfoBadge/TermInfoBadge.jsx";
-import { getCurrentUser, getDueSrsPairs, getMasteredPairsCount } from "../../services/userService.js";
+import { useLocalToday } from "../../hooks/useLocalToday.js";
+import { getCurrentUser, getDueSrsPairs, getMasteredPairsCount, isDailyReviewCompletedToday } from "../../services/userService.js";
 import {
     getAllLasaEntries,
     getLasaCurriculumZones,
@@ -32,15 +36,16 @@ function readReflexBest(userId) {
 }
 
 function Practice() {
+    const navigate = useNavigate();
     const guideModalOpen = useGuideModalOpen();
     const [user, setUser] = useState(null);
     const [lasaPairs, setLasaPairs] = useState([]);
-    const [arenaZone, setArenaZone] = useState("all");
-    const [arenaStage, setArenaStage] = useState("all");
+    const [smartZone, setSmartZone] = useState("all");
+    const [smartStage, setSmartStage] = useState("all");
     const [selectedZone, setSelectedZone] = useState("all");
     const [selectedStage, setSelectedStage] = useState("all");
     const [searchQuery, setSearchQuery] = useState("");
-    const [activeDrill, setActiveDrill] = useState(null); // "reflex" | "ear" | null
+    const [activeDrill, setActiveDrill] = useState(null); // "smart" | "reflex" | "ear" | null
     const [loading, setLoading] = useState(true);
     const referenceDeckRef = useRef(null);
     const searchInputRef = useRef(null);
@@ -71,12 +76,11 @@ function Practice() {
         return () => { isMounted = false; window.removeEventListener("duoclongo:user-updated", handleUpdate); };
     }, []);
 
-    const arenaStages = useMemo(() => getLasaStageFilters(arenaZone), [arenaZone]);
     const refStageFilters = useMemo(() => getLasaStageFilters(selectedZone), [selectedZone]);
 
-    const scopedArenaPairs = useMemo(
-        () => filterLasaEntriesByZone(lasaPairs, "", arenaZone, arenaStage),
-        [lasaPairs, arenaZone, arenaStage]
+    const { pairs: smartScopedPairs, scopeLabel: smartScopeLabel, scope: smartPracticeScope } = useMemo(
+        () => filterUnlockedPairsByScope(lasaPairs, user, smartZone, smartStage),
+        [lasaPairs, user, smartZone, smartStage]
     );
     const filteredPairs = useMemo(
         () => filterLasaEntriesByZone(lasaPairs, searchQuery, selectedZone, selectedStage),
@@ -88,15 +92,7 @@ function Practice() {
         ? null
         : refStageFilters.find((s) => String(s.stageNumber) === String(selectedStage)) || null;
 
-    const activeArenaZoneObj = curriculumZones.find((zone) => String(zone.zoneNumber) === String(arenaZone)) || null;
-    const activeArenaStageObj = arenaStage === "all"
-        ? null
-        : arenaStages.find((s) => String(s.stageNumber) === String(arenaStage)) || null;
-    const arenaScopeLabel = [
-        activeArenaZoneObj ? `Zone ${activeArenaZoneObj.zoneNumber}: ${activeArenaZoneObj.zoneName}` : "All Zones",
-        activeArenaStageObj ? activeArenaStageObj.label : null
-    ].filter(Boolean).join(" · ");
-
+    const today = useLocalToday();
     const duePairs = getDueSrsPairs(user);
     const dueLasaIds = new Set(duePairs.map((p) => p.lasaId));
     const dueCount = duePairs.length;
@@ -104,10 +100,11 @@ function Practice() {
     const mistakesCount = user?.mistakes_queue?.length || 0;
     const practiceCompletedCount = user?.practice_sessions_completed || 0;
     const reflexBestScore = readReflexBest(user?.id);
+    const dailyReviewCompletedToday = isDailyReviewCompletedToday(user, today);
 
     const smartRouteParams = new URLSearchParams({ mode: "smart" });
-    if (arenaZone !== "all") smartRouteParams.set("zone", arenaZone);
-    if (arenaStage !== "all") smartRouteParams.set("stage", arenaStage);
+    if (smartZone !== "all") smartRouteParams.set("zone", smartZone);
+    if (smartStage !== "all") smartRouteParams.set("stage", smartStage);
     const smartLaunchRoute = `/lesson/practice?${smartRouteParams.toString()}`;
 
     const handleCloseDrill = useCallback(() => setActiveDrill(null), []);
@@ -178,47 +175,62 @@ function Practice() {
                         </span>
                         <span>Training Arena · 4 Modes</span>
                     </h2>
+                </div>
 
-                    <div className="practice-arena-scope" aria-label="Scope practice drills by Zone and Stage">
-                        <label className="practice-scope-field">
-                            <span>Zone</span>
-                            <select
-                                value={arenaZone}
-                                onChange={(event) => {
-                                    playNavTapSound();
-                                    setArenaZone(event.target.value);
-                                    setArenaStage("all");
-                                }}
-                                aria-label="Filter training modes by Zone"
-                            >
-                                <option value="all">All Zones (50 Pairs)</option>
-                                {curriculumZones.map((zone) => (
-                                    <option key={zone.unitId} value={String(zone.zoneNumber)}>
-                                        {`Zone ${zone.zoneNumber}: ${zone.zoneName}`}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <label className="practice-scope-field">
-                            <span>Stage</span>
-                            <select
-                                value={arenaStage}
-                                onChange={(event) => {
-                                    playNavTapSound();
-                                    setArenaStage(event.target.value);
-                                }}
-                                aria-label="Filter training modes by Stage"
-                            >
-                                <option value="all">All Stages</option>
-                                {arenaStages.map((st) => (
-                                    <option key={st.levelId} value={String(st.stageNumber)}>
-                                        {st.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <span className="practice-scope-count-pill">{scopedArenaPairs.length} pairs ready</span>
+                <div
+                    className={`practice-daily-review-card duo-card${dailyReviewCompletedToday ? " is-completed" : ""}`}
+                    data-testid="short-daily-review-card"
+                >
+                    <div className="practice-daily-review-main">
+                        <div className="practice-daily-review-icon" aria-hidden="true">
+                            {dailyReviewCompletedToday ? <Check size={22} strokeWidth={2.8} /> : <CalendarCheck size={22} />}
+                        </div>
+                        <div className="practice-daily-review-copy">
+                            <div className="practice-daily-review-top">
+                                <span
+                                    className={`practice-mode-badge ${dailyReviewCompletedToday ? "badge-daily-done" : "badge-daily"}`}
+                                    data-testid={dailyReviewCompletedToday ? "daily-review-completed-badge" : "daily-review-ready-badge"}
+                                >
+                                    {dailyReviewCompletedToday ? (
+                                        <>
+                                            <Check size={13} strokeWidth={2.8} aria-hidden="true" />
+                                            <span>Completed for Today</span>
+                                        </>
+                                    ) : (
+                                        <span>{dueCount > 0 ? `${dueCount} Due Today · 5 Questions` : "5-Question Daily Check · +10 💎"}</span>
+                                    )}
+                                </span>
+                            </div>
+                            <h3 className="practice-mode-title">Short Daily Review</h3>
+                            <p className="practice-mode-desc">
+                                {dailyReviewCompletedToday
+                                    ? "Today's Short Daily Review is finished! Come back tomorrow for a fresh set, or keep sharpening your skills in the Arena below."
+                                    : "Complete 5 focused Tall Man & look-alike checks for today — zero Hearts lost."}
+                            </p>
+                        </div>
                     </div>
+
+                    {dailyReviewCompletedToday ? (
+                        <button
+                            type="button"
+                            disabled
+                            data-testid="daily-review-completed-btn"
+                            className="duo-button duo-button-secondary practice-daily-review-cta is-completed"
+                        >
+                            <Check size={16} strokeWidth={2.8} />
+                            <span>Completed for Today</span>
+                        </button>
+                    ) : (
+                        <Link
+                            to="/lesson/practice?mode=daily"
+                            data-testid="start-daily-review-btn"
+                            onClick={() => playNavTapSound()}
+                            className="duo-button duo-button-primary practice-daily-review-cta"
+                        >
+                            <span>START SHORT DAILY REVIEW</span>
+                            <ArrowRight size={17} />
+                        </Link>
+                    )}
                 </div>
 
                 <div className="practice-modes-grid">
@@ -247,14 +259,18 @@ function Practice() {
                             </div>
                         </div>
 
-                        <Link
-                            to={smartLaunchRoute}
-                            onClick={() => playNavTapSound()}
+                        <button
+                            type="button"
+                            data-testid="launch-smart-repair-btn"
+                            onClick={() => {
+                                playNavTapSound();
+                                setActiveDrill("smart");
+                            }}
                             className="duo-button duo-button-primary practice-mode-action-btn"
                         >
                             <span>START SMART REPAIR</span>
                             <ArrowRight size={18} />
-                        </Link>
+                        </button>
                     </div>
 
                     {/* Mode 2: Tall Man Rapid Reflex */}
@@ -481,10 +497,66 @@ function Practice() {
                 </div>
             </section>
 
+            {activeDrill === "smart" && createPortal(
+                <div className="practice-smart-modal-overlay" role="dialog" aria-modal="true" aria-label="Smart Weakness Repair Setup" data-testid="smart-repair-setup-modal">
+                    <div className="practice-smart-modal duo-card">
+                        <div className="practice-smart-modal-head">
+                            <div>
+                                <span className="practice-smart-eyebrow">SMART WEAKNESS REPAIR</span>
+                                <h2 className="practice-smart-title">Choose Unlocked Scope</h2>
+                                <p className="practice-smart-sub">
+                                    Targets your lowest-accuracy and due LASA pairs within your unlocked curriculum ({smartScopeLabel} · {smartScopedPairs.length} pairs).
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                className="practice-smart-close"
+                                aria-label="Close Smart Weakness Repair setup"
+                                onClick={handleCloseDrill}
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <PracticeScopeSelector
+                            scope={smartPracticeScope}
+                            zoneValue={smartZone}
+                            stageValue={smartStage}
+                            pairCount={smartScopedPairs.length}
+                            onChangeZone={setSmartZone}
+                            onChangeStage={setSmartStage}
+                        />
+
+                        <div className="practice-smart-actions">
+                            <button
+                                type="button"
+                                className="duo-button duo-button-secondary"
+                                onClick={() => { playNavTapSound(); handleCloseDrill(); }}
+                            >
+                                <span>Cancel</span>
+                            </button>
+                            <button
+                                type="button"
+                                data-testid="smart-repair-launch-btn"
+                                className="duo-button duo-button-primary"
+                                onClick={() => {
+                                    playNavTapSound();
+                                    handleCloseDrill();
+                                    navigate(smartLaunchRoute);
+                                }}
+                            >
+                                <span>START SMART REPAIR</span>
+                                <ArrowRight size={17} />
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+
             {activeDrill === "reflex" && (
                 <RapidReflexDrill
-                    pairs={scopedArenaPairs}
-                    scopeLabel={arenaScopeLabel}
+                    pairs={lasaPairs}
                     user={user}
                     onClose={handleCloseDrill}
                     onCompleteUpdate={handleDrillUserUpdate}
@@ -493,8 +565,7 @@ function Practice() {
 
             {activeDrill === "ear" && (
                 <EarTrainingDrill
-                    pairs={scopedArenaPairs}
-                    scopeLabel={arenaScopeLabel}
+                    pairs={lasaPairs}
                     user={user}
                     onClose={handleCloseDrill}
                     onCompleteUpdate={handleDrillUserUpdate}

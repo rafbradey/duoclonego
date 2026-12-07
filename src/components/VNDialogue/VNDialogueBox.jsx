@@ -160,7 +160,7 @@ export default function VNDialogueBox({
     useEffect(() => {
         const handleKey = (event) => {
             if (event.defaultPrevented || isLogOpen) return;
-            if (event.key === "Escape" && sceneMode) { event.preventDefault(); playNavTapSound(); onClose?.(); return; }
+            if (event.key === "Escape" && sceneMode && onClose) { event.preventDefault(); playNavTapSound(); onClose(); return; }
             if (event.key === "Tab" && sceneMode) {
                 const nodes = [...cardRef.current?.closest("[data-vn-scene]")?.querySelectorAll('button:not(:disabled), a[href], input, textarea, select, [tabindex="0"]') || []];
                 const index = nodes.indexOf(document.activeElement);
@@ -222,7 +222,9 @@ export default function VNDialogueBox({
     );
     const content = sceneMode ? <div className={`vn-scene-overlay ${sceneClassName}${isMinimized ? " is-dialogue-minimized" : ""}`} data-vn-scene role="dialog" aria-modal="true" aria-label={badgeText || "Clinical NPC encounter"}>
         <div className="vn-scene-stage">
-            <button className="vn-scene-close" type="button" onClick={() => { playNavTapSound(); onClose?.(); }} aria-label="Close NPC encounter"><X size={22} /></button>
+            {typeof onClose === "function" && (
+                <button className="vn-scene-close" type="button" onClick={() => { playNavTapSound(); onClose(); }} aria-label="Close NPC encounter"><X size={22} /></button>
+            )}
             {(topSlot || (!embedDecisionInBox && choices.length > 0)) && <div className={bareTopSlot ? "vn-bare-top-slot" : "vn-clinical-slot"}>
                 {resolvedTopSlot}
                 {!embedDecisionInBox && choiceGrid}

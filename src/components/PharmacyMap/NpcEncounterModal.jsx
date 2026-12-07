@@ -191,6 +191,7 @@ function NpcEncounterModalInner({ npcPin, zoneName, zoneAccent = "var(--color-pr
             <div className="npc-debrief-chips"><span className="npc-drug-pill"><span>Verified</span><TallManText name={evaluation.correctAnswer} /></span>
                 {evaluation.isCorrect && reward && (reward.alreadyCompleted ? <span className="npc-reward-chip is-replay">Practice Replay · Claimed</span> : <><span className="npc-reward-chip is-gems"><AppIcon name="diamond" size={13} /> +{reward.diamondsAwarded}</span><span className="npc-reward-chip is-xp"><AppIcon name="xp" size={13} /> +{reward.xpAwarded} XP</span></>)}
                 {!evaluation.isCorrect && <span className="npc-no-hearts-chip">No hearts lost</span>}</div>
+            {!evaluation.isCorrect && evaluation.feedbackNote && <p className="npc-clinical-note" role="note"><strong>Tall Man Capitalization:</strong> {evaluation.feedbackNote}</p>}
             <div className="npc-clinical-note"><strong>Safety takeaway</strong><p>{evaluation.explanation}</p></div>
             {saving && <p className="npc-save-status" role="status">Saving encounter reward…</p>}
             {saveError && <div className="npc-save-error" role="alert"><p>{saveError}</p><button type="button" className="duo-button duo-button-primary" onClick={saveCompletion}>Retry Saving Reward</button></div>}

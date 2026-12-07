@@ -399,3 +399,26 @@
         animation: none;
     }
 }
+
+.feedback-case-mismatch-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    max-width: 580px;
+}
+
+.feedback-case-mismatch-text {
+    margin: 0;
+    padding: 0.48rem 0.72rem;
+    border-radius: 10px;
+    border-left: 3px solid var(--ui-warning-ink);
+    background: color-mix(in srgb, var(--color-danger) 10%, var(--bg-page));
+    color: var(--ui-warning-ink);
+    font-size: 0.82rem;
+    font-weight: 800;
+    line-height: 1.38;
+}
+
+.feedback-case-diff {
+    margin-top: 0;
+}

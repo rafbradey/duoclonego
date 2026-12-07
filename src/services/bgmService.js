@@ -1,6 +1,78 @@
 import { isLegendaryBgmTheme, normalizeThemeId } from "../config/themeMediaConfig.js";
 
-const MUTE_KEY = "duoclongo_completion_muted";
+const BGM_MUTE_KEY = "lasa_bgm_muted";
+const BGM_VOLUME_KEY = "lasa_bgm_volume";
+const DEFAULT_BGM_VOLUME = 0.75;
+
+let fallbackBgmMuted = false;
+let fallbackBgmVolume = DEFAULT_BGM_VOLUME;
+
+function clampUnitVolume(v, fallback = DEFAULT_BGM_VOLUME) {
+    const num = Number(v);
+    if (!Number.isFinite(num)) return fallback;
+    return Math.max(0, Math.min(1, num));
+}
+
+export function isBgmMuted() {
+    try {
+        if (typeof localStorage !== "undefined") {
+            const raw = localStorage.getItem(BGM_MUTE_KEY);
+            if (raw !== null) return raw === "true";
+        }
+    } catch { /* ignore */ }
+    return fallbackBgmMuted;
+}
+
+export function getBgmVolume() {
+    try {
+        if (typeof localStorage !== "undefined") {
+            const raw = localStorage.getItem(BGM_VOLUME_KEY);
+            if (raw !== null) return clampUnitVolume(raw, DEFAULT_BGM_VOLUME);
+        }
+    } catch { /* ignore */ }
+    return fallbackBgmVolume;
+}
+
+function dispatchAudioMixerChange() {
+    try {
+        if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("duoclongo:audio-mixer-changed", {
+                detail: { bgmMuted: isBgmMuted(), bgmVolume: getBgmVolume() }
+            }));
+        }
+    } catch { /* ignore */ }
+}
+
+export function setBgmMuted(muted) {
+    const next = Boolean(muted);
+    fallbackBgmMuted = next;
+    try {
+        if (typeof localStorage !== "undefined") localStorage.setItem(BGM_MUTE_KEY, String(next));
+    } catch { /* ignore */ }
+    if (next) {
+        teardownPad();
+    } else if (desiredThemeId) {
+        startPad(desiredThemeId);
+    }
+    dispatchAudioMixerChange();
+}
+
+export function setBgmVolume(volume) {
+    const next = clampUnitVolume(volume, DEFAULT_BGM_VOLUME);
+    fallbackBgmVolume = next;
+    try {
+        if (typeof localStorage !== "undefined") localStorage.setItem(BGM_VOLUME_KEY, String(next));
+    } catch { /* ignore */ }
+    if (masterGain && bgmCtx && bgmCtx.state === "running") {
+        try {
+            const now = bgmCtx.currentTime;
+            const target = Math.max(0.0001, BASE_PAD_GAIN * next * (isDucked ? DUCK_MULTIPLIER : 1));
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setTargetAtTime(target, now, 0.05);
+        } catch { /* ignore */ }
+    }
+    dispatchAudioMixerChange();
+}
 
 const LEGENDARY_CHORDS = {
     cosmic_nebula: [130.81, 196.0, 246.94, 293.66], // Cmaj9 atmospheric pad
@@ -15,35 +87,18 @@ let activeThemeId = null;
 let desiredThemeId = null;
 let isDucked = false;
 let gestureArmed = false;
-let muteListenerAttached = false;
 
 const BASE_PAD_GAIN = 0.036;
 const DUCK_MULTIPLIER = 0.25;
 
 function readMuted() {
-    try {
-        return typeof localStorage !== "undefined" && localStorage.getItem(MUTE_KEY) === "true";
-    } catch {
-        return false;
-    }
+    return isBgmMuted();
 }
 
 function canUseWebAudio() {
     if (typeof window === "undefined") return false;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     return Boolean(AudioCtx && AudioCtx.prototype && typeof AudioCtx.prototype.createBiquadFilter === "function");
-}
-
-function ensureMuteListener() {
-    if (muteListenerAttached || typeof window === "undefined" || typeof window.addEventListener !== "function") return;
-    muteListenerAttached = true;
-    window.addEventListener("duoclongo:sfx-mute-changed", (event) => {
-        if (event?.detail?.muted) {
-            teardownPad();
-        } else if (desiredThemeId) {
-            syncLegendaryBgmForTheme(desiredThemeId, { active: true });
-        }
-    });
 }
 
 function teardownPad() {
@@ -94,7 +149,8 @@ function startPad(themeId) {
         filterNode.Q.setValueAtTime(0.7, bgmCtx.currentTime);
 
         masterGain = bgmCtx.createGain();
-        const targetGain = isDucked ? BASE_PAD_GAIN * DUCK_MULTIPLIER : BASE_PAD_GAIN;
+        const vol = getBgmVolume();
+        const targetGain = Math.max(0.0001, BASE_PAD_GAIN * vol * (isDucked ? DUCK_MULTIPLIER : 1));
         masterGain.gain.setValueAtTime(0.0001, bgmCtx.currentTime);
         masterGain.gain.linearRampToValueAtTime(targetGain, bgmCtx.currentTime + 0.9);
 
@@ -138,14 +194,17 @@ function armGestureResume() {
 }
 
 export function syncLegendaryBgmForTheme(themeId, { active = true } = {}) {
-    ensureMuteListener();
     const normalized = normalizeThemeId(themeId);
-    if (!active || !isLegendaryBgmTheme(normalized) || readMuted()) {
+    if (!active || !isLegendaryBgmTheme(normalized)) {
         desiredThemeId = null;
         teardownPad();
         return;
     }
     desiredThemeId = normalized;
+    if (readMuted()) {
+        teardownPad();
+        return;
+    }
     startPad(normalized);
 }
 
@@ -159,7 +218,7 @@ export function duckLegendaryBgm(ducked) {
     if (!masterGain || !bgmCtx || bgmCtx.state !== "running") return;
     try {
         const now = bgmCtx.currentTime;
-        const target = isDucked ? BASE_PAD_GAIN * DUCK_MULTIPLIER : BASE_PAD_GAIN;
+        const target = Math.max(0.0001, BASE_PAD_GAIN * getBgmVolume() * (isDucked ? DUCK_MULTIPLIER : 1));
         masterGain.gain.cancelScheduledValues(now);
         masterGain.gain.setTargetAtTime(target, now, 0.08);
     } catch { /* ignore */ }

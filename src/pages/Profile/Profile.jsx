@@ -1,17 +1,15 @@
-import { Children, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { createPortal } from "react-dom";
-import { ArrowRight, ChevronDown, Info, LogIn, LogOut, RotateCcw } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, ClipboardCheck, Info, Lock, LogIn, LogOut, RotateCcw } from "lucide-react";
 import AppIcon from "../../components/icons/AppIcon.jsx";
 import UserAvatar from "../../components/UserAvatar/UserAvatar.jsx";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
 import LearningAnalytics from "./LearningAnalytics.jsx";
 import MasteredPairsModal from "./MasteredPairsModal.jsx";
-import { getPillyAsset, getPillyCostumeAsset } from "../../config/pillyAssets.js";
-import { playEquipWhooshSound, playNavTapSound } from "../../utils/uiSfx.js";
-import useTransientFeedback from "../../hooks/useTransientFeedback.js";
+import AudioMixerControls from "../../components/AudioMixer/AudioMixerControls.jsx";
+import { playNavTapSound } from "../../utils/uiSfx.js";
 import { getLevelProgress } from "../../services/levelingService.js";
-import { getAvatarShopCatalog, getPillyCostumeShopCatalog, getProfileBorderShopCatalog } from "../../services/shopService.js";
 import { PILLY_COSTUMES_CATALOG, PROFILE_BORDERS_CATALOG } from "../../data/customizations.js";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
 import { shouldShowGuide } from "../../services/pillyService.js";
@@ -19,9 +17,6 @@ import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import {
     getDueSrsPairs,
     getMasteredPairsCount,
-    equipAvatar,
-    equipPillyCostume,
-    equipProfileBorder,
     resetDemoUserProgress,
     setUserRole
 } from "../../services/userService.js";
@@ -30,6 +25,12 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { getUserBadges } from "../../services/badgeService.js";
 import { allUnits, allLevels } from "../../data/levels/index.js";
 import { getUnitMasteryStatus } from "../../services/lessonService.js";
+import {
+    getAssessmentSettings,
+    getAssessmentWaveStates,
+    getUserAssessmentAttempts,
+    saveLearnerClassCode
+} from "../../services/assessmentService.js";
 import "./Profile.css";
 
 function BadgeIcon({ iconName, size = 22 }) {
@@ -85,69 +86,51 @@ function ProfileInfoTip({ id, label, text, openTipId, setOpenTipId }) {
     );
 }
 
-function WardrobePod({ title, children }) {
-    const trackId = useId();
-    const trackRef = useRef(null);
-    const [bounds, setBounds] = useState({ previous: false, next: false });
-    const itemCount = Children.count(children);
-
-    useEffect(() => {
-        const track = trackRef.current;
-        const updateBounds = () => {
-            const previous = track.scrollLeft > 1;
-            const next = track.scrollLeft < track.scrollWidth - track.clientWidth - 1;
-            setBounds(current => current.previous === previous && current.next === next ? current : { previous, next });
-        };
-        const frame = requestAnimationFrame(updateBounds);
-        const observer = new ResizeObserver(updateBounds);
-        observer.observe(track);
-        track.addEventListener("scroll", updateBounds, { passive: true });
-        return () => {
-            cancelAnimationFrame(frame);
-            observer.disconnect();
-            track.removeEventListener("scroll", updateBounds);
-        };
-    }, [itemCount]);
-
-    const step = direction => {
-        const track = trackRef.current;
-        const card = track.querySelector(".profile-wardrobe-item");
-        const distance = card.getBoundingClientRect().width + parseFloat(getComputedStyle(track).columnGap);
-        playNavTapSound();
-        track.scrollBy({ left: direction * distance,
-            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    };
-
-    return (
-        <section className="profile-wardrobe-pod" aria-label={title}>
-            <div className="profile-wardrobe-pod-header">
-                <h3>{title}</h3>
-                <div className="profile-wardrobe-steppers">
-                    <button type="button" aria-label={`Previous ${title} item`} aria-controls={trackId} disabled={!bounds.previous} onClick={() => step(-1)}>‹</button>
-                    <button type="button" aria-label={`Next ${title} item`} aria-controls={trackId} disabled={!bounds.next} onClick={() => step(1)}>›</button>
-                </div>
-            </div>
-            <div id={trackId} ref={trackRef} className="profile-wardrobe-track" role="region" aria-label={`${title} items`} tabIndex={0}>
-                {children}
-            </div>
-        </section>
-    );
-}
-
 function Profile() {
     const guideModalOpen = useGuideModalOpen();
     const { user, signOut } = useAuth();
     const containerRef = useRef(null);
 
     const [mobileViewport, setMobileViewport] = useState(() => typeof window !== "undefined" && Boolean(window.matchMedia?.("(max-width: 768px)").matches));
-    const [wardrobeExpanded, setWardrobeExpanded] = useState(false);
     const [openTipId, setOpenTipId] = useState(null);
     const [pairsModalState, setPairsModalState] = useState({ open: false, filter: "all" });
     const [roleChange, setRoleChange] = useState(null);
     const [roleError, setRoleError] = useState("");
-    const [wardrobeBusy, setWardrobeBusy] = useState(false);
-    const [wardrobeNotice, setWardrobeNotice] = useState("");
-    const [justEquippedKey, pulseEquip] = useTransientFeedback(700);
+    const [assessmentData, setAssessmentData] = useState({ settings: null, attempts: [] });
+    const [classCodeDraft, setClassCodeDraft] = useState(null);
+    const [classCodeSavedMsg, setClassCodeSavedMsg] = useState("");
+    const effectiveClassCodeInput = classCodeDraft !== null ? classCodeDraft : (user?.class_code || "");
+
+    useEffect(() => {
+        if (!user?.id) return undefined;
+        let active = true;
+        const loadAssessments = async () => {
+            try {
+                const [cfg, attempts] = await Promise.all([
+                    getAssessmentSettings(),
+                    getUserAssessmentAttempts(user.id)
+                ]);
+                if (active) {
+                    setAssessmentData({ settings: cfg, attempts: attempts || [] });
+                }
+            } catch {
+                // Ignore assessment fetch failure
+            }
+        };
+        loadAssessments();
+        window.addEventListener("duoclongo:assessments-updated", loadAssessments);
+        window.addEventListener("duoclongo:assessment-settings-updated", loadAssessments);
+        return () => {
+            active = false;
+            window.removeEventListener("duoclongo:assessments-updated", loadAssessments);
+            window.removeEventListener("duoclongo:assessment-settings-updated", loadAssessments);
+        };
+    }, [user?.id]);
+
+    const waveStates = useMemo(() => {
+        if (!user || !assessmentData.settings) return null;
+        return getAssessmentWaveStates(user, assessmentData.attempts, assessmentData.settings);
+    }, [user, assessmentData.attempts, assessmentData.settings]);
 
     useEffect(() => {
         const media = window.matchMedia("(max-width: 768px)");
@@ -155,12 +138,6 @@ function Profile() {
         media.addEventListener("change", update);
         return () => media.removeEventListener("change", update);
     }, []);
-    const wardrobeVisible = !mobileViewport || wardrobeExpanded;
-    const toggleWardrobe = () => {
-        playNavTapSound();
-        setOpenTipId(null);
-        setWardrobeExpanded(expanded => !expanded);
-    };
 
     const workspaceRole = roleChange?.owner === user ? roleChange.role : user?.role;
     const leveling = getLevelProgress(user?.xp);
@@ -198,23 +175,6 @@ function Profile() {
             setRoleError("");
         } catch (error) {
             setRoleError(error.message);
-        }
-    };
-
-    const equipWardrobe = async (category, id) => {
-        if (wardrobeBusy) return;
-        setWardrobeBusy(true);
-        setWardrobeNotice("");
-        try {
-            const equip = { avatar: equipAvatar, pilly_costume: equipPillyCostume, border: equipProfileBorder }[category];
-            await equip(id);
-            setWardrobeNotice("Wardrobe updated.");
-            playEquipWhooshSound();
-            pulseEquip(`${category}:${id || "classic"}`);
-        } catch (error) {
-            setWardrobeNotice(error.message || "Could not equip this item.");
-        } finally {
-            setWardrobeBusy(false);
         }
     };
 
@@ -354,7 +314,7 @@ function Profile() {
             <section className="profile-hero-simple duo-card" aria-label="My Profile">
                 <div className="profile-hero-top">
                     <div className="profile-identity-cluster">
-                        <div className={`profile-avatar-wrap ${justEquippedKey ? "is-just-equipped" : ""}`}>
+                        <div className="profile-avatar-wrap">
                             <UserAvatar
                                 avatarId={user.equipped_avatar || user.avatar}
                                 emblemId={user.equipped_emblem}
@@ -422,90 +382,7 @@ function Profile() {
                             : "All level rewards unlocked"}
                     </small>
                 </div>
-                <button type="button" className="profile-wardrobe-toggle" aria-expanded={wardrobeVisible} aria-controls="profile-stats-wardrobe"
-                    onClick={toggleWardrobe}>
-                    <span>Stats &amp; Wardrobe</span><ChevronDown size={18} aria-hidden="true" />
-                </button>
-                <div id="profile-stats-wardrobe" className={"profile-integrated-drawer" + (wardrobeVisible ? " is-open" : "")} inert={!wardrobeVisible} aria-hidden={!wardrobeVisible}>
-                    <div className="profile-integrated-drawer-inner">
-                        {mobileViewport && summaryStats}
-
-            {/* Compact Wardrobe Quick-Equip */}
-            <section className={`profile-wardrobe-strip ${justEquippedKey ? "is-just-equipped" : ""}`} aria-label="Wardrobe Quick-Equip">
-                <div className="profile-wardrobe-header">
-                    <h2>Wardrobe Quick-Equip</h2>
-                    <Link to="/shop" className="profile-wardrobe-shop-link">Visit Shop →</Link>
-                </div>
-                <WardrobePod title="Pilly">
-                    <button
-                        type="button"
-                        aria-pressed={!user.equipped_pilly_costume}
-                        className="profile-wardrobe-item"
-                        disabled={wardrobeBusy || !user.equipped_pilly_costume}
-                        onClick={() => equipWardrobe("pilly_costume", null)}
-                    >
-                        <img className="profile-costume-preview" src={getPillyAsset("happy")} alt="" width={56} height={56} />
-                        <span className="profile-wardrobe-name">Classic Pilly</span>
-                        <span className="profile-wardrobe-state">{!user.equipped_pilly_costume ? <><AppIcon name="check-seal" size={12} /> Equipped</> : "Equip"}</span>
-                    </button>
-                    {getPillyCostumeShopCatalog(user)
-                        .filter((item) => item.isOwned)
-                        .map((item) => (
-                            <button
-                                type="button"
-                                key={item.id}
-                                className="profile-wardrobe-item"
-                                aria-pressed={item.isEquipped}
-                                disabled={wardrobeBusy || item.isEquipped}
-                                onClick={() => equipWardrobe("pilly_costume", item.id)}
-                            >
-                                <img className="profile-costume-preview" src={getPillyCostumeAsset(item.id)} alt="" width={56} height={56} />
-                                <span className="profile-wardrobe-name">{item.name}</span>
-                                <span className="profile-wardrobe-state">{item.isEquipped ? <><AppIcon name="check-seal" size={12} /> Equipped</> : "Equip"}</span>
-                            </button>
-                        ))}
-                </WardrobePod>
-                <WardrobePod title="Frame">
-                    {getProfileBorderShopCatalog(user)
-                        .filter((item) => item.isOwned)
-                        .map((item) => (
-                            <button
-                                type="button"
-                                key={item.id}
-                                className="profile-wardrobe-item"
-                                aria-pressed={item.isEquipped}
-                                disabled={wardrobeBusy || item.isEquipped}
-                                onClick={() => equipWardrobe("border", item.id)}
-                            >
-                                <span className="profile-frame-preview" aria-hidden="true"><UserAvatar avatarId={user.equipped_avatar || user.avatar} borderId={item.id} size={44} /></span>
-                                <span className="profile-wardrobe-name">{item.name}</span>
-                                <span className="profile-wardrobe-state">{item.isEquipped ? <><AppIcon name="check-seal" size={12} /> Equipped</> : "Equip"}</span>
-                            </button>
-                        ))}
-                </WardrobePod>
-                <WardrobePod title="Avatar">
-                    {getAvatarShopCatalog(user)
-                        .filter((item) => item.isOwned)
-                        .map((item) => (
-                            <button
-                                type="button"
-                                key={item.id}
-                                className="profile-wardrobe-item"
-                                aria-pressed={item.isEquipped}
-                                disabled={wardrobeBusy || item.isEquipped}
-                                onClick={() => equipWardrobe("avatar", item.id)}
-                            >
-                                <span className="profile-avatar-preview" aria-hidden="true"><UserAvatar avatarId={item.id} size={56} /></span>
-                                <span className="profile-wardrobe-name">{item.name}</span>
-                                <span className="profile-wardrobe-state">{item.isEquipped ? <><AppIcon name="check-seal" size={12} /> Equipped</> : "Equip"}</span>
-                            </button>
-                        ))}
-                </WardrobePod>
-                {wardrobeNotice && <p className="profile-wardrobe-notice" role="status">{wardrobeNotice}</p>}
-            </section>
-
-                    </div>
-                </div>
+                {mobileViewport && summaryStats}
             </section>
 
             {/* Interactive LASA Drug Pairs Card */}
@@ -594,52 +471,20 @@ function Profile() {
                 </div>
             </section>
 
-            {/* Click-to-Expand: Zone Progress & Detailed Stats */}
+            {/* Click-to-Expand: Accuracy & Practice Analytics */}
             <details className="profile-expandable-card duo-card">
                 <summary className="profile-expandable-summary">
                     <div className="profile-expandable-title">
                         <AppIcon name="guidebook" size={20} className="curriculum-header-icon" />
                         <div>
-                            <h2>Zone Progress &amp; Detailed Stats</h2>
-                            <p>{curriculumProgress.completedLevelsCount} / {curriculumProgress.totalLevelsCount} stages completed · Tap to view accuracy &amp; stage map</p>
+                            <h2>Accuracy &amp; Practice Analytics</h2>
+                            <p>Tap to view session accuracy &amp; LASA skill breakdown</p>
                         </div>
                     </div>
                     <ChevronDown size={18} className="profile-expandable-chevron" aria-hidden="true" />
                 </summary>
 
                 <div className="profile-expandable-body">
-                    <div className="profile-units-grid">
-                        {curriculumProgress.unitsData.map((unit, idx) => (
-                            <div key={unit.id} className="profile-unit-card">
-                                <div className="profile-unit-top">
-                                    <div className="profile-unit-title-group">
-                                        <span className="profile-unit-tag">Zone {idx + 1}</span>
-                                        <h3 className="heading-xs profile-unit-name">{unit.title}</h3>
-                                    </div>
-                                    {unit.isMastered ? (
-                                        <div className="unit-badge-mastered">
-                                            <span><AppIcon name="trophy" size={14} tone="gold" /> Mastered</span>
-                                        </div>
-                                    ) : unit.completedCount > 0 ? (
-                                        <div className="unit-badge-progress">
-                                            <span>{unit.completedCount}/{unit.totalCount} Done</span>
-                                        </div>
-                                    ) : (
-                                        <div className="unit-badge-locked">
-                                            <span>Not Started</span>
-                                        </div>
-                                    )}
-                                </div>
-                                <div className="profile-unit-bar-wrapper">
-                                    <div
-                                        className="profile-unit-bar-fill"
-                                        style={{ width: `${unit.percentage}%`, backgroundColor: "var(--color-primary)" }}
-                                    />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
                     <LearningAnalytics user={user} />
                 </div>
             </details>
@@ -703,6 +548,99 @@ function Profile() {
                     </div>
                 </div>
             </details>
+
+            {/* Research Assessments (Pre-Test, Post-Test & 1-Week Retention) */}
+            {waveStates && (
+                <section className="profile-section-block duo-card profile-assessments-card" data-testid="profile-assessments-card" aria-labelledby="profile-assessments-title">
+                    <div className="profile-section-header">
+                        <div className="profile-section-title-wrap">
+                            <ClipboardCheck size={22} className="srs-header-icon" aria-hidden="true" />
+                            <div>
+                                <div className="profile-heading-with-tip">
+                                    <h2 id="profile-assessments-title" className="heading-md">LASA Recognition Assessments</h2>
+                                    <span className="profile-form-badge">Form Pair: {waveStates.counterbalance.preForm} → {waveStates.counterbalance.postForm}</span>
+                                </div>
+                                <p className="body-text-muted profile-section-subtitle">
+                                    Baseline Calibration, Immediate Post-Test, and Delayed Retention checks evaluate Tall Man &amp; sound-alike transfer cleanly without Hints or Hearts.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="profile-assessment-grid">
+                        {[waveStates.pre, waveStates.post, waveStates.retention].map((w) => (
+                            <article key={w.wave} className={`profile-assessment-wave is-${w.status}`} data-testid={`profile-wave-${w.wave}`}>
+                                <div className="profile-wave-top">
+                                    <span className="profile-wave-form">Form {w.formId}</span>
+                                    <span className={`profile-wave-status is-${w.status}`}>
+                                        {w.status === "completed" ? (
+                                            <><CheckCircle2 size={13} aria-hidden="true" /> Completed</>
+                                        ) : w.status === "ready" ? (
+                                            w.required ? "Required" : "Ready"
+                                        ) : (
+                                            <><Lock size={13} aria-hidden="true" /> Locked</>
+                                        )}
+                                    </span>
+                                </div>
+                                <h3>{w.title}</h3>
+                                {w.attempt ? (
+                                    <p className="profile-wave-metric">
+                                        <strong>{w.attempt.score}/{w.attempt.max_score} ({Number(w.attempt.percentage).toFixed(1)}%)</strong> · {(w.attempt.mean_rt_ms / 1000).toFixed(2)}s avg RT
+                                    </p>
+                                ) : (
+                                    <p className="profile-wave-desc">{w.lockReason || w.subtitle}</p>
+                                )}
+                                {w.status !== "locked" && (
+                                    <Link
+                                        to={`/assessment/${w.wave}`}
+                                        data-testid={`profile-wave-cta-${w.wave}`}
+                                        className={`duo-button ${w.status === "completed" ? "duo-button-secondary" : "duo-button-primary"} profile-wave-btn`}
+                                        onClick={() => playNavTapSound()}
+                                    >
+                                        <span>{w.status === "completed" ? "View Summary" : "Start Check"}</span>
+                                        <ArrowRight size={14} />
+                                    </Link>
+                                )}
+                            </article>
+                        ))}
+                    </div>
+
+                    <form
+                        className="profile-cohort-form"
+                        onSubmit={async (event) => {
+                            event.preventDefault();
+                            const res = await saveLearnerClassCode(user, effectiveClassCodeInput);
+                            if (res.ok) {
+                                setClassCodeDraft(null);
+                                setClassCodeSavedMsg(res.classCode ? `Saved cohort code ${res.classCode}` : "Cleared cohort code");
+                                setTimeout(() => setClassCodeSavedMsg(""), 3000);
+                            }
+                        }}
+                    >
+                        <label>
+                            <span>Cohort / Class Code (Optional)</span>
+                            <input
+                                type="text"
+                                maxLength={24}
+                                placeholder="e.g. PHARM-2A"
+                                value={effectiveClassCodeInput}
+                                onChange={(e) => setClassCodeDraft(e.target.value)}
+                            />
+                        </label>
+                        <button type="submit" className="duo-button duo-button-secondary">Save Cohort Code</button>
+                        {classCodeSavedMsg && <span className="profile-cohort-saved" role="status">{classCodeSavedMsg}</span>}
+                    </form>
+                </section>
+            )}
+
+            {/* Audio & Sound Mixer */}
+            <section className="profile-section-block profile-audio-mixer-card" data-testid="profile-audio-mixer" aria-label="Audio and Sound Mixer">
+                <div className="profile-audio-mixer-header">
+                    <h2 className="profile-audio-mixer-title">Audio &amp; Sound Mixer</h2>
+                    <p className="profile-audio-mixer-sub">Adjust ambient music and sound effects independently.</p>
+                </div>
+                <AudioMixerControls variant="panel" />
+            </section>
 
             {/* Demo-mode-only utility controls (never rendered on live accounts) */}
             {IS_DEMO_MODE && (

@@ -1,4 +1,5 @@
-import { isCelebrationMuted } from "../utils/celebrationEffects.js";
+import { isCelebrationMuted, setCelebrationMuted, getSfxVolume, setSfxVolume } from "../utils/celebrationEffects.js";
+export { isCelebrationMuted as isSfxMuted, setCelebrationMuted as setSfxMuted, getSfxVolume, setSfxVolume };
 import { playStudioSfx } from "./sfxBankService.js";
 import { duckLegendaryBgm } from "./bgmService.js";
 import { getActiveDocumentThemeId, getThemeMedia } from "../config/themeMediaConfig.js";
@@ -79,13 +80,16 @@ export function playCorrectSound() {
 
         const now = ctx.currentTime;
 
+        const volScale = getSfxVolume();
+        if (volScale <= 0) return;
+
         // Note 1: C5 (523.25 Hz)
         const osc1 = ctx.createOscillator();
         const gain1 = ctx.createGain();
         osc1.type = "sine";
         osc1.frequency.setValueAtTime(523.25, now);
 
-        gain1.gain.setValueAtTime(0.18, now);
+        gain1.gain.setValueAtTime(0.18 * volScale, now);
         gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
 
         osc1.connect(gain1);
@@ -101,7 +105,7 @@ export function playCorrectSound() {
         osc2.type = "sine";
         osc2.frequency.setValueAtTime(659.25, now + 0.1);
 
-        gain2.gain.setValueAtTime(0.22, now + 0.1);
+        gain2.gain.setValueAtTime(0.22 * volScale, now + 0.1);
         gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
 
         osc2.connect(gain2);
@@ -354,9 +358,10 @@ function playThemeHtmlFallback(resolved, { gain, playbackRate = 1.0 } = {}) {
     try {
         const audio = new window.Audio(url);
         audio.preload = "auto";
-        audio.volume = Number.isFinite(Number(gain))
+        const baseVol = Number.isFinite(Number(gain))
             ? Math.max(0, Math.min(1, Number(gain)))
             : (resolved.meta.defaultGain ?? 0.58);
+        audio.volume = Math.max(0, Math.min(1, baseVol * getSfxVolume()));
         audio.playbackRate = Math.max(0.5, Math.min(2.0, Number(playbackRate) || 1.0));
         let stopped = false;
         const stop = () => {
@@ -450,9 +455,10 @@ export function playThemeSfx(
             gainNode = ctx.createGain();
             source.buffer = decoded;
             source.playbackRate.value = Math.max(0.5, Math.min(2.0, Number(playbackRate) || 1.0));
-            const targetGain = Number.isFinite(Number(gain))
+            const baseGain = Number.isFinite(Number(gain))
                 ? Math.max(0, Math.min(1, Number(gain)))
                 : (resolved.meta.defaultGain ?? 0.58);
+            const targetGain = Math.max(0, Math.min(1, baseGain * getSfxVolume()));
             gainNode.gain.setValueAtTime(targetGain, ctx.currentTime);
             source.connect(gainNode);
             gainNode.connect(ctx.destination);

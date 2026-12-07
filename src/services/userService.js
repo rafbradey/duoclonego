@@ -130,12 +130,66 @@ function pruneDailyActivity(activityMap) {
     const kept = {};
     keys.slice(-14).forEach((k) => {
         const stats = activityMap[k];
-        kept[k] = Object.fromEntries(["lessonsCompleted", "practiceSessions", "xpEarned", "npcsAssisted"].map((field) => {
+        const entry = Object.fromEntries(["lessonsCompleted", "practiceSessions", "xpEarned", "npcsAssisted"].map((field) => {
             const value = Number(stats?.[field]);
             return [field, Number.isFinite(value) ? Math.max(0, value) : 0];
         }));
+        if (stats?.dailyReviewCompleted) {
+            entry.dailyReviewCompleted = true;
+        }
+        kept[k] = entry;
     });
     return kept;
+}
+
+export function isDailyReviewCompletedToday(user, today = getLocalTodayDate()) {
+    if (!user) return false;
+    if (user?.daily_activity?.[today]?.dailyReviewCompleted) return true;
+    if (typeof localStorage !== "undefined" && user.id) {
+        try {
+            return localStorage.getItem(`lasa_daily_review_done_${user.id}_${today}`) === "true";
+        } catch {
+            return false;
+        }
+    }
+    return false;
+}
+
+export const SHOP_LOCK_TOOLTIP = "Complete Stage 1 and earn your first Diamond to unlock the Shop";
+
+function normalizeOptionalString(value) {
+    if (typeof value !== "string") return null;
+    const trimmed = value.trim();
+    return trimmed ? trimmed : null;
+}
+
+function normalizePlainBirthday(value) {
+    if (typeof value !== "string") return null;
+    const trimmed = value.trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? trimmed : null;
+}
+
+export function hasCompletedStage1(user) {
+    return Boolean(
+        Array.isArray(user?.completed_lessons)
+        && user.completed_lessons.some((id) => String(id).replace(/^lesson_/, "level_") === "level_001")
+    );
+}
+
+export function getEarnedDiamondsCount(user) {
+    if (!user) return 0;
+    const explicitEarned = Math.max(0, Number(user.earned_diamonds) || 0);
+    const bountiesEarned = Object.values(user.level_bounties_claimed || {})
+        .reduce((sum, val) => sum + Math.max(0, Number(val) || 0), 0);
+    const txEarned = (Array.isArray(user.reward_transactions) ? user.reward_transactions : [])
+        .reduce((sum, tx) => sum + Math.max(0, Number(tx?.diamondsAwarded ?? tx?.diamonds_awarded) || 0), 0);
+    const starImpliedEarned = Object.entries(user.level_stars || {})
+        .reduce((sum, [, stars]) => sum + (STAR_BOUNTIES[Math.min(4, Math.max(0, Number(stars) || 0))] || 0), 0);
+    return Math.max(explicitEarned, bountiesEarned + txEarned, starImpliedEarned);
+}
+
+export function isShopUnlocked(user) {
+    return Boolean(user && hasCompletedStage1(user) && getEarnedDiamondsCount(user) > 0);
 }
 
 /**
@@ -152,15 +206,30 @@ function normalizeUserData(raw) {
     const costumes = inventory(PILLY_COSTUMES_CATALOG, raw.owned_pilly_costumes);
     const borders = inventory(PROFILE_BORDERS_CATALOG, raw.owned_borders);
 
+    const firstName = normalizeOptionalString(raw.first_name);
+    const lastName = normalizeOptionalString(raw.last_name);
+    const birthday = normalizePlainBirthday(raw.birthday);
+    const assignedForm = raw.assigned_form === "A" || raw.assigned_form === "B" ? raw.assigned_form : null;
+    const preForm = ["A", "B", "C"].includes(raw.pre_form) ? raw.pre_form : null;
+    const postForm = ["A", "B", "C"].includes(raw.post_form) ? raw.post_form : null;
+    const classCode = normalizeOptionalString(raw.class_code);
+    const combinedFullName = [firstName, lastName].filter(Boolean).join(" ").trim();
     const rawDisplayName = String(raw.display_name || "").trim();
     const displayName = /^(pharmacy\s+student|pharmacy\s+intern)$/i.test(rawDisplayName)
         ? "Learner"
-        : (rawDisplayName || raw.username || raw.email?.split("@")[0] || "Learner");
+        : (rawDisplayName || combinedFullName || raw.username || raw.email?.split("@")[0] || "Learner");
 
     return {
         id: raw.id,
         email: raw.email || "",
         username: raw.username || raw.email?.split("@")[0] || "learner",
+        first_name: firstName,
+        last_name: lastName,
+        birthday,
+        assigned_form: assignedForm,
+        pre_form: preForm,
+        post_form: postForm,
+        class_code: classCode,
         display_name: displayName,
         role: raw.role === "admin" ? "admin" : "student",
         is_active: raw.is_active !== false,
@@ -171,6 +240,7 @@ function normalizeUserData(raw) {
         streak: typeof raw.streak === "number" ? raw.streak : 1,
         xp: leveling.totalXp,
         diamonds: typeof raw.diamonds === "number" ? raw.diamonds : 1200,
+        earned_diamonds: Math.max(0, Number(raw.earned_diamonds) || 0),
         streak_freeze_count: typeof raw.streak_freeze_count === "number" ? raw.streak_freeze_count : 0,
         last_active_date: raw.last_active_date || today,
         completed_lessons: Array.isArray(raw.completed_lessons) ? raw.completed_lessons : [],
@@ -223,6 +293,13 @@ const DEFAULT_GUEST_PROFILE = {
     id: SEED_USER.id || "demo_student",
     email: SEED_USER.email || "student@lasa-quest.local",
     username: SEED_USER.username || "lasa_learner",
+    first_name: SEED_USER.first_name ?? null,
+    last_name: SEED_USER.last_name ?? null,
+    birthday: SEED_USER.birthday ?? null,
+    assigned_form: SEED_USER.assigned_form ?? null,
+    pre_form: SEED_USER.pre_form ?? null,
+    post_form: SEED_USER.post_form ?? null,
+    class_code: SEED_USER.class_code ?? null,
     display_name: SEED_USER.display_name || "Learner",
     role: SEED_USER.role === "admin" ? "admin" : "student",
     is_active: SEED_USER.is_active !== false,
@@ -233,6 +310,7 @@ const DEFAULT_GUEST_PROFILE = {
     streak: typeof SEED_USER.streak === "number" ? SEED_USER.streak : 1,
     xp: typeof SEED_USER.xp === "number" ? SEED_USER.xp : 0,
     diamonds: typeof SEED_USER.diamonds === "number" ? SEED_USER.diamonds : 1200,
+    earned_diamonds: typeof SEED_USER.earned_diamonds === "number" ? SEED_USER.earned_diamonds : 0,
     streak_freeze_count: typeof SEED_USER.streak_freeze_count === "number" ? SEED_USER.streak_freeze_count : 0,
     last_active_date: SEED_USER.last_active_date || getLocalTodayDate(),
     completed_lessons: Array.isArray(SEED_USER.completed_lessons) ? SEED_USER.completed_lessons : [],
@@ -278,10 +356,23 @@ function loadPersistedGuestUser() {
     return mergeNarrativeCache(normalizeUserData(DEFAULT_GUEST_PROFILE));
 }
 
+const LOCAL_PROFILES_SNAPSHOT_KEY = "lasa_assessment_local_profiles_v1";
+
 function savePersistedUser(user) {
     if (typeof window !== "undefined" && window.localStorage && user) {
         try {
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+            if (user.id) {
+                const rawMap = window.localStorage.getItem(LOCAL_PROFILES_SNAPSHOT_KEY);
+                const map = rawMap ? JSON.parse(rawMap) : {};
+                if (map && typeof map === "object" && !Array.isArray(map)) {
+                    map[user.id] = {
+                        ...user,
+                        updated_at: new Date().toISOString()
+                    };
+                    window.localStorage.setItem(LOCAL_PROFILES_SNAPSHOT_KEY, JSON.stringify(map));
+                }
+            }
         } catch (e) {
             console.warn("Failed to persist user to localStorage:", e);
         }
@@ -313,11 +404,19 @@ function notifyUserUpdated(user) {
 async function fetchCloudProfile(authUser) {
     if (!authUser) return null;
 
+    const metaFirstName = normalizeOptionalString(authUser.user_metadata?.first_name);
+    const metaLastName = normalizeOptionalString(authUser.user_metadata?.last_name);
+    const metaBirthday = normalizePlainBirthday(authUser.user_metadata?.birthday);
+    const metaDerivedName = [metaFirstName, metaLastName].filter(Boolean).join(" ").trim();
+
     const baseAuthProfile = {
         id: authUser.id,
         email: authUser.email,
         username: authUser.user_metadata?.username || authUser.email?.split("@")[0] || "learner",
-        display_name: authUser.user_metadata?.display_name || authUser.user_metadata?.username || authUser.email?.split("@")[0] || "Learner",
+        first_name: metaFirstName,
+        last_name: metaLastName,
+        birthday: metaBirthday,
+        display_name: authUser.user_metadata?.display_name || metaDerivedName || authUser.user_metadata?.username || authUser.email?.split("@")[0] || "Learner",
         role: "student",
         is_active: true,
         avatar: authUser.user_metadata?.avatar || "default_male",
@@ -326,6 +425,7 @@ async function fetchCloudProfile(authUser) {
         hearts: MAX_HEARTS,
         streak: 1,
         diamonds: 1200,
+        earned_diamonds: 0,
         streak_freeze_count: 0,
         last_active_date: getLocalTodayDate(),
         completed_lessons: [],
@@ -362,7 +462,14 @@ async function fetchCloudProfile(authUser) {
 
         if (data && !error) {
             console.log("[DEBUG fetchCloudProfile] Supabase returned data.diamonds:", data.diamonds, "| full data keys:", Object.keys(data));
-            profile = normalizeUserData({ ...baseAuthProfile, ...data, is_cloud: true });
+            profile = normalizeUserData({
+                ...baseAuthProfile,
+                ...data,
+                first_name: data.first_name ?? baseAuthProfile.first_name,
+                last_name: data.last_name ?? baseAuthProfile.last_name,
+                birthday: data.birthday ?? baseAuthProfile.birthday,
+                is_cloud: true
+            });
         } else {
             // If row does not exist in profiles table yet, insert the initial record
             const { data: inserted, error: insertError } = await supabase
@@ -432,6 +539,10 @@ async function fetchCloudProfile(authUser) {
                     || localStorage.getItem("duoclongo_active_theme");
                 if (cachedEquipped && cachedEquipped !== "default") {
                     profile.equipped_theme = cachedEquipped;
+                }
+                const cachedEarned = Number(localStorage.getItem(`duoclongo_earned_diamonds_${authUser.id}`));
+                if (Number.isFinite(cachedEarned) && cachedEarned > 0) {
+                    profile.earned_diamonds = Math.max(profile.earned_diamonds || 0, cachedEarned);
                 }
             } catch {
                 // Ignore storage read errors
@@ -514,11 +625,19 @@ async function writeCloudProfile(user, authId) {
 
     try {
         const payload = {
+            first_name: user.first_name ?? null,
+            last_name: user.last_name ?? null,
+            birthday: user.birthday ?? null,
+            assigned_form: user.assigned_form ?? null,
+            pre_form: user.pre_form ?? null,
+            post_form: user.post_form ?? null,
+            class_code: user.class_code ?? null,
             level: user.level,
             hearts: user.hearts,
             streak: user.streak,
             xp: user.xp,
             diamonds: user.diamonds,
+            earned_diamonds: getEarnedDiamondsCount(user),
             streak_freeze_count: user.streak_freeze_count ?? 0,
             last_active_date: user.last_active_date || getLocalTodayDate(),
             completed_lessons: user.completed_lessons,
@@ -606,6 +725,7 @@ async function writeCloudProfile(user, authId) {
                 localStorage.removeItem(`duoclongo_equipped_theme_${userId}`);
                 localStorage.removeItem("duoclongo_active_theme");
             }
+            localStorage.setItem(`duoclongo_earned_diamonds_${userId}`, String(getEarnedDiamondsCount(user)));
         } catch {
             // Ignore storage write errors
         }
@@ -756,12 +876,14 @@ export async function updateUserProgress({
     heartsChange = 0,
     diamondsToAdd = 0,
     diamondsChange = 0,
+    excludeFromEarnedDiamonds = false,
     completedLessonId = null,
     completedNpcId = null,
     completedStoryboardId = null,
     mistakeToAdd = null,
     mistakeToRemove = null,
     practiceSessionCompleted = false,
+    dailyReviewCompleted = false,
     levelAttempt = null,
     claimedQuestsUpdate = null,
     rewardTransactionsUpdate = null,
@@ -806,6 +928,11 @@ export async function updateUserProgress({
         (practiceSessionCompleted ? 1 : 0);
 
     const netDiamondsChange = diamondsToAdd + diamondsChange;
+    const earnedDelta = excludeFromEarnedDiamonds ? 0 : Math.max(0, Number(diamondsToAdd) || 0);
+    const nextEarnedDiamonds = Math.max(
+        getEarnedDiamondsCount(currentUser),
+        (Number(currentUser.earned_diamonds) || 0) + earnedDelta
+    );
     const today = getLocalTodayDate();
 
     // Dynamically calculate streak transition when learner completes an activity
@@ -863,8 +990,16 @@ export async function updateUserProgress({
         lessonsCompleted: (todayRecord.lessonsCompleted || 0) + (completedLessonId ? 1 : 0),
         practiceSessions: (todayRecord.practiceSessions || 0) + (practiceSessionCompleted ? 1 : 0),
         xpEarned: (todayRecord.xpEarned || 0) + Math.max(0, Number(xpToAdd) || 0),
-        npcsAssisted: (todayRecord.npcsAssisted || 0) + (isNewNpc ? 1 : 0)
+        npcsAssisted: (todayRecord.npcsAssisted || 0) + (isNewNpc ? 1 : 0),
+        ...(todayRecord.dailyReviewCompleted || dailyReviewCompleted ? { dailyReviewCompleted: true } : {})
     };
+    if (dailyReviewCompleted && typeof localStorage !== "undefined" && currentUser?.id) {
+        try {
+            localStorage.setItem(`lasa_daily_review_done_${currentUser.id}_${today}`, "true");
+        } catch {
+            // Ignore storage write errors
+        }
+    }
     existingDailyMap[today] = updatedTodayRecord;
     const prunedDailyActivity = pruneDailyActivity(existingDailyMap);
 
@@ -887,6 +1022,7 @@ export async function updateUserProgress({
         xp: Math.max(0, (currentUser.xp || 0) + xpToAdd),
         hearts: Math.min(MAX_HEARTS, Math.max(0, (currentUser.hearts ?? MAX_HEARTS) + heartsChange)),
         diamonds: Math.max(0, (currentUser.diamonds ?? 1200) + netDiamondsChange),
+        earned_diamonds: nextEarnedDiamonds,
         streak: newStreak,
         streak_freeze_count: newFreezes,
         last_active_date: newLastActive,
@@ -1050,7 +1186,7 @@ export async function resetUserProgress() {
     const authId = currentAuthUser.id;
     return enqueueCloudWrite(async () => {
         if (currentAuthUser?.id !== authId) throw new Error("Your account changed. Please try again.");
-        const updates = { xp: 0, level: 1, hearts: MAX_HEARTS, streak: 1, diamonds: 1200,
+        const updates = { xp: 0, level: 1, hearts: MAX_HEARTS, streak: 1, diamonds: 1200, earned_diamonds: 0,
             completed_lessons: [], unlocked_badges: [], mistakes_queue: [], practice_sessions_completed: 0,
             srs_records: {}, level_stars: {}, level_bounties_claimed: {}, ...defaultCustomizationState(),
             has_completed_onboarding: false, seen_narrative_beats: [], seen_guides: {}, seen_lasa_pairs: [], updated_at: new Date().toISOString() };
@@ -1062,6 +1198,7 @@ export async function resetUserProgress() {
         if (typeof localStorage !== "undefined") {
             localStorage.removeItem(`duoclongo_level_stars_${authId}`);
             localStorage.removeItem(`duoclongo_level_bounties_${authId}`);
+            localStorage.removeItem(`duoclongo_earned_diamonds_${authId}`);
         }
         return user;
     });
@@ -1222,6 +1359,10 @@ export async function claimQuestReward({
                     ...currentUser,
                     xp: Math.max(0, (Number(currentUser.xp) || 0) + txEntry.xpAwarded),
                     diamonds: Math.max(0, (currentUser.diamonds ?? 1200) + txEntry.diamondsAwarded),
+                    earned_diamonds: Math.max(
+                        getEarnedDiamondsCount(currentUser),
+                        (Number(currentUser.earned_diamonds) || 0) + Math.max(0, txEntry.diamondsAwarded)
+                    ),
                     completed_npcs: mergedNpcs,
                     claimed_quests: mergedClaims,
                     daily_activity: pruneDailyActivity(existingDaily),
@@ -1259,11 +1400,18 @@ export async function claimQuestReward({
                 for (const field of ["lessonsCompleted", "practiceSessions", "xpEarned", "npcsAssisted"]) {
                     merged[field] = (Number(merged[field]) || 0) + (Number(stats[field]) || 0) - (Number(previous[field]) || 0);
                 }
+                if (merged.dailyReviewCompleted || stats.dailyReviewCompleted || previous.dailyReviewCompleted) {
+                    merged.dailyReviewCompleted = true;
+                }
                 dailyActivity[day] = merged;
             }
             currentUser = normalizeUserData({ ...currentUser, ...data,
                 xp: data.xp + currentUser.xp - before.xp,
                 diamonds: data.diamonds + currentUser.diamonds - before.diamonds,
+                earned_diamonds: Math.max(
+                    getEarnedDiamondsCount(currentUser),
+                    (Number(data.earned_diamonds ?? currentUser.earned_diamonds) || 0) + Math.max(0, txEntry.diamondsAwarded)
+                ),
                 daily_activity: dailyActivity,
                 reward_transactions: [...(currentUser.reward_transactions || []), txEntry], is_cloud: true });
             savePersistedUser(currentUser);
@@ -1534,6 +1682,11 @@ export function resetDemoUserProgress() {
                 window.localStorage.removeItem(`duoclongo_owned_themes_${currentUser.id}`);
                 window.localStorage.removeItem(`duoclongo_equipped_theme_${currentUser.id}`);
                 window.localStorage.removeItem(`duoclongo_claimed_quests_${currentUser.id}`);
+                window.localStorage.removeItem(`duoclongo_earned_diamonds_${currentUser.id}`);
+                const prefix = `lasa_daily_review_done_${currentUser.id}_`;
+                Object.keys(window.localStorage).forEach((key) => {
+                    if (key.startsWith(prefix)) window.localStorage.removeItem(key);
+                });
             }
         } catch {
             // Ignore storage write errors
@@ -1739,16 +1892,31 @@ export async function markLasaPairsSeen(pairIds = []) {
     });
 }
 
-// Preserve the rest of the profile while migrations 04, 05 and/or 08 are pending.
+// Preserve the rest of the profile while migrations 04, 05, 08 and/or 10 are pending.
 async function updateCompatibleProfile(payload, authId) {
     const compatible = { ...payload };
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 8; attempt++) {
         const result = await supabase.from("profiles").update(compatible).eq("id", authId);
         if (!result.error) return result;
-        if (/seen_lasa_pairs/i.test(result.error.message || "") && "seen_lasa_pairs" in compatible
-            && (["42703", "PGRST204"].includes(result.error.code) || /column|schema cache/i.test(result.error.message || ""))) delete compatible.seen_lasa_pairs;
-        else if (/seen_guides/i.test(result.error.message || "") && "seen_guides" in compatible) delete compatible.seen_guides;
-        else if (isNarrativeColumnMissing(result.error) && "has_completed_onboarding" in compatible) {
+        const msg = result.error.message || "";
+        const isMissingCol = ["42703", "PGRST204"].includes(result.error.code) || /column|schema cache/i.test(msg);
+        if (isMissingCol && /first_name|last_name|birthday|earned_diamonds/i.test(msg)
+            && ("first_name" in compatible || "last_name" in compatible || "birthday" in compatible || "earned_diamonds" in compatible)) {
+            delete compatible.first_name;
+            delete compatible.last_name;
+            delete compatible.birthday;
+            delete compatible.earned_diamonds;
+        } else if (isMissingCol && /assigned_form|pre_form|post_form|class_code/i.test(msg)
+            && ("assigned_form" in compatible || "pre_form" in compatible || "post_form" in compatible || "class_code" in compatible)) {
+            delete compatible.assigned_form;
+            delete compatible.pre_form;
+            delete compatible.post_form;
+            delete compatible.class_code;
+        } else if (/seen_lasa_pairs/i.test(msg) && "seen_lasa_pairs" in compatible && isMissingCol) {
+            delete compatible.seen_lasa_pairs;
+        } else if (/seen_guides/i.test(msg) && "seen_guides" in compatible) {
+            delete compatible.seen_guides;
+        } else if (isNarrativeColumnMissing(result.error) && "has_completed_onboarding" in compatible) {
             delete compatible.has_completed_onboarding;
             delete compatible.seen_narrative_beats;
         } else return result;

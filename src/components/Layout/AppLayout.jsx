@@ -5,23 +5,33 @@ import { getPillyAsset } from "../../config/pillyAssets.js";
 import AppIcon from "../icons/AppIcon.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { resetActiveZone, getActiveZoneSnapshot } from "../../services/zoneRouteService.js";
-import { isSfxMuted, setSfxMuted, playNavTapSound, playQuestClaimSound } from "../../utils/uiSfx.js";
+import { isSfxMuted, playNavTapSound, playQuestClaimSound } from "../../utils/uiSfx.js";
+import { isBgmMuted } from "../../services/bgmService.js";
+import AudioMixerControls from "../AudioMixer/AudioMixerControls.jsx";
 import { launchMiniConfetti } from "../../utils/celebrationEffects.js";
-import { triggerDiamondFly, getDiamondBurstCount } from "../../utils/diamondFly.js";
+import {
+    triggerDiamondFly,
+    getDiamondBurstCount,
+    triggerXpFly,
+    getXpBurstCount,
+    DIAMOND_FLY_EVENT,
+    XP_FLY_EVENT,
+    REWARD_FLY_ARRIVE_EVENT
+} from "../../utils/diamondFly.js";
 import useTransientFeedback from "../../hooks/useTransientFeedback.js";
 import { getLevelProgress } from "../../services/levelingService.js";
 import LevelUpToast from "../LevelUpToast/LevelUpToast.jsx";
 import { useLocalToday } from "../../hooks/useLocalToday.js";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Outlet, Link, useLocation, useNavigate } from "react-router";
-import { Menu, X, ArrowRight } from "lucide-react";
+import { X, ArrowRight, Compass } from "lucide-react";
 import Sidebar from "../Sidebar/Sidebar.jsx";
 import MobileNav from "../MobileNav/MobileNav.jsx";
 import FirstDiamondShopNudge, {
     hasSeenFirstDiamondShopGuide,
     markFirstDiamondShopGuideSeen
 } from "../ShopNudge/FirstDiamondShopNudge.jsx";
-import { getCurrentUser, claimQuestReward } from "../../services/userService.js";
+import { getCurrentUser, claimQuestReward, isShopUnlocked, SHOP_LOCK_TOOLTIP } from "../../services/userService.js";
 import { getAllQuests, getHudActiveQuests } from "../../services/questService.js";
 import "./AppLayout.css";
 
@@ -37,15 +47,49 @@ function AppLayout() {
     }, [zoneOwner, zoneAuth.isLoading, zoneAuth.status]);
 
     const [sfxMuted, setSfxMutedState] = useState(isSfxMuted);
+    const [bgmMuted, setBgmMutedState] = useState(isBgmMuted);
+    const [isAudioMixerOpen, setIsAudioMixerOpen] = useState(false);
+    const audioMixerPopoverRef = useRef(null);
+    const audioMixerDesktopTriggerRef = useRef(null);
+    const audioMixerMobileTriggerRef = useRef(null);
     const [recentlyClaimedKey, pulseClaimed] = useTransientFeedback(1400);
     const lastClaimRectRef = useRef(null);
     useEffect(() => {
-        const sync = () => setSfxMutedState(isSfxMuted());
-        window.addEventListener("duoclongo:sfx-mute-changed", sync); window.addEventListener("storage", sync);
-        return () => { window.removeEventListener("duoclongo:sfx-mute-changed", sync); window.removeEventListener("storage", sync); };
+        const sync = () => {
+            setSfxMutedState(isSfxMuted());
+            setBgmMutedState(isBgmMuted());
+        };
+        window.addEventListener("duoclongo:sfx-mute-changed", sync);
+        window.addEventListener("duoclongo:audio-mixer-changed", sync);
+        window.addEventListener("storage", sync);
+        return () => {
+            window.removeEventListener("duoclongo:sfx-mute-changed", sync);
+            window.removeEventListener("duoclongo:audio-mixer-changed", sync);
+            window.removeEventListener("storage", sync);
+        };
     }, []);
-    const toggleSfx = () => { const muted = !isSfxMuted(); setSfxMuted(muted); if (!muted) playNavTapSound({ forceUnmuted: true }); };
-    const sfxToggle = (mobile) => <button type="button" className={mobile ? "mobile-sfx-toggle-btn" : "desktop-hud-sfx-btn"} aria-pressed={sfxMuted} aria-label={sfxMuted ? "Unmute sound effects" : "Mute sound effects"} title={sfxMuted ? "SFX Muted — Click to unmute" : "SFX On — Click to mute"} onClick={toggleSfx}>{sfxMuted ? <AppIcon name="sound-off" size={mobile ? 17 : 15} /> : <AppIcon name="sound-on" size={mobile ? 17 : 15} />}</button>;
+    const allAudioMuted = sfxMuted && bgmMuted;
+    const toggleAudioMixer = () => {
+        playNavTapSound();
+        setIsDesktopQuestsOpen(false);
+        setIsMobileQuestsOpen(false);
+        setIsAudioMixerOpen((open) => !open);
+    };
+    const sfxToggle = (mobile) => (
+        <button
+            ref={mobile ? audioMixerMobileTriggerRef : audioMixerDesktopTriggerRef}
+            type="button"
+            data-testid={mobile ? "mobile-audio-mixer-btn" : "desktop-audio-mixer-btn"}
+            className={`${mobile ? "mobile-sfx-toggle-btn" : "desktop-hud-sfx-btn"}${isAudioMixerOpen ? " active" : ""}`}
+            aria-expanded={isAudioMixerOpen}
+            aria-controls="hud-audio-mixer-popover"
+            aria-label="Audio and sound mixer"
+            title={allAudioMuted ? "Audio Muted — Open Audio Mixer" : "Audio Mixer (Music & SFX)"}
+            onClick={toggleAudioMixer}
+        >
+            {allAudioMuted || sfxMuted ? <AppIcon name="sound-off" size={mobile ? 17 : 15} /> : <AppIcon name="sound-on" size={mobile ? 17 : 15} />}
+        </button>
+    );
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isMobileQuestsOpen, setIsMobileQuestsOpen] = useState(false);
     const [isDesktopQuestsOpen, setIsDesktopQuestsOpen] = useState(false);
@@ -53,12 +97,32 @@ function AppLayout() {
     const desktopQuestsTriggerRef = useRef(null);
     const mobileQuestsPopoverRef = useRef(null);
     const mobileQuestsTriggerRef = useRef(null);
+    const mainViewportRef = useRef(null);
+    const [isHudScrolledHidden, setIsHudScrolledHidden] = useState(false);
+    const [hudRewardReveal, setHudRewardReveal] = useState(false);
+    const hudRevealTimerRef = useRef(0);
     const [claimingKey, setClaimingKey] = useState(null);
     const [user, setUser] = useState(null);
     const [showFirstDiamondNudge, setShowFirstDiamondNudge] = useState(false);
-    const prevDiamondsRef = useRef({ userId: null, diamonds: null });
+    const prevShopStateRef = useRef({ userId: null, unlocked: null });
+    const [displayedDiamonds, setDisplayedDiamonds] = useState(null);
+    const [displayedXp, setDisplayedXp] = useState(null);
+    const [diamondRolling, setDiamondRolling] = useState(false);
+    const [xpRolling, setXpRolling] = useState(false);
+    const [levelUpPulsing, setLevelUpPulsing] = useState(false);
+    const [suppressXpBarTransition, setSuppressXpBarTransition] = useState(false);
+
+    const hudAnimRef = useRef({
+        userId: null,
+        diamond: { current: null, target: null, rafId: 0, waitTimer: 0 },
+        xp: { current: null, target: null, rafId: 0, waitTimer: 0 }
+    });
+    const prevDisplayedLevelRef = useRef(null);
+    const levelPulseTimerRef = useRef(0);
     const today = useLocalToday();
-    const leveling = getLevelProgress(user?.xp);
+    const effectiveXp = displayedXp ?? user?.xp ?? 0;
+    const effectiveDiamonds = displayedDiamonds ?? user?.diamonds ?? 0;
+    const leveling = getLevelProgress(Math.round(effectiveXp));
     const location = useLocation();
     const navigate = useNavigate();
     const openMapTool = (tool) => {
@@ -68,10 +132,13 @@ function AppLayout() {
     };
     const isLearnMap = location.pathname === "/learn";
     const isAdminRoute = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
+    const isInventoryRoute = location.pathname.startsWith("/inventory");
 
     const [prevPath, setPrevPath] = useState(location.pathname);
     if (prevPath !== location.pathname) {
         setPrevPath(location.pathname);
+        if (isHudScrolledHidden) setIsHudScrolledHidden(false);
+        if (isAudioMixerOpen) setIsAudioMixerOpen(false);
         if (isDesktopQuestsOpen) setIsDesktopQuestsOpen(false);
         if (isDrawerOpen) {
             setIsDrawerOpen(false);
@@ -82,28 +149,29 @@ function AppLayout() {
     }
 
     useEffect(() => {
-        const closeOverlays = () => { setIsDrawerOpen(false); setIsMobileQuestsOpen(false); setIsDesktopQuestsOpen(false); };
+        const closeOverlays = () => { setIsDrawerOpen(false); setIsMobileQuestsOpen(false); setIsDesktopQuestsOpen(false); setIsAudioMixerOpen(false); };
         window.addEventListener("duoclongo:onboarding-started", closeOverlays);
         return () => window.removeEventListener("duoclongo:onboarding-started", closeOverlays);
     }, []);
 
     useEffect(() => {
-        window.dispatchEvent(new CustomEvent("duoclongo:layout-overlay", { detail: { open: isDrawerOpen || isMobileQuestsOpen || isDesktopQuestsOpen } }));
-    }, [isDrawerOpen, isMobileQuestsOpen, isDesktopQuestsOpen]);
+        window.dispatchEvent(new CustomEvent("duoclongo:layout-overlay", { detail: { open: isDrawerOpen || isMobileQuestsOpen || isDesktopQuestsOpen || isAudioMixerOpen } }));
+    }, [isDrawerOpen, isMobileQuestsOpen, isDesktopQuestsOpen, isAudioMixerOpen]);
 
-    // Close drawer / mobile quests popover on Escape key
+    // Close drawer / mobile quests / audio mixer popovers on Escape key
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.key === "Escape") {
-                if (isDrawerOpen || isMobileQuestsOpen || isDesktopQuestsOpen) playNavTapSound();
+                if (isDrawerOpen || isMobileQuestsOpen || isDesktopQuestsOpen || isAudioMixerOpen) playNavTapSound();
                 if (isDesktopQuestsOpen) setIsDesktopQuestsOpen(false);
                 if (isDrawerOpen) setIsDrawerOpen(false);
                 if (isMobileQuestsOpen) setIsMobileQuestsOpen(false);
+                if (isAudioMixerOpen) setIsAudioMixerOpen(false);
             }
         };
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [isDrawerOpen, isMobileQuestsOpen, isDesktopQuestsOpen]);
+    }, [isDrawerOpen, isMobileQuestsOpen, isDesktopQuestsOpen, isAudioMixerOpen]);
 
     useEffect(() => {
         if (!isDrawerOpen) return;
@@ -112,9 +180,9 @@ function AppLayout() {
         return () => { document.body.style.overflow = previousOverflow; };
     }, [isDrawerOpen]);
 
-    // Close Active Quests popovers on outside click / touch
+    // Close Active Quests & Audio Mixer popovers on outside click / touch
     useEffect(() => {
-        if (!isDesktopQuestsOpen && !isMobileQuestsOpen) return;
+        if (!isDesktopQuestsOpen && !isMobileQuestsOpen && !isAudioMixerOpen) return;
         const handleOutsidePointer = (event) => {
             const target = event.target;
             if (
@@ -131,6 +199,14 @@ function AppLayout() {
             ) {
                 setIsMobileQuestsOpen(false);
             }
+            if (
+                isAudioMixerOpen &&
+                !audioMixerPopoverRef.current?.contains(target) &&
+                !audioMixerDesktopTriggerRef.current?.contains(target) &&
+                !audioMixerMobileTriggerRef.current?.contains(target)
+            ) {
+                setIsAudioMixerOpen(false);
+            }
         };
         document.addEventListener("mousedown", handleOutsidePointer);
         document.addEventListener("touchstart", handleOutsidePointer, { passive: true });
@@ -138,7 +214,7 @@ function AppLayout() {
             document.removeEventListener("mousedown", handleOutsidePointer);
             document.removeEventListener("touchstart", handleOutsidePointer);
         };
-    }, [isDesktopQuestsOpen, isMobileQuestsOpen]);
+    }, [isDesktopQuestsOpen, isMobileQuestsOpen, isAudioMixerOpen]);
 
     useEffect(() => {
         const media = window.matchMedia?.("(min-width: 769px)");
@@ -150,30 +226,76 @@ function AppLayout() {
         return () => media?.removeEventListener("change", syncViewportQuests);
     }, []);
 
-    // Load and listen to user updates for mobile header stats
+    // Smoothly hide floating Top HUD ONLY on /inventory when scrolling past the initial top bar (> 48px)
+    useEffect(() => {
+        if (!isInventoryRoute) {
+            queueMicrotask(() => setIsHudScrolledHidden(false));
+            return undefined;
+        }
+        let rafId = 0;
+        const evaluateScroll = () => {
+            rafId = 0;
+            const winY = window.scrollY || document.documentElement?.scrollTop || 0;
+            const mainY = mainViewportRef.current?.scrollTop || 0;
+            const scrollTop = Math.max(winY, mainY);
+            setIsHudScrolledHidden(scrollTop > 48);
+        };
+        const onScroll = () => {
+            if (!rafId) rafId = requestAnimationFrame(evaluateScroll);
+        };
+        evaluateScroll();
+        window.addEventListener("scroll", onScroll, { passive: true });
+        const mainEl = mainViewportRef.current;
+        mainEl?.addEventListener("scroll", onScroll, { passive: true });
+        return () => {
+            if (rafId) cancelAnimationFrame(rafId);
+            window.removeEventListener("scroll", onScroll);
+            mainEl?.removeEventListener("scroll", onScroll);
+        };
+    }, [isInventoryRoute, location.pathname]);
+
+    // Temporarily reveal the Top HUD whenever a fly-to-HUD Diamond/XP reward animation fires
+    useEffect(() => {
+        const revealForReward = () => {
+            setHudRewardReveal(true);
+            window.clearTimeout(hudRevealTimerRef.current);
+            hudRevealTimerRef.current = window.setTimeout(() => {
+                setHudRewardReveal(false);
+            }, 1850);
+        };
+        window.addEventListener(DIAMOND_FLY_EVENT, revealForReward);
+        window.addEventListener(XP_FLY_EVENT, revealForReward);
+        return () => {
+            window.removeEventListener(DIAMOND_FLY_EVENT, revealForReward);
+            window.removeEventListener(XP_FLY_EVENT, revealForReward);
+            window.clearTimeout(hudRevealTimerRef.current);
+        };
+    }, []);
+
+    // Load and listen to user updates for mobile header stats & Shop unlock transition nudge
     useEffect(() => {
         let isMounted = true;
-        const getZeroDiamondsKey = (userId) => `lasa_zero_diamonds_seen_${userId || "guest"}`;
+        const getLockedStateKey = (userId) => `lasa_shop_was_locked_${userId || "guest"}`;
         const applyUserSnapshot = (nextUser) => {
             if (!isMounted || !nextUser) return;
-            const nextDiamonds = Number(nextUser.diamonds ?? 0);
-            const prev = prevDiamondsRef.current;
-            const zeroKey = getZeroDiamondsKey(nextUser.id);
-            let sawZeroInSession = false;
+            const shopNowUnlocked = isShopUnlocked(nextUser);
+            const prev = prevShopStateRef.current;
+            const lockedKey = getLockedStateKey(nextUser.id);
+            let sawLockedInSession = false;
             try {
-                if (nextDiamonds === 0) {
-                    window.sessionStorage?.setItem(zeroKey, "true");
+                if (!shopNowUnlocked) {
+                    window.sessionStorage?.setItem(lockedKey, "true");
                 }
-                sawZeroInSession = window.sessionStorage?.getItem(zeroKey) === "true";
+                sawLockedInSession = window.sessionStorage?.getItem(lockedKey) === "true";
             } catch { /* ignore */ }
             if (
-                nextDiamonds > 0 &&
+                shopNowUnlocked &&
                 !hasSeenFirstDiamondShopGuide() &&
-                ((prev.userId === nextUser.id && prev.diamonds === 0) || sawZeroInSession)
+                ((prev.userId === nextUser.id && prev.unlocked === false) || sawLockedInSession)
             ) {
                 setShowFirstDiamondNudge(true);
             }
-            prevDiamondsRef.current = { userId: nextUser.id, diamonds: nextDiamonds };
+            prevShopStateRef.current = { userId: nextUser.id, unlocked: shopNowUnlocked };
             setUser(nextUser);
         };
 
@@ -201,6 +323,144 @@ function AppLayout() {
         };
     }, []);
 
+    // Synchronized smooth count-up for HUD Diamonds & XP (triggered on particle arrival or fallback)
+    useEffect(() => {
+        if (!user) return undefined;
+        const anim = hudAnimRef.current;
+        const nextDiamonds = Number(user.diamonds ?? 0);
+        const nextXp = Number(user.xp ?? 0);
+        const reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+
+        const startCountUp = (kind) => {
+            const slot = anim[kind];
+            window.clearTimeout(slot.waitTimer);
+            slot.waitTimer = 0;
+            cancelAnimationFrame(slot.rafId);
+
+            const fromVal = slot.current ?? slot.target ?? 0;
+            const toVal = slot.target ?? fromVal;
+            if (fromVal === toVal) return;
+
+            if (reducedMotion || toVal < fromVal) {
+                slot.current = toVal;
+                if (kind === "diamond") {
+                    setDisplayedDiamonds(toVal);
+                    setDiamondRolling(false);
+                } else {
+                    setDisplayedXp(toVal);
+                    setXpRolling(false);
+                }
+                return;
+            }
+
+            if (kind === "diamond") setDiamondRolling(true);
+            else setXpRolling(true);
+
+            const durationMs = 550;
+            const startedAt = performance.now();
+            const step = (now) => {
+                const rawT = Math.min(1, (now - startedAt) / durationMs);
+                const eased = 1 - Math.pow(1 - rawT, 3); // easeOutCubic
+                const val = rawT >= 1 ? toVal : Math.round(fromVal + (toVal - fromVal) * eased);
+                slot.current = val;
+                if (kind === "diamond") setDisplayedDiamonds(val);
+                else setDisplayedXp(val);
+
+                if (rawT < 1) {
+                    slot.rafId = requestAnimationFrame(step);
+                } else {
+                    slot.rafId = 0;
+                    if (kind === "diamond") setDiamondRolling(false);
+                    else setXpRolling(false);
+                }
+            };
+            slot.rafId = requestAnimationFrame(step);
+        };
+
+        const isNewAccount = anim.userId !== user.id;
+        if (isNewAccount) {
+            anim.userId = user.id;
+            for (const kind of ["diamond", "xp"]) {
+                window.clearTimeout(anim[kind].waitTimer);
+                cancelAnimationFrame(anim[kind].rafId);
+                anim[kind].waitTimer = 0;
+                anim[kind].rafId = 0;
+            }
+            anim.diamond.current = nextDiamonds;
+            anim.diamond.target = nextDiamonds;
+            anim.xp.current = nextXp;
+            anim.xp.target = nextXp;
+            queueMicrotask(() => {
+                setDisplayedDiamonds(nextDiamonds);
+                setDisplayedXp(nextXp);
+                setDiamondRolling(false);
+                setXpRolling(false);
+            });
+        } else {
+            if (nextDiamonds !== anim.diamond.target) {
+                anim.diamond.target = nextDiamonds;
+                if (nextDiamonds < (anim.diamond.current ?? nextDiamonds) || reducedMotion) {
+                    startCountUp("diamond");
+                } else {
+                    window.clearTimeout(anim.diamond.waitTimer);
+                    // Wait for first flying diamond particle to reach the HUD, with safe fallback
+                    anim.diamond.waitTimer = window.setTimeout(() => startCountUp("diamond"), 560);
+                }
+            }
+            if (nextXp !== anim.xp.target) {
+                anim.xp.target = nextXp;
+                if (nextXp < (anim.xp.current ?? nextXp) || reducedMotion) {
+                    startCountUp("xp");
+                } else {
+                    window.clearTimeout(anim.xp.waitTimer);
+                    anim.xp.waitTimer = window.setTimeout(() => startCountUp("xp"), 560);
+                }
+            }
+        }
+
+        const handleArrival = (event) => {
+            const kind = event.detail?.kind === "xp" ? "xp" : "diamond";
+            const slot = anim[kind];
+            if (slot.target !== null && slot.current !== null && slot.target > slot.current) {
+                startCountUp(kind);
+            }
+        };
+
+        window.addEventListener(REWARD_FLY_ARRIVE_EVENT, handleArrival);
+        return () => {
+            window.removeEventListener(REWARD_FLY_ARRIVE_EVENT, handleArrival);
+        };
+    }, [user]);
+
+    useEffect(() => {
+        const anim = hudAnimRef.current;
+        return () => {
+            window.clearTimeout(anim.diamond.waitTimer);
+            window.clearTimeout(anim.xp.waitTimer);
+            window.clearTimeout(levelPulseTimerRef.current);
+            cancelAnimationFrame(anim.diamond.rafId);
+            cancelAnimationFrame(anim.xp.rafId);
+        };
+    }, []);
+
+    // Handle smooth XP bar rollover & Lv. badge pulse when crossing a level boundary
+    useEffect(() => {
+        const prevLevel = prevDisplayedLevelRef.current;
+        if (prevLevel !== null && leveling.level > prevLevel) {
+            queueMicrotask(() => {
+                setSuppressXpBarTransition(true);
+                setLevelUpPulsing(true);
+            });
+            const frame = requestAnimationFrame(() => setSuppressXpBarTransition(false));
+            window.clearTimeout(levelPulseTimerRef.current);
+            levelPulseTimerRef.current = window.setTimeout(() => setLevelUpPulsing(false), 680);
+            prevDisplayedLevelRef.current = leveling.level;
+            return () => cancelAnimationFrame(frame);
+        }
+        prevDisplayedLevelRef.current = leveling.level;
+        return undefined;
+    }, [leveling.level]);
+
     const mobileQuestSummary = useMemo(() => getAllQuests(user, today), [user, today]);
     const mobileActiveQuests = useMemo(() => {
         const active = getHudActiveQuests(user, 5, today);
@@ -209,6 +469,17 @@ function AppLayout() {
     }, [user, today, recentlyClaimedKey, mobileQuestSummary]);
 
     const activeUnclaimedCount = mobileQuestSummary.all.filter((quest) => !quest.isClaimed).length;
+    const shopLocked = Boolean(user && !isShopUnlocked(user));
+    const hudHidden = isInventoryRoute && isHudScrolledHidden && !hudRewardReveal && !isDesktopQuestsOpen && !isMobileQuestsOpen && !isAudioMixerOpen && !isDrawerOpen;
+
+    useEffect(() => {
+        if (typeof document !== "undefined") {
+            document.documentElement.dataset.hudHidden = hudHidden ? "true" : "false";
+        }
+        if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("duoclongo:hud-scroll-state", { detail: { hidden: hudHidden } }));
+        }
+    }, [hudHidden]);
 
     const handleMobileQuestClaim = async (quest) => {
         if (claimingKey || !quest?.canClaim) return;
@@ -228,6 +499,9 @@ function AppLayout() {
                 if (quest.diamondsReward > 0) {
                     triggerDiamondFly({ fromRect: origin, count: getDiamondBurstCount(quest.diamondsReward), diamonds: quest.diamondsReward });
                 }
+                if (quest.xpReward > 0) {
+                    triggerXpFly({ fromRect: origin, count: getXpBurstCount(quest.xpReward), xp: quest.xpReward });
+                }
                 pulseClaimed(quest.rewardKey);
             }
         } catch (err) {
@@ -246,58 +520,129 @@ function AppLayout() {
             </div>
 
             {/* Mobile Header HUD (visible only on <= 768px) */}
-            <header className="app-mobile-header" aria-label="Mobile HUD Header">
+            <header className={`app-mobile-header${hudHidden ? " is-scrolled-hidden" : ""}`} aria-label="Mobile HUD Header">
+                {isAdminRoute ? (
+                    <div className="mobile-admin-bar">
+                        <Link to="/admin" className="mobile-brand-link" aria-label="Admin Workshop">
+                            <img src={emblemWorkshopCrest} alt="" aria-hidden="true" className="mobile-admin-crest" />
+                            <span className="mobile-brand-title">Admin Workshop</span>
+                        </Link>
+                        <Link to="/learn" className="mobile-admin-exit-pill" onClick={() => playNavTapSound()}>
+                            <span>Map</span>
+                            <ArrowRight size={14} />
+                        </Link>
+                    </div>
+                ) : (
+                    <div data-onboarding-target="mobile-hud-stats" className="mobile-header-stats">
+                        <Link
+                            to="/profile"
+                            data-hud-xp
+                            data-testid="mobile-rank-xp-capsule"
+                            className={`mobile-level-pill${xpRolling ? " hud-counter-rolling" : ""}${levelUpPulsing ? " hud-level-up-pulse" : ""}`}
+                            title={`Lv. ${leveling.level} · ${leveling.title} — ${leveling.xpIntoLevel}/${leveling.xpRequiredForNext} XP`}
+                        >
+                            <span className="mobile-level-top">
+                                <span className="mobile-level-rank">
+                                    <span className="mobile-level-crest" aria-hidden="true">
+                                        <AppIcon name="badge" size={11} />
+                                    </span>
+                                    <strong className="mobile-level-num">Lv. {leveling.level}</strong>
+                                </span>
+                                <span className="mobile-level-xp-text">{leveling.xpIntoLevel}/{leveling.xpRequiredForNext}</span>
+                            </span>
+                            <span
+                                className="mobile-xp-track"
+                                role="progressbar"
+                                aria-label="Player level XP"
+                                aria-valuemin={0}
+                                aria-valuemax={leveling.xpRequiredForNext}
+                                aria-valuenow={leveling.xpIntoLevel}
+                            >
+                                <span
+                                    className={`mobile-xp-fill${suppressXpBarTransition ? " is-instant" : ""}`}
+                                    style={{ width: `${leveling.progressPct}%` }}
+                                />
+                            </span>
+                        </Link>
+
+                        <div className="mobile-stat-capsules" data-testid="mobile-unified-stat-pill">
+                            <div className="mobile-stat-item streak" title="Current Day Streak">
+                                <AppIcon name="streak" size={14} className="mobile-stat-icon-streak" />
+                                <span className="mobile-stat-value">{user?.streak ?? 0}</span>
+                            </div>
+                            <span className="mobile-stat-divider" aria-hidden="true" />
+                            <Link
+                                to={shopLocked ? "#" : "/shop"}
+                                onClick={(e) => { if (shopLocked) e.preventDefault(); }}
+                                aria-disabled={shopLocked || undefined}
+                                className={`mobile-stat-item hearts${shopLocked ? " is-shop-locked" : ""}${(user?.hearts ?? 5) <= 1 ? " is-low-hearts" : ""}`}
+                                title={shopLocked ? SHOP_LOCK_TOOLTIP : "Hearts Remaining — Tap to Visit Shop"}
+                            >
+                                <AppIcon name="heart" size={14} className="mobile-stat-icon-heart" />
+                                <span className="mobile-stat-value">{user?.hearts ?? 5}/5</span>
+                            </Link>
+                            <span className="mobile-stat-divider" aria-hidden="true" />
+                            <Link
+                                to={shopLocked ? "#" : "/shop"}
+                                onClick={(e) => { if (shopLocked) e.preventDefault(); }}
+                                aria-disabled={shopLocked || undefined}
+                                data-hud-diamonds
+                                className={`mobile-stat-item diamonds${shopLocked ? " is-shop-locked" : ""}${diamondRolling ? " hud-counter-rolling" : ""}`}
+                                title={shopLocked ? SHOP_LOCK_TOOLTIP : "Diamonds Available — Tap to Visit Shop"}
+                            >
+                                <AppIcon name="diamond" size={14} className="mobile-stat-icon-diamond" />
+                                <span className="mobile-stat-value">{effectiveDiamonds.toLocaleString()}</span>
+                            </Link>
+                        </div>
+
+                        <div className="mobile-hud-actions">
+                            {sfxToggle(true)}
+                            <button
+                                ref={mobileQuestsTriggerRef}
+                                type="button"
+                                className={`mobile-quests-toggle-btn ${isMobileQuestsOpen ? "active" : ""}`}
+                                onClick={() => {
+                                    playNavTapSound();
+                                    setIsAudioMixerOpen(false);
+                                    setIsMobileQuestsOpen((prev) => !prev);
+                                }}
+                                aria-label="Toggle Active Quests HUD"
+                                aria-expanded={isMobileQuestsOpen}
+                                aria-controls="mobile-quests-popover"
+                                title="Active Quests"
+                            >
+                                <AppIcon name="quests" size={16} />
+                                {mobileQuestSummary.claimableCount > 0 && (
+                                    <span className="mobile-quests-badge-count" aria-label={`${mobileQuestSummary.claimableCount} rewards ready`}>
+                                        {mobileQuestSummary.claimableCount}
+                                    </span>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </header>
+
+            {/* Mobile Floating Map Tools Trigger (safely offset below sticky Top HUD on /learn) */}
+            {!isAdminRoute && (isLearnMap || user?.role === "admin") && (
                 <button
                     type="button"
-                    className="mobile-menu-btn"
+                    data-testid="mobile-map-tools-trigger"
+                    className={`mobile-floating-map-tools-btn${isDrawerOpen ? " active" : ""}`}
                     onClick={() => {
-                        playNavTapSound(); setIsMobileQuestsOpen(false);
+                        playNavTapSound();
+                        setIsMobileQuestsOpen(false);
+                        setIsAudioMixerOpen(false);
                         setIsDrawerOpen(true);
                     }}
-                    aria-label="Open navigation menu"
+                    aria-label="Open Map Tools"
                     aria-expanded={isDrawerOpen}
+                    title="Map Tools (Briefing, Zone Info, Field Guide)"
                 >
-                    <Menu size={24} />
+                    <Compass size={17} aria-hidden="true" />
+                    <span>Tools</span>
                 </button>
-
-                {isAdminRoute && (
-                    <Link to="/admin" className="mobile-brand-link" aria-label="Admin Workshop">
-                        <span className="mobile-brand-title">Admin Workshop</span>
-                    </Link>
-                )}
-
-                {!isAdminRoute && <div data-onboarding-target="mobile-hud-stats" className="mobile-header-stats">
-                    <Link to="/profile" className="mobile-level-pill" title={`Lv. ${leveling.level} · ${leveling.title}`}>Lv. {leveling.level}</Link>
-                    <div className="mobile-stat-item streak" title="Current Day Streak">
-                        <AppIcon name="streak" size={18} className="mobile-stat-icon-streak" />
-                        <span className="mobile-stat-value">{user?.streak ?? 0}</span>
-                    </div>
-                    <Link to="/shop" className="mobile-stat-item hearts" title="Hearts Remaining — Tap to Visit Shop">
-                        <AppIcon name="heart" size={18} className="mobile-stat-icon-heart" />
-                        <span className="mobile-stat-value">{user?.hearts ?? 5}</span>
-                    </Link>
-                    <Link to="/shop" data-hud-diamonds className="mobile-stat-item diamonds" title="Diamonds Available — Tap to Visit Shop">
-                        <AppIcon name="diamond" size={18} className="mobile-stat-icon-diamond" />
-                        <span className="mobile-stat-value">{user?.diamonds ?? 0}</span>
-                    </Link>
-                    {sfxToggle(true)}
-                    <button
-                        ref={mobileQuestsTriggerRef}
-                        type="button"
-                        className={`mobile-quests-toggle-btn ${isMobileQuestsOpen ? "active" : ""}`}
-                        onClick={() => { playNavTapSound(); setIsMobileQuestsOpen((prev) => !prev); }}
-                        aria-label="Toggle Active Quests HUD"
-                        aria-expanded={isMobileQuestsOpen}
-                        aria-controls="mobile-quests-popover"
-                        title="Active Quests"
-                    >
-                        <AppIcon name="quests" size={19} />
-                        {mobileQuestSummary.claimableCount > 0 && (
-                            <span className="mobile-quests-badge-dot" aria-label={`${mobileQuestSummary.claimableCount} rewards ready`} />
-                        )}
-                    </button>
-                </div>}
-            </header>
+            )}
 
             {/* Collapsible Mobile Active Quests Popover */}
             {!isAdminRoute && isMobileQuestsOpen && (
@@ -323,7 +668,12 @@ function AppLayout() {
                                 <div className="mobile-hud-quest-info">
                                     <div className="mobile-hud-quest-top">
                                         <span className="mobile-hud-quest-title">{quest.title}</span>
-                                        <span className="mobile-hud-quest-reward quest-reward-chip">+{quest.diamondsReward}<AppIcon name="diamond" size={13} /></span>
+                                        <span className="hud-quest-rewards-group">
+                                            <span className="mobile-hud-quest-reward quest-reward-chip">+{quest.diamondsReward}<AppIcon name="diamond" size={13} /></span>
+                                            {quest.xpReward > 0 && (
+                                                <span className="hud-quest-xp-chip" data-testid="hud-quest-xp-pill">+{quest.xpReward} XP</span>
+                                            )}
+                                        </span>
                                     </div>
                                     <div className="mobile-hud-quest-progress">
                                         <div className="mobile-hud-quest-track">
@@ -424,15 +774,47 @@ function AppLayout() {
             )}
 
             {/* Main Application Content */}
-            <main className={`app-main-viewport ${isLearnMap ? "is-learn-map" : ""}`}>
-                {!isAdminRoute && <header className="desktop-learn-hud-bar">
+            <main ref={mainViewportRef} className={`app-main-viewport ${isLearnMap ? "is-learn-map" : ""}`}>
+                {!isAdminRoute && <header className={`desktop-learn-hud-bar${hudHidden ? " is-scrolled-hidden" : ""}`}>
                     {user?.role === "admin" && <Link className="admin-mode-badge" to="/admin">ADMIN MODE</Link>}
                     <div className="desktop-learn-map-label"><AppIcon name="learn" size={16} /><span>PHARMACY LEARNING MAP</span></div>
                     <div className="desktop-hud-cluster" data-onboarding-target="hud-stats-bar">
-                        <Link to="/profile" className="desktop-hud-level-pill" title={`Lv. ${leveling.level} · ${leveling.title} — ${leveling.xpIntoLevel} / ${leveling.xpRequiredForNext} XP`}><strong>Lv. {leveling.level}</strong><span className="hud-xp-copy">{leveling.xpIntoLevel}/{leveling.xpRequiredForNext} XP</span><span className="hud-xp-track" role="progressbar" aria-label="Player level XP" aria-valuemin={0} aria-valuemax={leveling.xpRequiredForNext} aria-valuenow={leveling.xpIntoLevel}><span style={{ width: `${leveling.progressPct}%` }} /></span></Link>
+                        <Link
+                            to="/profile"
+                            data-hud-xp
+                            data-testid="desktop-rank-xp-capsule"
+                            className={`desktop-hud-level-pill${xpRolling ? " hud-counter-rolling" : ""}${levelUpPulsing ? " hud-level-up-pulse" : ""}`}
+                            title={`Lv. ${leveling.level} · ${leveling.title} — ${leveling.xpIntoLevel} / ${leveling.xpRequiredForNext} XP`}
+                        >
+                            <span className="desktop-hud-level-top">
+                                <span className="desktop-hud-level-rank">
+                                    <span className="desktop-hud-level-crest" aria-hidden="true">
+                                        <AppIcon name="badge" size={12} />
+                                    </span>
+                                    <strong>Lv. {leveling.level}</strong>
+                                </span>
+                                <span className="hud-xp-copy">{leveling.xpIntoLevel}/{leveling.xpRequiredForNext} XP</span>
+                            </span>
+                            <span className="hud-xp-track" role="progressbar" aria-label="Player level XP" aria-valuemin={0} aria-valuemax={leveling.xpRequiredForNext} aria-valuenow={leveling.xpIntoLevel}>
+                                <span className={suppressXpBarTransition ? "is-instant" : ""} style={{ width: `${leveling.progressPct}%` }} />
+                            </span>
+                        </Link>
                         <span className="desktop-hud-pill streak" title="Current Day Streak"><AppIcon name="streak" size={15} />{user?.streak ?? 0}</span>
-                        <Link to="/shop" className="desktop-hud-pill hearts" title="Hearts Remaining"><AppIcon name="heart" size={15} />{user?.hearts ?? 5}/5</Link>
-                        <Link to="/shop" data-hud-diamonds className="desktop-hud-pill diamonds" title="Diamonds Available"><AppIcon name="diamond" size={15} />{user?.diamonds ?? 0}</Link>
+                        <Link
+                            to={shopLocked ? "#" : "/shop"}
+                            onClick={(e) => { if (shopLocked) e.preventDefault(); }}
+                            aria-disabled={shopLocked || undefined}
+                            className={`desktop-hud-pill hearts${shopLocked ? " is-shop-locked" : ""}`}
+                            title={shopLocked ? SHOP_LOCK_TOOLTIP : "Hearts Remaining"}
+                        ><AppIcon name="heart" size={15} />{user?.hearts ?? 5}/5</Link>
+                        <Link
+                            to={shopLocked ? "#" : "/shop"}
+                            onClick={(e) => { if (shopLocked) e.preventDefault(); }}
+                            aria-disabled={shopLocked || undefined}
+                            data-hud-diamonds
+                            className={`desktop-hud-pill diamonds${shopLocked ? " is-shop-locked" : ""}${diamondRolling ? " hud-counter-rolling" : ""}`}
+                            title={shopLocked ? SHOP_LOCK_TOOLTIP : "Diamonds Available"}
+                        ><AppIcon name="diamond" size={15} />{effectiveDiamonds}</Link>
                         {sfxToggle(false)}
                         <button ref={desktopQuestsTriggerRef} type="button" className={`desktop-quests-trigger ${mobileQuestSummary.claimableCount > 0 ? "ready" : ""} ${isDesktopQuestsOpen ? "active" : ""}`} aria-expanded={isDesktopQuestsOpen} aria-controls="desktop-quests-drawer" onClick={() => { playNavTapSound(); setIsDesktopQuestsOpen((open) => !open); }}><AppIcon name="quests" size={15} /><span>Quests</span><span className="desktop-quest-count">{mobileQuestSummary.claimableCount > 0 ? `${mobileQuestSummary.claimableCount} ready` : activeUnclaimedCount}</span></button>
                     </div>
@@ -440,7 +822,15 @@ function AppLayout() {
                         <section ref={desktopDrawerRef} id="desktop-quests-drawer" className="desktop-quests-drawer" role="dialog" aria-modal="true" aria-label="Active Quests" tabIndex={-1}>
                             <header><h2><AppIcon name="quests" size={16} /> Active Quests</h2><button type="button" onClick={() => { playNavTapSound(); setIsDesktopQuestsOpen(false); }} aria-label="Close Active Quests"><X size={18} /></button></header>
                             <div className="desktop-drawer-quests">{mobileActiveQuests.map((quest) => <article key={quest.id} className={`desktop-drawer-quest ${recentlyClaimedKey === quest.rewardKey ? "is-just-claimed" : ""} ${quest.canClaim ? "claimable" : ""}`}>
-                                <div><strong>{quest.title}</strong><span className="quest-reward-chip">+{quest.diamondsReward}<AppIcon name="diamond" size={13} /></span></div>
+                                <div>
+                                    <strong>{quest.title}</strong>
+                                    <span className="hud-quest-rewards-group">
+                                        <span className="quest-reward-chip">+{quest.diamondsReward}<AppIcon name="diamond" size={13} /></span>
+                                        {quest.xpReward > 0 && (
+                                            <span className="hud-quest-xp-chip" data-testid="hud-quest-xp-pill">+{quest.xpReward} XP</span>
+                                        )}
+                                    </span>
+                                </div>
                                 <div className="desktop-quest-progress" role="progressbar" aria-label={quest.title} aria-valuenow={quest.current} aria-valuemin={0} aria-valuemax={quest.target}><span style={{ width: `${quest.percentage}%` }} /></div>
                                 <div><small>{quest.current}/{quest.target}</small>{quest.isClaimed ? <AppIcon name="check-seal" size={16} className="desktop-hud-quest-done" /> : quest.canClaim && <button type="button" disabled={Boolean(claimingKey)} onClick={(event) => { lastClaimRectRef.current = event.currentTarget.getBoundingClientRect(); handleMobileQuestClaim(quest); }}>{claimingKey === quest.rewardKey ? "Claiming…" : "Claim"}</button>}</div>
                             </article>)}</div>
@@ -451,18 +841,43 @@ function AppLayout() {
                 <div key={location.pathname} className="ui-route-enter"><Outlet /></div>
             </main>
 
+            {/* Floating Audio Mixer Popover (Desktop & Mobile) */}
+            {!isAdminRoute && isAudioMixerOpen && (
+                <section
+                    ref={audioMixerPopoverRef}
+                    id="hud-audio-mixer-popover"
+                    data-testid="hud-audio-mixer-popover"
+                    className="hud-audio-mixer-popover"
+                    role="dialog"
+                    aria-label="Audio and Sound Mixer"
+                >
+                    <header className="hud-audio-mixer-header">
+                        <h2>Audio Mixer</h2>
+                        <button
+                            type="button"
+                            className="hud-audio-mixer-close"
+                            onClick={() => { playNavTapSound(); setIsAudioMixerOpen(false); }}
+                            aria-label="Close Audio Mixer"
+                        >
+                            <X size={16} />
+                        </button>
+                    </header>
+                    <AudioMixerControls variant="popover" />
+                </section>
+            )}
+
             {/* Mobile Bottom Navigation Bar */}
             <MobileNav />
             <FirstDiamondShopNudge
                 isOpen={showFirstDiamondNudge && !isAdminRoute && location.pathname !== "/shop"}
                 onDismiss={() => {
                     markFirstDiamondShopGuideSeen();
-                    try { window.sessionStorage?.removeItem(`lasa_zero_diamonds_seen_${user?.id || "guest"}`); } catch { /* ignore */ }
+                    try { window.sessionStorage?.removeItem(`lasa_shop_was_locked_${user?.id || "guest"}`); } catch { /* ignore */ }
                     setShowFirstDiamondNudge(false);
                 }}
                 onGoToShop={() => {
                     markFirstDiamondShopGuideSeen();
-                    try { window.sessionStorage?.removeItem(`lasa_zero_diamonds_seen_${user?.id || "guest"}`); } catch { /* ignore */ }
+                    try { window.sessionStorage?.removeItem(`lasa_shop_was_locked_${user?.id || "guest"}`); } catch { /* ignore */ }
                     setShowFirstDiamondNudge(false);
                     navigate("/shop");
                 }}

@@ -4,7 +4,7 @@ import "./RightInfoBar.css";
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router";
 import { ArrowRight } from "lucide-react";
-import { getCurrentUser, claimQuestReward, MAX_HEARTS } from "../../services/userService.js";
+import { getCurrentUser, claimQuestReward, MAX_HEARTS, isShopUnlocked, SHOP_LOCK_TOOLTIP } from "../../services/userService.js";
 import { getHudActiveQuests } from "../../services/questService.js";
 
 function RightInfoBar() {
@@ -12,6 +12,7 @@ function RightInfoBar() {
     const today = useLocalToday();
     const [claimingKey, setClaimingKey] = useState(null);
     const [hudNotice, setHudNotice] = useState("");
+    const shopLocked = Boolean(user && !isShopUnlocked(user));
 
     useEffect(() => {
         let isMounted = true;
@@ -79,12 +80,24 @@ function RightInfoBar() {
                     <span className="user-stat-value">{user.streak}</span>
                 </div>
 
-                <Link to="/shop" className="user-stat user-stat-link" title={`Hearts Remaining (${user.hearts}/${MAX_HEARTS}) — Click to visit Shop`}>
+                <Link
+                    to={shopLocked ? "#" : "/shop"}
+                    onClick={(e) => { if (shopLocked) e.preventDefault(); }}
+                    aria-disabled={shopLocked || undefined}
+                    className={`user-stat user-stat-link${shopLocked ? " is-shop-locked" : ""}`}
+                    title={shopLocked ? SHOP_LOCK_TOOLTIP : `Hearts Remaining (${user.hearts}/${MAX_HEARTS}) — Click to visit Shop`}
+                >
                     <AppIcon name="heart" tone="danger" className="user-stat-icon" />
                     <span className="user-stat-value">{user.hearts}/{MAX_HEARTS}</span>
                 </Link>
 
-                <Link to="/shop" className="user-stat user-stat-link" title="Accumulated Diamonds — Click to visit Shop">
+                <Link
+                    to={shopLocked ? "#" : "/shop"}
+                    onClick={(e) => { if (shopLocked) e.preventDefault(); }}
+                    aria-disabled={shopLocked || undefined}
+                    className={`user-stat user-stat-link${shopLocked ? " is-shop-locked" : ""}`}
+                    title={shopLocked ? SHOP_LOCK_TOOLTIP : "Accumulated Diamonds — Click to visit Shop"}
+                >
                     <AppIcon name="diamond" tone="secondary" className="user-stat-icon" />
                     <span className="user-stat-value">{user.diamonds}</span>
                 </Link>

@@ -37,7 +37,28 @@ function formatCompactTip(rawText) {
     return clean;
 }
 
-function FeedbackDrawer({ evaluation, question, onContinue }) {
+function renderCaseMismatchWord(word, compareWord, tone) {
+    const chars = Array.from(String(word || ""));
+    const peerChars = Array.from(String(compareWord || ""));
+    return (
+        <span className="diff-lock-word">
+            {chars.map((char, idx) => {
+                const isDiff = peerChars[idx] !== undefined && peerChars[idx] !== char;
+                return isDiff ? (
+                    <strong key={idx} className={`diff-lock-bracket is-${tone}`}>
+                        {char}
+                    </strong>
+                ) : (
+                    <span key={idx} className="diff-lock-shared">
+                        {char}
+                    </span>
+                );
+            })}
+        </span>
+    );
+}
+
+function FeedbackDrawer({ evaluation, question, onContinue, isFinalQuestion = false }) {
     const [showInfoModal, setShowInfoModal] = useState(false);
 
     if (!evaluation) return null;
@@ -48,6 +69,12 @@ function FeedbackDrawer({ evaluation, question, onContinue }) {
     const cleanSelected = typeof selectedAnswer === "string" ? selectedAnswer.trim() : "";
     const cleanCorrect = typeof correctAnswer === "string" ? correctAnswer.trim() : "";
     const isJsonAnswer = cleanSelected.startsWith("{") || cleanSelected.startsWith("[");
+    const isCaseMismatch = Boolean(
+        !isCorrect && (
+            evaluation.isCaseMismatch ||
+            (cleanSelected && cleanCorrect && !isJsonAnswer && cleanSelected.toLowerCase() === cleanCorrect.toLowerCase() && cleanSelected !== cleanCorrect)
+        )
+    );
     const showDiffLock = Boolean(
         !isCorrect
         && cleanSelected
@@ -99,6 +126,25 @@ function FeedbackDrawer({ evaluation, question, onContinue }) {
                                 </span>
                             )}
                         </div>
+
+                        {isCaseMismatch && (
+                            <div className="feedback-case-mismatch-box" data-testid="tallman-case-mismatch-hint" role="note">
+                                <p className="feedback-case-mismatch-text">
+                                    {evaluation.feedbackNote || "Right spelling, wrong Tall Man capitalization — capitalize the distinguishing letters!"}
+                                </p>
+                                <div className="feedback-diff-lock feedback-case-diff" aria-label="Exact capitalization comparison">
+                                    <div className="diff-lock-col is-wrong">
+                                        <span className="diff-lock-tag">Your typing</span>
+                                        {renderCaseMismatchWord(cleanSelected, cleanCorrect, "wrong")}
+                                    </div>
+                                    <span className="diff-lock-vs" aria-hidden="true">↔</span>
+                                    <div className="diff-lock-col is-correct">
+                                        <span className="diff-lock-tag">Required Tall Man</span>
+                                        {renderCaseMismatchWord(cleanCorrect, cleanSelected, "correct")}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                         {showDiffLock && (
                             <div className="feedback-diff-lock" data-testid="diff-lock-comparison" aria-label="Side-by-side medication comparison">
@@ -173,7 +219,7 @@ function FeedbackDrawer({ evaluation, question, onContinue }) {
                         className={`duo-button ${isCorrect ? "duo-button-primary" : "feedback-continue-btn-danger"}`}
                         autoFocus
                     >
-                        <span>CONTINUE</span>
+                        <span>{isFinalQuestion ? "SEE RESULTS" : "CONTINUE"}</span>
                         <ArrowRight size={20} />
                     </button>
                 </div>

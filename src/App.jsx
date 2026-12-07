@@ -13,9 +13,11 @@ import DiamondFlyBurst from "./components/DiamondFlyBurst/DiamondFlyBurst.jsx";
 import Learn from "./pages/Learn/Learn.jsx";
 import Practice from "./pages/Practice/Practice.jsx";
 import Quests from "./pages/Quests/Quests.jsx";
+import Inventory from "./pages/Inventory/Inventory.jsx";
 import Shop from "./pages/Shop/Shop.jsx";
 import Profile from "./pages/Profile/Profile.jsx";
 import LessonSession from "./pages/Lesson/LessonSession.jsx";
+import Assessment from "./pages/Assessment/Assessment.jsx";
 import TtsTestPage from "./pages/TtsTestPage/TtsTestPage.jsx";
 import AudioTestPage from "./pages/AudioTestPage/AudioTestPage.jsx";
 import CompletionPreview from "./pages/CompletionPreview/CompletionPreview.jsx";
@@ -51,8 +53,9 @@ function App() {
 
                 {/* Authenticated routes guarded by ProtectedRoute */}
                 <Route element={<ProtectedRoute />}>
-                    {/* Focused lesson session & Unit Mastery routes (no sidebar) */}
+                    {/* Focused lesson session, psychometric assessments & Unit Mastery routes (no sidebar) */}
                     <Route path="/lesson/:lessonId" element={<LessonSession />} />
+                    <Route path="/assessment/:type" element={<Assessment />} />
                     <Route path="/class/:classCode/stage/:stageId" element={FEATURE_FLAGS.classZones ? <LessonSession /> : <Navigate to="/learn" replace />} />
                     <Route path="/class/:classCode" element={<Navigate to="/learn" replace />} />
                     <Route path="/class/*" element={<Navigate to="/learn" replace />} />
@@ -63,9 +66,10 @@ function App() {
                         <Route path="/learn" element={<Learn />} />
                         <Route path="/practice" element={<Practice />} />
                         <Route path="/quests" element={<Quests />} />
+                        <Route path="/inventory" element={<Inventory />} />
                         <Route path="/shop" element={<Shop />} />
                         <Route path="/profile" element={<Profile />} />
-                        <Route element={<AdminRoute />}><Route path="/admin" element={<AdminConsole />} /><Route path="/admin/content" element={<AdminConsole initialTab="content" />} /><Route path="/admin/pairs" element={<AdminConsole initialTab="pairs" />} /><Route path="/admin/accounts" element={<AdminConsole initialTab="accounts" />} /></Route>
+                        <Route element={<AdminRoute />}><Route path="/admin" element={<AdminConsole />} /><Route path="/admin/analytics" element={<AdminConsole initialTab="analytics" />} /><Route path="/admin/zones" element={<AdminConsole initialTab="zones" />} /><Route path="/admin/content" element={<AdminConsole initialTab="content" />} /><Route path="/admin/pairs" element={<AdminConsole initialTab="pairs" />} /><Route path="/admin/accounts" element={<AdminConsole initialTab="accounts" />} /></Route>
                         <Route path="/test-tts" element={<TtsTestPage />} />
                         <Route path="*" element={<NotFound />} />
                     </Route>

@@ -122,13 +122,12 @@ try {
     globalThis.phase4ProfileAuth = { user: { ...user, performance_stats: { ...user.performance_stats, byDriver: ranking.byDriver },
         completed_lessons: ["level_001", "level_002"], level_stars: { level_001: 4, level_002: 2 }, equipped_emblem: "emblem_tallman" }, signOut: () => {} };
     const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Profile)));
-    assert.equal((html.match(/data-stage-id=/g) || []).length, 24);
-    for (const zone of ["Storage", "Shelving", "Prescription Counter", "Counseling Booth"]) assert.ok(html.includes(zone));
+    assert.equal((html.match(/data-stage-id=/g) || []).length, 0);
+    assert.equal(html.includes("24-Stage Progress Map"), false);
     for (const driver of ["Spelling &amp; Look-Alike Practice", "Sound-Alike Practice", "Tall Man Lettering", "Label Check Practice", "Pair Matching"]) assert.ok(html.includes(driver));
     assert.ok(html.includes("Focus Area: Sound-Alike Practice"));
     assert.ok(html.includes("/lesson/practice?mode=audio"));
-    assert.ok(html.includes("4★ Platinum"));
-    assert.ok(html.includes("6 / 24 Stars"));
+    assert.ok(html.includes("6 / 96 ★"));
     assert.ok(html.includes("LASA Drug Pairs"));
     assert.ok(html.includes("Achievements &amp; Badges"));
     assert.equal((html.match(/class="analytics-session-column"/g) || []).length, 10);

@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
 import { findDemoAccountByEmail, listAccounts, requestPasswordReset } from "./accountService.js";
 import { setAdminZonePreviewEnabled } from "./adminPreviewService.js";
+import { getLocalTodayDate } from "./streakService.js";
 
 const failed = error => ({ user: null, session: null, error: error instanceof Error ? error : new Error(error?.message || "Could not sign in. Please try again.") });
 const paused = () => failed(new Error("This account has been deactivated by an Admin. Contact an administrator to reactivate it."));
@@ -16,7 +17,18 @@ async function acceptDemo(account) {
     setAdminZonePreviewEnabled(false);
     const service = await import("./userService.js");
     service.activateDemoAccount(account);
-    const user = { id: account.id, email: account.email, user_metadata: { username: account.username, display_name: account.display_name, avatar: "default_male" } };
+    const user = {
+        id: account.id,
+        email: account.email,
+        user_metadata: {
+            username: account.username,
+            display_name: account.display_name,
+            first_name: account.first_name ?? null,
+            last_name: account.last_name ?? null,
+            birthday: account.birthday ?? null,
+            avatar: "default_male"
+        }
+    };
     return { user, session: { user }, error: null };
 }
 export async function signIn({ email, password }) {
@@ -36,10 +48,34 @@ export async function signIn({ email, password }) {
     } catch (error) { return failed(error); }
 }
 const confirmRedirectUrl = () => typeof window !== "undefined" ? `${window.location.origin}/auth/confirm` : undefined;
-export async function signUp({ email, password, username, displayName }) {
+function parseOptionalBirthday(rawBirthday) {
+    if (typeof rawBirthday !== "string" || !rawBirthday.trim()) return { value: null, valid: true };
+    const clean = rawBirthday.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return { value: null, valid: false };
+    const [y, m, d] = clean.split("-").map(Number);
+    const utcCheck = new Date(Date.UTC(y, m - 1, d));
+    const isRealDate = utcCheck.getUTCFullYear() === y && utcCheck.getUTCMonth() === m - 1 && utcCheck.getUTCDate() === d;
+    if (!isRealDate || clean > getLocalTodayDate()) return { value: null, valid: false };
+    return { value: clean, valid: true };
+}
+export async function signUp({ email, password, username, firstName, lastName, birthday, displayName }) {
     const cleanEmail = (email || "").trim().toLowerCase();
     const cleanUsername = (username || cleanEmail.split("@")[0] || "learner").trim().toLowerCase();
-    const cleanName = (displayName || username || cleanEmail.split("@")[0] || "Learner").trim();
+    const cleanFirstName = typeof firstName === "string" && firstName.trim() ? firstName.trim() : null;
+    const cleanLastName = typeof lastName === "string" && lastName.trim() ? lastName.trim() : null;
+    const parsedBirthday = parseOptionalBirthday(birthday);
+    if (!parsedBirthday.valid) return failed(new Error("Please enter a valid birthday."));
+    const cleanBirthday = parsedBirthday.value;
+    const combinedName = [cleanFirstName, cleanLastName].filter(Boolean).join(" ").trim();
+    const cleanName = (combinedName || displayName || username || cleanEmail.split("@")[0] || "Learner").trim();
+    const metaPayload = {
+        username: cleanUsername,
+        display_name: cleanName,
+        first_name: cleanFirstName,
+        last_name: cleanLastName,
+        birthday: cleanBirthday,
+        avatar: "default_male"
+    };
     try {
         if (isSupabaseConfigured && supabase) {
             const { data, error } = await supabase.auth.signUp({
@@ -47,7 +83,7 @@ export async function signUp({ email, password, username, displayName }) {
                 password,
                 options: {
                     emailRedirectTo: confirmRedirectUrl(),
-                    data: { username: cleanUsername, display_name: cleanName, avatar: "default_male" }
+                    data: metaPayload
                 }
             });
             if (error) return failed(error);
@@ -63,9 +99,15 @@ export async function signUp({ email, password, username, displayName }) {
         const result = await signIn({ email: cleanEmail, password });
         if (result.error) return result;
         const service = await import("./userService.js");
-        service.setUserProfileCache({ username: cleanUsername, display_name: cleanName });
+        service.setUserProfileCache({
+            username: cleanUsername,
+            display_name: cleanName,
+            first_name: cleanFirstName,
+            last_name: cleanLastName,
+            birthday: cleanBirthday
+        });
         await listAccounts(await service.getCurrentUser());
-        return { ...result, user: { ...result.user, user_metadata: { ...result.user.user_metadata, username: cleanUsername, display_name: cleanName } } };
+        return { ...result, user: { ...result.user, user_metadata: { ...result.user.user_metadata, ...metaPayload } } };
     } catch (error) { return failed(error); }
 }
 export async function signInWithGoogle({ redirectPath = "/learn" } = {}) {

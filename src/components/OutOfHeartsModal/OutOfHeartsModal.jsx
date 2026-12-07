@@ -3,11 +3,13 @@ import { useCallback } from "react";
 import { playNavTapSound } from "../../utils/uiSfx.js";
 import { Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
+import { isShopUnlocked, SHOP_LOCK_TOOLTIP } from "../../services/userService.js";
 import "./OutOfHeartsModal.css";
 
-function OutOfHeartsModal({ isOpen = true, onClose: closeModal, levelTitle = "" }) {
+function OutOfHeartsModal({ isOpen = true, onClose: closeModal, levelTitle = "", user = null }) {
     const onClose = useCallback(() => { playNavTapSound(); closeModal?.(); }, [closeModal]);
     if (!isOpen) return null;
+    const shopUnlocked = !user || isShopUnlocked(user);
 
     return (
         <div className="out-of-hearts-overlay" role="dialog" aria-modal="true" aria-labelledby="out-of-hearts-title">
@@ -36,10 +38,17 @@ function OutOfHeartsModal({ isOpen = true, onClose: closeModal, levelTitle = "" 
                         <span>REMEDIATE IN PRACTICE HUB (<span className="quest-reward-chip">+1 <AppIcon name="heart" size={14} tone="danger" /></span>, <span className="quest-reward-chip">+10 <AppIcon name="diamond" size={14} /></span>)</span>
                     </Link>
 
-                    <Link to="/shop" className="duo-button duo-button-secondary out-of-hearts-btn">
-                        <AppIcon name="shop" size={18} />
-                        <span>REFILL IN SHOP (<span className="quest-reward-chip">350 <AppIcon name="diamond" size={14} /></span>)</span>
-                    </Link>
+                    {shopUnlocked ? (
+                        <Link to="/shop" className="duo-button duo-button-secondary out-of-hearts-btn">
+                            <AppIcon name="shop" size={18} />
+                            <span>REFILL IN SHOP (<span className="quest-reward-chip">350 <AppIcon name="diamond" size={14} /></span>)</span>
+                        </Link>
+                    ) : (
+                        <button type="button" disabled aria-disabled="true" title={SHOP_LOCK_TOOLTIP} className="duo-button duo-button-secondary out-of-hearts-btn">
+                            <AppIcon name="lock" size={16} />
+                            <span>SHOP LOCKED (STAGE 1 + 1ST DIAMOND)</span>
+                        </button>
+                    )}
 
                     <button
                         type="button"

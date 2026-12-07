@@ -15,7 +15,7 @@ import {
     buildZoneMasteryInterleavedQuestions
 } from "../src/services/termPrimerService.js";
 import { resolveDrugCategoryCue } from "../src/utils/drugCategoryCue.js";
-import { getDistinguishingSegments } from "../src/utils/orthographicDiff.js";
+import { getDistinguishingSegments, isAllLowercaseBaselineDrug } from "../src/utils/orthographicDiff.js";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const FORBIDDEN_JARGON = /\b(intern|student|educator|clinical admin)\b/i;
@@ -112,12 +112,16 @@ for (const pair of pairsList) {
     const nameB = pair.drugB?.tallManName || entry?.confusedTallManName || "";
     const riskSummary = (entry?.riskSummary || pair.riskSummary || "").trim();
 
-    // Check Tall Man run or distinct orthographic diff segments
+    // Check Tall Man run or distinct orthographic diff segments (all-lowercase baseline drugs like morphine must have zero fake highlight)
     const segsA = getDistinguishingSegments(nameA, nameB);
     const segsB = getDistinguishingSegments(nameB, nameA);
     const hasDiffA = segsA.some((s) => s.isDiff);
     const hasDiffB = segsB.some((s) => s.isDiff);
-    if (!nameA || !nameB || nameA.toLowerCase() === nameB.toLowerCase() || !hasDiffA || !hasDiffB) {
+    const lowerA = isAllLowercaseBaselineDrug(nameA);
+    const lowerB = isAllLowercaseBaselineDrug(nameB);
+    const validA = lowerA ? !hasDiffA : hasDiffA;
+    const validB = lowerB ? !hasDiffB : hasDiffB;
+    if (!nameA || !nameB || nameA.toLowerCase() === nameB.toLowerCase() || !validA || !validB || (!hasDiffA && !hasDiffB)) {
         failures.push(`Pair ${pair.id}: invalid Tall Man / orthographic diff pair (${nameA} vs ${nameB})`);
     }
 

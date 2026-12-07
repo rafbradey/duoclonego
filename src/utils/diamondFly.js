@@ -1,6 +1,19 @@
 export const DIAMOND_FLY_EVENT = "duoclongo:diamond-fly";
+export const XP_FLY_EVENT = "duoclongo:xp-fly";
+export const REWARD_FLY_ARRIVE_EVENT = "duoclongo:reward-fly-arrive";
 const MAP_REWARD_STORAGE_KEY = "duoclongo:pending-map-diamond-reward";
 const MAP_REWARD_TTL_MS = 5 * 60 * 1000;
+
+function normalizeSourceRect(fromRect) {
+    return fromRect && typeof fromRect.left === "number" && typeof fromRect.top === "number"
+        ? {
+            left: fromRect.left,
+            top: fromRect.top,
+            width: Number(fromRect.width) || 0,
+            height: Number(fromRect.height) || 0
+        }
+        : null;
+}
 
 /**
  * Triggers a curved flying-diamond burst from a reward source rect
@@ -13,14 +26,7 @@ const MAP_REWARD_TTL_MS = 5 * 60 * 1000;
  */
 export function triggerDiamondFly({ fromRect = null, count = 8, diamonds = 0 } = {}) {
     if (typeof window === "undefined") return;
-    const normalizedRect = fromRect && typeof fromRect.left === "number" && typeof fromRect.top === "number"
-        ? {
-            left: fromRect.left,
-            top: fromRect.top,
-            width: Number(fromRect.width) || 0,
-            height: Number(fromRect.height) || 0
-        }
-        : null;
+    const normalizedRect = normalizeSourceRect(fromRect);
     const clampedCount = Math.min(10, Math.max(6, Math.round(Number(count) || 8)));
     window.dispatchEvent(new CustomEvent(DIAMOND_FLY_EVENT, {
         detail: {
@@ -32,6 +38,39 @@ export function triggerDiamondFly({ fromRect = null, count = 8, diamonds = 0 } =
 }
 
 /**
+ * Triggers a curved flying-XP-star burst from a reward source rect
+ * directly into the currently visible `[data-hud-xp]` HUD badge / XP bar.
+ *
+ * @param {Object} [options]
+ * @param {{ left: number, top: number, width: number, height: number }|DOMRect|null} [options.fromRect]
+ * @param {number} [options.count=7] - Number of XP star particles (clamped to 5..10)
+ * @param {number} [options.xp=0] - Optional XP reward amount
+ */
+export function triggerXpFly({ fromRect = null, count = 7, xp = 0 } = {}) {
+    if (typeof window === "undefined") return;
+    const normalizedRect = normalizeSourceRect(fromRect);
+    const clampedCount = Math.min(10, Math.max(5, Math.round(Number(count) || 7)));
+    window.dispatchEvent(new CustomEvent(XP_FLY_EVENT, {
+        detail: {
+            fromRect: normalizedRect,
+            count: clampedCount,
+            xp: Number(xp) || 0
+        }
+    }));
+}
+
+/**
+ * Dispatches an arrival notification when the first particle of a burst lands on its HUD target
+ * so the HUD counter count-up starts in tight visual sync.
+ */
+export function notifyRewardFlyArrival({ kind = "diamond", amount = 0 } = {}) {
+    if (typeof window === "undefined") return;
+    window.dispatchEvent(new CustomEvent(REWARD_FLY_ARRIVE_EVENT, {
+        detail: { kind, amount: Number(amount) || 0 }
+    }));
+}
+
+/**
  * Computes a well-proportioned particle count (6..10) from a diamond reward value.
  */
 export function getDiamondBurstCount(diamondsReward = 0) {
@@ -39,6 +78,17 @@ export function getDiamondBurstCount(diamondsReward = 0) {
     if (amount >= 50) return 10;
     if (amount >= 30) return 8;
     if (amount >= 15) return 7;
+    return 6;
+}
+
+/**
+ * Computes a well-proportioned star particle count (5..10) from an XP reward value.
+ */
+export function getXpBurstCount(xpReward = 0) {
+    const amount = Number(xpReward) || 0;
+    if (amount >= 60) return 10;
+    if (amount >= 35) return 8;
+    if (amount >= 20) return 7;
     return 6;
 }
 

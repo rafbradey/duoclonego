@@ -10,6 +10,9 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     email TEXT,
     username TEXT UNIQUE,
+    first_name TEXT NULL,
+    last_name TEXT NULL,
+    birthday DATE NULL,
     display_name TEXT,
     avatar TEXT DEFAULT 'default_male',
     level INTEGER DEFAULT 1,
@@ -17,6 +20,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     streak INTEGER DEFAULT 1,
     xp INTEGER DEFAULT 0,
     diamonds INTEGER DEFAULT 1200,
+    earned_diamonds INTEGER NOT NULL DEFAULT 0,
     completed_lessons JSONB DEFAULT '[]'::jsonb,
     unlocked_badges JSONB DEFAULT '[]'::jsonb,
     mistakes_queue JSONB DEFAULT '[]'::jsonb,
@@ -50,20 +54,62 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER SET search_path = public
 AS $$
+DECLARE
+    v_first_name TEXT;
+    v_last_name TEXT;
+    v_birthday DATE := NULL;
+    v_raw_birthday TEXT;
+    v_display_name TEXT;
+    v_username TEXT;
 BEGIN
+    v_first_name := NULLIF(trim(COALESCE(new.raw_user_meta_data->>'first_name', '')), '');
+    v_last_name := NULLIF(trim(COALESCE(new.raw_user_meta_data->>'last_name', '')), '');
+    v_raw_birthday := NULLIF(trim(COALESCE(new.raw_user_meta_data->>'birthday', '')), '');
+
+    IF v_raw_birthday ~ '^\d{4}-\d{2}-\d{2}$' THEN
+        BEGIN
+            v_birthday := v_raw_birthday::date;
+        EXCEPTION WHEN OTHERS THEN
+            v_birthday := NULL;
+        END;
+    END IF;
+
+    v_username := COALESCE(
+        NULLIF(trim(COALESCE(new.raw_user_meta_data->>'username', '')), ''),
+        NULLIF(split_part(COALESCE(new.email, ''), '@', 1), ''),
+        'learner'
+    );
+
+    v_display_name := NULLIF(trim(concat_ws(' ', v_first_name, v_last_name)), '');
+    IF v_display_name IS NULL THEN
+        v_display_name := COALESCE(
+            NULLIF(trim(COALESCE(new.raw_user_meta_data->>'display_name', '')), ''),
+            NULLIF(trim(COALESCE(new.raw_user_meta_data->>'full_name', '')), ''),
+            NULLIF(trim(COALESCE(new.raw_user_meta_data->>'name', '')), ''),
+            v_username,
+            'Learner'
+        );
+    END IF;
+
     INSERT INTO public.profiles (
         id,
         email,
         username,
         display_name,
+        first_name,
+        last_name,
+        birthday,
         avatar
     )
     VALUES (
         new.id,
         new.email,
-        COALESCE(new.raw_user_meta_data->>'username', split_part(new.email, '@', 1)),
-        COALESCE(new.raw_user_meta_data->>'display_name', new.raw_user_meta_data->>'username', split_part(new.email, '@', 1)),
-        COALESCE(new.raw_user_meta_data->>'avatar', 'default_male')
+        v_username,
+        v_display_name,
+        v_first_name,
+        v_last_name,
+        v_birthday,
+        COALESCE(NULLIF(trim(COALESCE(new.raw_user_meta_data->>'avatar', '')), ''), 'default_male')
     )
     ON CONFLICT (id) DO NOTHING;
     RETURN new;

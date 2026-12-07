@@ -15,6 +15,69 @@ import { getUnitApplicableTallManTerms } from "./curriculumCoverageService.js";
  * Tier C: Source/Verification Metadata (proof_reference, source, source_url)
  */
 
+export const MAX_TYPING_ANSWER_LENGTH = 20;
+
+export function isTypingAnswerWithinLimit(answer, maxLen = MAX_TYPING_ANSWER_LENGTH) {
+    const trimmed = String(answer ?? "").trim();
+    return trimmed.length > 0 && trimmed.length <= maxLen;
+}
+
+/**
+ * Ensures no typing/fill-in-the-blank question ever requires typing > 20 characters.
+ * Any `type: "tall_man"` question whose expected answer or medication name exceeds
+ * MAX_TYPING_ANSWER_LENGTH automatically falls back to Multiple Choice Spelling (`tall_man_mcq`).
+ */
+export function enforceTypingQuestionLengthLimit(question) {
+    if (!question || question.type !== "tall_man") return question;
+
+    const isMastery = Boolean(
+        question.isFinalTask ||
+        question.activityRole === "unit_mastery" ||
+        question.scaffold === false
+    );
+    const tallManName = String(question.tallManName || question.relatedDrug || question.correctAnswer || "").trim();
+    const expectedAnswer = String(
+        isMastery
+            ? (tallManName || question.correctAnswer || "")
+            : (question.expectedSegment || question.correctAnswer || "")
+    ).trim();
+
+    if (isTypingAnswerWithinLimit(expectedAnswer) && (!tallManName || isTypingAnswerWithinLimit(tallManName))) {
+        return question;
+    }
+
+    const record = question.lasaId ? getLasaPairById(question.lasaId) : null;
+    if (record) {
+        const drugBName = String(record.drugB?.tallManName || record.drugB?.genericName || "").toLowerCase();
+        const drugSide = tallManName && drugBName && tallManName.toLowerCase() === drugBName ? "B" : "A";
+        const mcq = generateTallManRecognitionQuestion(record, { drugSide });
+        return {
+            ...mcq,
+            id: question.id || mcq.id,
+            activityRole: question.activityRole || "guided_practice",
+            isFinalTask: Boolean(question.isFinalTask),
+            ...(question.isPractice ? { isPractice: true } : {}),
+            ...(question.originUnitId ? { originUnitId: question.originUnitId } : {}),
+            ...(question.originLevelId ? { originLevelId: question.originLevelId } : {})
+        };
+    }
+
+    const targetName = tallManName || expectedAnswer;
+    const distractors = getSameDrugCapitalizationVariants(targetName);
+    const choices = shuffleArray([targetName, ...distractors.slice(0, 3)]);
+    return {
+        ...question,
+        type: "multiple_choice",
+        subtype: "tall_man_mcq",
+        isTallManChoice: true,
+        activityType: "construction",
+        prompt: `Which is the correct Tall Man lettering for ${targetName.toLowerCase()}?`,
+        choices,
+        correctAnswer: targetName,
+        relatedDrug: targetName
+    };
+}
+
 function shuffleArray(arr) {
     const copy = [...arr];
     for (let i = copy.length - 1; i > 0; i--) {
@@ -328,6 +391,16 @@ export function generateTallManScaffoldQuestion(lasaRecord, { drugSide = "A", id
     const tallMan = targetDrug.tallManName || targetDrug.genericName || targetDrug.brandName;
     const { prefix, expectedSegment, suffix } = decomposeTallMan(tallMan);
 
+    if (!isTypingAnswerWithinLimit(expectedSegment) || !isTypingAnswerWithinLimit(tallMan)) {
+        const fallbackMcq = generateTallManRecognitionQuestion(lasaRecord, { drugSide, idSuffix });
+        return {
+            ...fallbackMcq,
+            id: `q_scaffold_${lasaRecord.id}_${drugSide}${idSuffix ? `_${idSuffix}` : ""}`,
+            activityRole: "guided_practice",
+            isFinalTask: false
+        };
+    }
+
     return {
         id: `q_scaffold_${lasaRecord.id}_${drugSide}${idSuffix ? `_${idSuffix}` : ""}`,
         type: "tall_man",
@@ -362,6 +435,17 @@ export function generateTallManMasteryQuestion(lasaRecord, { drugSide = "A", idS
     const targetDrug = drugSide === "A" ? lasaRecord.drugA : lasaRecord.drugB;
     const counterpartDrug = drugSide === "A" ? lasaRecord.drugB : lasaRecord.drugA;
     const pairDisplay = `${lasaRecord.drugA?.tallManName || ""} ↔ ${lasaRecord.drugB?.tallManName || ""}`;
+    const targetTallMan = targetDrug.tallManName || targetDrug.genericName || targetDrug.brandName || "";
+
+    if (!isTypingAnswerWithinLimit(targetTallMan)) {
+        const fallbackMcq = generateTallManRecognitionQuestion(lasaRecord, { drugSide, idSuffix });
+        return {
+            ...fallbackMcq,
+            id: `q_mastery_${lasaRecord.id}_${drugSide}${idSuffix ? `_${idSuffix}` : ""}`,
+            activityRole: "unit_mastery",
+            isFinalTask: true
+        };
+    }
 
     return {
         id: `q_mastery_${lasaRecord.id}_${drugSide}${idSuffix ? `_${idSuffix}` : ""}`,

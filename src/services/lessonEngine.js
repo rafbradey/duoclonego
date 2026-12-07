@@ -1,3 +1,5 @@
+import { enforceTypingQuestionLengthLimit } from "./questionGenerator.js";
+
 /**
  * Pure domain logic for lesson evaluation, scoring, and session progression.
  * Independent of React UI components to enable direct unit testing.
@@ -85,14 +87,22 @@ export function evaluateAnswer(question, selectedAnswer) {
 
         const inputTrimmed = String(selectedAnswer).trim();
         const targetTallMan = String(question.tallManName || "").trim();
+        const caseMismatchMessage = "Right spelling, wrong Tall Man capitalization — capitalize the distinguishing letters!";
 
         if (isMastery) {
-            // Unit Mastery Mode: Evaluate free-text medication retrieval case-insensitively
-            // so lowercase and mixed Tall Man typing are both accepted reliably.
-            const isCorrect = inputTrimmed.toLowerCase() === targetTallMan.toLowerCase();
+            // Unit Mastery Mode: Require exact case-sensitive Tall Man capitalization.
+            const isCorrect = Boolean(targetTallMan && inputTrimmed === targetTallMan);
+            const isCaseMismatch = Boolean(
+                !isCorrect &&
+                inputTrimmed.length > 0 &&
+                targetTallMan &&
+                inputTrimmed.toLowerCase() === targetTallMan.toLowerCase()
+            );
 
             return {
                 isCorrect,
+                isCaseMismatch,
+                feedbackNote: isCaseMismatch ? caseMismatchMessage : "",
                 selectedAnswer: inputTrimmed,
                 correctAnswer: targetTallMan,
                 tallManName: targetTallMan,
@@ -103,26 +113,35 @@ export function evaluateAnswer(question, selectedAnswer) {
             };
         }
 
-        // Guided Mode: The inline blank specifically isolates the Tall Man segment, so
-        // normalize typed input to uppercase and evaluate case-insensitively.
+        // Guided Mode: Preserve user capitalization so exact Tall Man casing is tested.
         const expectedSegment = String(question.expectedSegment || "").trim();
-        const inputUpper = inputTrimmed.toUpperCase();
         const prefix = question.prefix || "";
         const suffix = question.suffix || "";
-        const fullReconstructed = `${prefix}${inputUpper}${suffix}`;
+        const fullReconstructed = `${prefix}${inputTrimmed}${suffix}`;
 
         const isCorrect = Boolean(
-            (expectedSegment && inputUpper === expectedSegment.toUpperCase()) ||
-            (targetTallMan && inputUpper === targetTallMan.toUpperCase()) ||
-            (targetTallMan && fullReconstructed.toUpperCase() === targetTallMan.toUpperCase())
+            (expectedSegment && inputTrimmed === expectedSegment) ||
+            (targetTallMan && inputTrimmed === targetTallMan) ||
+            (targetTallMan && fullReconstructed === targetTallMan)
         );
 
-        const displayPick = (prefix || suffix) && inputUpper && inputUpper !== targetTallMan.toUpperCase()
+        const matchesIgnoringCase = Boolean(
+            inputTrimmed.length > 0 && (
+                (expectedSegment && inputTrimmed.toLowerCase() === expectedSegment.toLowerCase()) ||
+                (targetTallMan && inputTrimmed.toLowerCase() === targetTallMan.toLowerCase()) ||
+                (targetTallMan && fullReconstructed.toLowerCase() === targetTallMan.toLowerCase())
+            )
+        );
+        const isCaseMismatch = !isCorrect && matchesIgnoringCase;
+
+        const displayPick = (prefix || suffix) && inputTrimmed && inputTrimmed.toLowerCase() !== targetTallMan.toLowerCase()
             ? fullReconstructed
-            : inputUpper;
+            : inputTrimmed;
 
         return {
             isCorrect,
+            isCaseMismatch,
+            feedbackNote: isCaseMismatch ? caseMismatchMessage : "",
             selectedAnswer: displayPick,
             correctAnswer: question.tallManName || expectedSegment,
             tallManName: question.tallManName || "",
@@ -294,7 +313,7 @@ export function prepareSessionLesson(level, { shuffleOptions = true, userHistory
 
         // Process options/choices for each selected question
         const preparedQuestions = selectedQuestions.map((q) => {
-            const questionCopy = { ...q };
+            const questionCopy = { ...enforceTypingQuestionLengthLimit(q) };
 
             // Handle multiple-choice options shuffling
             if (shuffleOptions && Array.isArray(questionCopy.choices) && questionCopy.choices.length > 1) {

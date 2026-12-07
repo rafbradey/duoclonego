@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import AppIcon from "../icons/AppIcon.jsx";
-import { DIAMOND_FLY_EVENT } from "../../utils/diamondFly.js";
+import { DIAMOND_FLY_EVENT, XP_FLY_EVENT, notifyRewardFlyArrival } from "../../utils/diamondFly.js";
 import { playDiamondLaunch, playDiamondHit } from "../../services/audioService.js";
 import "./DiamondFlyBurst.css";
 
-function findVisibleHudDiamondTarget() {
+function findVisibleHudTarget(selector) {
     if (typeof document === "undefined") return null;
-    const candidates = document.querySelectorAll("[data-hud-diamonds]");
+    const candidates = document.querySelectorAll(selector);
     for (const el of candidates) {
         const style = window.getComputedStyle(el);
         if (style.display === "none" || style.visibility === "hidden" || parseFloat(style.opacity) === 0) continue;
@@ -18,16 +18,17 @@ function findVisibleHudDiamondTarget() {
     return null;
 }
 
-function pulseHudTarget(el) {
+function pulseHudTarget(el, className) {
     if (!el || !el.isConnected) return;
-    el.classList.remove("hud-diamonds-pop");
+    const timerKey = className === "hud-xp-pop" ? "_xpPopTimer" : "_diamondPopTimer";
+    el.classList.remove(className);
     // Force reflow so rapid consecutive claims retrigger cleanly
     void el.offsetWidth;
-    el.classList.add("hud-diamonds-pop");
-    window.clearTimeout(el._diamondPopTimer);
-    el._diamondPopTimer = window.setTimeout(() => {
-        el.classList.remove("hud-diamonds-pop");
-    }, 440);
+    el.classList.add(className);
+    window.clearTimeout(el[timerKey]);
+    el[timerKey] = window.setTimeout(() => {
+        el.classList.remove(className);
+    }, 460);
 }
 
 function easeInOutCubic(t) {
@@ -42,19 +43,27 @@ export default function DiamondFlyBurst() {
     const nextIdRef = useRef(1);
 
     useEffect(() => {
-        const handleFly = (event) => {
-            const targetInfo = findVisibleHudDiamondTarget();
-            if (!targetInfo) return;
+        const launchBurst = (kind, event) => {
+            const selector = kind === "xp" ? "[data-hud-xp]" : "[data-hud-diamonds]";
+            const popClass = kind === "xp" ? "hud-xp-pop" : "hud-diamonds-pop";
+            const targetInfo = findVisibleHudTarget(selector);
+            const detail = event.detail || {};
+            const amount = kind === "xp" ? Number(detail.xp) || 0 : Number(detail.diamonds) || 0;
 
-            const reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
-            if (reducedMotion) {
-                pulseHudTarget(targetInfo.el);
-                playDiamondHit(0);
+            if (!targetInfo) {
+                notifyRewardFlyArrival({ kind, amount });
                 return;
             }
 
-            const detail = event.detail || {};
-            const count = Math.min(10, Math.max(6, Number(detail.count) || 8));
+            const reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+            if (reducedMotion) {
+                pulseHudTarget(targetInfo.el, popClass);
+                notifyRewardFlyArrival({ kind, amount });
+                if (kind === "diamond") playDiamondHit(0);
+                return;
+            }
+
+            const count = Math.min(10, Math.max(5, Number(detail.count) || 8));
             const fromRect = detail.fromRect;
 
             const originX = fromRect
@@ -69,31 +78,33 @@ export default function DiamondFlyBurst() {
             setLastOrigin({ x: Math.round(originX), y: Math.round(originY) });
 
             const burstId = nextIdRef.current++;
+            const curveBias = kind === "xp" ? -1 : 1;
             const created = Array.from({ length: count }, (_, idx) => {
                 const spreadAngle = (Math.PI * 2 * idx) / count + (Math.random() - 0.5) * 0.45;
                 const spreadRadius = 18 + Math.random() * 24;
                 const startX = originX + Math.cos(spreadAngle) * spreadRadius;
                 const startY = originY + Math.sin(spreadAngle) * spreadRadius;
-                const lateralCurve = (idx % 2 === 0 ? -1 : 1) * (42 + Math.random() * 58);
+                const lateralCurve = (idx % 2 === 0 ? -curveBias : curveBias) * (42 + Math.random() * 58);
                 const ctrlX = (startX + targetX) / 2 + lateralCurve;
-                const ctrlY = Math.max(12, Math.min(startY, targetY) - (36 + Math.random() * 40));
+                const ctrlY = Math.max(12, Math.min(startY, targetY) - (36 + Math.random() * 44));
                 return {
-                    id: `${burstId}_${idx}`,
+                    id: `${kind}_${burstId}_${idx}`,
+                    kind,
                     startX,
                     startY,
                     ctrlX,
                     ctrlY,
                     targetX,
                     targetY,
-                    delay: idx * 42,
-                    duration: 560 + (idx % 3) * 55,
-                    rotation: (Math.random() - 0.5) * 32,
+                    delay: idx * 42 + (kind === "xp" ? 35 : 0),
+                    duration: 540 + (idx % 3) * 55,
+                    rotation: (Math.random() - 0.5) * 44,
                     landed: false
                 };
             });
 
             setParticles((prev) => [...prev, ...created]);
-            playDiamondLaunch();
+            if (kind === "diamond") playDiamondLaunch();
 
             const startedAt = performance.now();
             let landedHitIndex = 0;
@@ -105,6 +116,7 @@ export default function DiamondFlyBurst() {
                 if (!targetInfo.el.isConnected) {
                     runToken.cancelled = true;
                     activeRunsRef.current.delete(runToken);
+                    if (landedHitIndex === 0) notifyRewardFlyArrival({ kind, amount });
                     const ids = new Set(created.map((p) => p.id));
                     setParticles((prev) => prev.filter((item) => !ids.has(item.id)));
                     return;
@@ -141,9 +153,12 @@ export default function DiamondFlyBurst() {
                     } else if (!p.landed) {
                         p.landed = true;
                         if (el) el.style.opacity = "0";
-                        const liveTarget = findVisibleHudDiamondTarget();
-                        pulseHudTarget(liveTarget?.el || targetInfo.el);
-                        playDiamondHit(landedHitIndex);
+                        const liveTarget = findVisibleHudTarget(selector);
+                        pulseHudTarget(liveTarget?.el || targetInfo.el, popClass);
+                        if (landedHitIndex === 0) {
+                            notifyRewardFlyArrival({ kind, amount });
+                        }
+                        if (kind === "diamond") playDiamondHit(landedHitIndex);
                         landedHitIndex += 1;
                     }
                 }
@@ -160,10 +175,15 @@ export default function DiamondFlyBurst() {
             runToken.rafId = requestAnimationFrame(tick);
         };
 
-        window.addEventListener(DIAMOND_FLY_EVENT, handleFly);
+        const handleDiamondFly = (event) => launchBurst("diamond", event);
+        const handleXpFly = (event) => launchBurst("xp", event);
+
+        window.addEventListener(DIAMOND_FLY_EVENT, handleDiamondFly);
+        window.addEventListener(XP_FLY_EVENT, handleXpFly);
         const runs = activeRunsRef.current;
         return () => {
-            window.removeEventListener(DIAMOND_FLY_EVENT, handleFly);
+            window.removeEventListener(DIAMOND_FLY_EVENT, handleDiamondFly);
+            window.removeEventListener(XP_FLY_EVENT, handleXpFly);
             for (const run of runs) {
                 run.cancelled = true;
                 cancelAnimationFrame(run.rafId);
@@ -188,9 +208,14 @@ export default function DiamondFlyBurst() {
                         if (node) particleRefs.current.set(particle.id, node);
                         else particleRefs.current.delete(particle.id);
                     }}
-                    className="diamond-fly-particle"
+                    data-fly-kind={particle.kind}
+                    className={`diamond-fly-particle${particle.kind === "xp" ? " xp-fly-particle" : ""}`}
                 >
-                    <AppIcon name="diamond" size={20} />
+                    {particle.kind === "xp" ? (
+                        <AppIcon name="star" size={20} tone="gold" filled />
+                    ) : (
+                        <AppIcon name="diamond" size={20} />
+                    )}
                 </span>
             ))}
         </div>

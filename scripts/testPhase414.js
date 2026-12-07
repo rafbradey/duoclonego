@@ -58,7 +58,7 @@ try {
         assert.equal(hero.includes("icon-energy.png"), false);
     }
     assert.ok(render(Hero, { title: "Custom", mascotSlot: createElement("span", null, "Custom Avatar") }).includes("Custom Avatar"));
-    for (const [name, targets] of [["Practice", ["practice-modes", "practice-reference-search"]], ["Quests", ["quests-progression", "quests-daily"]], ["Shop", ["shop-balances", "shop-powerups", "shop-customizations"]], ["Profile", ["profile-analytics", "profile-stage-matrix"]]]) {
+    for (const [name, targets] of [["Practice", ["practice-modes", "practice-reference-search"]], ["Quests", ["quests-progression", "quests-daily"]], ["Shop", ["shop-balances", "shop-powerups", "shop-customizations"]], ["Profile", ["profile-analytics"]]]) {
         const { default: Page } = await vite.ssrLoadModule(`/src/pages/${name}/${name}.jsx`);
         const html = render(Page, {}, `/${name.toLowerCase()}`);
         if (name !== "Profile") assert.ok(html.includes("hub-hero"), name);
@@ -72,7 +72,7 @@ try {
         if (name === "Quests") for (const token of ["Progression Quests", "Daily Quests", "Global One-Time Achievements", "Claimable Rewards"]) assert.ok(html.includes(token));
         if (name === "Shop") for (const token of ["Profile Avatars", "Profile Emblems", "Gems Available", "Hearts Left"]) assert.ok(html.includes(token));
         if (name === "Profile") {
-            assert.equal((html.match(/data-stage-id=/g) || []).length, 24);
+            assert.equal((html.match(/data-stage-id=/g) || []).length, 0);
             for (const token of ["My Profile", "LASA Drug Pairs", "View All Pairs", "Achievements &amp; Badges", "7 / 96 ★", "Tall Man", "user-avatar"]) assert.ok(html.includes(token), token);
             assert.equal(html.includes("INTERN SAFETY PASSPORT"), false);
         }

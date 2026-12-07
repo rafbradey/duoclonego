@@ -43,6 +43,8 @@ function buildQuest({
     target,
     diamondsReward,
     xpReward,
+    actionRoute = "/learn",
+    actionLabel = "Go",
     user
 }) {
     const safeTarget = Math.max(1, Number(target) || 1);
@@ -67,7 +69,9 @@ function buildQuest({
         isClaimed,
         canClaim: isCompleted && !isClaimed,
         diamondsReward: Number(diamondsReward) || 0,
-        xpReward: Number(xpReward) || 0
+        xpReward: Number(xpReward) || 0,
+        actionRoute,
+        actionLabel
     };
 }
 
@@ -105,6 +109,8 @@ export function getProgressionQuests(user) {
             target: 3,
             diamondsReward: 25,
             xpReward: 20,
+            actionRoute: "/learn#level_001",
+            actionLabel: "Go",
             user
         }),
         buildQuest({
@@ -120,6 +126,8 @@ export function getProgressionQuests(user) {
             target: u1Mastery.maxStars || 24,
             diamondsReward: 75,
             xpReward: 50,
+            actionRoute: "/learn#level_001",
+            actionLabel: "Go",
             user
         }),
         buildQuest({
@@ -135,6 +143,8 @@ export function getProgressionQuests(user) {
             target: 3,
             diamondsReward: 30,
             xpReward: 25,
+            actionRoute: "/learn#level_007",
+            actionLabel: "Go",
             user
         }),
         buildQuest({
@@ -150,6 +160,8 @@ export function getProgressionQuests(user) {
             target: u2Mastery.maxStars || 24,
             diamondsReward: 80,
             xpReward: 50,
+            actionRoute: "/learn#level_007",
+            actionLabel: "Go",
             user
         }),
         buildQuest({
@@ -165,6 +177,8 @@ export function getProgressionQuests(user) {
             target: u3Mastery.maxStars || 24,
             diamondsReward: 90,
             xpReward: 60,
+            actionRoute: "/learn#level_013",
+            actionLabel: "Go",
             user
         }),
         buildQuest({
@@ -180,6 +194,8 @@ export function getProgressionQuests(user) {
             target: u4Mastery.maxStars || 24,
             diamondsReward: 100,
             xpReward: 75,
+            actionRoute: "/learn#level_019",
+            actionLabel: "Go",
             user
         })
     ];
@@ -210,6 +226,8 @@ export function getDailyQuests(user, today = getLocalTodayDate()) {
             target: 1,
             diamondsReward: 10,
             xpReward: 15,
+            actionRoute: "/learn",
+            actionLabel: "Go",
             user
         }),
         buildQuest({
@@ -225,6 +243,8 @@ export function getDailyQuests(user, today = getLocalTodayDate()) {
             target: 1,
             diamondsReward: 15,
             xpReward: 20,
+            actionRoute: "/practice",
+            actionLabel: "Go",
             user
         }),
         buildQuest({
@@ -240,6 +260,8 @@ export function getDailyQuests(user, today = getLocalTodayDate()) {
             target: 30,
             diamondsReward: 20,
             xpReward: 25,
+            actionRoute: "/learn",
+            actionLabel: "Go",
             user
         })
     ];
@@ -272,6 +294,8 @@ export function getGlobalQuests(user) {
             target: 20,
             diamondsReward: 50,
             xpReward: 30,
+            actionRoute: "/learn",
+            actionLabel: "Go",
             user
         }),
         buildQuest({
@@ -287,6 +311,8 @@ export function getGlobalQuests(user) {
             target: 5,
             diamondsReward: 75,
             xpReward: 50,
+            actionRoute: "/learn",
+            actionLabel: "Go",
             user
         }),
         buildQuest({
@@ -302,6 +328,8 @@ export function getGlobalQuests(user) {
             target: 3,
             diamondsReward: 60,
             xpReward: 40,
+            actionRoute: "/learn",
+            actionLabel: "Go",
             user
         }),
         buildQuest({
@@ -317,6 +345,8 @@ export function getGlobalQuests(user) {
             target: 10,
             diamondsReward: 60,
             xpReward: 40,
+            actionRoute: "/practice?mode=due",
+            actionLabel: "Go",
             user
         }),
         buildQuest({
@@ -332,6 +362,8 @@ export function getGlobalQuests(user) {
             target: 48,
             diamondsReward: 100,
             xpReward: 60,
+            actionRoute: "/learn",
+            actionLabel: "Go",
             user
         })
     ];

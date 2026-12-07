@@ -592,7 +592,7 @@
                 "busPIRone",
                 "CeleXA",
                 "HYDROcodone",
-                "SeroQUEL"
+                "SEROquel"
               ],
               "correctAnswer": "HYDROcodone",
               "explanation": "oxyCODONE and HYDROcodone form a documented ISMP/FDA LASA pair.",
@@ -615,7 +615,7 @@
                 "oxyCODONE",
                 "CeleXA",
                 "busPIRone",
-                "SeroQUEL"
+                "SEROquel"
               ],
               "correctAnswer": "oxyCODONE",
               "explanation": "HYDROcodone and oxyCODONE form a documented ISMP/FDA LASA pair.",
@@ -1194,7 +1194,7 @@
             "busPIRone",
             "CeleXA",
             "HYDROcodone",
-            "SeroQUEL"
+            "SEROquel"
           ],
           "correctAnswer": "HYDROcodone",
           "explanation": "oxyCODONE and HYDROcodone form a documented ISMP/FDA LASA pair.",
@@ -1217,7 +1217,7 @@
             "oxyCODONE",
             "CeleXA",
             "busPIRone",
-            "SeroQUEL"
+            "SEROquel"
           ],
           "correctAnswer": "oxyCODONE",
           "explanation": "HYDROcodone and oxyCODONE form a documented ISMP/FDA LASA pair.",
@@ -6719,7 +6719,7 @@
               "prompt": "Which medication is commonly confused with oxyCODONE?",
               "choices": [
                 "CeleXA",
-                "SeroQUEL",
+                "SEROquel",
                 "HYDROcodone",
                 "busPIRone"
               ],
@@ -8413,7 +8413,7 @@
           "prompt": "Which medication is commonly confused with oxyCODONE?",
           "choices": [
             "CeleXA",
-            "SeroQUEL",
+            "SEROquel",
             "HYDROcodone",
             "busPIRone"
           ],

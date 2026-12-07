@@ -1,0 +1,76 @@
+.audio-mixer-controls {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.audio-mixer-controls.is-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.audio-mixer-row {
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: 14px;
+    border: 1px solid var(--border-color);
+    background: color-mix(in srgb, var(--bg-page) 60%, var(--bg-surface));
+}
+
+.audio-mixer-row-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.audio-mixer-mute-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.34rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-white);
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.audio-mixer-mute-btn:hover {
+    border-color: var(--color-primary);
+}
+
+.audio-mixer-mute-btn.is-muted {
+    border-color: color-mix(in srgb, var(--color-danger) 48%, var(--border-color));
+    background: color-mix(in srgb, var(--color-danger) 14%, var(--bg-surface));
+    color: var(--color-danger);
+}
+
+.audio-mixer-mute-btn:focus-visible,
+.audio-mixer-slider:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+}
+
+.audio-mixer-pct {
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--ui-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.audio-mixer-slider {
+    width: 100%;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+    height: 6px;
+}
+
+@media (max-width: 640px) {
+    .audio-mixer-controls.is-panel {
+        grid-template-columns: 1fr;
+    }
+}

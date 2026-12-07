@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import TallManText from "../TallManText/TallManText.jsx";
 import AudioPronounceButton from "../AudioPronounceButton/AudioPronounceButton.jsx";
 import TermInfoBadge from "../TermInfoBadge/TermInfoBadge.jsx";
+import { MAX_TYPING_ANSWER_LENGTH } from "../../services/questionGenerator.js";
 import "./TallManQuestion.css";
 
 /**
@@ -60,10 +61,9 @@ function TallManQuestion({
 
     const handleInputChange = (e) => {
         if (isSubmitted) return;
-        const raw = e.target.value;
-        // Guided inline blank isolates the uppercase Tall Man segment: store uppercase
-        // directly in React state so visual display and submitted value always match.
-        onSelect(isMastery ? raw : raw.toUpperCase());
+        const raw = e.target.value.slice(0, MAX_TYPING_ANSWER_LENGTH);
+        // Preserve exact learner capitalization across both Mastery and Guided modes.
+        onSelect(raw);
     };
 
     const updateCapsLock = (e) => {
@@ -79,7 +79,7 @@ function TallManQuestion({
     };
 
     // Calculate live reconstructed name for guided practice mode only
-    const liveSegment = currentValue.trim().toUpperCase();
+    const liveSegment = currentValue.trim();
     const liveReconstructed = liveSegment
         ? `${prefix}${liveSegment}${suffix}`
         : `${prefix}${expectedSegment ? "____" : ""}${suffix}`;
@@ -122,6 +122,7 @@ function TallManQuestion({
                             onKeyDown={handleKeyDown}
                             onKeyUp={updateCapsLock}
                             disabled={isSubmitted}
+                            maxLength={MAX_TYPING_ANSWER_LENGTH}
                             placeholder="Type Tall Man capitalization…"
                             aria-label="Complete medication name with Tall Man capitalization"
                             className="tm-full-input"
@@ -133,7 +134,7 @@ function TallManQuestion({
                     </div>
                     <div className="tm-live-bar">
                         <div className="tm-live-cue">
-                            {hasTyped ? <span className="tm-live-preview" aria-live="polite">{Array.from(currentValue, (char, index) => /[A-Z]/.test(char) ? <strong key={index} className="tm-live-upper">{char}</strong> : <span key={index}>{char}</span>)}</span> : <span className="tm-hint-note">Lowercase or Tall Man capitals both accepted</span>}
+                            {hasTyped ? <span className="tm-live-preview" aria-live="polite">{Array.from(currentValue, (char, index) => /[A-Z]/.test(char) ? <strong key={index} className="tm-live-upper">{char}</strong> : <span key={index}>{char}</span>)}</span> : <span className="tm-hint-note">Exact Tall Man capitalization required — use Shift or Caps Lock</span>}
                         </div>
                         <span className={`tm-caps-badge ${capsLockOn || hasUpper ? "is-active" : ""}`}>{capsLockOn ? "CAPS ON" : "SHIFT / CAPS"}</span>
                     </div>
@@ -150,13 +151,15 @@ function TallManQuestion({
                                 value={currentValue}
                                 onChange={handleInputChange}
                                 onKeyDown={handleKeyDown}
+                                onKeyUp={updateCapsLock}
                                 disabled={isSubmitted}
+                                maxLength={MAX_TYPING_ANSWER_LENGTH}
                                 placeholder="____"
                                 aria-label="Tall Man capitalized letters"
                                 className="tm-segment-input"
                                 style={{ "--tm-seg-len": Math.max(4, expectedSegment.length || 5) }}
                                 autoComplete="off"
-                                autoCapitalize="characters"
+                                autoCapitalize="none"
                                 autoCorrect="off"
                                 spellCheck={false}
                             />
@@ -173,6 +176,13 @@ function TallManQuestion({
                                 <span className="tm-preview-placeholder">{liveReconstructed}</span>
                             )}
                         </div>
+                    </div>
+
+                    <div className="tm-live-bar">
+                        <div className="tm-live-cue">
+                            <span className="tm-hint-note">Exact Tall Man capitalization required — capitalize the distinguishing letters</span>
+                        </div>
+                        <span className={`tm-caps-badge ${capsLockOn || hasUpper ? "is-active" : ""}`}>{capsLockOn ? "CAPS ON" : "SHIFT / CAPS"}</span>
                     </div>
                 </div>
             )}

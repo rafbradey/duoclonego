@@ -1,10 +1,6 @@
-import AppIcon from "../../components/icons/AppIcon.jsx";
 import { Link } from "react-router";
 
 import { getPerformanceOverview } from "../../services/analyticsService.js";
-import { allUnits } from "../../data/levels/index.js";
-import { PHARMACY_ZONES } from "../../data/pharmacyZones.js";
-import { getUnitMasteryStatus, isLevelUnlocked } from "../../services/lessonService.js";
 
 export default function LearningAnalytics({ user }) {
     const analytics = getPerformanceOverview(user?.performance_stats);
@@ -35,30 +31,6 @@ export default function LearningAnalytics({ user }) {
                 </article>)}
             </div>
             {primary ? <div className="analytics-vulnerability-cta"><p><strong>Focus Area: {primary.label}</strong> · {Math.round(primary.errorRate * 100)}% error rate</p><Link className="profile-learn-link" to={`/lesson/practice?mode=${primary.practiceMode}`}>Practice this skill →</Link></div> : <p className="body-text-muted">No weak spots spotted yet—keep playing to uncover your patterns.</p>}
-
-            <h3>24-Stage Progress Map</h3>
-            <div data-guide-target="profile-stage-matrix" className="analytics-zone-matrix">
-                {PHARMACY_ZONES.map((zone, index) => {
-                    const unit = allUnits.find((entry) => entry.id === zone.unitId);
-                    const mastery = getUnitMasteryStatus(unit, user);
-                    const zoneUnlocked = index === 0 || getUnitMasteryStatus(allUnits[index - 1], user).isUnitMastered;
-                    return <section key={zone.unitId} className="analytics-matrix-zone" aria-label={zone.zoneName}>
-                        <div className="analytics-matrix-heading"><h4>{zone.zoneName}</h4><span>{mastery.earnedStars} / {mastery.maxStars} Stars</span></div>
-                        <div className="analytics-stage-grid">
-                            {unit.levels.map((level, stageIndex) => {
-                                const raw = Number(user?.level_stars?.[level.id]);
-                                const stars = Number.isFinite(raw) ? Math.min(4, Math.max(0, raw)) : 0;
-                                const attempted = (user?.completed_lessons || []).some((id) => id.replace(/^lesson_/, "level_") === level.id) || stars > 0;
-                                const unlocked = zoneUnlocked && isLevelUnlocked(level, user);
-                                const rating = stars === 4 ? "4★ Platinum" : attempted ? `${stars}★` : unlocked ? "Unattempted" : "Locked";
-                                return <Link to={`/learn#${level.id}`} data-stage-id={level.id} key={level.id} title={`${level.title} · ${rating}`} className={`analytics-stage-tile ${stars === 4 ? "platinum" : stars > 0 ? "gold" : ""}`} aria-label={`${zone.zoneName}, ${stageIndex === 5 ? "Mastery" : `Stage ${stageIndex + 1}`}: ${level.title}, ${rating}`}>
-                                    <strong>{stageIndex === 5 ? "M" : stageIndex + 1}</strong><span>{!attempted && !unlocked && <AppIcon name="lock" size={13} />}{rating}</span>
-                                </Link>;
-                            })}
-                        </div>
-                    </section>;
-                })}
-            </div>
         </section>
     );
 }

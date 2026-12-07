@@ -118,10 +118,10 @@ export default function FirstDiamondShopNudge({ isOpen, onGoToShop, onDismiss })
                     <img src={getPillyAsset("excited")} alt="" aria-hidden="true" className="first-diamond-nudge-pilly" />
                     <div>
                         <span className="first-diamond-nudge-eyebrow">
-                            <AppIcon name="diamond" size={12} /> FIRST DIAMONDS EARNED
+                            <AppIcon name="shop" size={12} /> SHOP UNLOCKED
                         </span>
                         <p className="first-diamond-nudge-copy">
-                            You earned your first Diamonds! Visit the Shop to unlock Pilly outfits, avatar frames, and themes.
+                            Stage 1 complete and your first Diamonds are in! Visit the Shop to unlock Pilly outfits, avatar frames, and themes.
                         </p>
                     </div>
                 </div>

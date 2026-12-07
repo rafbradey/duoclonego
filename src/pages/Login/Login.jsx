@@ -1,5 +1,6 @@
 import { IS_DEMO_MODE } from "../../services/supabaseClient.js";
 import { sendPasswordResetEmail, signInWithGoogle } from "../../services/authService.js";
+import { getLocalTodayDate } from "../../services/streakService.js";
 import AppIcon from "../../components/icons/AppIcon.jsx";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router";
@@ -17,11 +18,14 @@ export default function Login() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [username, setUsername] = useState("");
-    const [displayName, setDisplayName] = useState("");
+    const [firstName, setFirstName] = useState("");
+    const [lastName, setLastName] = useState("");
+    const [birthday, setBirthday] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
     const [successMessage, setSuccessMessage] = useState("");
 
+    const maxBirthday = getLocalTodayDate();
     const destination = location.state?.from?.pathname || "/learn";
 
     useEffect(() => {
@@ -42,17 +46,21 @@ export default function Login() {
                     email: email.trim(),
                     password,
                     username: username.trim() || undefined,
-                    displayName: displayName.trim() || undefined
+                    firstName: firstName.trim() || undefined,
+                    lastName: lastName.trim() || undefined,
+                    birthday: birthday || undefined
                 });
+                if (result?.error) throw result.error;
                 if (result?.needsConfirmation) {
                     navigate(`/auth/confirm?state=pending&email=${encodeURIComponent(email.trim())}`, { replace: true });
                     return;
                 }
             } else {
-                await signIn({
+                const result = await signIn({
                     email: email.trim(),
                     password
                 });
+                if (result?.error) throw result.error;
             }
 
             setSuccessMessage("Welcome! Taking you to the pharmacy map...");
@@ -185,39 +193,85 @@ export default function Login() {
 
                         <form className="login-form" onSubmit={handleSubmit}>
                             {mode === "signup" && (
-                                <div className="login-field-row">
-                                    <div className="login-form-group">
-                                        <label className="login-label" htmlFor="login-username">
-                                            Username
-                                        </label>
-                                        <input
-                                            id="login-username"
-                                            type="text"
-                                            className="login-input"
-                                            placeholder="alex_rx"
-                                            value={username}
-                                            onChange={(e) => setUsername(e.target.value)}
-                                            disabled={isLoading}
-                                            autoComplete="username"
-                                        />
+                                <>
+                                    <div className="login-field-row">
+                                        <div className="login-form-group">
+                                            <label className="login-label" htmlFor="login-first-name">
+                                                First Name
+                                            </label>
+                                            <input
+                                                id="login-first-name"
+                                                name="firstName"
+                                                type="text"
+                                                className="login-input"
+                                                placeholder="Alex"
+                                                required
+                                                value={firstName}
+                                                onChange={(e) => setFirstName(e.target.value)}
+                                                disabled={isLoading}
+                                                autoComplete="given-name"
+                                            />
+                                        </div>
+
+                                        <div className="login-form-group">
+                                            <label className="login-label" htmlFor="login-last-name">
+                                                Last Name
+                                            </label>
+                                            <input
+                                                id="login-last-name"
+                                                name="lastName"
+                                                type="text"
+                                                className="login-input"
+                                                placeholder="Rivera"
+                                                required
+                                                value={lastName}
+                                                onChange={(e) => setLastName(e.target.value)}
+                                                disabled={isLoading}
+                                                autoComplete="family-name"
+                                            />
+                                        </div>
                                     </div>
 
-                                    <div className="login-form-group">
-                                        <label className="login-label" htmlFor="login-display-name">
-                                            Display Name
-                                        </label>
-                                        <input
-                                            id="login-display-name"
-                                            type="text"
-                                            className="login-input"
-                                            placeholder="Alex, PharmD"
-                                            value={displayName}
-                                            onChange={(e) => setDisplayName(e.target.value)}
-                                            disabled={isLoading}
-                                            autoComplete="name"
-                                        />
+                                    <div className="login-field-row">
+                                        <div className="login-form-group">
+                                            <label className="login-label" htmlFor="login-username">
+                                                Username
+                                            </label>
+                                            <input
+                                                id="login-username"
+                                                name="username"
+                                                type="text"
+                                                className="login-input"
+                                                placeholder="alex_rx"
+                                                value={username}
+                                                onChange={(e) => setUsername(e.target.value)}
+                                                disabled={isLoading}
+                                                autoComplete="username"
+                                                autoCorrect="off"
+                                                autoCapitalize="none"
+                                                spellCheck={false}
+                                            />
+                                        </div>
+
+                                        <div className="login-form-group">
+                                            <label className="login-label" htmlFor="login-birthday">
+                                                Birthday
+                                            </label>
+                                            <input
+                                                id="login-birthday"
+                                                name="birthday"
+                                                type="date"
+                                                className="login-input login-date-input"
+                                                required
+                                                max={maxBirthday}
+                                                value={birthday}
+                                                onChange={(e) => setBirthday(e.target.value)}
+                                                disabled={isLoading}
+                                                autoComplete="bday"
+                                            />
+                                        </div>
                                     </div>
-                                </div>
+                                </>
                             )}
 
                             <div className="login-form-group">
@@ -226,6 +280,7 @@ export default function Login() {
                                 </label>
                                 <input
                                     id="login-email"
+                                    name="email"
                                     type="email"
                                     className="login-input"
                                     placeholder="name@example.com"
@@ -234,6 +289,7 @@ export default function Login() {
                                     onChange={(e) => setEmail(e.target.value)}
                                     disabled={isLoading}
                                     autoComplete="email"
+                                    spellCheck={false}
                                 />
                             </div>
 
@@ -243,6 +299,7 @@ export default function Login() {
                                 </label>
                                 <input
                                     id="login-password"
+                                    name="password"
                                     type="password"
                                     className="login-input"
                                     placeholder="At least 6 characters"

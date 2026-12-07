@@ -1,9 +1,8 @@
 import RewardChips from "../../components/icons/RewardChips.jsx";
-import IconText from "../../components/icons/IconText.jsx";
 import AppIcon from "../../components/icons/AppIcon.jsx";
-import { playQuestClaimSound } from "../../utils/uiSfx.js";
+import { playNavTapSound, playQuestClaimSound } from "../../utils/uiSfx.js";
 import { launchMiniConfetti } from "../../utils/celebrationEffects.js";
-import { triggerDiamondFly, getDiamondBurstCount } from "../../utils/diamondFly.js";
+import { triggerDiamondFly, getDiamondBurstCount, triggerXpFly, getXpBurstCount } from "../../utils/diamondFly.js";
 import useTransientFeedback from "../../hooks/useTransientFeedback.js";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
@@ -12,12 +11,40 @@ import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import { useLocalToday } from "../../hooks/useLocalToday.js";
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router";
-import { Clock, ArrowRight, X } from "lucide-react";
+import { Clock, ArrowRight, X, Sparkles, Loader2 } from "lucide-react";
 import HubHero from "../../components/HubHero/HubHero.jsx";
 import { getCurrentUser, claimQuestReward } from "../../services/userService.js";
 import { getAllQuests } from "../../services/questService.js";
 import { getUserBadges } from "../../services/badgeService.js";
 import "./Quests.css";
+
+function formatMidnightCountdown(now = new Date()) {
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const totalSeconds = Math.max(0, Math.floor((midnight.getTime() - now.getTime()) / 1000));
+    const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, "0");
+    const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
+    const seconds = String(totalSeconds % 60).padStart(2, "0");
+    return `${hours}:${minutes}:${seconds}`;
+}
+
+function useMidnightCountdown() {
+    const [remaining, setRemaining] = useState(() => formatMidnightCountdown());
+
+    useEffect(() => {
+        const tick = () => setRemaining(formatMidnightCountdown());
+        tick();
+        const interval = setInterval(tick, 1000);
+        window.addEventListener("focus", tick);
+        document.addEventListener("visibilitychange", tick);
+        return () => {
+            clearInterval(interval);
+            window.removeEventListener("focus", tick);
+            document.removeEventListener("visibilitychange", tick);
+        };
+    }, []);
+
+    return remaining;
+}
 
 function QuestIcon({ iconName, size = 20 }) {
     switch (iconName) {
@@ -39,9 +66,46 @@ function QuestIcon({ iconName, size = 20 }) {
     }
 }
 
-function QuestRowCard({ quest, claimingId, onClaim, recentlyClaimedKey }) {
+function SegmentedProgressBar({ quest }) {
+    const segmentCount = quest.target <= 10 ? quest.target : 6;
+    const ratio = quest.target > 0 ? Math.min(1, Math.max(0, quest.current / quest.target)) : 0;
+    const filledUnits = ratio * segmentCount;
+
     return (
-        <div className={`quest-card ${recentlyClaimedKey === quest.rewardKey ? "is-just-claimed" : ""} ${quest.isCompleted ? "completed" : ""}`}>
+        <div
+            className="quest-segmented-bar"
+            data-testid={`quest-progress-${quest.id}`}
+            role="progressbar"
+            aria-label={`${quest.title} progress`}
+            aria-valuenow={quest.current}
+            aria-valuemin={0}
+            aria-valuemax={quest.target}
+        >
+            {Array.from({ length: segmentCount }, (_, idx) => {
+                const segmentFill = Math.min(1, Math.max(0, filledUnits - idx));
+                const pct = Math.round(segmentFill * 100);
+                return (
+                    <span key={idx} className={`quest-segment-slot${pct >= 100 ? " is-filled" : ""}`}>
+                        <span
+                            className={`quest-segment-fill ${quest.colorClass}`}
+                            style={{ width: `${pct}%` }}
+                        />
+                    </span>
+                );
+            })}
+        </div>
+    );
+}
+
+function QuestRowCard({ quest, claimingId, isCollectingAll, onClaim, recentlyClaimedKey }) {
+    const isBusy = Boolean(claimingId) || isCollectingAll;
+    const isClaimingThis = claimingId === quest.rewardKey;
+
+    return (
+        <article
+            className={`quest-card ${recentlyClaimedKey === quest.rewardKey ? "is-just-claimed" : ""} ${quest.canClaim ? "is-claimable" : ""} ${quest.isCompleted ? "completed" : ""} ${quest.isClaimed ? "is-claimed" : ""}`}
+            data-quest-id={quest.id}
+        >
             <div className="quest-left">
                 <div className={`quest-icon-wrap ${quest.colorClass}`}>
                     <QuestIcon iconName={quest.iconName} size={22} />
@@ -54,17 +118,14 @@ function QuestRowCard({ quest, claimingId, onClaim, recentlyClaimedKey }) {
                         </span>
                     </div>
                     <p className="quest-desc">{quest.desc}</p>
-                    <div className="quest-progress-track">
-                        <div
-                            className={`quest-progress-fill ${quest.colorClass}`}
-                            style={{ width: `${quest.percentage}%` }}
-                        />
-                    </div>
+                    <SegmentedProgressBar quest={quest} />
                 </div>
             </div>
 
             <div className="quest-right">
-                {recentlyClaimedKey === quest.rewardKey && <RewardChips className="drawer-claim-pop ui-floating-reward" diamonds={quest.diamondsReward} xp={quest.xpReward} />}
+                {recentlyClaimedKey === quest.rewardKey && (
+                    <RewardChips className="drawer-claim-pop ui-floating-reward" diamonds={quest.diamondsReward} xp={quest.xpReward} />
+                )}
                 <RewardChips className="quest-reward-pill" diamonds={quest.diamondsReward} xp={quest.xpReward} />
                 {quest.isClaimed ? (
                     <span className="quest-status-badge done">
@@ -73,19 +134,33 @@ function QuestRowCard({ quest, claimingId, onClaim, recentlyClaimedKey }) {
                 ) : quest.canClaim ? (
                     <button
                         type="button"
+                        data-testid={`quest-claim-btn-${quest.id}`}
                         className="duo-button duo-button-primary quest-claim-btn"
                         onClick={(event) => onClaim(quest, event)}
-                        disabled={Boolean(claimingId)}
+                        disabled={isBusy}
                     >
-                        {claimingId === quest.rewardKey ? "Claiming..." : "Claim"}
+                        {isClaimingThis ? (
+                            <>
+                                <Loader2 size={14} className="spin-icon" />
+                                <span>Claiming…</span>
+                            </>
+                        ) : (
+                            "Claim"
+                        )}
                     </button>
                 ) : (
-                    <span className="quest-status-badge in-progress">
-                        In Progress
-                    </span>
+                    <Link
+                        to={quest.actionRoute || "/learn"}
+                        data-testid={`quest-go-btn-${quest.id}`}
+                        className="duo-button duo-button-secondary quest-go-btn"
+                        onClick={() => playNavTapSound()}
+                    >
+                        <span>{quest.actionLabel || "Go"}</span>
+                        <ArrowRight size={14} aria-hidden="true" />
+                    </Link>
                 )}
             </div>
-        </div>
+        </article>
     );
 }
 
@@ -94,8 +169,10 @@ function Quests() {
     const guideModalOpen = useGuideModalOpen();
     const [user, setUser] = useState(null);
     const today = useLocalToday();
+    const midnightCountdown = useMidnightCountdown();
     const [claimingId, setClaimingId] = useState(null);
-    const [toast, setToast] = useState(null);
+    const [isCollectingAll, setIsCollectingAll] = useState(false);
+    const [claimError, setClaimError] = useState("");
 
     useEffect(() => {
         let isMounted = true;
@@ -125,11 +202,27 @@ function Quests() {
         };
     }, []);
 
+    const questTiers = useMemo(() => getAllQuests(user, today), [user, today]);
+    const badgeData = useMemo(() => getUserBadges(user), [user]);
+
+    const claimableQuests = useMemo(
+        () => questTiers.all.filter((quest) => quest.canClaim),
+        [questTiers.all]
+    );
+    const totalClaimableDiamonds = useMemo(
+        () => claimableQuests.reduce((sum, quest) => sum + (Number(quest.diamondsReward) || 0), 0),
+        [claimableQuests]
+    );
+    const totalClaimableXp = useMemo(
+        () => claimableQuests.reduce((sum, quest) => sum + (Number(quest.xpReward) || 0), 0),
+        [claimableQuests]
+    );
+
     const handleClaim = async (quest, event) => {
         const rect = event?.currentTarget?.getBoundingClientRect();
-        if (claimingId) return;
+        if (claimingId || isCollectingAll) return;
         setClaimingId(quest.rewardKey);
-        setToast(null);
+        setClaimError("");
 
         try {
             const result = await claimQuestReward({
@@ -145,41 +238,191 @@ function Quests() {
                 if (quest.diamondsReward > 0) {
                     triggerDiamondFly({ fromRect: rect, count: getDiamondBurstCount(quest.diamondsReward), diamonds: quest.diamondsReward });
                 }
+                if (quest.xpReward > 0) {
+                    triggerXpFly({ fromRect: rect, count: getXpBurstCount(quest.xpReward), xp: quest.xpReward });
+                }
                 pulseClaimed(quest.rewardKey);
             }
-            setToast({
-                type: "success",
-                message: result.message
-            });
         } catch (err) {
-            setToast({
-                type: "error",
-                message: err.message || "Failed to claim reward."
-            });
+            setClaimError(err.message || "Failed to claim reward.");
         } finally {
             setClaimingId(null);
         }
     };
 
-    const questTiers = useMemo(() => getAllQuests(user, today), [user, today]);
-    const badgeData = useMemo(() => getUserBadges(user), [user]);
+    const handleCollectAll = async (event) => {
+        if (claimingId || isCollectingAll || claimableQuests.length === 0) return;
+        const rect = event?.currentTarget?.getBoundingClientRect();
+        const queue = [...claimableQuests];
+        setIsCollectingAll(true);
+        setClaimError("");
+
+        let collectedCount = 0;
+        let collectedDiamonds = 0;
+        let collectedXp = 0;
+        let lastKey = null;
+        let lastError = null;
+
+        try {
+            for (const quest of queue) {
+                try {
+                    const result = await claimQuestReward({
+                        rewardKey: quest.rewardKey,
+                        sourceType: quest.sourceType,
+                        xpReward: quest.xpReward,
+                        diamondsReward: quest.diamondsReward,
+                        questTitle: quest.title
+                    });
+                    if (result.success !== false) {
+                        collectedCount += 1;
+                        collectedDiamonds += Number(quest.diamondsReward) || 0;
+                        collectedXp += Number(quest.xpReward) || 0;
+                        lastKey = quest.rewardKey;
+                    }
+                } catch (err) {
+                    lastError = err;
+                }
+            }
+
+            if (collectedCount > 0) {
+                playQuestClaimSound();
+                launchMiniConfetti(rect, { count: 48 });
+                if (collectedDiamonds > 0) {
+                    triggerDiamondFly({
+                        fromRect: rect,
+                        count: getDiamondBurstCount(collectedDiamonds),
+                        diamonds: collectedDiamonds
+                    });
+                }
+                if (collectedXp > 0) {
+                    triggerXpFly({
+                        fromRect: rect,
+                        count: getXpBurstCount(collectedXp),
+                        xp: collectedXp
+                    });
+                }
+                if (lastKey) pulseClaimed(lastKey);
+            } else if (lastError) {
+                setClaimError(lastError.message || "Could not collect rewards.");
+            }
+        } finally {
+            setIsCollectingAll(false);
+        }
+    };
+
+    const dailyReadyCount = questTiers.daily.filter((q) => q.canClaim).length;
+    const progressionReadyCount = questTiers.progression.filter((q) => q.canClaim).length;
+    const globalReadyCount = questTiers.global.filter((q) => q.canClaim).length;
 
     return (
         <div className="quests-container">
-            {shouldShowGuide({ user, guideId: "quests_board", modalOpen: guideModalOpen }) && <ContextualGuide key={user.id} guideId="quests_board" steps={CONTEXTUAL_GUIDES.quests_board} />}
-            {/* Header Card */}
-            <HubHero zoneKey="prescription_counter" eyebrow="ROTATION MISSIONS" title="Quests & Achievements" subtitle="Clear zone milestones, daily checks, and career goals to earn Diamonds and XP." iconName="quests" pillyExpression="happy" accentColor="#ba8451">
-                <span className="hub-kpi-chip">Claimable Rewards <strong>{questTiers.claimableCount}</strong></span>
-                <span className="hub-kpi-chip">Completed Quests <strong>{questTiers.all.filter((quest) => quest.isCompleted).length}</strong></span>
-                <span className="hub-kpi-chip">Diamonds <strong>{user?.diamonds ?? 0}</strong></span>
+            {shouldShowGuide({ user, guideId: "quests_board", modalOpen: guideModalOpen }) && (
+                <ContextualGuide key={user.id} guideId="quests_board" steps={CONTEXTUAL_GUIDES.quests_board} />
+            )}
+
+            {/* Top Hero Banner with Live Midnight Countdown + COLLECT ALL */}
+            <HubHero
+                zoneKey="prescription_counter"
+                eyebrow="ROTATION MISSIONS"
+                title="Quests & Achievements"
+                subtitle="Clear zone milestones, daily checks, and career goals to earn Diamonds and XP."
+                iconName="quests"
+                pillyExpression="happy"
+                accentColor="#ba8451"
+            >
+                <div className="quests-hero-controls">
+                    <div className="quests-hero-kpi-row">
+                        <span className="hub-kpi-chip">Claimable Rewards <strong>{questTiers.claimableCount}</strong></span>
+                        <span className="hub-kpi-chip">Completed Quests <strong>{questTiers.all.filter((quest) => quest.isCompleted).length}</strong></span>
+                        <span className="hub-kpi-chip">Diamonds <strong>{user?.diamonds ?? 0}</strong></span>
+                        <span className="quests-hero-countdown" data-testid="quests-midnight-countdown" title="Daily Quests reset at local midnight">
+                            <Clock size={14} aria-hidden="true" />
+                            <span>Resets in <time>{midnightCountdown}</time></span>
+                        </span>
+                    </div>
+
+                    <button
+                        type="button"
+                        data-testid="quests-collect-all-btn"
+                        className={`duo-button ${claimableQuests.length > 0 ? "duo-button-primary" : "duo-button-secondary"} quests-collect-all-btn`}
+                        disabled={claimableQuests.length === 0 || isCollectingAll || Boolean(claimingId)}
+                        onClick={handleCollectAll}
+                    >
+                        {isCollectingAll ? (
+                            <>
+                                <Loader2 size={16} className="spin-icon" />
+                                <span>COLLECTING…</span>
+                            </>
+                        ) : claimableQuests.length > 0 ? (
+                            <>
+                                <Sparkles size={16} aria-hidden="true" />
+                                <span>COLLECT ALL ({claimableQuests.length})</span>
+                                <span className="quests-collect-all-totals">
+                                    <AppIcon name="diamond" size={14} />
+                                    <span>{totalClaimableDiamonds}</span>
+                                    <span aria-hidden="true">/</span>
+                                    <AppIcon name="xp" size={14} />
+                                    <span>{totalClaimableXp} XP</span>
+                                </span>
+                            </>
+                        ) : (
+                            <span>ALL REWARDS COLLECTED</span>
+                        )}
+                    </button>
+                </div>
             </HubHero>
 
-            {/* SECTION 1: PROGRESSION QUESTS */}
+            {/* Inline Error Alert (never blocks top HUD bar) */}
+            {claimError && (
+                <div className="quests-inline-error" role="alert">
+                    <AppIcon name="alert-seal" size={18} />
+                    <span>{claimError}</span>
+                    <button
+                        type="button"
+                        className="toast-close-btn"
+                        onClick={() => setClaimError("")}
+                        aria-label="Close error message"
+                    >
+                        <X size={16} />
+                    </button>
+                </div>
+            )}
+
+            {/* SECTION 1: DAILY QUESTS */}
+            <section data-guide-target="quests-daily" className="quests-section" aria-labelledby="daily-quests-title">
+                <div className="quests-section-header">
+                    <div className="quests-section-title-wrap">
+                        <AppIcon name="streak" size={20} style={{ color: "var(--color-secondary)" }} />
+                        <h2 id="daily-quests-title">Daily Quests</h2>
+                        {dailyReadyCount > 0 && <span className="quests-section-ready-pill">{dailyReadyCount} ready</span>}
+                    </div>
+                    <div className="quests-reset-timer">
+                        <Clock size={14} aria-hidden="true" />
+                        <span>Resets in <time>{midnightCountdown}</time></span>
+                    </div>
+                </div>
+
+                <div className="daily-quests-list">
+                    {questTiers.daily.map((quest) => (
+                        <QuestRowCard
+                            key={quest.id}
+                            quest={quest}
+                            claimingId={claimingId}
+                            isCollectingAll={isCollectingAll}
+                            onClaim={handleClaim}
+                            recentlyClaimedKey={recentlyClaimedKey}
+                        />
+                    ))}
+                </div>
+            </section>
+
+            {/* SECTION 2: PROGRESSION QUESTS */}
             <section data-guide-target="quests-progression" className="quests-section" aria-labelledby="progression-quests-title">
                 <div className="quests-section-header">
                     <div className="quests-section-title-wrap">
                         <AppIcon name="quests" size={20} style={{ color: "var(--color-primary)" }} />
                         <h2 id="progression-quests-title">Progression Quests</h2>
+                        {progressionReadyCount > 0 && <span className="quests-section-ready-pill">{progressionReadyCount} ready</span>}
                     </div>
                     <div className="quests-reset-timer">
                         <span>Pharmacy Map Milestones</span>
@@ -192,32 +435,9 @@ function Quests() {
                             key={quest.id}
                             quest={quest}
                             claimingId={claimingId}
-                            onClaim={handleClaim} recentlyClaimedKey={recentlyClaimedKey}
-                        />
-                    ))}
-                </div>
-            </section>
-
-            {/* SECTION 2: DAILY QUESTS */}
-            <section data-guide-target="quests-daily" className="quests-section" aria-labelledby="daily-quests-title">
-                <div className="quests-section-header">
-                    <div className="quests-section-title-wrap">
-                        <AppIcon name="streak" size={20} style={{ color: "var(--color-secondary)" }} />
-                        <h2 id="daily-quests-title">Daily Quests</h2>
-                    </div>
-                    <div className="quests-reset-timer">
-                        <Clock size={14} />
-                        <span>Resets daily at midnight</span>
-                    </div>
-                </div>
-
-                <div className="daily-quests-list">
-                    {questTiers.daily.map((quest) => (
-                        <QuestRowCard
-                            key={quest.id}
-                            quest={quest}
-                            claimingId={claimingId}
-                            onClaim={handleClaim} recentlyClaimedKey={recentlyClaimedKey}
+                            isCollectingAll={isCollectingAll}
+                            onClaim={handleClaim}
+                            recentlyClaimedKey={recentlyClaimedKey}
                         />
                     ))}
                 </div>
@@ -229,6 +449,7 @@ function Quests() {
                     <div className="quests-section-title-wrap">
                         <AppIcon name="trophy" size={20} tone="gold" />
                         <h2 id="global-quests-title">Global One-Time Achievements</h2>
+                        {globalReadyCount > 0 && <span className="quests-section-ready-pill">{globalReadyCount} ready</span>}
                     </div>
                     <div className="quests-reset-timer">
                         <span>Claimable once per account</span>
@@ -241,7 +462,9 @@ function Quests() {
                             key={quest.id}
                             quest={quest}
                             claimingId={claimingId}
-                            onClaim={handleClaim} recentlyClaimedKey={recentlyClaimedKey}
+                            isCollectingAll={isCollectingAll}
+                            onClaim={handleClaim}
+                            recentlyClaimedKey={recentlyClaimedKey}
                         />
                     ))}
                 </div>
@@ -300,22 +523,6 @@ function Quests() {
                     ))}
                 </div>
             </section>
-
-            {/* Claim Reward Toast Feedback */}
-            {toast && (
-                <div className={`quests-toast ${toast.type}`} role="alert">
-                    {toast.type === "success" ? <AppIcon name="check-seal" size={20} /> : <AppIcon name="alert-seal" size={20} />}
-                    <span><IconText rewards>{toast.message}</IconText></span>
-                    <button
-                        type="button"
-                        className="toast-close-btn"
-                        onClick={() => setToast(null)}
-                        aria-label="Close notification"
-                    >
-                        <X size={16} />
-                    </button>
-                </div>
-            )}
         </div>
     );
 }

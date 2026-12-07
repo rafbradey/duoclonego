@@ -1,7 +1,8 @@
 import { allLevels, getQuestionOrigin, lasaOriginMap } from "../data/levels/index.js";
 import { getCurrentUser, recordSrsOutcome, getDueSrsPairs } from "./userService.js";
+import { isLevelUnlocked } from "./lessonService.js";
 import { getLasaCurriculumZones, getLasaStageFilters } from "./drugService.js";
-import { getLasaPairById, generateSoundAlikeQuestion } from "./questionGenerator.js";
+import { getLasaPairById, generateSoundAlikeQuestion, enforceTypingQuestionLengthLimit } from "./questionGenerator.js";
 
 /**
  * Shuffles an array using the modern Fisher-Yates algorithm.
@@ -90,23 +91,16 @@ function formatBucketKey(q) {
  * @param {string|number} [options.stage="all"] - Optional Stage filter
  * @returns {Promise<Object>} Synthetic lesson object ready for LessonSession
  */
-export async function generatePracticeSession({ mode = "quick", count = 6, zone = "all", stage = "all" } = {}) {
+export async function generatePracticeSession({ mode = "quick", count, zone = "all", stage = "all" } = {}) {
+    const targetCount = typeof count === "number" ? count : (mode === "daily" ? 5 : 6);
     const user = await getCurrentUser();
-    const completedSet = new Set(user?.completed_lessons || []);
     const mistakesQueue = Array.isArray(user?.mistakes_queue) ? user.mistakes_queue : [];
     const allowedPairIds = resolveScopedPairIds(zone, stage);
 
     let poolQuestions = [];
-    const eligibleLevels = allowedPairIds
-        ? allLevels
-        : allLevels.filter((lvl) => {
-            const isCompleted = completedSet.has(lvl.id) ||
-                completedSet.has(String(lvl.id).replace(/^level_/, "lesson_")) ||
-                completedSet.has(String(lvl.id).replace(/^lesson_/, "level_"));
-            return isCompleted || lvl.unlocked;
-        });
-
-    const sourceLevels = eligibleLevels.length > 0 ? eligibleLevels : allLevels.slice(0, 1);
+    // Strict progression lockout: practice drills NEVER leak locked future stages
+    const unlockedLevels = allLevels.filter((lvl) => isLevelUnlocked(lvl.id, user));
+    const sourceLevels = unlockedLevels.length > 0 ? unlockedLevels : allLevels.slice(0, 1);
 
     const availableLasaIds = new Set();
     sourceLevels.forEach((lvl) => {
@@ -119,8 +113,9 @@ export async function generatePracticeSession({ mode = "quick", count = 6, zone 
         }
     });
 
+    // If a locked zone/stage was requested via query param, safely fall back to unlocked stages only
     if (allowedPairIds && poolQuestions.length === 0) {
-        allLevels.forEach((lvl) => {
+        sourceLevels.forEach((lvl) => {
             (lvl.questions || []).forEach((q) => {
                 if (q) {
                     poolQuestions.push(q);
@@ -196,7 +191,7 @@ export async function generatePracticeSession({ mode = "quick", count = 6, zone 
         const lastFormats = [];
 
         for (const pairKey of rankedPairs) {
-            if (selectedQuestions.length >= count) break;
+            if (selectedQuestions.length >= targetCount) break;
             const pairPool = nonMatchingCandidates.filter(
                 (q) => q.lasaId && normPairId(q.lasaId) === pairKey && !chosenIds.has(q.id)
             );
@@ -211,51 +206,58 @@ export async function generatePracticeSession({ mode = "quick", count = 6, zone 
             lastFormats.push(formatBucketKey(pick));
         }
 
-        if (selectedQuestions.length < count) {
+        if (selectedQuestions.length < targetCount) {
             const remaining = shuffleArray(nonMatchingCandidates.filter((q) => !chosenIds.has(q.id)));
-            selectedQuestions.push(...remaining.slice(0, count - selectedQuestions.length));
+            selectedQuestions.push(...remaining.slice(0, targetCount - selectedQuestions.length));
         }
     } else if (mode === "audio") {
         const shuffledAudio = shuffleArray(audioCandidates);
-        selectedQuestions = shuffledAudio.slice(0, count);
+        selectedQuestions = shuffledAudio.slice(0, targetCount);
 
-        if (selectedQuestions.length < count) {
+        if (selectedQuestions.length < targetCount) {
             const remaining = allCandidates.filter((q) => !selectedQuestions.some((s) => s.id === q.id));
-            const backfill = shuffleArray(remaining).slice(0, count - selectedQuestions.length);
+            const backfill = shuffleArray(remaining).slice(0, targetCount - selectedQuestions.length);
             selectedQuestions.push(...backfill);
         }
-    } else if (mode === "due") {
+    } else if (mode === "due" || mode === "daily") {
         const duePairs = getDueSrsPairs(user);
         const dueLasaIds = new Set(duePairs.map((p) => p.lasaId));
+        const mistakeSet = new Set(mistakesQueue);
+        const nonMatchingCandidates = allCandidates.filter((q) => q.type !== "matching");
 
-        const dueCandidates = allCandidates.filter((q) => q.lasaId && dueLasaIds.has(q.lasaId));
-        const shuffledDue = shuffleArray(dueCandidates);
+        const prioritized = [
+            ...shuffleArray(nonMatchingCandidates.filter((q) => mistakeSet.has(q.id))),
+            ...shuffleArray(nonMatchingCandidates.filter((q) => !mistakeSet.has(q.id) && q.lasaId && dueLasaIds.has(q.lasaId))),
+            ...shuffleArray(nonMatchingCandidates.filter((q) => !mistakeSet.has(q.id) && (!q.lasaId || !dueLasaIds.has(q.lasaId))))
+        ];
 
-        selectedQuestions = shuffledDue.slice(0, count);
-
-        if (selectedQuestions.length < count) {
-            const remaining = allCandidates.filter((q) => !selectedQuestions.some((s) => s.id === q.id));
-            const backfill = shuffleArray(remaining).slice(0, count - selectedQuestions.length);
-            selectedQuestions.push(...backfill);
+        const chosenIds = new Set();
+        for (const q of prioritized) {
+            if (selectedQuestions.length >= targetCount) break;
+            if (!chosenIds.has(q.id)) {
+                chosenIds.add(q.id);
+                selectedQuestions.push(q);
+            }
         }
     } else if (mode === "mistakes") {
         const mistakeCandidates = allCandidates.filter((q) => mistakesQueue.includes(q.id));
         const shuffledMistakes = shuffleArray(mistakeCandidates);
 
-        selectedQuestions = shuffledMistakes.slice(0, count);
+        selectedQuestions = shuffledMistakes.slice(0, targetCount);
 
-        if (selectedQuestions.length < count) {
+        if (selectedQuestions.length < targetCount) {
             const remaining = allCandidates.filter((q) => !selectedQuestions.some((s) => s.id === q.id));
-            const backfill = shuffleArray(remaining).slice(0, count - selectedQuestions.length);
+            const backfill = shuffleArray(remaining).slice(0, targetCount - selectedQuestions.length);
             selectedQuestions.push(...backfill);
         }
     } else {
         const combinedPool = [...allCandidates, ...audioCandidates.slice(0, 4)];
         const shuffled = shuffleArray(combinedPool);
-        selectedQuestions = shuffled.slice(0, Math.min(count, shuffled.length));
+        selectedQuestions = shuffled.slice(0, Math.min(targetCount, shuffled.length));
     }
 
-    selectedQuestions = selectedQuestions.map((q) => {
+    selectedQuestions = selectedQuestions.map((rawQ) => {
+        const q = enforceTypingQuestionLengthLimit(rawQ);
         const origin = getQuestionOrigin(q) || (q.lasaId ? lasaOriginMap.get(q.lasaId) : null);
         if (origin) {
             return {
@@ -270,10 +272,14 @@ export async function generatePracticeSession({ mode = "quick", count = 6, zone 
         };
     });
 
+    const isDailyReview = mode === "daily" || mode === "due";
     let title = "Quick Practice";
     let description = "Quick retrieval practice drawn from your completed LASA curriculum.";
 
-    if (mode === "smart") {
+    if (mode === "daily") {
+        title = "Short Daily Review";
+        description = "A focused 5-question daily check across your due and look-alike medication pairs.";
+    } else if (mode === "smart") {
         title = "Smart Weakness Repair";
         description = "Interleaved spaced retrieval targeting your lowest-accuracy and due LASA pairs first.";
     } else if (mode === "audio") {
@@ -293,6 +299,8 @@ export async function generatePracticeSession({ mode = "quick", count = 6, zone 
         title,
         description,
         isPractice: true,
+        isDailyReview,
+        noRequeue: true,
         xpReward: 10,
         questions: selectedQuestions
     };

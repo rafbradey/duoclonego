@@ -16,15 +16,16 @@ import { allUnits } from "../../data/levels/index.js";
 import { getZoneByUnitId } from "../../data/pharmacyZones.js";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
-import { shouldShowGuide, getChallengeModeGuideId } from "../../services/pillyService.js";
+import { shouldShowGuide, getChallengeModeGuideId, hasCompletedTutorial } from "../../services/pillyService.js";
 import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import { useParams, useNavigate, Link, useSearchParams } from "react-router";
-import { X, Wrench, Check, ChevronUp, ChevronDown } from "lucide-react";
+import { X, Wrench, Check, ChevronUp, ChevronDown, ArrowRight } from "lucide-react";
 import { getLessonById, isLevelUnlocked } from "../../services/lessonService.js";
 import { getMasteryLevelByUnitId } from "../../services/unitService.js";
 import { createSession, recordSessionAnswer, prepareSessionLesson, evaluateAnswer } from "../../services/lessonEngine.js";
-import { getCurrentUser, deductHeart, classifyQuestionDriver, recordAnswerAnalytics, markLasaPairsSeen } from "../../services/userService.js";
+import { getCurrentUser, deductHeart, isShopUnlocked, SHOP_LOCK_TOOLTIP, classifyQuestionDriver, recordAnswerAnalytics, markLasaPairsSeen, markGuideSeen, isDailyReviewCompletedToday } from "../../services/userService.js";
+import { getAssessmentSettings, getUserAssessmentAttempts, shouldGateStage1ForPreTest } from "../../services/assessmentService.js";
 import { generatePracticeSession, recordQuestionOutcome } from "../../services/practiceService.js";
 import { playCorrectSound, playIncorrectSound, collectStageAudioUrls, preloadStageAudio, resolveStageVoiceKey, setSessionVoice } from "../../services/audioService.js";
 import { stopLegendaryBgm } from "../../services/bgmService.js";
@@ -152,8 +153,12 @@ function LessonSession() {
     const [hearts, setHearts] = useState(5);
     const [loading, setLoading] = useState(true);
     const [loadProgress, setLoadProgress] = useState(8);
+    const [gameOverActive, setGameOverActive] = useState(false);
+    const [dailyReviewAlreadyDone, setDailyReviewAlreadyDone] = useState(false);
     const answerRecordedRef = useRef(false);
     const soundSession = useRef(null);
+    const gameOverDialogRef = useRef(null);
+    const trialCompletionSavedRef = useRef(false);
     useEffect(() => {
         stopLegendaryBgm();
         const token = {}; soundSession.current = token;
@@ -228,6 +233,9 @@ function LessonSession() {
             setLoadProgress(8);
             answerRecordedRef.current = false;
             classSaved.current = false;
+            trialCompletionSavedRef.current = false;
+            setGameOverActive(false);
+            setDailyReviewAlreadyDone(false);
             setClassSave(null); setClassError("");
             try {
                 if (isClassZoneMode) {
@@ -288,10 +296,14 @@ function LessonSession() {
                     const practiceMode = searchParams.get("mode") || "quick";
                     const scopeZone = searchParams.get("zone") || "all";
                     const scopeStage = searchParams.get("stage") || "all";
-                    const [practiceData, userData] = await Promise.all([
-                        generatePracticeSession({ mode: practiceMode, zone: scopeZone, stage: scopeStage }),
-                        getCurrentUser()
-                    ]);
+                    const userData = await getCurrentUser();
+                    if (isMounted && (practiceMode === "daily" || practiceMode === "due") && isDailyReviewCompletedToday(userData)) {
+                        if (!receivedUserUpdate.current) setUser(userData);
+                        setDailyReviewAlreadyDone(true);
+                        setLoading(false);
+                        return;
+                    }
+                    const practiceData = await generatePracticeSession({ mode: practiceMode, zone: scopeZone, stage: scopeStage });
                     if (isMounted) {
                         if (!receivedUserUpdate.current) setUser(userData);
                         if (!receivedUserUpdate.current && userData && userData.hearts !== undefined) {
@@ -313,6 +325,16 @@ function LessonSession() {
                         getCurrentUser()
                     ]);
                     if (isMounted) {
+                        if (lessonData && String(lessonData.id).replace(/^lesson_/, "level_") === "level_001") {
+                            const [cfg, attempts] = await Promise.all([
+                                getAssessmentSettings(),
+                                userData?.id ? getUserAssessmentAttempts(userData.id) : Promise.resolve([])
+                            ]);
+                            if (isMounted && shouldGateStage1ForPreTest(userData, attempts, cfg)) {
+                                navigate("/assessment/pre", { replace: true });
+                                return;
+                            }
+                        }
                         if (lessonData && !isLevelUnlocked(lessonData, userData)) {
                             navigate("/learn", { replace: true });
                             return;
@@ -351,18 +373,32 @@ function LessonSession() {
         return () => { isMounted = false; preloadController.abort(); };
     }, [lessonId, unitId, classCode, stageId, isClassZoneMode, searchParams, navigate, pairPreviewEnabled]);
 
+    const canLoseHearts = !isPracticeMode && !isTrialMode;
+    const isGameOver = Boolean(canLoseHearts && !loading && lesson && session && (gameOverActive || (!session.isCompleted && hearts <= 0)));
+    const tutorialCompleted = hasCompletedTutorial(user);
+
+    useEffect(() => {
+        const dialog = gameOverDialogRef.current;
+        if (!dialog) return;
+        if (isGameOver) {
+            if (!dialog.open) dialog.showModal?.();
+        } else if (dialog.open) {
+            dialog.close?.();
+        }
+    }, [isGameOver]);
+
     const lessonUnit = allUnits.find((unit) => unit.id === (lesson?.unitId || unitId) || unit.levels.some((level) => level.id === lesson?.id));
     const lessonZone = getZoneByUnitId(lessonUnit?.id);
     const introScene = useMemo(() => buildStageIntroScene({ lesson, unit: lessonUnit, zone: lessonZone }), [lesson, lessonUnit, lessonZone]);
     const currentLessonKey = lesson?.id || unitId || lessonId || "";
-    const stageIntroActive = Boolean(pairPreviewEnabled && !loading && lesson && !isPracticeMode && !isTrialMode && !isClassZoneMode && !session?.isCompleted && introScene && introDismissedKey !== currentLessonKey);
+    const stageIntroActive = Boolean(!isGameOver && pairPreviewEnabled && !loading && lesson && !isPracticeMode && !isTrialMode && !isClassZoneMode && !session?.isCompleted && introScene && introDismissedKey !== currentLessonKey);
     const activeCycleBriefing = useMemo(() => {
         if (!briefingSnapshot.cycles?.length || session == null) return null;
         return briefingSnapshot.cycles.find(
             (cycle) => cycle.triggerIndex === session.currentIndex && !briefingSnapshot.dismissedCycles.includes(cycle.cycleIndex)
         ) || null;
     }, [briefingSnapshot.cycles, briefingSnapshot.dismissedCycles, session]);
-    const termBriefingActive = Boolean(!loading && lesson && !isPracticeMode && !isTrialMode
+    const termBriefingActive = Boolean(!isGameOver && !loading && lesson && !isPracticeMode && !isTrialMode
         && !session?.isCompleted && !stageIntroActive && briefingSnapshot.lessonKey === lesson.id
         && briefingSnapshot.userId === user?.id && activeCycleBriefing && activeCycleBriefing.cards.length > 0 && !briefingSnapshot.dismissed);
     const handleFinishTermBriefing = (seenIds = null) => {
@@ -390,9 +426,9 @@ function LessonSession() {
     const currentQuestion = lesson?.questions[session?.currentIndex];
     const matchingFeedback = currentEvaluation && currentQuestion?.type === "matching" ? getMatchingFeedback(currentQuestion, selectedAnswer, currentEvaluation.isCorrect) : null;
     if (isClassZoneMode && matchingFeedback) { matchingFeedback.pearl = currentEvaluation.isCorrect ? currentQuestion.feedbackFact || currentQuestion.riskSummary || matchingFeedback.pearl : ""; matchingFeedback.sourceUrl = currentQuestion.sourceUrl || ""; matchingFeedback.sourceCitation = currentQuestion.sourceCitation || ""; }
-    const activeModeGuideId = !loading && lesson && session && !session.isCompleted && !currentEvaluation && currentQuestion
+    const activeModeGuideId = !isGameOver && !loading && lesson && session && !session.isCompleted && !currentEvaluation && currentQuestion
         ? getChallengeModeGuideId({ lesson, question: currentQuestion, user }) : null;
-    const modeGuideActive = pairPreviewEnabled && !isTrialMode && !isClassZoneMode && shouldShowGuide({ user, guideId: activeModeGuideId, modalOpen: guideModalOpen || stageIntroActive || termBriefingActive });
+    const modeGuideActive = !isGameOver && pairPreviewEnabled && !isTrialMode && !isClassZoneMode && shouldShowGuide({ user, guideId: activeModeGuideId, modalOpen: guideModalOpen || stageIntroActive || termBriefingActive });
 
     const persistClassResult = useCallback(() => {
         if (!lesson?.isClassZone || !session?.isCompleted || classSaved.current || lesson.classCode !== normalizeClassCode(classCode) || lesson.classStageId !== stageId || lesson.classAttemptKey !== searchParams.toString()) return;
@@ -407,12 +443,21 @@ function LessonSession() {
         return () => clearTimeout(timer);
     }, [isClassZoneMode, session?.isCompleted, currentEvaluation, persistClassResult]);
 
-    const showSpecialComplete = Boolean((isTrialMode || isClassZoneMode) && session?.isCompleted && !currentEvaluation);
+    const showSpecialComplete = Boolean((isTrialMode || isClassZoneMode) && session?.isCompleted && !currentEvaluation && !isGameOver);
     useEffect(() => {
         if (!showSpecialComplete) return;
         const stop = playVictorySound(4);
         return () => stop?.();
     }, [showSpecialComplete]);
+
+    useEffect(() => {
+        if (!isTrialMode || !session?.isCompleted || currentEvaluation || trialCompletionSavedRef.current) return;
+        trialCompletionSavedRef.current = true;
+        markGuideSeen("safe_trial_completed").catch((err) => console.warn("Failed to record trial completion:", err));
+        if (!user?.has_completed_onboarding) {
+            markGuideSeen("learn").catch(() => {});
+        }
+    }, [isTrialMode, session?.isCompleted, currentEvaluation, user?.has_completed_onboarding]);
 
     const handleExit = () => {
         if (!session?.isCompleted && session?.currentIndex > 0) {
@@ -429,6 +474,7 @@ function LessonSession() {
     };
 
     const handleCheckAnswer = () => {
+        if (isGameOver) return;
         if (stageIntroActive) return;
         if (termBriefingActive) return;
         if (modeGuideActive || !selectedAnswer || isSubmitted || answerRecordedRef.current || !lesson || !session) return;
@@ -439,31 +485,39 @@ function LessonSession() {
         answerRecordedRef.current = true;
         const initialEval = matching ? gradeMatchingSelection(currentQuestion, selectedAnswer) : evaluateAnswer(currentQuestion, selectedAnswer);
         let nextQuestionsLength = lesson.questions.length;
+        let depletedHeartsNow = false;
 
         if (!initialEval.isCorrect) {
-            if (!matching && !isClassZoneMode) {
-            const retryQuestion = {
-                ...currentQuestion,
-                isRetry: true,
-                _retryInstanceId: `${currentQuestion.id || "q"}_retry_${Date.now()}`
-            };
-            const updatedQuestions = [...lesson.questions, retryQuestion];
-            nextQuestionsLength = updatedQuestions.length;
-            setLesson((prev) => ({
-                ...prev,
-                questions: updatedQuestions,
-                totalQuestions: nextQuestionsLength
-            }));
+            if (!matching && !isClassZoneMode && !isPracticeMode && !lesson.noRequeue) {
+                const retryQuestion = {
+                    ...currentQuestion,
+                    isRetry: true,
+                    _retryInstanceId: `${currentQuestion.id || "q"}_retry_${Date.now()}`
+                };
+                const updatedQuestions = [...lesson.questions, retryQuestion];
+                nextQuestionsLength = updatedQuestions.length;
+                setLesson((prev) => ({
+                    ...prev,
+                    questions: updatedQuestions,
+                    totalQuestions: nextQuestionsLength
+                }));
             }
 
-            if (!isTrialMode && (!isPracticeMode || matching)) {
+            if (canLoseHearts) {
                 const beforeHearts = hearts;
                 const soundToken = soundSession.current;
+                if (beforeHearts <= 1) {
+                    depletedHeartsNow = true;
+                    setHearts(0);
+                    setGameOverActive(true);
+                    playHeartLossSound();
+                }
                 deductHeart()
                     .then((newHearts) => {
                         if (soundToken !== soundSession.current || !soundToken) return;
-                        if (newHearts < beforeHearts) playHeartLossSound();
+                        if (!depletedHeartsNow && newHearts < beforeHearts) playHeartLossSound();
                         setHearts(newHearts);
+                        if (newHearts <= 0) setGameOverActive(true);
                     })
                     .catch((err) => console.error("Failed to deduct heart:", err));
             }
@@ -496,6 +550,11 @@ function LessonSession() {
         }
 
         setSession(nextSession);
+        if (depletedHeartsNow) {
+            setCurrentEvaluation(null);
+            setIsSubmitted(true);
+            return;
+        }
         setCurrentEvaluation(evaluation);
         setIsSubmitted(true);
     };
@@ -506,6 +565,7 @@ function LessonSession() {
      * @param {"correct"|"incorrect"} forcedOutcome
      */
     const handleDeveloperOverride = (forcedOutcome) => {
+        if (isGameOver) return;
         if (stageIntroActive) return;
         if (termBriefingActive) return;
         if (modeGuideActive || isSubmitted || answerRecordedRef.current || !lesson || !session) return;
@@ -551,31 +611,38 @@ function LessonSession() {
 
         const willBeCorrect = forcedOutcome === "correct";
         let nextQuestionsLength = lesson.questions.length;
+        let depletedHeartsNow = false;
 
         if (!willBeCorrect) {
-            if (!isClassZoneMode) {
-            const retryQuestion = {
-                ...currentQuestion,
-                isRetry: true,
-                _retryInstanceId: `${currentQuestion.id || "q"}_retry_${Date.now()}`
-            };
-            const updatedQuestions = [...lesson.questions, retryQuestion];
-            nextQuestionsLength = updatedQuestions.length;
-            setLesson((prev) => ({
-                ...prev,
-                questions: updatedQuestions,
-                totalQuestions: nextQuestionsLength
-            }));
-
+            if (!isClassZoneMode && !isPracticeMode && !lesson.noRequeue) {
+                const retryQuestion = {
+                    ...currentQuestion,
+                    isRetry: true,
+                    _retryInstanceId: `${currentQuestion.id || "q"}_retry_${Date.now()}`
+                };
+                const updatedQuestions = [...lesson.questions, retryQuestion];
+                nextQuestionsLength = updatedQuestions.length;
+                setLesson((prev) => ({
+                    ...prev,
+                    questions: updatedQuestions,
+                    totalQuestions: nextQuestionsLength
+                }));
             }
-            if (!isPracticeMode && !isTrialMode) {
+            if (canLoseHearts) {
                 const beforeHearts = hearts;
                 const soundToken = soundSession.current;
+                if (beforeHearts <= 1) {
+                    depletedHeartsNow = true;
+                    setHearts(0);
+                    setGameOverActive(true);
+                    playHeartLossSound();
+                }
                 deductHeart()
                     .then((newHearts) => {
                         if (soundToken !== soundSession.current || !soundToken) return;
-                        if (newHearts < beforeHearts) playHeartLossSound();
+                        if (!depletedHeartsNow && newHearts < beforeHearts) playHeartLossSound();
                         setHearts(newHearts);
+                        if (newHearts <= 0) setGameOverActive(true);
                     })
                     .catch((err) => console.error("Failed to deduct heart:", err));
             }
@@ -609,12 +676,17 @@ function LessonSession() {
 
         setSelectedAnswer(devAnswer);
         setSession(nextSession);
+        if (depletedHeartsNow) {
+            setCurrentEvaluation(null);
+            setIsSubmitted(true);
+            return;
+        }
         setCurrentEvaluation(evaluation);
         setIsSubmitted(true);
     };
 
     const handleContinue = () => {
-        if (!session || !isSubmitted || stageIntroActive || termBriefingActive || modeGuideActive) return;
+        if (isGameOver || !session || !isSubmitted || stageIntroActive || termBriefingActive || modeGuideActive) return;
         playNavTapSound();
 
         // If completed, keep session state and clear evaluation drawer so completion screen renders
@@ -646,6 +718,27 @@ function LessonSession() {
         );
     }
 
+    if (dailyReviewAlreadyDone) {
+        return (
+            <div className="session-status-screen">
+                <div className="session-error-card duo-card" data-testid="daily-review-already-done">
+                    <AppIcon name="check-seal" size={40} className="feedback-icon-correct" />
+                    <h1 className="heading-md">Short Daily Review Complete for Today</h1>
+                    <p className="body-text-muted">
+                        You&apos;ve already finished today&apos;s Short Daily Review! Come back tomorrow for a fresh set, or sharpen specific skills in the Practice Arena.
+                    </p>
+                    <Link to="/practice" className="duo-button duo-button-primary">
+                        <span>RETURN TO PRACTICE HUB</span>
+                        <ArrowRight size={17} />
+                    </Link>
+                    <Link to="/learn" className="duo-button duo-button-secondary">
+                        <span>RETURN TO MAP</span>
+                    </Link>
+                </div>
+            </div>
+        );
+    }
+
     if (isClassZoneMode && classError) return <div className="session-status-screen"><h1>{classError.startsWith("Out of Hearts") ? "Out of Hearts" : "Class Zone Not Found"}</h1><p>{classError}</p><Link className="duo-button duo-button-primary" to="/practice">Restore Hearts in Practice</Link><Link className="duo-button duo-button-secondary" to="/learn">Return to Map</Link></div>;
     if (!lesson || !session) {
         return (
@@ -667,10 +760,10 @@ function LessonSession() {
         );
     }
 
-    // Render completion celebration when all questions have been answered
-    if (session.isCompleted && !currentEvaluation) {
+    // Render completion celebration when all questions have been answered (and Hearts were not depleted)
+    if (session.isCompleted && !currentEvaluation && !isGameOver) {
         if (isClassZoneMode) return <div className="trial-complete-screen"><ConfettiBurst active /><section className="trial-complete-card"><div className="trial-complete-cast"><img src={getPillyAsset("celebrating")} alt="Pilly celebrating" width={120} height={120} /></div><h1>Class Stage Complete</h1><p>{session.correctCount} / {session.initialQuestionCount} Correct · {Math.round(session.correctCount / Math.max(1,session.initialQuestionCount) * 100)}%</p><p>{classSave?.ok ? "Core map stars unchanged · Class progress saved" : classSave?.error || "Saving class progress…"}</p>{classSave?.ok === false && <button className="duo-button duo-button-secondary" onClick={persistClassResult}>Retry Saving Class Progress</button>}<button className="duo-button duo-button-primary" onClick={() => navigate(`/class/${classCode}/stage/${stageId}?attempt=${Date.now()}`)}>PLAY AGAIN</button><Link className="duo-button duo-button-secondary" to={`/learn?activeClass=${classCode}`}>BACK TO CLASS ZONE</Link></section></div>;
-        if (isTrialMode) return <div className="trial-complete-screen"><ConfettiBurst active /><section className="trial-complete-card"><div className="trial-complete-cast"><img src={getPillyAsset("celebrating")} alt="Pilly celebrating" /><NpcPortraitArt npcId="npc_storage_assistant" alt="Alex, Storage Lead" /></div><div className="trial-complete-seal"><AppIcon name="check-seal" size={34} /></div><h1>Orientation Complete!</h1><p className="trial-complete-score">{session.correctCount} / {session.initialQuestionCount} Correct</p><p className="trial-complete-note">No Hearts used · Stage 1 is ready whenever you are!</p><Link to="/learn#level_001" className="duo-button duo-button-primary">START STAGE 1</Link><Link to="/learn" className="duo-button duo-button-secondary">BACK TO MAP</Link></section></div>;
+        if (isTrialMode) return <div className="trial-complete-screen"><ConfettiBurst active /><section className="trial-complete-card"><div className="trial-complete-cast"><img src={getPillyAsset("celebrating")} alt="Pilly celebrating" /><NpcPortraitArt npcId="npc_storage_assistant" alt="Alex, Zone Guide" /></div><div className="trial-complete-seal"><AppIcon name="check-seal" size={34} /></div><h1>Orientation Complete!</h1><p className="trial-complete-score">{session.correctCount} / {session.initialQuestionCount} Correct</p><p className="trial-complete-note">No Hearts used · Stage 1 is ready whenever you are!</p><Link to="/learn#level_001" className="duo-button duo-button-primary">START STAGE 1</Link><Link to="/learn" className="duo-button duo-button-secondary">BACK TO MAP</Link></section></div>;
         return <LessonCompletion session={session} lesson={lesson} />;
     }
 
@@ -678,23 +771,27 @@ function LessonSession() {
     const masteredCount = Array.isArray(session.masteredQuestionIds)
         ? session.masteredQuestionIds.length
         : session.correctCount;
+    const progressCount = isPracticeMode ? (session.answers?.length || 0) : masteredCount;
     const progressPercent = initialCount > 0
-        ? Math.min(100, Math.round((masteredCount / initialCount) * 100))
+        ? Math.min(100, Math.round((progressCount / initialCount) * 100))
         : 0;
     const hasCheckableAnswer = currentQuestion?.type === "matching" ? isMatchingSelectionComplete(currentQuestion, selectedAnswer) : typeof selectedAnswer === "string" ? selectedAnswer.trim().length > 0 : Boolean(selectedAnswer);
-    const showTrialGuide = isTrialMode && !loading && session?.currentIndex === 0 && !isSubmitted && !currentEvaluation && !trialGuideDone && !guideModalOpen;
-    const showTrialHint = isTrialMode && !loading && session?.currentIndex > 0 && !isSubmitted && !currentEvaluation && currentQuestion?.trialHint && dismissedTrialHintIndex !== session.currentIndex && !guideModalOpen;
+    const showTrialGuide = !isGameOver && isTrialMode && !loading && session?.currentIndex === 0 && !isSubmitted && !currentEvaluation && !trialGuideDone && !guideModalOpen;
+    const showTrialHint = !isGameOver && isTrialMode && !loading && session?.currentIndex > 0 && !isSubmitted && !currentEvaluation && currentQuestion?.trialHint && dismissedTrialHintIndex !== session.currentIndex && !guideModalOpen;
     const defaultTrialTipExpanded = typeof window !== "undefined" ? !window.matchMedia?.("(max-width: 768px)").matches : true;
     const trialTipExpanded = trialTipState.questionIndex === session?.currentIndex
         ? trialTipState.expanded
         : defaultTrialTipExpanded;
+    const allowTutorialSkip = lesson?.id === "level_001" ? tutorialCompleted : true;
+    const shopUnlocked = isShopUnlocked(user);
 
     return (
         <div className="lesson-runner-root">
-            {stageIntroActive && <VNDialogueBox key={`stage-intro:${currentLessonKey}`} sceneMode stageCast={introScene.stageCast} lines={introScene.lines} badgeText={introScene.badgeText} allowSkip showLogButton onComplete={() => setIntroDismissedKey(currentLessonKey)} onSkip={() => setIntroDismissedKey(currentLessonKey)} onClose={() => setIntroDismissedKey(currentLessonKey)} />}
+            {stageIntroActive && <VNDialogueBox key={`stage-intro:${currentLessonKey}`} sceneMode stageCast={introScene.stageCast} lines={introScene.lines} badgeText={introScene.badgeText} allowSkip={allowTutorialSkip} showLogButton onComplete={() => setIntroDismissedKey(currentLessonKey)} onSkip={allowTutorialSkip ? () => setIntroDismissedKey(currentLessonKey) : undefined} onClose={allowTutorialSkip ? () => setIntroDismissedKey(currentLessonKey) : undefined} />}
             {termBriefingActive && activeCycleBriefing && (
                 <NewTermBriefing
                     withWarmup={true}
+                    allowSkip={allowTutorialSkip}
                     key={`${briefingSnapshot.runId}:cycle:${activeCycleBriefing.cycleIndex}`}
                     cards={activeCycleBriefing.cards}
                     cycleNumber={activeCycleBriefing.cycleNumber}
@@ -704,12 +801,12 @@ function LessonSession() {
                     zoneName={lessonZone?.zoneName}
                     stageLabel={lesson.isMasteryLevel ? "Unit Mastery" : "Stage " + (lesson.levelNumber || 1)}
                     onComplete={handleFinishTermBriefing}
-                    onSkip={handleFinishTermBriefing}
+                    onSkip={allowTutorialSkip ? handleFinishTermBriefing : undefined}
                     onExit={() => navigate(isClassZoneMode ? `/learn?activeClass=${classCode}` : "/learn")}
                 />
             )}
             {modeGuideActive && <ContextualGuide key={`${user.id}:${activeModeGuideId}`} guideId={activeModeGuideId} steps={CONTEXTUAL_GUIDES[activeModeGuideId]} badgePrefix="Mode Guide" />}
-            <header inert={termBriefingActive} className="lesson-runner-header">
+            <header inert={termBriefingActive || isGameOver} className="lesson-runner-header">
                 <button
                     type="button"
                     onClick={handleExit}
@@ -732,9 +829,9 @@ function LessonSession() {
 
                 <div className="lesson-runner-header-right">
                     {isClassZoneMode ? <span className="lesson-runner-practice-tag">CLASS DRILL · {lesson.classCode}</span> : isTrialMode ? <span className="lesson-runner-practice-tag"><AppIcon name="briefing" size={13} /><span>SAFE TRIAL</span></span> : isPracticeMode ? (
-                        <span className="lesson-runner-practice-tag">
+                        <span className="lesson-runner-practice-tag" data-testid="practice-no-hearts-badge">
                             <AppIcon name="xp" size={13} />
-                            <span>PRACTICE</span>
+                            <span>{lesson?.isDailyReview ? "SHORT DAILY REVIEW" : "PRACTICE · NO HEARTS LOST"}</span>
                         </span>
                     ) : lesson.isMasteryLevel ? (
                         <span className="lesson-runner-mastery-tag" data-stage-phase="mastery_interleaved" title="All Zone Pairs Mixed · No Previews">
@@ -750,18 +847,20 @@ function LessonSession() {
                             <span>CYCLE {currentQuestion._cycleNumber}</span>
                         </span>
                     ) : null}
-                    <div
-                        className="lesson-runner-hearts"
-                        title={isTrialMode ? "Trial Mode: Hearts are protected" : isPracticeMode && currentQuestion?.type !== "matching" ? "Practice Mode: Hearts are protected (no hearts lost)" : "Hearts Remaining"}
-                    >
-                        <AppIcon name="heart" size={20} tone="danger" className="lesson-runner-heart-icon" aria-label="Hearts" />
-                        <span className="lesson-runner-heart-count">{hearts}</span>
-                    </div>
+                    {!isPracticeMode && (
+                        <div
+                            className="lesson-runner-hearts"
+                            title={isTrialMode ? "Trial Mode: Hearts are protected" : "Hearts Remaining"}
+                        >
+                            <AppIcon name="heart" size={20} tone="danger" className="lesson-runner-heart-icon" aria-label="Hearts" />
+                            <span className="lesson-runner-heart-count">{hearts}</span>
+                        </div>
+                    )}
                 </div>
             </header>
 
             {/* Temporary Developer Testing Override Panel (Dev Mode Only) */}
-            {import.meta.env.DEV && !termBriefingActive && (
+            {import.meta.env.DEV && !termBriefingActive && !isGameOver && (
                 <aside className="dev-controls-panel duo-card" aria-label="Developer Testing Controls">
                     <div className="dev-controls-header">
                         <Wrench size={14} className="dev-controls-icon" />
@@ -771,7 +870,7 @@ function LessonSession() {
                         <button
                             type="button"
                             onClick={() => handleDeveloperOverride("correct")}
-                            disabled={isSubmitted || modeGuideActive || stageIntroActive || termBriefingActive}
+                            disabled={isSubmitted || modeGuideActive || stageIntroActive || termBriefingActive || isGameOver}
                             className="duo-button dev-override-btn dev-btn-correct"
                             title="Force current question to evaluate as Correct"
                         >
@@ -781,7 +880,7 @@ function LessonSession() {
                         <button
                             type="button"
                             onClick={() => handleDeveloperOverride("incorrect")}
-                            disabled={isSubmitted || modeGuideActive || stageIntroActive || termBriefingActive}
+                            disabled={isSubmitted || modeGuideActive || stageIntroActive || termBriefingActive || isGameOver}
                             className="duo-button dev-override-btn dev-btn-incorrect"
                             title="Force current question to evaluate as Incorrect"
                         >
@@ -792,14 +891,14 @@ function LessonSession() {
                 </aside>
             )}
 
-            <main inert={stageIntroActive || modeGuideActive} className={`lesson-runner-content ${showTrialHint ? (trialTipExpanded ? "has-trial-hint-expanded" : "has-trial-hint-collapsed") : ""}`}>
+            <main inert={stageIntroActive || modeGuideActive || isGameOver} className={`lesson-runner-content ${showTrialHint ? (trialTipExpanded ? "has-trial-hint-expanded" : "has-trial-hint-collapsed") : ""}`}>
                 <div inert={termBriefingActive} data-guide-target="lesson-question-stage" className="lesson-question-column">
                 {lesson.audioFallbackNote && <p className="class-audio-notice" role="status">{lesson.audioFallbackNote}</p>}
                 <QuestionRenderer
                     trialTargetChoice={isTrialMode && session.currentIndex === 0 ? "predniSONE" : null}
                     question={currentQuestion}
                     selectedAnswer={selectedAnswer}
-                    onSelect={(answer) => { if (termBriefingActive) return; if (stageIntroActive) return; if (!modeGuideActive) setSelectedAnswer(answer); }}
+                    onSelect={(answer) => { if (isGameOver || termBriefingActive || stageIntroActive) return; if (!modeGuideActive) setSelectedAnswer(answer); }}
                     onSubmit={handleCheckAnswer}
                     isSubmitted={isSubmitted}
                     isPracticeMode={isPracticeMode}
@@ -807,7 +906,7 @@ function LessonSession() {
                 </div>
             </main>
 
-            {!currentEvaluation && (
+            {!currentEvaluation && !isGameOver && (
                 <footer inert={termBriefingActive} className="lesson-runner-footer">
                     <div className="lesson-runner-footer-inner">
                         <button
@@ -823,7 +922,7 @@ function LessonSession() {
                 </footer>
             )}
 
-            {showTrialGuide && <ContextualGuide key="trial-q1-spotlight" guideId="trial_q1_spotlight" steps={TRIAL_Q1_SPOTLIGHT_STEPS} badgePrefix="Safe Trial" persistOnFinish={false} allowSkip onComplete={handleTrialGuideComplete} />}
+            {showTrialGuide && <ContextualGuide key="trial-q1-spotlight" guideId="trial_q1_spotlight" steps={TRIAL_Q1_SPOTLIGHT_STEPS} badgePrefix="Safe Trial" persistOnFinish={false} allowSkip={tutorialCompleted} onComplete={handleTrialGuideComplete} />}
             {showTrialHint && (
                 <TrialTipDock
                     key={`trial-hint:${session.currentIndex}`}
@@ -835,19 +934,96 @@ function LessonSession() {
                     onDismiss={() => setDismissedTrialHintIndex(session.currentIndex)}
                 />
             )}
-            {currentEvaluation && (matchingFeedback ? <section className={`feedback-drawer lesson-matching-feedback ${currentEvaluation.isCorrect ? "feedback-correct" : "feedback-incorrect"}`} role="status" aria-live="polite">
+            {currentEvaluation && !isGameOver && (matchingFeedback ? <section className={`feedback-drawer lesson-matching-feedback ${currentEvaluation.isCorrect ? "feedback-correct" : "feedback-incorrect"}`} role="status" aria-live="polite">
                 <div className="matching-feedback-content">
                     <h2><AppIcon name={currentEvaluation.isCorrect ? "check-seal" : "alert-seal"} size={22} />{matchingFeedback.message}</h2>
                     {!currentEvaluation.isCorrect && <ul>{matchingFeedback.missedPairs.map(pair => <li key={pair.left}>{pair.left} ↔ {pair.right}</li>)}</ul>}
                     {matchingFeedback.pearl && <p className="matching-feedback-pearl">{matchingFeedback.pearl}</p>}
                     {matchingFeedback.sourceUrl && <a className="matching-feedback-reference" href={matchingFeedback.sourceUrl} target="_blank" rel="noreferrer" title={matchingFeedback.sourceCitation}>Official Reference &amp; Citation ↗</a>}
                 </div>
-                <button type="button" className="duo-button duo-button-primary" onClick={handleContinue}>CONTINUE →</button>
+                <button type="button" className="duo-button duo-button-primary" onClick={handleContinue}>{session?.isCompleted ? "SEE RESULTS →" : "CONTINUE →"}</button>
             </section> : <FeedbackDrawer
                     evaluation={currentEvaluation}
                     question={currentQuestion}
                     onContinue={handleContinue}
+                    isFinalQuestion={Boolean(session?.isCompleted)}
                 />
+            )}
+
+            {isGameOver && (
+                <dialog
+                    ref={gameOverDialogRef}
+                    className="lesson-gameover-dialog"
+                    closedby="none"
+                    aria-labelledby="lesson-gameover-title"
+                    data-testid="lesson-game-over-modal"
+                    onCancel={(event) => event.preventDefault()}
+                >
+                    <div className="lesson-gameover-card">
+                        <div className="lesson-gameover-visual">
+                            <img src={getPillyAsset("warning")} alt="Pilly encouraging you after running out of Hearts" width={78} height={78} />
+                            <span className="lesson-gameover-hearts-pill">
+                                <AppIcon name="heart" size={14} tone="danger" />
+                                <span>0 / 5 Hearts</span>
+                            </span>
+                        </div>
+                        <h1 id="lesson-gameover-title" className="lesson-gameover-title">Out of Hearts</h1>
+                        <p className="lesson-gameover-desc">
+                            You have 0 Hearts left. Replenish Hearts in the Practice Hub with zero penalty, or return to the map.
+                        </p>
+                        {currentQuestion?.pairDisplay && (
+                            <p className="lesson-gameover-pair-note">
+                                Pair to review: <strong>{currentQuestion.pairDisplay}</strong>
+                            </p>
+                        )}
+                        <div className="lesson-gameover-actions">
+                            <button
+                                type="button"
+                                autoFocus
+                                data-testid="gameover-practice-btn"
+                                className="duo-button duo-button-primary"
+                                onClick={() => { playNavTapSound(); navigate("/practice"); }}
+                            >
+                                <span>Practice Hub (Replenish Hearts)</span>
+                                <ArrowRight size={17} />
+                            </button>
+                            {shopUnlocked ? (
+                                <button
+                                    type="button"
+                                    data-testid="gameover-shop-btn"
+                                    className="duo-button duo-button-secondary"
+                                    onClick={() => { playNavTapSound(); navigate("/shop"); }}
+                                >
+                                    <AppIcon name="shop" size={16} />
+                                    <span>Buy Hearts in Shop</span>
+                                </button>
+                            ) : (
+                                <button
+                                    type="button"
+                                    data-testid="gameover-shop-btn"
+                                    disabled
+                                    aria-disabled="true"
+                                    className="duo-button duo-button-secondary lesson-gameover-shop-locked"
+                                    title={SHOP_LOCK_TOOLTIP}
+                                >
+                                    <AppIcon name="lock" size={14} />
+                                    <span>Shop Locked (Stage 1 + 1st Diamond)</span>
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                data-testid="gameover-map-btn"
+                                className="lesson-gameover-map-link"
+                                onClick={() => {
+                                    playNavTapSound();
+                                    navigate(isClassZoneMode ? `/learn?activeClass=${classCode}` : "/learn");
+                                }}
+                            >
+                                Return to Map
+                            </button>
+                        </div>
+                    </div>
+                </dialog>
             )}
         </div>
     );

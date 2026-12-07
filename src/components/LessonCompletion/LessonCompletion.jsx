@@ -21,7 +21,7 @@ import { getPreMasteryNpcPin } from "../../data/pharmacyZones.js";
 import { getNextLevel, getUnitMasteryStatus, isUnitMasterySignedOff } from "../../services/lessonService.js";
 import { allLevels, allUnits } from "../../data/levels/index.js";
 import { getStarRevealDelayMs, getCelebrationTier, launchCelebration, playVictorySound, isCelebrationMuted, setCelebrationMuted } from "../../utils/celebrationEffects.js";
-import { triggerDiamondFly, getDiamondBurstCount, queueMapDiamondReward } from "../../utils/diamondFly.js";
+import { triggerDiamondFly, getDiamondBurstCount, triggerXpFly, getXpBurstCount, queueMapDiamondReward } from "../../utils/diamondFly.js";
 import useCountUp from "../../hooks/useCountUp.js";
 import { formatSessionDuration, getTriggeredQuestProgress, getPillyCompletionMood } from "../../services/completionSummaryService.js";
 import "./LessonCompletion.css";
@@ -108,6 +108,7 @@ function LessonCompletion({ session, lesson }) {
     const [completedAtFallback] = useState(Date.now);
 
     const isPractice = Boolean(lesson?.isPractice);
+    const isDailyReview = Boolean(lesson?.isDailyReview);
     const isMastery = Boolean(lesson?.type === "unit_mastery" || lesson?.isMasteryLevel);
     const totalQuestions = session?.totalQuestions || session?.answers?.length || 1;
     const correctCount = session?.correctCount || 0;
@@ -201,6 +202,7 @@ function LessonCompletion({ session, lesson }) {
                         diamondsToAdd: deltaGems,
                         completedLessonId: isPractice ? null : lesson.id,
                         practiceSessionCompleted: isPractice,
+                        dailyReviewCompleted: isDailyReview,
                         levelStarsUpdate: isPractice ? null : { [lesson.id]: liveBounty.newBestStars },
                         levelBountiesUpdate: isPractice ? null : { [lesson.id]: liveBounty.newClaimedTotal },
                         levelAttempt: {
@@ -232,6 +234,15 @@ function LessonCompletion({ session, lesson }) {
                                 });
                             });
                         }
+                        if (balancedRewards.xpEarned > 0) {
+                            requestAnimationFrame(() => {
+                                triggerXpFly({
+                                    fromRect: starsRef.current?.getBoundingClientRect() || null,
+                                    count: getXpBurstCount(balancedRewards.xpEarned),
+                                    xp: balancedRewards.xpEarned
+                                });
+                            });
+                        }
                     }
                     if (isPractice && prevUser && typeof prevUser.hearts === "number" && prevUser.hearts < MAX_HEARTS) {
                         const newHearts = await restoreHeart(1);
@@ -250,7 +261,7 @@ function LessonCompletion({ session, lesson }) {
             }
             awardProgress();
         }
-    }, [session, lesson, xpEarned, isPractice, accuracy, correctCount, errors, totalQuestions]);
+    }, [session, lesson, xpEarned, isPractice, isDailyReview, accuracy, correctCount, errors, totalQuestions]);
 
     // Determine next level in the curriculum hierarchy and current unit's 24-star mastery status
     const nextLevelInfo = (!isPractice && lesson?.id) ? getNextLevel(lesson.id, user) : null;
@@ -301,7 +312,10 @@ function LessonCompletion({ session, lesson }) {
         <div className="completion-root">
             <ThemeAmbientLayer variant="victory" />
             <LevelUpToast user={user} />
-            <div className={`completion-card duo-card celebration-tier-${celebrationStars}`}>
+            <div
+                className={`completion-card duo-card celebration-tier-${celebrationStars}`}
+                data-testid={isDailyReview ? "daily-review-complete-screen" : "lesson-complete-screen"}
+            >
                 <div className="completion-sound-controls" aria-label="Celebration sound controls">
                     <button type="button" onClick={toggleSound} aria-label={soundMuted ? "Unmute celebration sound" : "Mute celebration sound"} aria-pressed={soundMuted} title={soundMuted ? "Unmute celebration sound" : "Mute celebration sound"}>{soundMuted ? <AppIcon name="sound-off" size={16} /> : <AppIcon name="sound-on" size={16} />}</button>
                     <button type="button" onClick={replaySound} disabled={soundMuted} aria-label="Replay celebration sound" title="Replay celebration sound"><RotateCw size={15} /></button>
@@ -326,7 +340,9 @@ function LessonCompletion({ session, lesson }) {
                                 <div className="completion-badge-tag">
                                     <AppIcon name="xp" size={14} />
                                     <span>
-                                        {isPractice
+                                        {isDailyReview
+                                            ? "DAILY REVIEW COMPLETE"
+                                            : isPractice
                                             ? "PRACTICE COMPLETED"
                                             : isMastery
                                             ? <><AppIcon name="trophy" size={16} tone="gold" /> UNIT MASTERED</>
@@ -334,12 +350,16 @@ function LessonCompletion({ session, lesson }) {
                                     </span>
                                 </div>
                                 <h1 className="completion-title">
-                                    {isMastery
+                                    {isDailyReview
+                                        ? "Daily Review Complete!"
+                                        : isMastery
                                         ? (accuracy === 100 ? "Mastery Challenge Conquered!" : "Unit Mastered!")
                                         : (accuracy === 100 ? "100% Perfect Retention!" : "Great Session!")}
                                 </h1>
                                 <p className="completion-subtitle">
-                                    {isPractice
+                                    {isDailyReview
+                                        ? `Today's Short Daily Review is complete — ${correctCount} of ${totalQuestions} answered. Come back tomorrow for a fresh set!`
+                                        : isPractice
                                         ? `Practice drill finished for ${lesson.title}`
                                         : `Stage complete: `}
                                     {!isPractice && <strong>{lesson.title}</strong>}

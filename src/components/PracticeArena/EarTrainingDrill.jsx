@@ -15,6 +15,8 @@ import { classifyQuestionDriver, MAX_HEARTS, recordAnswerAnalytics, restoreHeart
 import { recordPracticeOutcome } from "../../services/practiceService.js";
 import { playVictorySound } from "../../utils/celebrationEffects.js";
 import { playMatchMismatchSound, playNavTapSound, playStreakComboChime } from "../../utils/uiSfx.js";
+import PracticeScopeSelector from "./PracticeScopeSelector.jsx";
+import { filterUnlockedPairsByScope } from "./practiceScopeUtils.js";
 import "./EarTrainingDrill.css";
 
 const ROUND_COUNT = 8;
@@ -60,9 +62,15 @@ function buildEarDeck(scopedPairs = [], voices = []) {
     return rounds;
 }
 
-export default function EarTrainingDrill({ pairs = [], scopeLabel = "All Zones", user = null, onClose, onCompleteUpdate }) {
+export default function EarTrainingDrill({ pairs = [], user = null, onClose, onCompleteUpdate }) {
     const voices = useMemo(() => getHvptVoices(), []);
-    const [rounds, setRounds] = useState(() => buildEarDeck(pairs, voices));
+    const [scopeZone, setScopeZone] = useState("all");
+    const [scopeStage, setScopeStage] = useState("all");
+    const { pairs: scopedPairs, scopeLabel: activeScopeLabel, scope: practiceScope } = useMemo(
+        () => filterUnlockedPairsByScope(pairs, user, scopeZone, scopeStage),
+        [pairs, user, scopeZone, scopeStage]
+    );
+    const [rounds, setRounds] = useState(() => buildEarDeck(scopedPairs, voices));
     const [roundIndex, setRoundIndex] = useState(0);
     const [voiceIdx, setVoiceIdx] = useState(() => rounds[0]?.initialVoiceIndex || 0);
     const [rate, setRate] = useState(1.0);
@@ -70,7 +78,7 @@ export default function EarTrainingDrill({ pairs = [], scopeLabel = "All Zones",
     const [compareSide, setCompareSide] = useState(null); // "A" | "B" | null
     const [pickedName, setPickedName] = useState(null);
     const [correctCount, setCorrectCount] = useState(0);
-    const [phase, setPhase] = useState("playing"); // "playing" | "summary"
+    const [phase, setPhase] = useState("setup"); // "setup" | "playing" | "summary"
     const [rewardResult, setRewardResult] = useState(null);
 
     const seqIdRef = useRef(0);
@@ -242,11 +250,11 @@ export default function EarTrainingDrill({ pairs = [], scopeLabel = "All Zones",
         setVoiceIdx(rounds[nextIdx]?.initialVoiceIndex ?? nextIdx);
     };
 
-    const handleRestart = () => {
+    const handleStartRun = () => {
         playNavTapSound();
         victoryStopRef.current?.();
         savedRef.current = false;
-        const freshRounds = buildEarDeck(pairs, voices);
+        const freshRounds = buildEarDeck(scopedPairs, voices);
         setRounds(freshRounds);
         setRoundIndex(0);
         setVoiceIdx(freshRounds[0]?.initialVoiceIndex ?? 0);
@@ -254,6 +262,10 @@ export default function EarTrainingDrill({ pairs = [], scopeLabel = "All Zones",
         setCorrectCount(0);
         setRewardResult(null);
         setPhase("playing");
+    };
+
+    const handleRestart = () => {
+        handleStartRun();
     };
 
     const isRevealed = Boolean(pickedName);
@@ -274,10 +286,49 @@ export default function EarTrainingDrill({ pairs = [], scopeLabel = "All Zones",
                     <span className="ear-count-pill">{phase === "summary" ? `${rounds.length}/${rounds.length}` : `${roundIndex + 1} / ${rounds.length}`}</span>
                 </header>
 
-                {phase === "playing" && currentRound ? (
+                {phase === "setup" ? (
+                    <main className="ear-setup-panel duo-card" data-testid="ear-setup-panel">
+                        <div className="ear-setup-header">
+                            <span className="ear-summary-eyebrow">SOUND-ALIKE EAR TRAINING</span>
+                            <h1 className="ear-setup-title">Choose Unlocked Scope</h1>
+                            <p className="ear-setup-sub">
+                                Listen across rotating neural voices and match spoken Sound-Alike pairs ({activeScopeLabel} · {scopedPairs.length} pairs).
+                            </p>
+                        </div>
+
+                        <PracticeScopeSelector
+                            scope={practiceScope}
+                            zoneValue={scopeZone}
+                            stageValue={scopeStage}
+                            pairCount={scopedPairs.length}
+                            onChangeZone={setScopeZone}
+                            onChangeStage={setScopeStage}
+                        />
+
+                        <div className="ear-setup-actions">
+                            <button
+                                type="button"
+                                data-testid="ear-setup-cancel-btn"
+                                className="duo-button duo-button-secondary"
+                                onClick={() => { stopCompare(); playNavTapSound(); onClose?.(); }}
+                            >
+                                <span>Cancel</span>
+                            </button>
+                            <button
+                                type="button"
+                                data-testid="ear-launch-run-btn"
+                                className="duo-button duo-button-primary"
+                                onClick={handleStartRun}
+                            >
+                                <Volume2 size={17} aria-hidden="true" />
+                                <span>START 8-ROUND DRILL</span>
+                            </button>
+                        </div>
+                    </main>
+                ) : phase === "playing" && currentRound ? (
                     <main className="ear-stage">
                         <div className="ear-meta-row">
-                            <span className="ear-scope-badge">{scopeLabel} · HVPT Ear Training</span>
+                            <span className="ear-scope-badge">{activeScopeLabel} · HVPT Ear Training</span>
                             <span className="ear-voice-chip" data-testid="ear-voice-chip">Voice: {activeVoice?.label || "Neural Voice"} · {rate}x</span>
                         </div>
 
@@ -387,7 +438,7 @@ export default function EarTrainingDrill({ pairs = [], scopeLabel = "All Zones",
                         <img src={getPillyAsset("celebrating")} alt="Pilly celebrating" width={88} height={88} />
                         <span className="ear-summary-eyebrow">HVPT EAR TRAINING COMPLETE</span>
                         <h1>{accuracy}% Ear Accuracy</h1>
-                        <p className="ear-summary-sub">{correctCount} of {rounds.length} sound-alike discriminations locked in ({scopeLabel})</p>
+                        <p className="ear-summary-sub">{correctCount} of {rounds.length} sound-alike discriminations locked in ({activeScopeLabel})</p>
                         <div className="ear-reward-row">
                             <span>+{rewardResult?.xpEarned ?? 0} XP</span>
                             {(rewardResult?.diamondsEarned ?? 0) > 0 && (

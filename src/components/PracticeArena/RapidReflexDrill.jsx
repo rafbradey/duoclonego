@@ -1,46 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Flame, RotateCcw, Trophy, X, Zap } from "lucide-react";
-import lasaPairsRaw from "../../data/lasaPairs.json";
 import AppIcon from "../icons/AppIcon.jsx";
 import ConfettiBurst from "../ConfettiBurst/ConfettiBurst.jsx";
 import TallManText from "../TallManText/TallManText.jsx";
 import { getPillyAsset } from "../../config/pillyAssets.js";
-import { getDistinguishingSegments, buildWarmupTiles } from "../../utils/orthographicDiff.js";
-import { decomposeTallMan } from "../../services/questionGenerator.js";
+import { getDistinguishingSegments } from "../../utils/orthographicDiff.js";
+import { MAX_TYPING_ANSWER_LENGTH } from "../../services/questionGenerator.js";
 import { calculateBalancedLessonRewards } from "../../services/lessonEngine.js";
 import { getLocalTodayDate } from "../../services/streakService.js";
 import { MAX_HEARTS, restoreHeart, updateUserProgress } from "../../services/userService.js";
 import { recordPracticeOutcome } from "../../services/practiceService.js";
 import { playVictorySound } from "../../utils/celebrationEffects.js";
 import { playMatchMismatchSound, playNavTapSound, playStreakComboChime } from "../../utils/uiSfx.js";
+import { CHALLENGE_TYPE_OPTIONS, ALL_CHALLENGE_TYPES, buildReflexDeck } from "./rapidReflexDeck.js";
+import PracticeScopeSelector from "./PracticeScopeSelector.jsx";
+import { filterUnlockedPairsByScope } from "./practiceScopeUtils.js";
 import "./RapidReflexDrill.css";
 
 const DURATION_SECONDS = 60;
 const REFLEX_FILTER_STORAGE_KEY = "lasa_reflex_challenge_filters";
-const CHALLENGE_TYPE_OPTIONS = [
-    {
-        id: "segment",
-        label: "TML Segment Spot",
-        example: "Tap the distinguishing Tall Man letters, e.g., hydr vs. ALAZINE"
-    },
-    {
-        id: "spelling",
-        label: "Multiple Choice Spelling",
-        example: "Pick the official Tall Man spelling among look-alike distractors"
-    },
-    {
-        id: "typing",
-        label: "Typing Challenge",
-        example: "Type the missing Tall Man letters—auto-uppercased with Enter submit"
-    },
-    {
-        id: "partner",
-        label: "Look-Alike Partner Match",
-        example: "Pick the confusable look-alike partner for the target drug"
-    }
-];
-const ALL_CHALLENGE_TYPES = CHALLENGE_TYPE_OPTIONS.map((opt) => opt.id);
 
 function readSavedChallengeFilters() {
     if (typeof window === "undefined") return ALL_CHALLENGE_TYPES;
@@ -65,10 +44,6 @@ function saveChallengeFilters(filters) {
     }
 }
 
-const pairsByNormId = new Map(
-    (lasaPairsRaw.pairs || []).map((p) => [String(p.id).toLowerCase().replace("-", "_"), p])
-);
-
 function getComboMultiplier(streak) {
     if (streak >= 9) return 4;
     if (streak >= 6) return 3;
@@ -88,194 +63,16 @@ function readBestScore(userId) {
     }
 }
 
-function shuffleList(arr) {
-    const copy = [...arr];
-    for (let i = copy.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
-}
-
-const ALL_CANONICAL_DRUG_NAMES = Array.from(
-    new Set(
-        (lasaPairsRaw.pairs || []).flatMap((p) => [
-            p.drugA?.tallManName,
-            p.drugB?.tallManName
-        ].filter(Boolean))
-    )
-);
-
-function buildFallbackCapVariant(tallManName) {
-    const lower = String(tallManName || "").toLowerCase();
-    if (lower.length < 4) return tallManName.toUpperCase();
-    const alt1 = lower.slice(0, 3).toUpperCase() + lower.slice(3);
-    if (alt1 !== tallManName) return alt1;
-    return lower.slice(0, lower.length - 3) + lower.slice(lower.length - 3).toUpperCase();
-}
-
-function resolveTypingPromptParts(targetTallMan, peerTallMan) {
-    const decomp = decomposeTallMan(targetTallMan);
-    if (decomp?.expectedSegment && /[A-Z]{2,}/.test(decomp.expectedSegment) && (decomp.prefix || decomp.suffix)) {
-        return decomp;
-    }
-    const diffSeg = getDistinguishingSegments(targetTallMan, peerTallMan).find((s) => s.isDiff);
-    if (diffSeg?.text && /[A-Z]/.test(diffSeg.text)) {
-        const idx = targetTallMan.indexOf(diffSeg.text);
-        if (idx >= 0) {
-            const prefix = targetTallMan.slice(0, idx);
-            const suffix = targetTallMan.slice(idx + diffSeg.text.length);
-            if (prefix || suffix) {
-                return { prefix, expectedSegment: diffSeg.text, suffix };
-            }
-        }
-    }
-    return null;
-}
-
-function buildReflexDeck(scopedPairs = [], enabledKinds = ALL_CHALLENGE_TYPES) {
-    const kindSet = new Set(Array.isArray(enabledKinds) && enabledKinds.length > 0 ? enabledKinds : ALL_CHALLENGE_TYPES);
-    const records = (scopedPairs || [])
-        .map((entry) => pairsByNormId.get(String(entry.id || "").toLowerCase().replace("-", "_")))
-        .filter(Boolean);
-    const source = records.length > 0 ? records : (lasaPairsRaw.pairs || []);
-    const rounds = [];
-
-    source.forEach((pair, idx) => {
-        const sides = [
-            { target: pair.drugA, peer: pair.drugB, rawDistractors: pair.tallManDistractorsA || [] },
-            { target: pair.drugB, peer: pair.drugA, rawDistractors: pair.tallManDistractorsB || [] }
-        ];
-        for (const { target, peer, rawDistractors } of sides) {
-            if (!target?.tallManName || !peer?.tallManName) continue;
-
-            // 1. TML Segment Spot
-            if (kindSet.has("segment")) {
-                const tiles = buildWarmupTiles(target.tallManName, peer.tallManName);
-                rounds.push({
-                    id: `${pair.id}_seg_${target.genericName}_${idx}`,
-                    lasaId: pair.id,
-                    kind: "segment",
-                    target,
-                    peer,
-                    tiles,
-                    riskSummary: pair.riskSummary
-                });
-            }
-
-            // 2. Multiple Choice Spelling
-            if (kindSet.has("spelling")) {
-                const spellingSet = [target.tallManName];
-                const preferredCapWrong = rawDistractors.find((d) => d && !spellingSet.includes(d));
-                spellingSet.push(preferredCapWrong || buildFallbackCapVariant(target.tallManName));
-                if (!spellingSet.includes(peer.tallManName)) {
-                    spellingSet.push(peer.tallManName);
-                } else {
-                    const extraCapWrong = rawDistractors.find((d) => d && !spellingSet.includes(d))
-                        || `${target.tallManName.toUpperCase()}`;
-                    spellingSet.push(extraCapWrong);
-                }
-                rounds.push({
-                    id: `${pair.id}_spell_${target.genericName}_${idx}`,
-                    lasaId: pair.id,
-                    kind: "spelling",
-                    target,
-                    peer,
-                    choices: shuffleList(spellingSet.slice(0, 3)),
-                    riskSummary: pair.riskSummary
-                });
-            }
-
-            // 3. Look-Alike Partner Match
-            if (kindSet.has("partner")) {
-                const partnerChoices = [peer.tallManName];
-                const partnerPool = shuffleList([
-                    ...(pair.distractors || []),
-                    ...ALL_CANONICAL_DRUG_NAMES
-                ]);
-                for (const candidate of partnerPool) {
-                    if (partnerChoices.length >= 3) break;
-                    if (
-                        candidate &&
-                        candidate.toLowerCase() !== target.tallManName.toLowerCase() &&
-                        !partnerChoices.some((existing) => existing.toLowerCase() === candidate.toLowerCase())
-                    ) {
-                        partnerChoices.push(candidate);
-                    }
-                }
-                rounds.push({
-                    id: `${pair.id}_partner_${target.genericName}_${idx}`,
-                    lasaId: pair.id,
-                    kind: "partner",
-                    target,
-                    peer,
-                    choices: shuffleList(partnerChoices.slice(0, 3)),
-                    riskSummary: pair.riskSummary
-                });
-            }
-
-            // 4. Typing Challenge
-            if (kindSet.has("typing")) {
-                const decomp = resolveTypingPromptParts(target.tallManName, peer.tallManName);
-                if (decomp?.expectedSegment && /[A-Z]/.test(decomp.expectedSegment)) {
-                    rounds.push({
-                        id: `${pair.id}_type_${target.genericName}_${idx}`,
-                        lasaId: pair.id,
-                        kind: "typing",
-                        target,
-                        peer,
-                        prefix: decomp.prefix,
-                        expectedSegment: decomp.expectedSegment.toUpperCase(),
-                        suffix: decomp.suffix,
-                        riskSummary: pair.riskSummary
-                    });
-                }
-            }
-        }
-    });
-
-    // Edge-case fallback if a tiny pool had typing-only and neither side had canonical capitals
-    if (rounds.length === 0 && kindSet.has("typing") && source.length > 0) {
-        source.forEach((pair, idx) => {
-            if (!pair?.drugA?.tallManName || !pair?.drugB?.tallManName) return;
-            const seg = pair.drugA.tallManName.slice(0, Math.min(4, pair.drugA.tallManName.length));
-            rounds.push({
-                id: `${pair.id}_type_fb_${idx}`,
-                lasaId: pair.id,
-                kind: "typing",
-                target: pair.drugA,
-                peer: pair.drugB,
-                prefix: "",
-                expectedSegment: seg.toUpperCase(),
-                suffix: pair.drugA.tallManName.slice(seg.length),
-                riskSummary: pair.riskSummary
-            });
-        });
-    }
-
-    const shuffled = shuffleList(rounds);
-
-    // Spread rounds so adjacent cards never repeat the same pair when >= 2 distinct pairs exist
-    const distinctPairs = new Set(shuffled.map((r) => r.lasaId)).size;
-    if (distinctPairs >= 2 && shuffled.length > 2) {
-        const arranged = [];
-        const remaining = [...shuffled];
-        while (remaining.length > 0) {
-            const lastId = arranged.length > 0 ? arranged[arranged.length - 1].lasaId : null;
-            const pickIdx = remaining.findIndex((item) => item.lasaId !== lastId);
-            const chosenIdx = pickIdx !== -1 ? pickIdx : 0;
-            arranged.push(remaining.splice(chosenIdx, 1)[0]);
-        }
-        return arranged;
-    }
-
-    return shuffled;
-}
-
-export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones", user = null, onClose, onCompleteUpdate }) {
+export default function RapidReflexDrill({ pairs = [], user = null, onClose, onCompleteUpdate }) {
+    const [scopeZone, setScopeZone] = useState("all");
+    const [scopeStage, setScopeStage] = useState("all");
+    const { pairs: scopedPairs, scopeLabel: activeScopeLabel, scope: practiceScope } = useMemo(
+        () => filterUnlockedPairsByScope(pairs, user, scopeZone, scopeStage),
+        [pairs, user, scopeZone, scopeStage]
+    );
     const [selectedKinds, setSelectedKinds] = useState(() => readSavedChallengeFilters());
     const [filterWarning, setFilterWarning] = useState("");
-    const [deck, setDeck] = useState(() => buildReflexDeck(pairs, readSavedChallengeFilters()));
+    const [deck, setDeck] = useState(() => buildReflexDeck(scopedPairs, readSavedChallengeFilters()));
     const [secondsLeft, setSecondsLeft] = useState(DURATION_SECONDS);
     const [roundIdx, setRoundIdx] = useState(0);
     const [score, setScore] = useState(0);
@@ -456,7 +253,7 @@ export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones",
         return undefined;
     }, [phase, currentRound?.id, currentRound?.kind, isTransitioning]);
 
-    const handlePick = useCallback((isCorrect, pickedText) => {
+    const handlePick = useCallback((isCorrect, pickedText, meta = null) => {
         if (phase !== "playing" || lockedRef.current || !currentRound) return;
         lockedRef.current = true;
         setIsTransitioning(true);
@@ -468,6 +265,7 @@ export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones",
         setAnswered((a) => a + 1);
 
         const activeLasaId = currentRound.lasaId;
+        const isCaseMismatch = Boolean(meta?.isCaseMismatch);
 
         if (isCorrect) {
             const nextStreak = streak + 1;
@@ -480,7 +278,7 @@ export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones",
             setStreak(nextStreak);
             setBestCombo((b) => Math.max(b, mult));
             setScore((s) => s + pts);
-            setRoundState({ status: "correct", delta: pts, multiplier: mult, pickedText });
+            setRoundState({ status: "correct", delta: pts, multiplier: mult, pickedText, isCaseMismatch: false });
             recordPracticeOutcome(`reflex_${activeLasaId}`, true, activeLasaId).catch(() => {});
             advanceTimerRef.current = window.setTimeout(() => {
                 advanceToNextReflexPair(activeLasaId);
@@ -488,11 +286,11 @@ export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones",
         } else {
             playMatchMismatchSound();
             setStreak(0);
-            setRoundState({ status: "wrong", delta: 0, multiplier: 1, pickedText });
+            setRoundState({ status: "wrong", delta: 0, multiplier: 1, pickedText, isCaseMismatch });
             recordPracticeOutcome(`reflex_${activeLasaId}`, false, activeLasaId).catch(() => {});
             advanceTimerRef.current = window.setTimeout(() => {
                 advanceToNextReflexPair(activeLasaId);
-            }, 650);
+            }, isCaseMismatch ? 1100 : 650);
         }
     }, [phase, currentRound, streak, advanceToNextReflexPair]);
 
@@ -509,7 +307,7 @@ export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones",
         answeredRef.current = 0;
         correctRef.current = 0;
         const activeKinds = Array.isArray(kindsToUse) && kindsToUse.length > 0 ? kindsToUse : ALL_CHALLENGE_TYPES;
-        setDeck(buildReflexDeck(pairs, activeKinds));
+        setDeck(buildReflexDeck(scopedPairs, activeKinds));
         setSecondsLeft(DURATION_SECONDS);
         setRoundIdx(0);
         setScore(0);
@@ -523,7 +321,7 @@ export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones",
         setIsNewBest(false);
         setRewardResult(null);
         setPhase("playing");
-    }, [pairs, selectedKinds]);
+    }, [scopedPairs, selectedKinds]);
 
     const handleResetPlay = () => {
         startRunWithFilters(selectedKinds);
@@ -553,10 +351,21 @@ export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones",
 
     const handleTypingSubmit = () => {
         if (phase !== "playing" || isTransitioning || !currentRound || currentRound.kind !== "typing") return;
-        const normalized = typedValue.trim().toUpperCase();
-        if (!normalized) return;
-        const expected = String(currentRound.expectedSegment || "").toUpperCase();
-        handlePick(normalized === expected, normalized);
+        const rawTyped = typedValue.trim();
+        if (!rawTyped) return;
+        const expected = String(currentRound.expectedSegment || "").trim();
+        const fullTarget = String(currentRound.target?.tallManName || "").trim();
+        const reconstructed = `${currentRound.prefix || ""}${rawTyped}${currentRound.suffix || ""}`;
+        const isExactMatch = Boolean(
+            (expected && rawTyped === expected) ||
+            (fullTarget && (rawTyped === fullTarget || reconstructed === fullTarget))
+        );
+        const matchesIgnoringCase = Boolean(
+            (expected && rawTyped.toLowerCase() === expected.toLowerCase()) ||
+            (fullTarget && (rawTyped.toLowerCase() === fullTarget.toLowerCase() || reconstructed.toLowerCase() === fullTarget.toLowerCase()))
+        );
+        const isCaseMismatch = !isExactMatch && matchesIgnoringCase;
+        handlePick(isExactMatch, rawTyped, { isCaseMismatch });
     };
 
     const accuracy = answered > 0 ? Math.round((correctCount / answered) * 100) : 0;
@@ -596,9 +405,9 @@ export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones",
                         <div className="reflex-setup-header">
                             <div>
                                 <span className="reflex-eyebrow">TALL MAN RAPID REFLEX</span>
-                                <h1 className="reflex-setup-title">Choose Challenge Types</h1>
+                                <h1 className="reflex-setup-title">Choose Challenge Types &amp; Scope</h1>
                                 <p className="reflex-setup-sub">
-                                    Pick the Tall Man discrimination drills for your 60-second sprint ({scopeLabel} · {pairs.length || lasaPairsRaw.pairs?.length || 50} pairs).
+                                    Pick the Tall Man discrimination drills and unlocked scope for your 60-second sprint ({activeScopeLabel} · {scopedPairs.length} pairs).
                                 </p>
                             </div>
                             <button
@@ -612,6 +421,15 @@ export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones",
                                 <span>All Challenges</span>
                             </button>
                         </div>
+
+                        <PracticeScopeSelector
+                            scope={practiceScope}
+                            zoneValue={scopeZone}
+                            stageValue={scopeStage}
+                            pairCount={scopedPairs.length}
+                            onChangeZone={setScopeZone}
+                            onChangeStage={setScopeStage}
+                        />
 
                         <div className="reflex-filter-grid" role="group" aria-label="Select Tall Man Rapid Reflex challenge formats">
                             {CHALLENGE_TYPE_OPTIONS.map((opt) => {
@@ -672,7 +490,7 @@ export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones",
                         data-transitioning={isTransitioning ? "true" : "false"}
                     >
                         <div className="reflex-meta-strip">
-                            <span className="reflex-scope-badge">{scopeLabel}</span>
+                            <span className="reflex-scope-badge">{activeScopeLabel}</span>
                             <span className="reflex-streak-note">Streak: {streak} · Best: {personalBest}</span>
                         </div>
 
@@ -775,6 +593,37 @@ export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones",
                             </section>
                         )}
 
+                        {currentRound.kind === "lowercase_spot" && (
+                            <section className="reflex-prompt-panel duo-card">
+                                <p className="reflex-eyebrow">ALL-LOWERCASE BASELINE</p>
+                                <h2 className="reflex-prompt-title">
+                                    Which partner stays all-lowercase (no Tall Man capitals)?
+                                </h2>
+                                <div className="reflex-choices-row">
+                                    {currentRound.choices.map((choiceName, idx) => {
+                                        const isRight = choiceName === currentRound.target.tallManName;
+                                        const isPicked = roundState?.pickedText === choiceName;
+                                        const reveal = roundState?.status === "wrong" && isRight;
+                                        return (
+                                            <button
+                                                key={`${currentRound.id}:low:${idx}`}
+                                                type="button"
+                                                disabled={isTransitioning}
+                                                data-reflex-correct={isRight ? "true" : "false"}
+                                                className={`reflex-choice-btn${isPicked && roundState?.status === "correct" ? " is-correct" : ""}${isPicked && roundState?.status === "wrong" ? " is-wrong" : ""}${reveal ? " is-reveal" : ""}`}
+                                                onClick={() => handlePick(isRight, choiceName)}
+                                            >
+                                                <span className="reflex-choice-key">{idx + 1}</span>
+                                                <span className="reflex-choice-label">
+                                                    <TallManText name={choiceName} />
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </section>
+                        )}
+
                         {currentRound.kind === "partner" && (
                             <section className="reflex-prompt-panel duo-card">
                                 <p className="reflex-eyebrow">LOOK-ALIKE PARTNER</p>
@@ -829,7 +678,8 @@ export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones",
                                         data-reflex-expected={currentRound.expectedSegment}
                                         value={typedValue}
                                         disabled={isTransitioning}
-                                        onChange={(e) => setTypedValue(e.target.value.toUpperCase())}
+                                        maxLength={MAX_TYPING_ANSWER_LENGTH}
+                                        onChange={(e) => setTypedValue(e.target.value.slice(0, MAX_TYPING_ANSWER_LENGTH))}
                                         onKeyDown={(e) => {
                                             if (e.key === "Enter") {
                                                 e.preventDefault();
@@ -841,7 +691,7 @@ export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones",
                                         className={`reflex-typing-input${roundState?.status === "correct" ? " is-correct" : ""}${roundState?.status === "wrong" ? " is-wrong" : ""}`}
                                         style={{ "--reflex-seg-len": Math.max(4, (currentRound.expectedSegment || "").length + 1) }}
                                         autoComplete="off"
-                                        autoCapitalize="characters"
+                                        autoCapitalize="none"
                                         autoCorrect="off"
                                         spellCheck={false}
                                     />
@@ -849,11 +699,19 @@ export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones",
                                         <span className="reflex-typing-affix">{currentRound.suffix}</span>
                                     )}
                                 </div>
+                                <p className="reflex-typing-hint">Use Shift or Caps Lock — exact capitalization counts</p>
                                 {roundState?.status === "wrong" ? (
-                                    <p className="reflex-typing-reveal" role="status">
-                                        Correct segment: <strong>{currentRound.expectedSegment}</strong> ·{" "}
-                                        <TallManText name={currentRound.target.tallManName} />
-                                    </p>
+                                    <div className="reflex-typing-reveal" role="status" data-testid={roundState.isCaseMismatch ? "reflex-case-mismatch-hint" : undefined}>
+                                        {roundState.isCaseMismatch && (
+                                            <p className="reflex-typing-case-note">
+                                                Right spelling, wrong Tall Man capitalization — capitalize the distinguishing letters!
+                                            </p>
+                                        )}
+                                        <p>
+                                            Expected: <strong>{currentRound.expectedSegment}</strong> ·{" "}
+                                            <TallManText name={currentRound.target.tallManName} />
+                                        </p>
+                                    </div>
                                 ) : (
                                     <button
                                         type="button"
@@ -882,7 +740,7 @@ export default function RapidReflexDrill({ pairs = [], scopeLabel = "All Zones",
                         <img src={getPillyAsset("celebrating")} alt="Pilly celebrating" width={88} height={88} className="reflex-summary-pilly" />
                         <span className="reflex-summary-eyebrow">RAPID REFLEX COMPLETE</span>
                         <h1>{isNewBest ? "New Personal Best!" : `${score} Points`}</h1>
-                        <p className="reflex-summary-sub">{scopeLabel} · {accuracy}% accuracy ({correctCount}/{answered})</p>
+                        <p className="reflex-summary-sub">{activeScopeLabel} · {accuracy}% accuracy ({correctCount}/{answered})</p>
 
                         <div className="reflex-summary-grid">
                             <div><strong>{score}</strong><span>Score</span></div>

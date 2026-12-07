@@ -1,4 +1,4 @@
-import { isCelebrationMuted, setCelebrationMuted } from "./celebrationEffects.js";
+import { isCelebrationMuted, setCelebrationMuted, getSfxVolume } from "./celebrationEffects.js";
 import { playStudioSfx } from "../services/sfxBankService.js";
 import { playThemeSfx } from "../services/audioService.js";
 export const isSfxMuted = () => isCelebrationMuted();
@@ -17,6 +17,8 @@ function cue(notes, { forceUnmuted = false } = {}) {
         const ctx = context;
         const schedule = () => {
             if (ctx.state !== "running" || Date.now() - requestedAt > 150 || (!forceUnmuted && isSfxMuted())) return;
+            const sfxScale = getSfxVolume();
+            if (sfxScale <= 0) return;
             notes.forEach(([from, to, duration, gain, delay = 0, type = "sine"]) => {
                 let osc, volume;
                 const cleanup = () => { try { osc?.disconnect(); } catch { /* Already released. */ } try { volume?.disconnect(); } catch { /* Already released. */ } active.delete(stop); };
@@ -24,8 +26,9 @@ function cue(notes, { forceUnmuted = false } = {}) {
                 try {
                     osc = ctx.createOscillator(); volume = ctx.createGain(); active.add(stop);
                     const start = ctx.currentTime + delay;
+                    const scaledGain = Math.max(0.0001, gain * sfxScale);
                     osc.type = type; osc.frequency.setValueAtTime(from, start); osc.frequency.exponentialRampToValueAtTime(to, start + duration);
-                    volume.gain.setValueAtTime(.0001, start); volume.gain.exponentialRampToValueAtTime(gain, start + .006); volume.gain.exponentialRampToValueAtTime(.0001, start + duration);
+                    volume.gain.setValueAtTime(.0001, start); volume.gain.exponentialRampToValueAtTime(scaledGain, start + .006); volume.gain.exponentialRampToValueAtTime(.0001, start + duration);
                     osc.connect(volume); volume.connect(ctx.destination); osc.onended = cleanup; osc.start(start); osc.stop(start + duration + .01);
                 } catch { stop(); }
             });

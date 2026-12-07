@@ -363,3 +363,47 @@
         transition: none;
     }
 }
+
+
+.ear-setup-panel {
+    margin: auto 0;
+    padding: 1.4rem 1.35rem;
+    border-radius: 22px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-surface);
+    display: grid;
+    gap: 1rem;
+}
+
+.ear-setup-header {
+    display: grid;
+    gap: 0.3rem;
+}
+
+.ear-setup-title {
+    margin: 0;
+    font-size: clamp(1.25rem, 2.5vw, 1.55rem);
+    font-weight: 900;
+    color: var(--text-white);
+}
+
+.ear-setup-sub {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--ui-muted);
+    line-height: 1.45;
+}
+
+.ear-setup-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 560px) {
+    .ear-setup-actions > button {
+        width: 100%;
+        justify-content: center;
+    }
+}

@@ -28,6 +28,9 @@ export const DISABLED_STUDIO_SFX_CUES = new Set([
 ]);
 
 const MUTE_KEY = "duoclongo_completion_muted";
+const SFX_MUTE_KEY = "lasa_sfx_muted";
+const SFX_VOLUME_KEY = "lasa_sfx_volume";
+const DEFAULT_SFX_VOLUME = 0.85;
 const CUES = sfxManifest?.cues || {};
 const rawArrayBuffers = new Map();
 const decodedBuffers = new Map();
@@ -64,10 +67,28 @@ function resolveAssetPath(relPath) {
 
 function readMutedFlag() {
     try {
-        return typeof localStorage !== "undefined" && localStorage.getItem(MUTE_KEY) === "true";
+        if (typeof localStorage !== "undefined") {
+            const explicit = localStorage.getItem(SFX_MUTE_KEY);
+            if (explicit !== null) return explicit === "true";
+            return localStorage.getItem(MUTE_KEY) === "true";
+        }
+        return false;
     } catch {
         return false;
     }
+}
+
+function readSfxVolumeScale() {
+    try {
+        if (typeof localStorage !== "undefined") {
+            const raw = localStorage.getItem(SFX_VOLUME_KEY);
+            if (raw !== null) {
+                const parsed = Number(raw);
+                if (Number.isFinite(parsed)) return Math.max(0, Math.min(1, parsed));
+            }
+        }
+    } catch { /* ignore */ }
+    return DEFAULT_SFX_VOLUME;
 }
 
 function isBrowserAudioBufferCapable() {
@@ -143,10 +164,10 @@ function playHtmlAudioFallback(cueId, { gain, playbackRate = 1.0 } = {}) {
     try {
         const audio = new window.Audio(url);
         audio.preload = "auto";
-        const targetGain = Number.isFinite(Number(gain))
+        const baseGain = Number.isFinite(Number(gain))
             ? Math.max(0, Math.min(1, Number(gain)))
             : (meta.defaultGain ?? 0.55);
-        audio.volume = targetGain;
+        audio.volume = Math.max(0, Math.min(1, baseGain * readSfxVolumeScale()));
         audio.playbackRate = Math.max(0.5, Math.min(2.0, Number(playbackRate) || 1.0));
         let stopped = false;
         const stop = () => {
@@ -324,9 +345,10 @@ export function playStudioSfx(
             gainNode = ctx.createGain();
             source.buffer = buffer;
             source.playbackRate.value = Math.max(0.5, Math.min(2.0, Number(playbackRate) || 1.0));
-            const targetGain = Number.isFinite(Number(gain))
+            const baseGain = Number.isFinite(Number(gain))
                 ? Math.max(0, Math.min(1, Number(gain)))
                 : (CUES[cueId]?.defaultGain ?? 0.55);
+            const targetGain = Math.max(0, Math.min(1, baseGain * readSfxVolumeScale()));
             gainNode.gain.setValueAtTime(targetGain, ctx.currentTime);
             source.connect(gainNode);
             gainNode.connect(ctx.destination);

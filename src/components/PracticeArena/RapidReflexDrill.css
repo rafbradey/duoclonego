@@ -627,7 +627,7 @@
     color: var(--ui-accent-ink);
     font: 900 clamp(1.05rem, 2.8vw, 1.35rem) ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     text-align: center;
-    text-transform: uppercase;
+    text-transform: none;
     outline: none;
 }
 
@@ -652,11 +652,32 @@
     min-height: 44px;
 }
 
+.reflex-typing-hint {
+    margin: 0;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--ui-muted);
+    text-align: center;
+}
+
 .reflex-typing-reveal {
     margin: 0;
     font-size: 0.85rem;
     color: var(--ui-danger-ink);
     font-weight: 700;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.reflex-typing-reveal p {
+    margin: 0;
+}
+
+.reflex-typing-case-note {
+    color: var(--ui-warning-ink);
+    font-weight: 800;
 }
 
 .reflex-typing-reveal strong {

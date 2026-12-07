@@ -90,8 +90,7 @@ export const CONTEXTUAL_GUIDES = {
         guideStep("quests_daily", "quests-daily", "Daily Quests reset at local midnight. Global Achievements below them award a one-time bounty per account.", "proud")
     ],
     profile_analytics: [
-        guideStep("profile_patterns", "profile-analytics", "See your accuracy over time and which practice types need a quick review."),
-        guideStep("profile_matrix", "profile-stage-matrix", "Track your stars across all 24 stages and 4 zones. Earn 24/24 Platinum stars per zone to unlock the next.", "proud")
+        guideStep("profile_patterns", "profile-analytics", "See your accuracy over time and which practice types need a quick review.", "proud")
     ],
     mode_look_alike: [
         guideStep("look_compare", "lesson-question-stage", "Compare full medication names, syllable by syllable. Similar packaging or spelling can hide a crucial difference."),

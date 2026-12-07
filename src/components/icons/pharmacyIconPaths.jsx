@@ -626,6 +626,32 @@ export const PHARMACY_ICONS = Object.freeze({
             <circle cx="8.6" cy="14.7" r="1.55" fill="#38bdf8" stroke="#075985" strokeWidth="0.8" />
             <circle cx="13.8" cy="14.4" r="1.4" fill="#ffffff" stroke="#a16207" strokeWidth="0.85" opacity="0.85" />
         </>
+    ),
+
+    /** Inventory: Polished indigo & emerald apothecary satchel / locker with gold buckle & hanger star */
+    inventory: ({ uid }) => (
+        <>
+            <defs>
+                <linearGradient id={`${uid}-bag`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#60a5fa" />
+                    <stop offset="100%" stopColor="#2563eb" />
+                </linearGradient>
+                <linearGradient id={`${uid}-flap`} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#93c5fd" />
+                    <stop offset="100%" stopColor="#3b82f6" />
+                </linearGradient>
+                <linearGradient id={`${uid}-gold`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#fff085" />
+                    <stop offset="100%" stopColor="#d98906" />
+                </linearGradient>
+            </defs>
+            <path d="M8.5 7V5.6a3.5 3.5 0 0 1 7 0V7" stroke="#1e3a8a" strokeWidth="1.6" strokeLinecap="round" />
+            <rect x="3.5" y="7.2" width="17" height="13.3" rx="2.6" fill={`url(#${uid}-bag)`} stroke="#1e3a8a" strokeWidth="1.35" />
+            <path d="M3.6 9.8c0-1.45 1.15-2.6 2.6-2.6h11.6c1.45 0 2.6 1.15 2.6 2.6v1.8c0 1.25-1.05 2.25-2.3 2.25H5.9c-1.25 0-2.3-1-2.3-2.25V9.8Z" fill={`url(#${uid}-flap)`} stroke="#1e3a8a" strokeWidth="1.25" />
+            <rect x="9.8" y="11.6" width="4.4" height="3.6" rx="1.1" fill={`url(#${uid}-gold)`} stroke="#78350f" strokeWidth="1.05" />
+            <circle cx="12" cy="13.4" r="0.7" fill="#451a03" />
+            <path d="M6.3 9.2h4.2" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" opacity="0.7" />
+        </>
     )
 });
 

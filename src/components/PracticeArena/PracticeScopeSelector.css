@@ -1,0 +1,104 @@
+.practice-scope-selector {
+    display: grid;
+    gap: 0.65rem;
+    padding: 0.85rem 0.95rem;
+    border-radius: 16px;
+    border: 1px solid var(--border-color);
+    background: color-mix(in srgb, var(--bg-page) 68%, var(--bg-surface));
+    text-align: left;
+}
+
+.practice-scope-selector-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.practice-scope-selector-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-white);
+}
+
+.practice-scope-ready-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 40%, var(--border-color));
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--bg-surface));
+    color: var(--ui-accent-ink);
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+.practice-scope-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.practice-scope-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 34px;
+    padding: 0.36rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-white);
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.practice-scope-chip:hover:not(:disabled) {
+    border-color: var(--color-primary);
+}
+
+.practice-scope-chip.is-active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--ui-on-primary);
+}
+
+.practice-scope-chip.is-locked {
+    opacity: 0.54;
+    cursor: not-allowed;
+    color: var(--ui-muted);
+    background: color-mix(in srgb, var(--bg-page) 82%, var(--bg-surface));
+    border-style: dashed;
+}
+
+.practice-scope-chip:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+}
+
+.practice-scope-stages-block {
+    display: grid;
+    gap: 0.4rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.practice-scope-sub-label {
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ui-muted);
+}
+
+.practice-scope-lock-note {
+    margin: 0;
+    font-size: 0.73rem;
+    line-height: 1.35;
+    color: var(--ui-muted);
+}
