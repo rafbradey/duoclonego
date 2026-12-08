@@ -1,8 +1,8 @@
 import AdminRoute from "./components/AdminRoute/AdminRoute.jsx";
 import AdminConsole from "./pages/Admin/AdminConsole.jsx";
 import { useEffect } from "react";
-import { Routes, Route, Navigate } from "react-router";
-import { FEATURE_FLAGS } from "./config/featureFlags.js";
+import { Routes, Route, Navigate, useLocation } from "react-router";
+import { FEATURE_FLAGS, isLegacyAssessmentRouteAllowed } from "./config/featureFlags.js";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute.jsx";
 import AppLayout from "./components/Layout/AppLayout.jsx";
@@ -17,6 +17,7 @@ import Inventory from "./pages/Inventory/Inventory.jsx";
 import Shop from "./pages/Shop/Shop.jsx";
 import Profile from "./pages/Profile/Profile.jsx";
 import LessonSession from "./pages/Lesson/LessonSession.jsx";
+/** @deprecated Legacy in-app assessment runner (assessments moved to external Paper / Google Docs). */
 import Assessment from "./pages/Assessment/Assessment.jsx";
 import TtsTestPage from "./pages/TtsTestPage/TtsTestPage.jsx";
 import AudioTestPage from "./pages/AudioTestPage/AudioTestPage.jsx";
@@ -25,6 +26,9 @@ import NotFound from "./pages/NotFound/NotFound.jsx";
 import { applyThemeToDocument, getActiveEquippedTheme } from "./services/userService.js";
 
 function App() {
+    const location = useLocation();
+    const isAssessment = location.pathname.startsWith("/assessment/");
+    const legacyAssessmentAllowed = isLegacyAssessmentRouteAllowed(location.search);
     useEffect(() => {
         // Apply active theme immediately on app startup
         const activeTheme = getActiveEquippedTheme();
@@ -42,20 +46,22 @@ function App() {
     return (
 
         <AuthProvider>
-            <DiamondFlyBurst />
+            {!isAssessment && <DiamondFlyBurst />}
             <Routes>
                 {/* Public routes & UI Test Environments */}
                 <Route path="/" element={<Home />} />
                 <Route path="/login" element={<Login />} />
+                <Route path="/signup" element={<Login />} />
                 <Route path="/auth/confirm" element={<AuthConfirm />} />
                 <Route path="/completion-preview" element={<CompletionPreview />} />
                 <Route path="/test-audio" element={<AudioTestPage />} />
 
                 {/* Authenticated routes guarded by ProtectedRoute */}
                 <Route element={<ProtectedRoute />}>
-                    {/* Focused lesson session, psychometric assessments & Unit Mastery routes (no sidebar) */}
+                    {/* Focused lesson session, deprecated legacy assessments & Unit Mastery routes (no sidebar) */}
                     <Route path="/lesson/:lessonId" element={<LessonSession />} />
-                    <Route path="/assessment/:type" element={<Assessment />} />
+                    <Route path="/assessment/:type" element={legacyAssessmentAllowed ? <Assessment /> : <Navigate to="/learn" replace />} />
+                    <Route path="/assessment/*" element={<Navigate to="/learn" replace />} />
                     <Route path="/class/:classCode/stage/:stageId" element={FEATURE_FLAGS.classZones ? <LessonSession /> : <Navigate to="/learn" replace />} />
                     <Route path="/class/:classCode" element={<Navigate to="/learn" replace />} />
                     <Route path="/class/*" element={<Navigate to="/learn" replace />} />

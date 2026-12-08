@@ -1,3 +1,119 @@
+# Grounded landing copy / footer handoff — 2026-12-09 (Asia/Shanghai)
+
+- Current Home adds the supplied LASA/TML/audio/spaced-review hero paragraph (max 460px); removes master/best claims from intro and final CTA and softens anytime/anywhere availability language. Existing Galaxy artwork, five FAQs and unscored comparison are retained. Home.jsx/Home.css are the current landing files; both read in full.
+- Footer is exactly Explore / Learning Zones / Web App, with 10 links: seven real section anchors and existing /learn, /practice, /login routes. Zone anchors select the corresponding canonical card. Shared helper preserves modified clicks, smoothly scrolls and focuses targets, and uses instant scrolling under reduced motion. Bottom disclaimer is the requested educational-tool/clinical-judgment wording beside © current year. Three columns on desktop/mobile; LASA-Quest is kept together in the CTA.
+- Lint (0 errors/warnings), theme audit (0 unreviewed literals), build PASS (existing bundle/import warnings). npm run dev on localhost:5174 (5173 occupied). Chrome at 1280×800 and 390×844 passes hero ordering/text/max-width, whole-page/hidden-FAQ claim scan, all 10 footer destinations, seven smooth anchors, four Zone activations, native keyboard and three app routes, reduced-motion anchors, no horizontal overflow, loaded art and no runtime exceptions. Home anchor/Zone interactions leave localStorage unchanged. Hero/footer screenshots inspected; final artifacts: `C:/Users/Raf Bradey/AppData/Local/Temp/lasa-grounded-copy-OnsoEl/` (`1280-hero.png`, `390-hero.png`, `1280-footer.png`, `390-footer.png`).
+- No gameplay/curriculum, assessment, preview state, audio, service, SQL, new dependency, theme literal/exception, commit or deployment change. Existing research/exposure limits remain; practice copy is not evidence of measured gains. Preserve unrelated changes. Older notes below are historical where superseded.
+
+---
+
+# Galaxy FAQ / comparison handoff — 2026-12-09 (Asia/Shanghai)
+
+- Current Home removes the Pharmacy Schools/classroom block and fabricated Learner 1–3 roster; five LASA/TML FAQ entries now precede the bottom CTA. Main content follows Midnight Galaxy: dark cosmic/twilight bands, glass feature panels, aura/idle Pilly, tactile demo link, dark tablet/kit. Existing hero and illustrated Zone selector retained. No separate Landing files exist.
+- Center gamification panel is now an unscored interactive predniSONE/prednisoLONE comparison with name selection, SONE/LONE cue, decorative Heart/Streak pulse and Reset. Local React state only; no answer grading, XP/Heart changes, persistence/SRS or assessment submission. Source definitions checked against FDA/ISMP; links are in FAQ item 2. No clinical efficacy/confirmation-bias guarantee. Formal external-baseline exposure caveat updated in RESEARCH_BACKING/ASSESSMENT_DESIGN.
+- FAQ uses button triggers, aria-expanded/controls, hidden named regions and one open answer at a time. Compositor-only FLIP position shifts and answer fade replace height animation. Reduced-motion cancels both CSS and active Web Animations; observers/animation/scroll work clean up. Ambient loops for hero/guide/badges pause offscreen. All tactile controls use -2px hover/+2px press.
+- Lint/theme/build PASS (existing build warnings). Chrome at 1280×800 and 390×844 verifies full-page dark theme/no white bands, school/roster removal, five expand/collapse states and native keyboard/ARIA, comparison select/reset/native Enter, state isolation, demo focus/scroll, no overflow, loaded images/reveals, offscreen pause, reduced motion/observer fallback and bottom CTA route; no observed runtime exceptions. Desktop/mobile screenshots reviewed; artifacts: `C:/Users/Raf Bradey/AppData/Local/Temp/lasa-faq-galaxy-YX489d/` (1280/390 full-page, comparison and FAQ captures). Native press checks also confirm -2px hover/+2px press on demo, bottom CTA and Reset controls.
+- Only Home UI and documentation changes; no dependency, raw colors, theme exceptions, curriculum/lesson/audio/assessment engine/SQL, commit or deployment changes. Footer links now target FAQ instead of removed community content. Preserve unrelated working-tree edits. Older notes are historical where superseded.
+
+---
+
+# Midnight Galaxy landing handoff — 2026-12-09 (Asia/Shanghai)
+
+- Current Home scopes the actual Midnight Galaxy theme to hero, illustrated Zone strip and footer. Default public white/off-white bands remain intact. Hero reuses happy Pilly, floating TML holograms, nebula/aurora gradients, two irregular starfield depths, cosmic dust and orbital lines; old shield/check emblem and dotted tile are gone. No separate Landing files exist.
+- Four real room WebPs come from zoneAssets.js; explicit layering is artwork z0 → Galaxy scrim z1 → text/check z2 → sheen z3. Canonical Zone names/IDs retained. Selected mint glow/check, native swipe/snap, wrapping arrows, Arrow/Home/End keys and debounced scroll selection. All action/Zone/carousel buttons reuse `.duo-button` plus local specular/sheen styling and -3px hover/+2px press.
+- Motion is transform/opacity-based; header ambient loops pause offscreen. Reduced motion disables loops/entrances/tilt. Pointer rAF, observers, media listener and scroll debounce clean up. No dependency, raw color literals, audit exceptions, dancing asset or sound change. Local selection does not write account/economy/progression state.
+- Lint (0 errors/warnings), theme audit (0 unreviewed literals), build PASS with existing warnings. `npm run dev` used localhost:5174 (5173 occupied). Chrome at 1280×800 and 390×844 passes loaded art/theme scope, absent shield, two readable holograms, CTA/Login/Zone/arrows physical hover/press, keyboard/wrap, native mobile swipe/snap, no overflow/vertical jump/storage writes, offscreen pause, reduced motion, observer fallback and CTA/login routes; zero observed runtime exceptions. Desktop full/mobile hero screenshots reviewed in `C:/Users/Raf Bradey/AppData/Local/Temp/lasa-midnight-VXgt7f/`.
+- Public feature/cohort copy no longer promotes deprecated in-app assessments. Research/assessment notes record unscored visual exposure to DOPamine/DOBUtamine and predniSONE/prednisoLONE; no questions, rewards or assessment prompt/gate introduced. No curriculum, data service, SQL, audio corpus, commit or deployment change. Preserve unrelated working-tree changes. Older landing notes below are historical and superseded where this changes behavior.
+
+---
+
+# Hero Pilly / Zone cards handoff — 2026-12-09 (Asia/Shanghai)
+
+- Current Home adds the canonical neutral Pilly at the shield emblem's lower-right rim, a five-second -6px float, four gentle golden sparkles and static ambient glow. Only Home.jsx/Home.css UI edits; existing lower bands remain intact. Shared Mascot/assets/curriculum/theme definitions are unchanged.
+- Zone strip now has CHOOSE YOUR ZONE, four numbered glass-slate cards with flat badges, rounded corners, active mint border/checkmark and subtle hover lift. Names/IDs derive from PHARMACY_ZONES. CSS snap/native swipe; wrapping controls, click/native keyboard (arrows/Home/End), local selected-state live announcement, and debounced nearest-card selection after scroll. Horizontal scrolling stays inside the rail. Debounce/listeners clean up; no account/progression writes.
+- Inspected full current Home, Mascot component/styles, Pilly registry and Zone definitions; requested Landing/levels.js paths are absent. Uses default semantic theme tokens, no raw color literals or dependency. Reduced-motion disables float/twinkle and transitions, with static visible art/cards. No lesson/assessment/audio/SQL/research-claim change, commit or deployment.
+- Lint (0 warnings/errors), theme audit (0 unreviewed literals), build PASS with existing warnings. `npm run dev` used port 5174 (5173 occupied). Chrome at 1280×800 and 390×844 passes composition visibility/overlap, four cards/sparkles, all images, no horizontal overflow, hover/click/arrows/keyboard, no vertical jump or localStorage writes, native touch swipe/snap/active tracking and live/reloaded reduced motion; zero runtime exceptions. Screenshots visually inspected: local temp `lasa-pilly-zones-Tt3Sho/1280-hero.png` and `390-hero.png`. Preserve unrelated working-tree edits. Older notes below are historical and superseded where this targeted change differs.
+
+---
+
+# Flat reference landing handoff — 2026-12-09 (Asia/Shanghai)
+
+- Current Home replaces the remaining crest/room-screen illustrations with the attached brief's flat capsule/shield hero, 36px readable Zone symbols, minimalist TML laptop, pharmacy kit/tablet and Admin browser/sparkline illustration. Keeps the exact requested band sequence, centered hero copy, restrained spacing, two-column rows, three equal gamification columns, five-column footer and language row. Existing Pilly assets are reused; all four Zone names come from PHARMACY_ZONES.
+- `Home.jsx`, `Home.css`, plus scoped semantic public-neutral tokens in `themes.css`. Canonical game navy/mint/ocean/gold retained; exact white/off-white bands and gray typography. Darker mint-derived flat CTA supports white text without heavy borders/shadows. No new dependency, curriculum/assessment/database/audio change.
+- Only hover lift, once-only fades and scroll-triggered progress fill. Zone controls select/announce one Zone and scroll the rail without moving the page vertically. No room screenshots, bento, drawers, parallax or interactive answer/XP preview. Training mockups are static; prior-exposure caveat updated in RESEARCH_BACKING and ASSESSMENT_DESIGN.
+- Lint/theme/build pass (existing build warnings). Chrome at 1440/1024/768/390/360px verifies carousel arrows/native keyboard, no vertical jump, no overflow, image loading, desktop laptop columns, exact neutral surfaces, default-theme scope, flat controls, progress/reveals, no localStorage writes, reduced-motion/observer fallback and CTA/login routes; no runtime exceptions. Desktop/mobile screenshots inspected; final local artifacts: `C:/Users/Raf Bradey/AppData/Local/Temp/lasa-native-portal-LhKNMV/` (`1440-full.png`, `1024-full.png`, `768-full.png`, `390-full.png`, `360-full.png`). No remote production/authenticated persistence verification, commit or deployment.
+- School/cohort copy accurately mentions authorized Admin assessment results and CSV export; browser badges do not advertise native apps. Progress illustration is clearly sample data. Footer avoids invented policy/social destinations. Preserve unrelated working-tree work. Older landing notes below are historical and superseded.
+
+---
+
+# Clean landing bands handoff — 2026-12-09 (Asia/Shanghai)
+
+- Current `/` follows the requested simple horizontal bands: emblem hero, four-Zone carousel, two-column Pilly section, centered laptop flanked by four features, device/community rows, CTA and sitemap footer. Home.jsx/Home.css replace the portal/bento implementation. Canonical default game tokens drive navy/mint brand areas and token-derived pale/white surfaces; existing equipped themes are preserved outside Home.
+- Existing assets are reused. Zone controls select the laptop map, with wrapping carousel arrows. No playable training preview, reward state, complex drawer, parallax, particles, SFX preference writes or new dependency. Only restrained hover/press and once-only fade reveals; reduced-motion and observer fallback supported.
+- Lint/theme/build pass (existing build warnings). Local Chrome at 1440/1024/390/360px verifies responsive layout, desktop three-column laptop, image loading, carousel wrap/selection, no overflow, theme scope, fade visibility, reduced motion/observer fallback and existing CTA/login routing; no observed runtime exceptions. Desktop/mobile screenshots reviewed and device aspect ratios corrected. Community progress remains explicitly illustrative; mobile access is browser-based.
+- CURRENT_TASK holds full details. Research/assessment notes mark prior public mini-quest exposure as historical; this version contains no interactive medication-name question. No SQL, assessment/curriculum/audio, commit or deployment change. Preserve unrelated working-tree edits. Earlier landing notes below are historical and superseded.
+
+---
+
+# Game-native portal handoff — 2026-12-09 (Asia/Shanghai)
+
+- Current `/` replaces the prior edtech-style page with a default-theme world portal: native floating HUD bar, layered real Storage mini-map, all four real Zone images and preview drawer, asymmetric bento with playable TML mini-quest, Pilly/collectibles, browser-device strip, explicitly illustrative community board and quest banner/footer. CURRENT_TASK contains the extracted palette/asset inventory and detailed verification. No independent landing palette or starry-blue/globe/light-band design remains.
+- Uses canonical default tokens under `data-theme="default"` locally; the equipped in-app theme is preserved. Reuses `PHARMACY_ZONES`, `zoneAssets.js`, existing portraits, emblems, avatars, memory-vial art and native AppIcon vectors. Class Zones copy is Beta-aware; there is no new ranking service or native mobile app claim.
+- The mini-quest uses shipped training pairs and awards React-only preview XP, guarded against repeated same-frame claims; Next/Reset are available. It does not write real progress, economy, SRS or assessment records. The sound toggle intentionally reuses the existing SFX preference. Direct cognitive-study participants to baseline before public preview play; record prior exposure as documented in ASSESSMENT_DESIGN/RESEARCH_BACKING.
+- Lint/theme/build pass (existing build warnings). Local browser checks at 1440/1024/390/360px pass for Zone hover/click/focus, mini-quest correctness/retry/Next/Reset/native keyboard, duplicate reward guard, unchanged storage during mini-quest play, all artwork, responsive layout, default-theme scope, parallax, reduced motion, observer fallback, sound control, tactile press and existing CTA/login routing. Fixed a selected-Zone reveal-class reset and guide/text overlap found during checks. Zero observed runtime exceptions; screenshots inspected (`lasa-native-portal-fjTtDM` in local temp). Remote production/authenticated persistence was not exercised.
+- No SQL, curriculum, assessment engine, audio regeneration, dependency, commit or deployment changes. Preserve unrelated uncommitted work. The following older landing notes are historical and superseded.
+
+---
+
+# Historical landing page handoff — 2026-12-09 (Asia/Shanghai)
+
+- Motion follow-up: user approved keeping the current palette. `Home.jsx`/`Home.css` now add native IntersectionObserver/CSS entrances, six-second floating world, particle/mascot idle motion, viewport progress fill/flame pulse, CTA/login sheen/press and a shared sliding Zone indicator. Preview cards are real keyboard/mouse buttons with an unscored highlight announcement. No animation package was installed. Reduced-motion and unavailable-observer paths show content immediately; offscreen idle motion pauses; observers/listeners are cleaned up. No teaching runner or dancing asset use changed.
+- Added browser evidence at 1440/390/360px (including Cloud Nine): once-only reveals, animated pill bounds, progress fill, keyboard/card selection, responsive routing, live reduced-motion preference changes and observer fallback all pass. Separate native pointer checks verify 3px press/1px border, sheen, 1.12× icon hover and paused offscreen hero animations. Lint/theme/build pass with existing build warnings. Screenshot artifacts: local temp `lasa-landing-motion-FB7rBz`; no authenticated production check or deployment.
+- Public `/` is now a scrolling gamified-edtech landing page with blue hero/footer, green CTAs, alternating light sections, existing Pilly costume showcase, inline vector world/device illustrations, selectable four-Zone strip, progress preview and footer/FAQ. The culinary examples in the reference brief were adapted to the existing LASA/TML domain under the stated working assumption. No instructional flow or curriculum scope changed.
+- Changed `src/pages/Home/Home.jsx`, `Home.css`, and added named public-page palette tokens in `src/index.css`. Existing `/learn` and `/login` links, pair-library loading/fallback and reduced-motion-aware rotation remain. Other routes use their existing Navbar and equipped themes.
+- Local verification: lint 0 errors/warnings; theme audit 0 unreviewed literals; build pass with existing warnings. Headless Chrome at 1440×1000, 390×844 and 360×800 (including Cloud Nine) verified image loading, no horizontal overflow, Zone selection, FAQ, login/Get started navigation, reduced motion and zero runtime exceptions; screenshots visually inspected (`lasa-landing-r55CDv` in local temp). Authenticated production behavior was not exercised.
+- No SQL, audio regeneration, commit or deployment. Preserve all unrelated uncommitted thesis/assessment work below. CURRENT_TASK records the full landing result; prior regression and database status are unchanged historical context.
+
+---
+
+# Assessment fixed 48-hour protocol v3 handoff — 2026-12-07 (Asia/Shanghai)
+
+This update supersedes older assessment/database/inventory claims below; the prior audit is retained as historical context. Read CURRENT_TASK and ASSESSMENT_DESIGN for the current feature protocol.
+
+**Implemented in place:** 12-item A/B forms (8 trained from Zones 1–2 / 4 held-out; visual+lowercase 5, partner 4, audio 3; ordered tiers 4/5/3); ungraded warm-up; baseline-form repeat at 48-hour retention; atomic live assignment; configurable recommended/required baseline mode, 12-Stage Post threshold and fixed 48-hour Post-to-retention eligibility; calm runner, per-item telemetry and subscale summary; Admin SVG charts, 58-pair confusion matrix, searchable drawer, settings and exports; version-3 local-only cohort (20 learners / 16 paired / 10 retention / 4 in-progress). Existing v1 files and uncommitted changes were preserved. Canonical IDs and corpus were not regenerated.
+
+**Database action still required, remote state unverified:** manually run `supabase/migrations/10_phase7_profile_registration_fields.sql`, then `supabase/migrations/20261207_assessments_and_admin_analytics.sql` in Supabase SQL Editor (after already applied 01–09). There are eleven migration files plus the legacy aggregate. Assessment migration adds `assign_assessment_form()` with a singleton row lock for cohort-wide alternation and extends versioned telemetry/settings/RLS idempotently, enforcing retention_delay_days = 2 and one attempt per learner/wave/protocol. Missing assignment RPC gives a migration instruction rather than a non-atomic approximation. Missing cloud attempt/settings resources use local fallback with an explicit sync warning. No remote migration or production write was attempted.
+
+**Source/thesis limits:** the manuscript's approved description remains 25 items / Google Forms / 15–20 minutes with a different follow-up schedule; this task requests a 12-item in-app protocol revision. ASSESSMENT_DESIGN records that discrepancy and the required manuscript alignment. Four held-out items cannot prove unbiased generalization. Retention repeats the baseline A/B form and is repeat-exposure short-term measurement. Form C and countdown paths were removed. Source-audited held-out spellings use the January 2023 FDA/ISMP publication; no pharmacology questions. Runtime custom-deck overlap blocks startup, but prior exposure cannot be undone. Exact duration and form equivalence require human/pilot review. PSSUQ remains external; exploratory metrics do not establish causal effects.
+
+**Current checks:** lint 0 errors/warnings; theme 216 documented exceptions / 0 unreviewed literals; cognitive audit; audio 400 clips / 0 orphans (Jenny/Eric/Matilda/Brian); build PASS (existing chunk/import warnings). New `testAssessmentEngine.js` PASS. Browser `verifyAssessmentBrowser.js` PASS at 1280×800 and 390×844, including both Pre/Post/Retention form sequences and the locked 48-hour setting, warm-up/draft recovery, wrong-neutral response, empty/100%-baseline edge cases, correct scoring/subscales, milliseconds/focus, beforeunload, unchanged economy, Admin settings, sample toggling/purge, actual CSV/JSON downloads, no Supabase writes and no runtime exceptions. Screenshots were visually inspected. The script creates a disposable Chrome profile under the system temp directory and preserves screenshots/downloads there; it does not modify personal Chrome data.
+
+**Full rerun: 16 PASS / 13 FAIL**, across 29 `scripts/test*.js` including the assessment regression. Existing passing scripts remain the 15 listed in the historical audit. Existing failing scripts were not modified. Current first failures (later assertions remain unverified):
+
+| Script | First failure on this rerun |
+| --- | --- |
+| testNpcViewportFit | line 34: dual-stage/scene-footer markup expected at entry |
+| testPhase410 | line 73: “Sign-off complete!” copy |
+| testPhase411 | line 32: “Hearts Remaining” markup/copy |
+| testPhase413 | line 50: PRE-MASTERY SIGN-OFF vs FINAL CHECK |
+| testPhase415 | line 21: old role-specific progression titles |
+| testPhase416 | line 35: nonexistent desktopCoords/mobileCoords |
+| testPhase417 | line 51: ALAZ text expectation |
+| testPhase419 | line 74: Alex Sign-Off vs Final Check |
+| testPhase420 | line 88: old matching timer expectation, 0 vs 1 |
+| testPhase421 | line 110: rendered count 26 vs 25 |
+| testPhase45 | line 14: stage/question count 7 vs 5 |
+| testPhase48 | line 75: fourth visible star slot |
+| testPhase49 | line 102: entry radios 0 vs 4 |
+
+Cleanup: legacy sample keys/unused CSS/helpers, Form C, timer and unreliable mixed-wave/inferential cards were removed. Real histories migrate to versioned keys and remain preserved; the dormant old settings table is imported/revoked rather than deleted.
+
+No commit, push, deployment, audio regeneration or SQL execution. Preserve all pre-existing archives and edits. Remaining release work: owner SQL application, authenticated live RPC/RLS/concurrency verification, expert answer-key review/pilot calibration, and separately repairing the 13 legacy regressions without weakening behavior/security coverage.
+
+---
+
+# Historical repository audit
+
 # LASA-Quest — Agent Handoff
 
 Verified **2026-12-05 (Asia/Shanghai)** in `D:/3/duoclonego`, branch `master`, HEAD `43a14ae`, plus the uncommitted audit fixes below. This is a repository/local-browser audit, not a production deployment or authenticated database certification.

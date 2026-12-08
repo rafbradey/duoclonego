@@ -1,0 +1,109 @@
+﻿Section,Question_Number,Question_Type,Question_Text,Options_Or_Scale,Scale_Min_Label,Scale_Max_Label,Subscale,Required
+Section 1 — Participant & Device Metadata,TESTER_ID,TEXT,"Tester ID
+Enter your assigned pseudonymous ID.",,,,,TRUE
+Section 1 — Participant & Device Metadata,ROLE,MULTIPLE_CHOICE,Role,Learner Evaluator | Admin Evaluator,,,,TRUE
+Section 1 — Participant & Device Metadata,DEVICE_TYPE,MULTIPLE_CHOICE,Device Type,Mobile | Desktop,,,,TRUE
+Section 1 — Participant & Device Metadata,BROWSER,TEXT,Browser and version,,,,,TRUE
+Section 1 — Participant & Device Metadata,SESSION_DATE,TEXT,"Date, local time and time zone",,,,,FALSE
+Section 1 — Participant & Device Metadata,BUILD,TEXT,App URL or build identifier,,,,,FALSE
+Section 1 — Participant & Device Metadata,ENVIRONMENT,MULTIPLE_CHOICE,Environment,Local demo | Authenticated deployment,,,,FALSE
+Section 1 — Participant & Device Metadata,PSSUQ_CONTEXT,MULTIPLE_CHOICE,Workflow completed before PSSUQ,Learner initial workflow and immediate Post-Test | Admin workflow | Blocked or other (describe in task remarks),,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_01,MULTIPLE_CHOICE,"Account setup and role-neutral onboarding — Learner
+Steps: Create a dedicated pilot account; complete required onboarding; sign out and sign back in. Open the core map. Attempt `/admin` using the Learner account.
+Expected result: Account and intended profile persist in the tested environment; instructions use Learner and Zone/Stage terminology; Learner reaches the proper starting point and cannot access Admin functions. No self-assigned Admin privilege.
+Leave blank if untested or inapplicable; explain in Remarks.",Pass | Pass with Minor Issue | Fail,,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_01_REMARKS,PARAGRAPH,"Remarks for UAT_01
+Record actual result, assistance, elapsed time, redacted evidence/defect ID, or why this task was not run.",,,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_02,MULTIPLE_CHOICE,"One-item warm-up and 12-item baseline Pre-Test — Learner
+Steps: Start a fresh baseline session; complete the one-item UI warm-up; answer the 12 scored questions. During a scored draft, leave/reopen once through a supported path and check recovery; then submit once.
+Expected result: Warm-up is ungraded and excluded from the 12-item denominator. Draft recovers without losing recorded answers or duplicating submission. No mid-test correctness, answer reveal or rewards. Completion records one assessment and an accurate score/summary. Assessment does not change hearts, XP or diamonds.
+Leave blank if untested or inapplicable; explain in Remarks.",Pass | Pass with Minor Issue | Fail,,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_02_REMARKS,PARAGRAPH,"Remarks for UAT_02
+Record actual result, assistance, elapsed time, redacted evidence/defect ID, or why this task was not run.",,,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_03,MULTIPLE_CHOICE,"Zone/Stage TML gameplay and pronunciation — Learner
+Steps: Open an available core Stage in a Zone; inspect the pair preview when enabled; complete a visual TML question and an available matching activity; play and replay bundled pronunciation; finish and revisit the map.
+Expected result: Distinguishing letters are readable; enabled previews cover pairs before use and show at most two pairs per cycle. Training feedback works; the selected bundled voice plays the correct name. Completion/progress persists and core progression remains coherent. Core map has 24 Stages across four Zones and displays at most three Platinum stars per Stage.
+Leave blank if untested or inapplicable; explain in Remarks.",Pass | Pass with Minor Issue | Fail,,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_03_REMARKS,PARAGRAPH,"Remarks for UAT_03
+Record actual result, assistance, elapsed time, redacted evidence/defect ID, or why this task was not run.",,,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_04,MULTIPLE_CHOICE,"Smart Weakness Practice — Learner
+Steps: Make a deliberate error in a training question using a dedicated pilot account; open Smart Weakness Practice; complete an available correction cycle; reopen the practice queue.
+Expected result: Eligible training weakness appears; correction and queue progress follow the displayed rules; practice does not deduct hearts. Empty-queue guidance is clear. Assessment answers are not exposed through this workflow.
+Leave blank if untested or inapplicable; explain in Remarks.",Pass | Pass with Minor Issue | Fail,,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_04_REMARKS,PARAGRAPH,"Remarks for UAT_04
+Record actual result, assistance, elapsed time, redacted evidence/defect ID, or why this task was not run.",,,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_05,MULTIPLE_CHOICE,"Stage-gated immediate Post-Test — Learner
+Steps: Inspect Post-Test before prerequisites; then use a dedicated account with baseline and the default 12 unique core Stages completed. Open Post-Test; complete and submit its 12 scored items; revisit the assessment screen. Record any configured prerequisite difference.
+Expected result: Locked state explains missing prerequisites. Post-Test becomes available after the Stage requirement, without a 48-hour wait. It uses the opposite A/B form from baseline, gives no mid-test feedback and records one completion. Repeat submission does not create another completed attempt.
+Leave blank if untested or inapplicable; explain in Remarks.",Pass | Pass with Minor Issue | Fail,,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_05_REMARKS,PARAGRAPH,"Remarks for UAT_05
+Record actual result, assistance, elapsed time, redacted evidence/defect ID, or why this task was not run.",,,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_06,MULTIPLE_CHOICE,"48-hour delayed Retention check — Learner
+Steps: Record Post-Test completion timestamp and timezone. Check Retention before Post + 48 hours; return at/after that timestamp and complete the 12-item Retention assessment. Record actual elapsed hours and lateness.
+Expected result: Retention remains locked before the threshold and unlocks at/after it. Sequence is A→B→A or B→A→B. No mid-test feedback; one completion is retained. A fixture-based boundary demonstration is labeled simulated technical evidence, not a human two-day follow-up.
+Leave blank if untested or inapplicable; explain in Remarks.",Pass | Pass with Minor Issue | Fail,,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_06_REMARKS,PARAGRAPH,"Remarks for UAT_06
+Record actual result, assistance, elapsed time, redacted evidence/defect ID, or why this task was not run.",,,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_07,MULTIPLE_CHOICE,"Dark and Light themes — Learner
+Steps: Using available/owned theme choices, switch to Dark and then Light. Inspect map, question, practice and assessment summary screens; navigate back and refresh. Check narrow Mobile and Desktop views.
+Expected result: Theme choice persists; text, TML case distinctions, buttons and focus indicators remain readable in both themes; controls remain reachable without clipped content. Record tested viewport and any horizontal scrolling. Observation is not a formal contrast/accessibility certification.
+Leave blank if untested or inapplicable; explain in Remarks.",Pass | Pass with Minor Issue | Fail,,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_07_REMARKS,PARAGRAPH,"Remarks for UAT_07
+Record actual result, assistance, elapsed time, redacted evidence/defect ID, or why this task was not run.",,,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_08,MULTIPLE_CHOICE,"Admin cohort analytics and CSV export — Admin
+Steps: Sign in with an authorized Admin account; open `/admin`; select the assessment cohort/filter; inspect summaries and a Learner detail record. Download cohort-summary and response-detail CSVs and compare against displayed records. In local demo only, include/exclude the labeled sample cohort and purge that disposable sample.
+Expected result: Admin access works; counts, scores, wave pairings, filters and CSV fields agree with source records. Missing follow-ups remain missing; a baseline score of 100 produces no invalid normalized gain. Local sample badges/toggle distinguish synthetic records; current complete sample has 20 profiles, 20 Pre, 16 Post and 10 Retention attempts (46 attempts, 552 scored responses). Purge removes only local sample records. Live cloud access/persistence and role restrictions require authenticated evidence; access denial leaves remote state unverified.
+Leave blank if untested or inapplicable; explain in Remarks.",Pass | Pass with Minor Issue | Fail,,,,FALSE
+Section 2 — Part 1: Functional UAT Task Checklist,UAT_08_REMARKS,PARAGRAPH,"Remarks for UAT_08
+Record actual result, assistance, elapsed time, redacted evidence/defect ID, or why this task was not run.",,,,,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_01,LINEAR_SCALE,"Overall, I am satisfied with how easy it is to use this system.",1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),SYSUSE | OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_01_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_01
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_02,LINEAR_SCALE,It was simple to use this system.,1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),SYSUSE | OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_02_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_02
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_03,LINEAR_SCALE,I was able to complete the tasks and scenarios quickly using this system.,1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),SYSUSE | OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_03_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_03
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_04,LINEAR_SCALE,I felt comfortable using this system.,1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),SYSUSE | OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_04_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_04
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_05,LINEAR_SCALE,It was easy to learn to use this system.,1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),SYSUSE | OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_05_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_05
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_06,LINEAR_SCALE,I believe I could become productive quickly using this system.,1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),SYSUSE | OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_06_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_06
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_07,LINEAR_SCALE,The system gave error messages that clearly told me how to fix problems.,1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),INFOQUAL | OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_07_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_07
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_08,LINEAR_SCALE,"Whenever I made a mistake using the system, I could recover easily and quickly.",1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),INFOQUAL | OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_08_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_08
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_09,LINEAR_SCALE,"The information (such as on-line help, on-screen messages, and other documentation) provided with this system was clear.",1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),INFOQUAL | OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_09_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_09
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_10,LINEAR_SCALE,It was easy to find the information I needed.,1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),INFOQUAL | OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_10_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_10
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_11,LINEAR_SCALE,The information was effective in helping me complete the tasks and scenarios.,1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),INFOQUAL | OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_11_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_11
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_12,LINEAR_SCALE,The organization of information on the system screens was clear.,1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),INFOQUAL | OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_12_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_12
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_13,LINEAR_SCALE,The interface of this system was pleasant.,1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),INTERQUAL | OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_13_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_13
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_14,LINEAR_SCALE,I liked using the interface of this system.,1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),INTERQUAL | OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_14_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_14
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_15,LINEAR_SCALE,This system has all the functions and capabilities I expect it to have.,1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),INTERQUAL | OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_15_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_15
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_16,LINEAR_SCALE,"Overall, I am satisfied with this system.",1..7,1 = Strongly Agree (Best),7 = Strongly Disagree (Worst),OVERALL,FALSE
+Section 3 — Part 2: Standardized 16-Item PSSUQ (Version 3),PSSUQ_16_NA,CHECKBOX,"Not Applicable (N/A) for PSSUQ_16
+Check only if this statement does not apply. Leave its numeric scale blank.",Not Applicable (N/A),,,MISSINGNESS,FALSE
+Section 4 — Part 3: Qualitative Feedback,QUAL_01,PARAGRAPH,"Most helpful feature: Which feature helped you most during your tasks, and why?",,,,,FALSE
+Section 4 — Part 3: Qualitative Feedback,QUAL_02,PARAGRAPH,"Any confusing screen or bug: Which screen or behavior was confusing or failed? What did you expect, and what happened?",,,,,FALSE
+Section 4 — Part 3: Qualitative Feedback,QUAL_03,PARAGRAPH,Suggested improvement: What one change would most improve your experience?,,,,,FALSE

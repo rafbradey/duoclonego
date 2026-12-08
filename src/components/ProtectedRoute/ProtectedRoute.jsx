@@ -12,7 +12,7 @@ import StageLoadingScreen from "../StageLoadingScreen.jsx";
 import "./ProtectedRoute.css";
 
 function isStageOwnedRoute(pathname = "") {
-    return pathname.startsWith("/lesson/") || pathname.startsWith("/unit/") || pathname.startsWith("/class/");
+    return pathname.startsWith("/lesson/") || pathname.startsWith("/unit/") || pathname.startsWith("/class/") || pathname.startsWith("/assessment/");
 }
 
 export default function ProtectedRoute() {
@@ -64,6 +64,7 @@ export default function ProtectedRoute() {
     }, [needsInitialPreload, sessionKey, user]);
 
     if (isLoading) {
+        if (location.pathname.startsWith("/assessment/")) return <main role="status">Preparing assessment…</main>;
         return (
             <StageLoadingScreen
                 progress={18}

@@ -14,10 +14,9 @@ import AppIcon from "../../components/icons/AppIcon.jsx";
 import { publishActiveZone } from "../../services/zoneRouteService.js";
 import { playNavTapSound } from "../../utils/uiSfx.js";
 import { triggerDiamondFly, getDiamondBurstCount, peekMapDiamondReward, clearMapDiamondReward } from "../../utils/diamondFly.js";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { ArrowLeft, ArrowRight, ChevronUp, ChevronDown, ClipboardCheck, X } from "lucide-react";
-import { getAssessmentSettings, getAssessmentWaveStates, getUserAssessmentAttempts, shouldGateStage1ForPreTest } from "../../services/assessmentService.js";
+import { ArrowLeft, ArrowRight, ChevronUp, ChevronDown } from "lucide-react";
 import { getUnits } from "../../services/unitService.js";
 import { isLevelUnlocked, getUnitMasteryStatus } from "../../services/lessonService.js";
 import { getCurrentUser, markNarrativeBeatSeen, markGuideSeen } from "../../services/userService.js";
@@ -125,50 +124,8 @@ function Learn() {
     useEffect(() => { const update = () => { refreshPreview(n => n + 1); setSelectedNpc(null); }; window.addEventListener("duoclongo:admin-preview-updated", update); return () => window.removeEventListener("duoclongo:admin-preview-updated", update); }, []);
     const [guidebookState, setGuidebookState] = useState({ isOpen: false, levelId: 1, levelTitle: "Stage 1" });
     const [remediationModal, setRemediationModal] = useState({ isOpen: false, title: "" });
-    const [assessmentBannerDismissed, setAssessmentBannerDismissed] = useState(false);
-    const [assessmentMeta, setAssessmentMeta] = useState({ settings: null, attempts: [] });
-
-    useEffect(() => {
-        let active = true;
-        const handleUpdateAssessment = async () => {
-            try {
-                const [cfg, attempts] = await Promise.all([
-                    getAssessmentSettings(),
-                    user?.id ? getUserAssessmentAttempts(user.id) : Promise.resolve([])
-                ]);
-                if (active) setAssessmentMeta({ settings: cfg, attempts: attempts || [] });
-            } catch {
-                // Ignore refresh error
-            }
-        };
-        handleUpdateAssessment();
-        window.addEventListener("duoclongo:assessments-updated", handleUpdateAssessment);
-        window.addEventListener("duoclongo:assessment-settings-updated", handleUpdateAssessment);
-        return () => {
-            active = false;
-            window.removeEventListener("duoclongo:assessments-updated", handleUpdateAssessment);
-            window.removeEventListener("duoclongo:assessment-settings-updated", handleUpdateAssessment);
-        };
-    }, [user?.id]);
-
-    const waveStates = useMemo(() => {
-        if (!user || !assessmentMeta.settings) return null;
-        return getAssessmentWaveStates(user, assessmentMeta.attempts, assessmentMeta.settings);
-    }, [user, assessmentMeta.attempts, assessmentMeta.settings]);
-
-    const preTestRequiredNow = Boolean(
-        assessmentMeta.settings && shouldGateStage1ForPreTest(user, assessmentMeta.attempts, assessmentMeta.settings)
-    );
-
-    const activeAssessmentBanner = useMemo(() => {
-        if (!waveStates || activeClass || loading) return null;
-        if (waveStates.pre.status === "ready" && (preTestRequiredNow || waveStates.completedStages === 0)) {
-            return waveStates.pre;
-        }
-        if (waveStates.post.status === "ready") return waveStates.post;
-        if (waveStates.retention.status === "ready") return waveStates.retention;
-        return null;
-    }, [waveStates, activeClass, loading, preTestRequiredNow]);
+    // @deprecated In-app Pre-Test / Post-Test / Retention banners and Stage-1 locks are hidden for learners;
+    // formal study assessments moved to external Paper / Google Docs instruments.
 
     useEffect(() => {
         const handleOverlay = (event) => setLayoutOverlayOpen(Boolean(event.detail?.open));
@@ -306,13 +263,6 @@ function Learn() {
         navigate({ pathname: "/learn", search: "", hash: "" });
     };
     const handleAttemptLevel = (event, level) => {
-        const normalizedId = String(level?.id || "").replace(/^lesson_/, "level_");
-        if (normalizedId === "level_001" && preTestRequiredNow) {
-            event.preventDefault();
-            playNavTapSound();
-            navigate("/assessment/pre");
-            return;
-        }
         if ((user?.hearts ?? 5) <= 0) {
             event.preventDefault();
             setRemediationModal({ isOpen: true, title: level.title });
@@ -506,50 +456,12 @@ function Learn() {
                     onSelectNpc={(pin) => setSelectedNpc({ ...pin, unitId: unit.id })} /></div>
 
             </> : <p className="learn-loading">The pharmacy map could not be loaded. Please refresh to try again.</p>}
-            {(objective || activeAssessmentBanner) && <div className="learn-bottom-dock">
-                {activeAssessmentBanner && !modalOpen && !onboardingActive && !narrativeBeat && (!assessmentBannerDismissed || preTestRequiredNow) && (
-                    <aside
-                        className={`learn-assessment-banner${preTestRequiredNow ? " is-required" : ""}`}
-                        data-testid="learn-assessment-card"
-                        data-wave={activeAssessmentBanner.wave}
-                        aria-label={activeAssessmentBanner.title}
-                    >
-                        <div className="learn-assessment-copy">
-                            <span className="learn-assessment-eyebrow">
-                                <ClipboardCheck size={13} aria-hidden="true" />
-                                <span>{preTestRequiredNow ? "BASELINE CHECK REQUIRED · STAGE 1 GATE" : `RESEARCH ASSESSMENT · FORM ${activeAssessmentBanner.formId}`}</span>
-                            </span>
-                            <strong>{activeAssessmentBanner.title}</strong>
-                            <p>{activeAssessmentBanner.subtitle}</p>
-                        </div>
-                        <div className="learn-assessment-actions">
-                            <Link
-                                to={`/assessment/${activeAssessmentBanner.wave}`}
-                                data-testid="learn-assessment-start-btn"
-                                className="duo-button duo-button-primary"
-                                onClick={() => playNavTapSound()}
-                            >
-                                <span>{activeAssessmentBanner.wave === "pre" ? "Start Baseline Check" : `Start ${activeAssessmentBanner.wave === "post" ? "Post-Test" : "Follow-Up"}`}</span>
-                                <ArrowRight size={14} />
-                            </Link>
-                            {!preTestRequiredNow && (
-                                <button
-                                    type="button"
-                                    className="learn-assessment-dismiss"
-                                    aria-label="Dismiss assessment prompt"
-                                    onClick={() => setAssessmentBannerDismissed(true)}
-                                >
-                                    <X size={15} />
-                                </button>
-                            )}
-                        </div>
-                    </aside>
-                )}
-                {objective && <aside className="learn-objective-bar" aria-label="Current Objective">
+            {objective && <div className="learn-bottom-dock">
+                <aside className="learn-objective-bar" aria-label="Current Objective">
                     <div className="learn-objective-copy"><span className="learn-objective-label">Current Objective</span><strong>{objective.badge}</strong><p><IconText>{objective.title}</IconText></p></div>
                     {objective.route ? <Link className="duo-button duo-button-primary" to={objective.route} onClick={(event) => { playNavTapSound(); if (objective.kind === "stage" || objective.kind === "class_stage") handleAttemptLevel(event, objective.level); }}>{objective.ctaLabel} <ArrowRight size={15} /></Link>
                         : <button type="button" className="duo-button duo-button-primary" onClick={() => { if (objective.kind === "npc") { playNavTapSound(); setSelectedNpc({ ...objective.pin, unitId: unit.id }); } else selectZone(objective.targetZoneIdx); }}>{objective.ctaLabel} <ArrowRight size={15} /></button>}
-                </aside>}
+                </aside>
             </div>}
             {classZonesEnabled && activeClass && classBriefingOpen && <ClassZoneBriefing manifest={activeClass} onClose={closeClassBriefing} />}
             {classZonesEnabled && classJoinOpen && <EnterClassCodeModal onClose={closeClassJoin} onJoined={(manifest, warnings) => { setJoinedClasses(getJoinedClassZones()); setSelectedClass(manifest.code); setClassJoinOpen(false); setClassNotice(`Joined "${manifest.title}" (${manifest.code})${warnings?.length ? " · " + warnings.join(" ") : ""}`); navigate(`/learn?activeClass=${manifest.code}`); }} />}

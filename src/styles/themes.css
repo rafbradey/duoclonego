@@ -580,6 +580,15 @@ body[data-theme="default"],
     --theme-glow: rgba(43, 182, 150, 0.28);
 }
 
+/* Public-page neutrals: the reference's white/off-white bands, scoped to Home's default theme. */
+[data-theme="default"] {
+    --public-paper: #ffffff;
+    --public-soft: #f7f9fa;
+    --public-heading: #3c3c3c;
+    --public-body: #777777;
+    --public-strip: #0d1529;
+}
+
 /* ==========================================================================
    Atmospheric Theme Decorators & Ambient Overlays
    Subtle ambient gradients applied without obscuring educational text.

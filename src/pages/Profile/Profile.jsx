@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { createPortal } from "react-dom";
-import { ArrowRight, CheckCircle2, ChevronDown, ClipboardCheck, Info, Lock, LogIn, LogOut, RotateCcw } from "lucide-react";
+import { ArrowRight, ChevronDown, Info, LogIn, LogOut, RotateCcw } from "lucide-react";
 import AppIcon from "../../components/icons/AppIcon.jsx";
 import UserAvatar from "../../components/UserAvatar/UserAvatar.jsx";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
@@ -25,12 +25,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { getUserBadges } from "../../services/badgeService.js";
 import { allUnits, allLevels } from "../../data/levels/index.js";
 import { getUnitMasteryStatus } from "../../services/lessonService.js";
-import {
-    getAssessmentSettings,
-    getAssessmentWaveStates,
-    getUserAssessmentAttempts,
-    saveLearnerClassCode
-} from "../../services/assessmentService.js";
+import { saveLearnerClassCode } from "../../services/assessmentService.js";
 import "./Profile.css";
 
 function BadgeIcon({ iconName, size = 22 }) {
@@ -96,41 +91,9 @@ function Profile() {
     const [pairsModalState, setPairsModalState] = useState({ open: false, filter: "all" });
     const [roleChange, setRoleChange] = useState(null);
     const [roleError, setRoleError] = useState("");
-    const [assessmentData, setAssessmentData] = useState({ settings: null, attempts: [] });
     const [classCodeDraft, setClassCodeDraft] = useState(null);
     const [classCodeSavedMsg, setClassCodeSavedMsg] = useState("");
     const effectiveClassCodeInput = classCodeDraft !== null ? classCodeDraft : (user?.class_code || "");
-
-    useEffect(() => {
-        if (!user?.id) return undefined;
-        let active = true;
-        const loadAssessments = async () => {
-            try {
-                const [cfg, attempts] = await Promise.all([
-                    getAssessmentSettings(),
-                    getUserAssessmentAttempts(user.id)
-                ]);
-                if (active) {
-                    setAssessmentData({ settings: cfg, attempts: attempts || [] });
-                }
-            } catch {
-                // Ignore assessment fetch failure
-            }
-        };
-        loadAssessments();
-        window.addEventListener("duoclongo:assessments-updated", loadAssessments);
-        window.addEventListener("duoclongo:assessment-settings-updated", loadAssessments);
-        return () => {
-            active = false;
-            window.removeEventListener("duoclongo:assessments-updated", loadAssessments);
-            window.removeEventListener("duoclongo:assessment-settings-updated", loadAssessments);
-        };
-    }, [user?.id]);
-
-    const waveStates = useMemo(() => {
-        if (!user || !assessmentData.settings) return null;
-        return getAssessmentWaveStates(user, assessmentData.attempts, assessmentData.settings);
-    }, [user, assessmentData.attempts, assessmentData.settings]);
 
     useEffect(() => {
         const media = window.matchMedia("(max-width: 768px)");
@@ -549,89 +512,46 @@ function Profile() {
                 </div>
             </details>
 
-            {/* Research Assessments (Pre-Test, Post-Test & 1-Week Retention) */}
-            {waveStates && (
-                <section className="profile-section-block duo-card profile-assessments-card" data-testid="profile-assessments-card" aria-labelledby="profile-assessments-title">
-                    <div className="profile-section-header">
-                        <div className="profile-section-title-wrap">
-                            <ClipboardCheck size={22} className="srs-header-icon" aria-hidden="true" />
-                            <div>
-                                <div className="profile-heading-with-tip">
-                                    <h2 id="profile-assessments-title" className="heading-md">LASA Recognition Assessments</h2>
-                                    <span className="profile-form-badge">Form Pair: {waveStates.counterbalance.preForm} → {waveStates.counterbalance.postForm}</span>
-                                </div>
-                                <p className="body-text-muted profile-section-subtitle">
-                                    Baseline Calibration, Immediate Post-Test, and Delayed Retention checks evaluate Tall Man &amp; sound-alike transfer cleanly without Hints or Hearts.
-                                </p>
-                            </div>
+            {/* Cohort / Class Code Tagging (In-app Pre/Post/Retention assessment cards deprecated; moved to Paper / Google Docs) */}
+            <section className="profile-section-block duo-card" data-testid="profile-cohort-card" aria-labelledby="profile-cohort-title">
+                <div className="profile-section-header">
+                    <div className="profile-section-title-wrap">
+                        <AppIcon name="overview" size={20} className="srs-header-icon" />
+                        <div>
+                            <h2 id="profile-cohort-title" className="heading-md">Cohort / Class Code</h2>
+                            <p className="body-text-muted profile-section-subtitle">
+                                Optional tag used by your instructor to group your in-app learning activity.
+                            </p>
                         </div>
                     </div>
+                </div>
 
-                    <div className="profile-assessment-grid">
-                        {[waveStates.pre, waveStates.post, waveStates.retention].map((w) => (
-                            <article key={w.wave} className={`profile-assessment-wave is-${w.status}`} data-testid={`profile-wave-${w.wave}`}>
-                                <div className="profile-wave-top">
-                                    <span className="profile-wave-form">Form {w.formId}</span>
-                                    <span className={`profile-wave-status is-${w.status}`}>
-                                        {w.status === "completed" ? (
-                                            <><CheckCircle2 size={13} aria-hidden="true" /> Completed</>
-                                        ) : w.status === "ready" ? (
-                                            w.required ? "Required" : "Ready"
-                                        ) : (
-                                            <><Lock size={13} aria-hidden="true" /> Locked</>
-                                        )}
-                                    </span>
-                                </div>
-                                <h3>{w.title}</h3>
-                                {w.attempt ? (
-                                    <p className="profile-wave-metric">
-                                        <strong>{w.attempt.score}/{w.attempt.max_score} ({Number(w.attempt.percentage).toFixed(1)}%)</strong> · {(w.attempt.mean_rt_ms / 1000).toFixed(2)}s avg RT
-                                    </p>
-                                ) : (
-                                    <p className="profile-wave-desc">{w.lockReason || w.subtitle}</p>
-                                )}
-                                {w.status !== "locked" && (
-                                    <Link
-                                        to={`/assessment/${w.wave}`}
-                                        data-testid={`profile-wave-cta-${w.wave}`}
-                                        className={`duo-button ${w.status === "completed" ? "duo-button-secondary" : "duo-button-primary"} profile-wave-btn`}
-                                        onClick={() => playNavTapSound()}
-                                    >
-                                        <span>{w.status === "completed" ? "View Summary" : "Start Check"}</span>
-                                        <ArrowRight size={14} />
-                                    </Link>
-                                )}
-                            </article>
-                        ))}
-                    </div>
-
-                    <form
-                        className="profile-cohort-form"
-                        onSubmit={async (event) => {
-                            event.preventDefault();
-                            const res = await saveLearnerClassCode(user, effectiveClassCodeInput);
-                            if (res.ok) {
-                                setClassCodeDraft(null);
-                                setClassCodeSavedMsg(res.classCode ? `Saved cohort code ${res.classCode}` : "Cleared cohort code");
-                                setTimeout(() => setClassCodeSavedMsg(""), 3000);
-                            }
-                        }}
-                    >
-                        <label>
-                            <span>Cohort / Class Code (Optional)</span>
-                            <input
-                                type="text"
-                                maxLength={24}
-                                placeholder="e.g. PHARM-2A"
-                                value={effectiveClassCodeInput}
-                                onChange={(e) => setClassCodeDraft(e.target.value)}
-                            />
-                        </label>
-                        <button type="submit" className="duo-button duo-button-secondary">Save Cohort Code</button>
-                        {classCodeSavedMsg && <span className="profile-cohort-saved" role="status">{classCodeSavedMsg}</span>}
-                    </form>
-                </section>
-            )}
+                <form
+                    className="profile-cohort-form"
+                    onSubmit={async (event) => {
+                        event.preventDefault();
+                        const res = await saveLearnerClassCode(user, effectiveClassCodeInput);
+                        if (res.ok) {
+                            setClassCodeDraft(null);
+                            setClassCodeSavedMsg(res.classCode ? `Saved cohort code ${res.classCode}` : "Cleared cohort code");
+                            setTimeout(() => setClassCodeSavedMsg(""), 3000);
+                        }
+                    }}
+                >
+                    <label>
+                        <span>Cohort / Class Code (Optional)</span>
+                        <input
+                            type="text"
+                            maxLength={24}
+                            placeholder="e.g. PHARM-2A"
+                            value={effectiveClassCodeInput}
+                            onChange={(e) => setClassCodeDraft(e.target.value)}
+                        />
+                    </label>
+                    <button type="submit" className="duo-button duo-button-secondary">Save Cohort Code</button>
+                    {classCodeSavedMsg && <span className="profile-cohort-saved" role="status">{classCodeSavedMsg}</span>}
+                </form>
+            </section>
 
             {/* Audio & Sound Mixer */}
             <section className="profile-section-block profile-audio-mixer-card" data-testid="profile-audio-mixer" aria-label="Audio and Sound Mixer">

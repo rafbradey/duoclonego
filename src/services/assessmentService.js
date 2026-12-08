@@ -1,20 +1,33 @@
+/**
+ * Cohort telemetry, Admin analytics aggregation, CSV/JSON exports, and
+ * @deprecated legacy in-app Pre-Test / Post-Test / Retention assessment service.
+ *
+ * Formal study assessments (25-item Pre-Test, Immediate Post-Test, 1-Week Follow-Up Test,
+ * and 16-item PSSUQ) are now administered externally via Paper / Google Docs.
+ * In-app gameplay telemetry aggregation and learner activity exports remain 100% active;
+ * legacy in-app assessment functions and database reads are preserved for historical inspection.
+ */
 import lasaPairsData from "../data/lasaPairs.json" with { type: "json" };
 import { allUnits } from "../data/levels/index.js";
 import {
+    ASSESSMENT_ITEM_COUNT,
+    ASSESSMENT_BANK_VERSION,
+    ASSESSMENT_TRAINED_COUNT,
+    ASSESSMENT_TRANSFER_COUNT,
+    HELD_OUT_TRANSFER_PAIRS,
     ASSESSMENT_MODALITIES,
     ASSESSMENT_MODALITY_LABELS,
     getAssessmentFormItems
 } from "../data/assessmentForms.js";
 import { getPairZoneStageMeta } from "./drugService.js";
 import { listAccounts } from "./accountService.js";
-import { getLevelProgress } from "./levelingService.js";
 import { setUserProfileCache } from "./userService.js";
 import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
+import { getIncludeLocalSamplePreference, loadLocalSampleCohort } from "../utils/localSampleCohort.js";
 
-const ATTEMPTS_STORAGE_KEY = "lasa_assessment_attempts_v1";
-const SETTINGS_STORAGE_KEY = "lasa_assessment_settings_v1";
-const ASSIGNMENTS_STORAGE_KEY = "lasa_assessment_assignments_v1";
-const LOCAL_PROFILES_SNAPSHOT_KEY = "lasa_assessment_local_profiles_v1";
+const ATTEMPTS_STORAGE_KEY = "lasa_assessment_attempts_v3";
+const SETTINGS_STORAGE_KEY = "lasa_assessment_settings_v3";
+const ASSIGNMENTS_STORAGE_KEY = "lasa_assessment_assignments_v3";
 const DEMO_PROFILES_STORAGE_KEY = "lasa_quest_demo_profiles_v1";
 const CURRENT_PROGRESS_STORAGE_KEY = "duoclongo_user_progress";
 
@@ -24,19 +37,20 @@ export const THESIS_SAMPLE_TARGETS = {
     attritionAllowancePct: 15
 };
 
+export const ASSESSMENT_RETENTION_DELAY_DAYS = 2;
+export const ASSESSMENT_RETENTION_DELAY_MS = 48 * 60 * 60 * 1000;
+
 export const DEFAULT_ASSESSMENT_SETTINGS = {
     requirePretestBeforeStage1: false,
-    postTestMilestoneStages: 24,
-    retentionDelayDays: 7,
-    retentionFormMode: "C",
-    timedModeEnabled: false,
-    timedModeMinutes: 15
+    preTestGateMode: "recommended",
+    postTestStageThreshold: 12,
+    retentionDelayDays: ASSESSMENT_RETENTION_DELAY_DAYS
 };
 
 export const WAVE_LABELS = {
     pre: "Baseline Pre-Test",
     post: "Immediate Post-Test",
-    retention: "Delayed Retention Test"
+    retention: "48-Hour Short-Term Retention"
 };
 
 function canUseStorage() {
@@ -58,9 +72,30 @@ function writeJsonStorage(key, value) {
     if (!canUseStorage()) return;
     try {
         window.localStorage.setItem(key, JSON.stringify(value));
+        return true;
     } catch {
-        // Ignore storage quota errors
+        return false; // Keep existing data when storage is unavailable.
     }
+}
+
+// Migrate only known assessment keys; never erase real attempt history or unrelated progress.
+export function migrateAssessmentStorage() {
+    if (!canUseStorage()) return;
+    const migrate = (oldKey, newKey, combine) => {
+        const old = readJsonStorage(oldKey, null);
+        if (old === null) return;
+        const current = readJsonStorage(newKey, null);
+        if (writeJsonStorage(newKey, combine(old, current))) window.localStorage.removeItem(oldKey);
+    };
+    migrate("lasa_assessment_attempts_v1", ATTEMPTS_STORAGE_KEY, (old, current) => {
+        const records = [...(Array.isArray(old) ? old : []), ...(Array.isArray(current) ? current : [])];
+        return [...new Map(records.filter((a) => !a.isLocalSample && !String(a.user_id).startsWith("sample_learner_")).map((a) => [a.id || `${a.user_id}:${a.wave}`, a])).values()];
+    });
+    migrate("lasa_assessment_assignments_v1", ASSIGNMENTS_STORAGE_KEY, (old, current) => ({ ...old, ...current }));
+    migrate("lasa_assessment_settings_v1", SETTINGS_STORAGE_KEY, (old, current) => normalizeAssessmentSettings(current || old));
+    migrate("lasa_assessment_local_profiles_v1", DEMO_PROFILES_STORAGE_KEY, (old, current) => ({
+        ...Object.fromEntries(Object.entries(old || {}).filter(([, p]) => !p?.isLocalSample && !String(p?.id).startsWith("sample_learner_"))), ...current
+    }));
 }
 
 function dispatchAssessmentEvent(name, detail = {}) {
@@ -79,26 +114,30 @@ function isSupabaseMissingResourceError(error) {
 
 export function normalizeAssessmentSettings(raw) {
     const src = raw && typeof raw === "object" ? raw : {};
-    const milestone = Number(src.postTestMilestoneStages ?? src.post_test_milestone_stages);
-    const delayDays = Number(src.retentionDelayDays ?? src.retention_delay_days);
-    const timedMins = Number(src.timedModeMinutes ?? src.timed_mode_minutes);
-    const retentionMode = src.retentionFormMode ?? src.retention_form_mode;
+    const rawMilestone = src.postTestStageThreshold ?? src.post_test_stage_threshold ?? src.postTestMilestoneStages ?? src.post_test_milestone_stages;
+    const milestone = Number(rawMilestone);
+    const rawGateMode = src.preTestGateMode ?? src.pre_test_gate_mode;
+    const explicitBoolGate = src.requirePretestBeforeStage1 ?? src.require_pretest_before_stage1;
+    const gateMode = ["required", "hard_gate"].includes(rawGateMode) || (!rawGateMode && explicitBoolGate) ? "required" : "recommended";
+    const requirePretest = gateMode === "required";
+    const clampedMilestone = Number.isFinite(milestone) ? Math.min(24, Math.max(0, Math.round(milestone))) : 12;
+
     return {
-        requirePretestBeforeStage1: Boolean(src.requirePretestBeforeStage1 ?? src.require_pretest_before_stage1 ?? false),
-        postTestMilestoneStages: Number.isFinite(milestone) ? Math.min(24, Math.max(0, Math.round(milestone))) : 24,
-        retentionDelayDays: Number.isFinite(delayDays) ? Math.min(90, Math.max(0, Math.round(delayDays))) : 7,
-        retentionFormMode: retentionMode === "baseline" ? "baseline" : "C",
-        timedModeEnabled: Boolean(src.timedModeEnabled ?? src.timed_mode_enabled ?? false),
-        timedModeMinutes: Number.isFinite(timedMins) ? Math.min(60, Math.max(5, Math.round(timedMins))) : 15
+        requirePretestBeforeStage1: requirePretest,
+        preTestGateMode: gateMode,
+        postTestStageThreshold: clampedMilestone,
+        retentionDelayDays: ASSESSMENT_RETENTION_DELAY_DAYS
     };
 }
 
 export async function getAssessmentSettings() {
+    migrateAssessmentStorage();
     const localCached = normalizeAssessmentSettings(readJsonStorage(SETTINGS_STORAGE_KEY, DEFAULT_ASSESSMENT_SETTINGS));
+    writeJsonStorage(SETTINGS_STORAGE_KEY, localCached);
     if (isSupabaseConfigured && supabase) {
         try {
             const { data, error } = await supabase
-                .from("assessment_settings")
+                .from("app_study_settings")
                 .select("*")
                 .eq("id", "global")
                 .maybeSingle();
@@ -107,6 +146,7 @@ export async function getAssessmentSettings() {
                 writeJsonStorage(SETTINGS_STORAGE_KEY, normalized);
                 return normalized;
             }
+
         } catch {
             // Fall back to local cache
         }
@@ -116,35 +156,39 @@ export async function getAssessmentSettings() {
 
 export async function updateAssessmentSettings(nextPartial) {
     const current = await getAssessmentSettings();
-    const merged = normalizeAssessmentSettings({ ...current, ...nextPartial });
+    const patch = { ...(nextPartial || {}) };
+    if (typeof patch.requirePretestBeforeStage1 === "boolean" && !patch.preTestGateMode) {
+        patch.preTestGateMode = patch.requirePretestBeforeStage1 ? "required" : "recommended";
+    } else if (patch.preTestGateMode && typeof patch.requirePretestBeforeStage1 !== "boolean") {
+        patch.requirePretestBeforeStage1 = patch.preTestGateMode === "required";
+    }
+
+    const merged = normalizeAssessmentSettings({ ...current, ...patch });
     writeJsonStorage(SETTINGS_STORAGE_KEY, merged);
 
     let cloudSynced = false;
     let cloudNotice = "";
     if (isSupabaseConfigured && supabase) {
         try {
-            const payload = {
+            const studyPayload = {
                 id: "global",
-                require_pretest_before_stage1: merged.requirePretestBeforeStage1,
-                post_test_milestone_stages: merged.postTestMilestoneStages,
+                post_test_stage_threshold: merged.postTestStageThreshold,
+                pre_test_gate_mode: merged.preTestGateMode,
                 retention_delay_days: merged.retentionDelayDays,
-                retention_form_mode: merged.retentionFormMode,
-                timed_mode_enabled: merged.timedModeEnabled,
-                timed_mode_minutes: merged.timedModeMinutes,
                 updated_at: new Date().toISOString()
             };
             const { error } = await supabase
-                .from("assessment_settings")
-                .upsert([payload], { onConflict: "id" });
+                .from("app_study_settings")
+                .upsert([studyPayload], { onConflict: "id" });
             if (!error) {
                 cloudSynced = true;
             } else if (isSupabaseMissingResourceError(error)) {
-                cloudNotice = "Saved locally; run 20261207_assessments_and_admin_analytics.sql in Supabase to sync across devices.";
+                cloudNotice = "Saved locally; run supabase/migrations/20261207_assessments_and_admin_analytics.sql in Supabase SQL Editor for the fixed 48-hour protocol.";
             } else {
-                cloudNotice = error.message || "Could not sync assessment settings to Supabase.";
+                cloudNotice = error.message || "Could not sync study settings to Supabase.";
             }
         } catch (err) {
-            cloudNotice = err.message || "Could not sync assessment settings to Supabase.";
+            cloudNotice = err.message || "Could not sync study settings to Supabase.";
         }
     }
 
@@ -153,31 +197,23 @@ export async function updateAssessmentSettings(nextPartial) {
 }
 
 function readAssignmentsMap() {
+    migrateAssessmentStorage();
     const raw = readJsonStorage(ASSIGNMENTS_STORAGE_KEY, {});
     return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
 }
 
-export function resolveUserCounterbalance(user, settings = DEFAULT_ASSESSMENT_SETTINGS) {
-    const normalizedSettings = normalizeAssessmentSettings(settings);
+export function resolveUserCounterbalance(user) {
     const map = readAssignmentsMap();
     const userId = user?.id ? String(user.id) : null;
 
     let assignedForm = user?.assigned_form === "A" || user?.assigned_form === "B"
         ? user.assigned_form
+        : ["A", "B"].includes(user?.pre_form) ? user.pre_form
         : (userId && (map[userId] === "A" || map[userId] === "B") ? map[userId] : null);
 
     if (!assignedForm) {
-        const assignedCount = Object.keys(map).length;
-        if (assignedCount > 0) {
-            const aCount = Object.values(map).filter((v) => v === "A").length;
-            const bCount = Object.values(map).filter((v) => v === "B").length;
-            assignedForm = aCount <= bCount ? "A" : "B";
-        } else {
-            const seed = String(userId || user?.email || user?.username || "learner");
-            let sum = 0;
-            for (let i = 0; i < seed.length; i += 1) sum += seed.charCodeAt(i);
-            assignedForm = sum % 2 === 0 ? "A" : "B";
-        }
+        const last = Object.values(map).at(-1);
+        assignedForm = last === "A" ? "B" : "A";
         if (userId) {
             map[userId] = assignedForm;
             writeJsonStorage(ASSIGNMENTS_STORAGE_KEY, map);
@@ -187,13 +223,9 @@ export function resolveUserCounterbalance(user, settings = DEFAULT_ASSESSMENT_SE
         writeJsonStorage(ASSIGNMENTS_STORAGE_KEY, map);
     }
 
-    const preForm = user?.pre_form === "A" || user?.pre_form === "B"
-        ? user.pre_form
-        : assignedForm;
-    const postForm = user?.post_form === "A" || user?.post_form === "B"
-        ? user.post_form
-        : (preForm === "A" ? "B" : "A");
-    const retentionForm = normalizedSettings.retentionFormMode === "baseline" ? preForm : "C";
+    const preForm = assignedForm;
+    const postForm = preForm === "A" ? "B" : "A";
+    const retentionForm = preForm; // Follow-up repeats baseline; exposure is explicit in exports.
 
     return {
         assignedForm,
@@ -203,9 +235,31 @@ export function resolveUserCounterbalance(user, settings = DEFAULT_ASSESSMENT_SE
     };
 }
 
+export async function ensureAssessmentCounterbalance(user) {
+    if (!user?.is_cloud || !isSupabaseConfigured || !supabase) return user;
+    const { data, error } = await supabase.rpc("assign_assessment_form");
+    if (error) {
+        // Never claim device-local allocation is equivalent to a cohort-wide transaction.
+        throw new Error(isSupabaseMissingResourceError(error)
+            ? "Run supabase/migrations/20261207_assessments_and_admin_analytics.sql in Supabase SQL Editor to assign your assessment form."
+            : "Assessment assignment could not be verified. Please try again.");
+    }
+    return { ...user, assigned_form: data, pre_form: data, post_form: data === "A" ? "B" : "A" };
+}
+
+export function getHeldOutExposureWarning() {
+    const reserved = [...HELD_OUT_TRANSFER_PAIRS.A, ...HELD_OUT_TRANSFER_PAIRS.B]
+        .flatMap((pair) => [pair.drugA.genericName, pair.drugB.genericName]);
+    const decks = ["lasa_quest_cms_overrides_v1", "lasa_quest_published_zones_v1", "lasa_quest_joined_zones_v1"]
+        .map((key) => JSON.stringify(readJsonStorage(key, {})).toLowerCase()).join(" ");
+    return reserved.some((name) => decks.includes(name))
+        ? "A custom gameplay deck contains reserved assessment names. Ask an Admin to remove that overlap before starting this check; prior exposure must also be documented."
+        : "";
+}
+
 export function getFormIdForWave(wave, counterbalance) {
     if (wave === "post") return counterbalance?.postForm || "B";
-    if (wave === "retention") return counterbalance?.retentionForm || "C";
+    if (wave === "retention") return counterbalance?.retentionForm || "A";
     return counterbalance?.preForm || "A";
 }
 
@@ -219,14 +273,55 @@ export function getCompletedCoreStageCount(user) {
     return normalized.size;
 }
 
+export function computeAttemptSubscaleStats(itemResponses = []) {
+    const clean = (Array.isArray(itemResponses) ? itemResponses : []).filter((item) => item && !item.is_warmup && !item.isWarmup && item.item_category !== "warmup");
+    const isTransferItem = (item) =>
+        item?.item_category === "transfer"
+        || Boolean(item?.is_transfer)
+        || item?.stage_id === "held_out_transfer"
+        || String(item?.pair_id || "").startsWith("transfer_");
+
+    const trained = clean.filter((item) => !isTransferItem(item));
+    const transfer = clean.filter((item) => isTransferItem(item));
+    const trainedCorrect = trained.filter((item) => item?.is_correct).length;
+    const transferCorrect = transfer.filter((item) => item?.is_correct).length;
+
+    return {
+        trainedTotal: trained.length,
+        trainedCorrect,
+        trainedPct: trained.length === ASSESSMENT_TRAINED_COUNT ? trainedCorrect / ASSESSMENT_TRAINED_COUNT * 100 : null,
+        transferTotal: transfer.length,
+        transferCorrect,
+        transferPct: transfer.length === ASSESSMENT_TRANSFER_COUNT ? transferCorrect / ASSESSMENT_TRANSFER_COUNT * 100 : null
+    };
+}
+
+const finiteNumber = (value, fallback = null) => value === null || value === undefined || value === "" || !Number.isFinite(Number(value)) ? fallback : Number(value);
+const percentageOrNull = (value) => {
+    const number = finiteNumber(value);
+    return number === null ? null : Math.min(100, Math.max(0, number));
+};
+
 export function normalizeAttemptRecord(raw) {
     if (!raw || typeof raw !== "object") return null;
-    const score = Math.max(0, Number(raw.score) || 0);
-    const maxScore = Math.max(1, Number(raw.max_score ?? raw.maxScore) || 25);
-    const pct = Number.isFinite(Number(raw.percentage))
-        ? Number(Number(raw.percentage).toFixed(2))
-        : Number(((score / maxScore) * 100).toFixed(2));
+    const rawItems = Array.isArray(raw.item_responses ?? raw.itemResponses)
+        ? (raw.item_responses ?? raw.itemResponses).filter((item) => item && !item.is_warmup && !item.isWarmup && item.item_category !== "warmup").map((item) => ({
+            ...item,
+            response_time_ms: Math.max(0, Math.round(finiteNumber(item.response_time_ms, 0))),
+            audio_replays_count: Math.max(0, Math.round(finiteNumber(item.audio_replays_count, 0))),
+            tab_blur_count: Math.max(0, Math.round(finiteNumber(item.tab_blur_count, 0))),
+            focus_lost_ms: Math.max(0, Math.round(finiteNumber(item.focus_lost_ms, 0)))
+        }))
+        : [];
+    const maxScore = Math.max(1, Math.round(finiteNumber(raw.max_score ?? raw.maxScore, rawItems.length || ASSESSMENT_ITEM_COUNT)));
+    const score = Math.min(maxScore, Math.max(0, Math.round(finiteNumber(raw.score, 0))));
+    const pct = percentageOrNull(raw.percentage) ?? Number((score / maxScore * 100).toFixed(2));
+    const sub = computeAttemptSubscaleStats(rawItems);
+    const trainedPct = sub.trainedPct ?? percentageOrNull(raw.trained_pct ?? raw.trainedPct);
+    const transferPct = sub.transferPct ?? percentageOrNull(raw.transfer_pct ?? raw.transferPct);
+
     return {
+        protocol_version: finiteNumber(raw.protocol_version) || (String(rawItems[0]?.item_id).startsWith("v3_") ? 3 : String(rawItems[0]?.item_id).startsWith("v2_") ? 2 : 1),
         id: raw.id || `att_${raw.user_id || "local"}_${raw.wave || "pre"}`,
         user_id: String(raw.user_id || raw.userId || ""),
         wave: ["pre", "post", "retention"].includes(raw.wave) ? raw.wave : "pre",
@@ -236,19 +331,21 @@ export function normalizeAttemptRecord(raw) {
         score,
         max_score: maxScore,
         percentage: pct,
-        mean_rt_ms: Math.max(0, Math.round(Number(raw.mean_rt_ms ?? raw.meanRtMs) || 0)),
-        median_rt_ms: Math.max(0, Math.round(Number(raw.median_rt_ms ?? raw.medianRtMs) || 0)),
-        focus_loss_count: Math.max(0, Math.round(Number(raw.focus_loss_count ?? raw.focusLossCount) || 0)),
-        focus_lost_ms: Math.max(0, Math.round(Number(raw.focus_lost_ms ?? raw.focusLostMs) || 0)),
+        trained_pct: trainedPct,
+        transfer_pct: transferPct,
+        mean_rt_ms: Math.max(0, Math.round(finiteNumber(raw.mean_rt_ms ?? raw.meanRtMs, 0))),
+        median_rt_ms: Math.max(0, Math.round(finiteNumber(raw.median_rt_ms ?? raw.medianRtMs, 0))),
+        focus_loss_count: Math.max(0, Math.round(finiteNumber(raw.focus_loss_count ?? raw.focusLossCount, 0))),
+        focus_lost_ms: Math.max(0, Math.round(finiteNumber(raw.focus_lost_ms ?? raw.focusLostMs, 0))),
         started_at: raw.started_at || raw.startedAt || new Date().toISOString(),
         completed_at: raw.completed_at || raw.completedAt || new Date().toISOString(),
-        item_responses: Array.isArray(raw.item_responses ?? raw.itemResponses)
-            ? (raw.item_responses ?? raw.itemResponses)
-            : []
+        item_responses: rawItems,
+        isLocalSample: Boolean(raw.isLocalSample)
     };
 }
 
 function readLocalAttemptsList() {
+    migrateAssessmentStorage();
     const raw = readJsonStorage(ATTEMPTS_STORAGE_KEY, []);
     return Array.isArray(raw) ? raw.map(normalizeAttemptRecord).filter(Boolean) : [];
 }
@@ -256,7 +353,7 @@ function readLocalAttemptsList() {
 function writeLocalAttemptRecord(attempt) {
     const list = readLocalAttemptsList();
     const filtered = list.filter(
-        (entry) => !(entry.user_id === attempt.user_id && entry.wave === attempt.wave)
+        (entry) => !(entry.user_id === attempt.user_id && entry.wave === attempt.wave && entry.protocol_version === attempt.protocol_version)
     );
     const updated = [...filtered, attempt];
     writeJsonStorage(ATTEMPTS_STORAGE_KEY, updated);
@@ -265,7 +362,7 @@ function writeLocalAttemptRecord(attempt) {
 
 export async function getUserAssessmentAttempts(userId) {
     if (!userId) return [];
-    const localOwn = readLocalAttemptsList().filter((a) => a.user_id === String(userId));
+    const localOwn = readLocalAttemptsList().filter((a) => a.user_id === String(userId) && a.protocol_version === ASSESSMENT_BANK_VERSION);
     if (isSupabaseConfigured && supabase) {
         try {
             const { data, error } = await supabase
@@ -274,29 +371,29 @@ export async function getUserAssessmentAttempts(userId) {
                 .eq("user_id", userId)
                 .order("completed_at", { ascending: true });
             if (!error && Array.isArray(data)) {
-                const cloudNormalized = data.map(normalizeAttemptRecord).filter(Boolean);
+                const cloudNormalized = data.map(normalizeAttemptRecord).filter((a) => a && a.protocol_version === ASSESSMENT_BANK_VERSION);
                 const mergedMap = new Map();
                 localOwn.forEach((a) => mergedMap.set(a.wave, a));
                 cloudNormalized.forEach((a) => mergedMap.set(a.wave, a));
-                return Array.from(mergedMap.values());
+                return Array.from(mergedMap.values()).filter((a) => a.protocol_version === ASSESSMENT_BANK_VERSION);
             }
         } catch {
             // Fall back cleanly to local storage
         }
     }
-    return localOwn;
+    return localOwn.filter((a) => a.protocol_version === ASSESSMENT_BANK_VERSION);
 }
 
 export function getAssessmentWaveStates(user, attempts = [], settings = DEFAULT_ASSESSMENT_SETTINGS) {
     const cfg = normalizeAssessmentSettings(settings);
-    const cb = resolveUserCounterbalance(user, cfg);
+    const cb = resolveUserCounterbalance(user);
     const byWave = {};
     (Array.isArray(attempts) ? attempts : []).forEach((att) => {
-        if (att?.wave) byWave[att.wave] = att;
+        if (att?.wave && att.protocol_version === ASSESSMENT_BANK_VERSION) byWave[att.wave] = att;
     });
 
     const completedStages = getCompletedCoreStageCount(user);
-    const milestoneTarget = cfg.postTestMilestoneStages;
+    const milestoneTarget = cfg.postTestStageThreshold;
 
     const preAttempt = byWave.pre || null;
     const pre = {
@@ -314,7 +411,7 @@ export function getAssessmentWaveStates(user, attempts = [], settings = DEFAULT_
     };
 
     const postAttempt = byWave.post || null;
-    const postUnlocked = Boolean(postAttempt) || completedStages >= milestoneTarget;
+    const postUnlocked = Boolean(postAttempt) || (Boolean(preAttempt) && completedStages >= milestoneTarget);
     const remainingStages = Math.max(0, milestoneTarget - completedStages);
     const post = {
         wave: "post",
@@ -330,11 +427,11 @@ export function getAssessmentWaveStates(user, attempts = [], settings = DEFAULT_
         completedStages,
         milestoneTarget,
         remainingStages,
-        lockReason: postUnlocked ? null : `Complete ${remainingStages} more ${remainingStages === 1 ? "Stage" : "Stages"} (${completedStages}/${milestoneTarget}) to unlock`
+        lockReason: postUnlocked ? null : !preAttempt ? "Complete the Baseline Pre-Test first" : `Complete ${remainingStages} more ${remainingStages === 1 ? "Stage" : "Stages"} (${completedStages}/${milestoneTarget}) to unlock`
     };
 
     const retentionAttempt = byWave.retention || null;
-    const delayMs = cfg.retentionDelayDays * 24 * 60 * 60 * 1000;
+    const delayMs = ASSESSMENT_RETENTION_DELAY_MS;
     const postTimeMs = postAttempt?.completed_at ? Date.parse(postAttempt.completed_at) : NaN;
     const unlockAtMs = Number.isFinite(postTimeMs) ? postTimeMs + delayMs : null;
     const nowMs = Date.now();
@@ -356,9 +453,9 @@ export function getAssessmentWaveStates(user, attempts = [], settings = DEFAULT_
 
     const retention = {
         wave: "retention",
-        title: "Delayed Retention Check",
+        title: "48-Hour Short-Term Retention",
         subtitle: retentionUnlocked
-            ? `${cfg.retentionDelayDays}-day follow-up assessment measuring durable discrimination memory`
+            ? "48-hour (2-day) follow-up of medication-name discrimination"
             : retentionLockReason,
         formId: retentionAttempt?.form_id || cb.retentionForm,
         assignedForm: cb.assignedForm,
@@ -390,13 +487,16 @@ export function loadAssessmentDraft(userId, wave) {
     if (!userId || !wave) return null;
     const raw = readJsonStorage(`lasa_assessment_draft_${userId}_${wave}`, null);
     if (!raw || typeof raw !== "object") return null;
-    return raw;
+    if (raw.bankVersion === ASSESSMENT_BANK_VERSION) return raw;
+    window.localStorage.removeItem(`lasa_assessment_draft_${userId}_${wave}`);
+    return null;
 }
 
 export function saveAssessmentDraft(userId, wave, draft) {
     if (!userId || !wave || !draft) return;
     writeJsonStorage(`lasa_assessment_draft_${userId}_${wave}`, {
         ...draft,
+        bankVersion: ASSESSMENT_BANK_VERSION,
         updatedAt: new Date().toISOString()
     });
 }
@@ -440,10 +540,25 @@ export async function submitAssessmentAttempt({
         return { ok: true, alreadySubmitted: true, attempt: alreadySubmitted };
     }
 
-    const cleanItems = Array.isArray(itemResponses) ? itemResponses : [];
-    const maxScore = cleanItems.length || getAssessmentFormItems(formId).length;
+    const states = getAssessmentWaveStates(user, existingAttempts, settings);
+    if (states[wave].status !== "ready") throw new Error(states[wave].lockReason || "Assessment is locked.");
+    if (formId !== states[wave].formId) throw new Error("Assessment form changed. Please reopen this assessment.");
+    const bank = getAssessmentFormItems(formId);
+    const supplied = (Array.isArray(itemResponses) ? itemResponses : []).filter((r) => !r.is_warmup && !r.isWarmup);
+    if (supplied.length !== bank.length || supplied.some((r, i) => r.item_id !== bank[i].item_id)) throw new Error("A complete, current 12-item response log is required.");
+    if (supplied.some((r, i) => !bank[i].choices.includes(r.selected_answer) || !Number.isFinite(r.response_time_ms) || r.response_time_ms < 0)) throw new Error("Each item needs a valid answer and finite response time.");
+    const cleanItems = supplied.map((r, i) => ({
+        ...r, subscale: bank[i].subscale, difficulty_tier: bank[i].difficulty_tier,
+        pair_id: bank[i].pair_id, item_category: bank[i].item_category, is_transfer: bank[i].is_transfer,
+        modality: bank[i].modality, zone_id: bank[i].zone_id, stage_id: bank[i].stage_id,
+        target_drug: bank[i].target_drug, distractor_drugs: bank[i].distractor_drugs,
+        correct_answer: bank[i].correct_answer,
+        is_correct: r.selected_answer === bank[i].correct_answer
+    }));
+    const maxScore = ASSESSMENT_ITEM_COUNT;
     const score = cleanItems.filter((item) => item?.is_correct).length;
     const percentage = Number(((score / Math.max(1, maxScore)) * 100).toFixed(2));
+    const subStats = computeAttemptSubscaleStats(cleanItems);
     const rts = cleanItems.map((item) => Math.max(0, Math.round(Number(item?.response_time_ms) || 0)));
     const meanRtMs = rts.length ? Math.round(rts.reduce((sum, rt) => sum + rt, 0) / rts.length) : 0;
     const medianRtMs = computeMedian(rts);
@@ -457,6 +572,7 @@ export async function submitAssessmentAttempt({
         id: typeof globalThis.crypto?.randomUUID === "function"
             ? globalThis.crypto.randomUUID()
             : `att_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        protocol_version: ASSESSMENT_BANK_VERSION,
         user_id: String(user.id),
         wave,
         form_id: formId || getFormIdForWave(wave, cb),
@@ -465,6 +581,8 @@ export async function submitAssessmentAttempt({
         score,
         max_score: maxScore,
         percentage,
+        trained_pct: subStats.trainedPct,
+        transfer_pct: subStats.transferPct,
         mean_rt_ms: meanRtMs,
         median_rt_ms: medianRtMs,
         focus_loss_count: focusLossCount,
@@ -491,6 +609,7 @@ export async function submitAssessmentAttempt({
         try {
             const payload = {
                 user_id: user.id,
+                protocol_version: record.protocol_version,
                 wave: record.wave,
                 form_id: record.form_id,
                 assigned_form: record.assigned_form,
@@ -498,6 +617,8 @@ export async function submitAssessmentAttempt({
                 score: record.score,
                 max_score: record.max_score,
                 percentage: record.percentage,
+                trained_pct: record.trained_pct,
+                transfer_pct: record.transfer_pct,
                 mean_rt_ms: record.mean_rt_ms,
                 median_rt_ms: record.median_rt_ms,
                 focus_loss_count: record.focus_loss_count,
@@ -506,11 +627,26 @@ export async function submitAssessmentAttempt({
                 completed_at: record.completed_at,
                 item_responses: record.item_responses
             };
-            const { data, error } = await supabase
+            let { data, error } = await supabase
                 .from("assessment_attempts")
                 .insert([payload])
                 .select()
                 .maybeSingle();
+            if (error && isSupabaseMissingResourceError(error) && /trained_pct|transfer_pct/i.test(String(error.message || ""))) {
+                const legacyPayload = { ...payload };
+                delete legacyPayload.trained_pct;
+                delete legacyPayload.transfer_pct;
+                const retry = await supabase
+                    .from("assessment_attempts")
+                    .insert([legacyPayload])
+                    .select()
+                    .maybeSingle();
+                data = retry.data;
+                error = retry.error;
+                if (!retry.error) {
+                    cloudWarning = "Saved to cloud without subscale columns; run updated 20261207_assessments_and_admin_analytics.sql to store trained_pct/transfer_pct.";
+                }
+            }
             if (!error && data) {
                 const cloudNormalized = normalizeAttemptRecord(data);
                 writeLocalAttemptRecord(cloudNormalized);
@@ -521,6 +657,7 @@ export async function submitAssessmentAttempt({
                     .select("*")
                     .eq("user_id", user.id)
                     .eq("wave", wave)
+                    .eq("protocol_version", ASSESSMENT_BANK_VERSION)
                     .maybeSingle();
                 if (existing) {
                     const normalizedExisting = normalizeAttemptRecord(existing);
@@ -562,7 +699,7 @@ function meanOf(values) {
 }
 
 function sdOf(values) {
-    if (values.length < 2) return values.length === 1 ? 0 : null;
+    if (values.length < 2) return null;
     const m = meanOf(values);
     const variance = values.reduce((sum, v) => sum + (v - m) ** 2, 0) / (values.length - 1);
     return Math.sqrt(variance);
@@ -580,66 +717,8 @@ function computeAgeYears(birthday) {
 
 export function computeHakeGain(prePct, postPct) {
     if (!Number.isFinite(prePct) || !Number.isFinite(postPct)) return null;
-    if (prePct >= 100) return postPct >= 100 ? 0 : Number(((postPct - prePct) / 100).toFixed(4));
+    if (prePct >= 100) return null; // Undefined: no available gain at the ceiling.
     return Number(((postPct - prePct) / (100 - prePct)).toFixed(4));
-}
-
-function computeKr20ForAttempts(attempts, formId) {
-    const formAttempts = attempts.filter((a) => a.form_id === formId && Array.isArray(a.item_responses) && a.item_responses.length > 0);
-    if (formAttempts.length < 2) return null;
-    const k = formAttempts[0].item_responses.length;
-    if (k < 2) return null;
-
-    const itemScores = Array.from({ length: k }, (_, idx) =>
-        formAttempts.map((att) => (att.item_responses[idx]?.is_correct ? 1 : 0))
-    );
-    const sumPQ = itemScores.reduce((sum, col) => {
-        const p = meanOf(col);
-        return sum + p * (1 - p);
-    }, 0);
-    const totalScores = formAttempts.map((att) => att.score);
-    const totalSd = sdOf(totalScores);
-    const totalVar = totalSd !== null ? totalSd ** 2 : 0;
-    if (totalVar <= 0) return null;
-    const kr20 = (k / (k - 1)) * (1 - sumPQ / totalVar);
-    return Number.isFinite(kr20) ? Number(Math.max(-1, Math.min(1, kr20)).toFixed(3)) : null;
-}
-
-function computePairedDiagnostics(pairedRows) {
-    if (!pairedRows.length) {
-        return { n: 0, tStat: null, cohensDz: null, wilcoxonWPlus: null, wilcoxonWMinus: null };
-    }
-    const diffs = pairedRows.map((r) => r.rawGainPct);
-    const n = diffs.length;
-    const m = meanOf(diffs);
-    const s = sdOf(diffs);
-    const tStat = n >= 2 && s > 0 ? Number((m / (s / Math.sqrt(n))).toFixed(3)) : null;
-    const cohensDz = n >= 2 && s > 0 ? Number((m / s).toFixed(3)) : null;
-
-    // Non-zero signed ranks for Wilcoxon signed-rank summary
-    const nonZero = diffs.filter((d) => d !== 0).map((d) => ({ sign: d > 0 ? 1 : -1, abs: Math.abs(d) }))
-        .sort((a, b) => a.abs - b.abs);
-    let wPlus = 0;
-    let wMinus = 0;
-    let i = 0;
-    while (i < nonZero.length) {
-        let j = i;
-        while (j + 1 < nonZero.length && nonZero[j + 1].abs === nonZero[i].abs) j += 1;
-        const avgRank = (i + 1 + j + 1) / 2;
-        for (let k = i; k <= j; k += 1) {
-            if (nonZero[k].sign > 0) wPlus += avgRank;
-            else wMinus += avgRank;
-        }
-        i = j + 1;
-    }
-
-    return {
-        n,
-        tStat,
-        cohensDz,
-        wilcoxonWPlus: nonZero.length ? Number(wPlus.toFixed(1)) : null,
-        wilcoxonWMinus: nonZero.length ? Number(wMinus.toFixed(1)) : null
-    };
 }
 
 function summarizeWaveScores(attempts) {
@@ -670,12 +749,12 @@ function summarizeWaveScores(attempts) {
     return {
         n: valid.length,
         meanPct: Number(meanOf(pcts).toFixed(1)),
-        sdPct: Number((sdOf(pcts) ?? 0).toFixed(1)),
+        sdPct: pcts.length > 1 ? Number(sdOf(pcts).toFixed(1)) : null,
         medianPct: Number(medianPct.toFixed(1)),
         minPct: Number(Math.min(...pcts).toFixed(1)),
         maxPct: Number(Math.max(...pcts).toFixed(1)),
         meanRaw: Number(meanOf(raws).toFixed(2)),
-        sdRaw: Number((sdOf(raws) ?? 0).toFixed(2)),
+        sdRaw: raws.length > 1 ? Number(sdOf(raws).toFixed(2)) : null,
         meanRtMs: rts.length ? Math.round(meanOf(rts)) : null,
         medianRtMs: rts.length ? computeMedian(rts) : null
     };
@@ -698,10 +777,6 @@ function gatherLocalCohortRecords(currentUser) {
         Object.values(demoProfiles).forEach(absorb);
     }
 
-    const snapshots = readJsonStorage(LOCAL_PROFILES_SNAPSHOT_KEY, {});
-    if (snapshots && typeof snapshots === "object") {
-        Object.values(snapshots).forEach(absorb);
-    }
 
     const currentSaved = readJsonStorage(CURRENT_PROGRESS_STORAGE_KEY, null);
     if (currentSaved?.id) absorb(currentSaved);
@@ -710,7 +785,7 @@ function gatherLocalCohortRecords(currentUser) {
     return Array.from(byId.values());
 }
 
-export async function fetchAdminCohortAnalytics({ currentUser = null, filters = {} } = {}) {
+export async function fetchAdminCohortAnalytics({ currentUser = null, filters = {}, includeLocalSample = null } = {}) {
     let profiles = [];
     let attempts = [];
     let sourceMode = "demo";
@@ -735,9 +810,7 @@ export async function fetchAdminCohortAnalytics({ currentUser = null, filters = 
             } else if (attemptsRes.error) {
                 const localAttempts = readLocalAttemptsList();
                 attempts = localAttempts;
-                if (isSupabaseMissingResourceError(attemptsRes.error)) {
-                    warning = "Showing local assessment records; run supabase/migrations/20261207_assessments_and_admin_analytics.sql in Supabase SQL Editor.";
-                } else {
+                if (!isSupabaseMissingResourceError(attemptsRes.error)) {
                     warning = attemptsRes.error.message || warning;
                 }
             }
@@ -763,18 +836,57 @@ export async function fetchAdminCohortAnalytics({ currentUser = null, filters = 
         attempts = readLocalAttemptsList();
     }
 
+    // Count real paired Pre+Post learners before considering local-only sample overlay
+    const realWavesByUser = new Map();
+    attempts.forEach((att) => {
+        if (!att?.user_id) return;
+        if (!realWavesByUser.has(att.user_id)) realWavesByUser.set(att.user_id, new Set());
+        realWavesByUser.get(att.user_id).add(att.wave);
+    });
+    let realPairedCount = 0;
+    realWavesByUser.forEach((waveSet) => {
+        if (waveSet.has("pre") && waveSet.has("post")) realPairedCount += 1;
+    });
+
+    const localSample = loadLocalSampleCohort();
+    const hasSample = Boolean(localSample?.profiles?.length);
+    const savedPref = getIncludeLocalSamplePreference();
+    const effectiveIncludeSample = hasSample && (
+        typeof includeLocalSample === "boolean"
+            ? includeLocalSample
+            : savedPref !== null
+                ? savedPref
+                : realPairedCount === 0
+    );
+
+    const combinedProfiles = effectiveIncludeSample
+        ? [...profiles, ...localSample.profiles.map((p) => ({ ...p, isLocalSample: true }))]
+        : profiles;
+    const combinedAttempts = effectiveIncludeSample
+        ? [...attempts, ...localSample.attempts.map((a) => ({ ...a, isLocalSample: true }))]
+        : attempts;
+
     const settings = await getAssessmentSettings();
-    const analytics = computeCohortAnalytics({ profiles, attempts, filters, settings });
+    const analytics = computeCohortAnalytics({ profiles: combinedProfiles, attempts: combinedAttempts, filters, settings });
     return {
         ...analytics,
         sourceMode,
         settings,
-        warning
+        warning,
+        localSampleMeta: {
+            hasSample,
+            sampleLearnerCount: localSample?.profiles?.length || 0,
+            sampleAttemptCount: localSample?.attempts?.length || 0,
+            generatedAt: localSample?.generatedAt || null,
+            includeSample: effectiveIncludeSample,
+            realPairedCount
+        }
     };
 }
 
 export function computeCohortAnalytics({ profiles = [], attempts = [], filters = {}, settings = DEFAULT_ASSESSMENT_SETTINGS } = {}) {
-    const normalizedAttempts = (Array.isArray(attempts) ? attempts : []).map(normalizeAttemptRecord).filter(Boolean);
+    const normalizedAttempts = (Array.isArray(attempts) ? attempts : []).map(normalizeAttemptRecord).filter((a) => a && a.protocol_version === ASSESSMENT_BANK_VERSION);
+    const excludedHistoricalAttemptCount = (Array.isArray(attempts) ? attempts : []).length - normalizedAttempts.length;
     const attemptsByUser = new Map();
     normalizedAttempts.forEach((att) => {
         if (!attemptsByUser.has(att.user_id)) attemptsByUser.set(att.user_id, {});
@@ -825,19 +937,53 @@ export function computeCohortAnalytics({ profiles = [], attempts = [], filters =
         const rtShiftMs = pre && post && pre.mean_rt_ms > 0 && post.mean_rt_ms > 0
             ? post.mean_rt_ms - pre.mean_rt_ms
             : null;
+        const preTrainedPct = pre?.trained_pct ?? null;
+        const preTransferPct = pre?.transfer_pct ?? null;
+        const postTrainedPct = post?.trained_pct ?? null;
+        const postTransferPct = post?.transfer_pct ?? null;
+        const retentionTrainedPct = retention?.trained_pct ?? null;
+        const retentionTransferPct = retention?.transfer_pct ?? null;
+        const trainedGainPct = preTrainedPct !== null && postTrainedPct !== null
+            ? Number((postTrainedPct - preTrainedPct).toFixed(1))
+            : null;
+        const transferGainPct = preTransferPct !== null && postTransferPct !== null
+            ? Number((postTransferPct - preTransferPct).toFixed(1))
+            : null;
 
         const stagesCleared = getCompletedCoreStageCount(profile);
-        const practiceDrills = Math.max(0, Number(profile.practice_sessions_completed) || 0);
+        const levelStars = profile.level_stars && typeof profile.level_stars === "object" ? profile.level_stars : {};
+        let totalStars = 0;
+        let zonesMastered = 0;
+        (allUnits || []).forEach((unit) => {
+            const stageIds = (unit?.levels || []).map((l) => l.id);
+            let unitStars = 0;
+            stageIds.forEach((id) => {
+                const legacyId = id.replace(/^level_/, "lesson_");
+                const starVal = Math.max(
+                    0,
+                    Math.min(4, Math.round(finiteNumber(levelStars[id] ?? levelStars[legacyId], 0)))
+                );
+                unitStars += starVal;
+            });
+            totalStars += unitStars;
+            if (stageIds.length > 0 && unitStars >= stageIds.length * 4) {
+                zonesMastered += 1;
+            }
+        });
+        const practiceDrills = Math.max(0, finiteNumber(profile.practice_sessions_completed, 0));
         const srsRecords = profile.srs_records && typeof profile.srs_records === "object" ? profile.srs_records : {};
-        const srsReviews = Object.values(srsRecords).reduce(
-            (sum, rec) => sum + Math.max(0, Number(rec?.successCount) || 0) + Math.max(0, Number(rec?.mistakeCount) || 0),
-            0
-        );
-        const totalXp = Math.max(0, Number(profile.xp) || 0);
-        const levelInfo = getLevelProgress(totalXp);
+        const srsValues = Object.values(srsRecords);
+        const srsSuccesses = srsValues.reduce((sum, rec) => sum + Math.max(0, finiteNumber(rec?.successCount, 0)), 0);
+        const srsMistakes = srsValues.reduce((sum, rec) => sum + Math.max(0, finiteNumber(rec?.mistakeCount, 0)), 0);
+        const srsReviews = srsSuccesses + srsMistakes;
+        const srsPairsPracticed = srsValues.filter(
+            (rec) => (Math.max(0, finiteNumber(rec?.successCount, 0)) + Math.max(0, finiteNumber(rec?.mistakeCount, 0))) > 0
+        ).length;
+        const srsPairsMastered = srsValues.filter((rec) => finiteNumber(rec?.stage, 0) >= 3).length;
+        const totalXp = Math.max(0, finiteNumber(profile.xp, 0));
         const perf = profile.performance_stats || {};
-        const curriculumAnswered = Math.max(0, Number(perf.totalAnswered) || 0);
-        const curriculumCorrect = Math.min(curriculumAnswered, Math.max(0, Number(perf.totalCorrect) || 0));
+        const curriculumAnswered = Math.max(0, finiteNumber(perf.totalAnswered, 0));
+        const curriculumCorrect = Math.min(curriculumAnswered, Math.max(0, finiteNumber(perf.totalCorrect, 0)));
         const curriculumAccuracyPct = curriculumAnswered > 0
             ? Number(((curriculumCorrect / curriculumAnswered) * 100).toFixed(1))
             : null;
@@ -863,19 +1009,33 @@ export function computeCohortAnalytics({ profiles = [], attempts = [], filters =
             rawGainPct,
             hakeGain,
             rtShiftMs,
+            preTrainedPct,
+            preTransferPct,
+            postTrainedPct,
+            postTransferPct,
+            retentionTrainedPct,
+            retentionTransferPct,
+            trainedGainPct,
+            transferGainPct,
             stagesCleared,
+            totalStars,
+            zonesMastered,
             practiceDrills,
             srsReviews,
+            srsSuccesses,
+            srsMistakes,
+            srsPairsPracticed,
+            srsPairsMastered,
             srsRecords,
             totalXp,
-            levelNumber: levelInfo.level,
-            streak: Math.max(0, Number(profile.streak) || 0),
+            streak: Math.max(0, finiteNumber(profile.streak, 0)),
             curriculumAnswered,
             curriculumCorrect,
             curriculumAccuracyPct,
             completedLessons: Array.isArray(profile.completed_lessons) ? profile.completed_lessons : [],
             lastActiveDate: profile.last_active_date || null,
-            updatedAt: profile.updated_at || post?.completed_at || pre?.completed_at || profile.created_at || null
+            updatedAt: profile.updated_at || post?.completed_at || pre?.completed_at || profile.created_at || null,
+            isLocalSample: Boolean(profile.isLocalSample)
         };
     });
 
@@ -994,7 +1154,7 @@ export function computeCohortAnalytics({ profiles = [], attempts = [], filters =
     });
 
     // 50-Pair Confusion & Error Matrix
-    const canonicalPairs = Array.isArray(lasaPairsData?.pairs) ? lasaPairsData.pairs : [];
+    const canonicalPairs = [...(lasaPairsData?.pairs || []), ...HELD_OUT_TRANSFER_PAIRS.A, ...HELD_OUT_TRANSFER_PAIRS.B];
     const pairMatrix = canonicalPairs.map((pair) => {
         const meta = getPairZoneStageMeta(pair.id);
         const summarizePairWave = (list) => {
@@ -1026,8 +1186,8 @@ export function computeCohortAnalytics({ profiles = [], attempts = [], filters =
         filteredLearners.forEach((learner) => {
             const rec = learner.srsRecords?.[pair.id];
             if (rec) {
-                const okCount = Math.max(0, Number(rec.successCount) || 0);
-                const errCount = Math.max(0, Number(rec.mistakeCount) || 0);
+                const okCount = Math.max(0, finiteNumber(rec.successCount, 0));
+                const errCount = Math.max(0, finiteNumber(rec.mistakeCount, 0));
                 srsTotal += okCount + errCount;
                 srsErrors += errCount;
             }
@@ -1049,14 +1209,16 @@ export function computeCohortAnalytics({ profiles = [], attempts = [], filters =
 
         return {
             pairId: pair.id,
-            zoneId: meta?.zoneNumber || 1,
-            zoneName: meta?.zoneName || "Zone 1",
+            zoneId: pair.id.startsWith("transfer_") ? null : meta?.zoneNumber || 1,
+            zoneName: pair.id.startsWith("transfer_") ? "Held-Out Transfer" : meta?.zoneName || "Zone 1",
             tallManA: pair.drugA.tallManName,
             tallManB: pair.drugB.tallManName,
             preErrorPct: prePair.errorPct,
             preN: prePair.n,
             curriculumErrorPct,
             curriculumN: srsTotal,
+            curriculumErrors: srsErrors,
+            curriculumSuccesses: Math.max(0, srsTotal - srsErrors),
             postErrorPct: postPair.errorPct,
             postN: postPair.n,
             retentionErrorPct: retentionPair.errorPct,
@@ -1070,11 +1232,19 @@ export function computeCohortAnalytics({ profiles = [], attempts = [], filters =
     // Engagement metrics across filtered learners
     const meanXp = filteredLearners.length ? Math.round(meanOf(filteredLearners.map((r) => r.totalXp))) : 0;
     const meanStagesCleared = filteredLearners.length ? Number(meanOf(filteredLearners.map((r) => r.stagesCleared)).toFixed(1)) : 0;
+    const meanStars = filteredLearners.length ? Number(meanOf(filteredLearners.map((r) => r.totalStars)).toFixed(1)) : 0;
     const meanPracticeDrills = filteredLearners.length ? Number(meanOf(filteredLearners.map((r) => r.practiceDrills)).toFixed(1)) : 0;
     const meanSrsReviews = filteredLearners.length ? Number(meanOf(filteredLearners.map((r) => r.srsReviews)).toFixed(1)) : 0;
     const meanStreak = filteredLearners.length ? Number(meanOf(filteredLearners.map((r) => r.streak)).toFixed(1)) : 0;
+    const activeLearnersCount = filteredLearners.filter(
+        (r) => r.stagesCleared > 0 || r.practiceDrills > 0 || r.curriculumAnswered > 0 || r.srsReviews > 0
+    ).length;
+    const practiceActiveCount = filteredLearners.filter((r) => r.practiceDrills > 0).length;
+    const totalStagesCleared = filteredLearners.reduce((sum, r) => sum + r.stagesCleared, 0);
     const totalCurrAns = filteredLearners.reduce((sum, r) => sum + r.curriculumAnswered, 0);
     const totalCurrRight = filteredLearners.reduce((sum, r) => sum + r.curriculumCorrect, 0);
+    const totalSrsReviews = filteredLearners.reduce((sum, r) => sum + r.srsReviews, 0);
+    const totalSrsMistakes = filteredLearners.reduce((sum, r) => sum + r.srsMistakes, 0);
     const overallCurriculumAccuracyPct = totalCurrAns > 0 ? Number(((totalCurrRight / totalCurrAns) * 100).toFixed(1)) : null;
 
     const formDistribution = {
@@ -1082,9 +1252,41 @@ export function computeCohortAnalytics({ profiles = [], attempts = [], filters =
         B: filteredLearners.filter((r) => r.assignedForm === "B").length
     };
 
+    const summarizeSubscale = (key) => {
+        const preVals = preAttempts.map((a) => a[key]).filter((v) => Number.isFinite(v));
+        const postVals = postAttempts.map((a) => a[key]).filter((v) => Number.isFinite(v));
+        const retVals = retentionAttempts.map((a) => a[key]).filter((v) => Number.isFinite(v));
+        const pairedSub = pairedRows
+            .filter((r) => Number.isFinite(r.pre?.[key]) && Number.isFinite(r.post?.[key]))
+            .map((r) => ({ pre: r.pre[key], post: r.post[key] }));
+        const preMeanPct = preVals.length ? Number(meanOf(preVals).toFixed(1)) : null;
+        const postMeanPct = postVals.length ? Number(meanOf(postVals).toFixed(1)) : null;
+        const retentionMeanPct = retVals.length ? Number(meanOf(retVals).toFixed(1)) : null;
+        const pPre = pairedSub.length ? meanOf(pairedSub.map((p) => p.pre)) : null;
+        const pPost = pairedSub.length ? meanOf(pairedSub.map((p) => p.post)) : null;
+        const rawGainPct = pPre !== null && pPost !== null ? Number((pPost - pPre).toFixed(1)) : null;
+        const cohortHake = pPre !== null && pPost !== null ? computeHakeGain(pPre, pPost) : null;
+        return {
+            preMeanPct,
+            postMeanPct,
+            retentionMeanPct,
+            rawGainPct,
+            cohortHakeG: cohortHake,
+            preN: preVals.length,
+            postN: postVals.length,
+            retentionN: retVals.length,
+            pairedN: pairedSub.length
+        };
+    };
+
+    const maxScoreObserved = filteredAttempts.length
+        ? Math.max(...filteredAttempts.map((a) => a.max_score || ASSESSMENT_ITEM_COUNT))
+        : ASSESSMENT_ITEM_COUNT;
+
     return {
         kpis: {
             totalLearners,
+            maxScore: maxScoreObserved,
             preCompletedCount: preAttempts.length,
             preCompletedPct: prePctRate,
             inProgressCount,
@@ -1106,21 +1308,28 @@ export function computeCohortAnalytics({ profiles = [], attempts = [], filters =
             cohortHakeG,
             meanRtShiftMs: pairedRtShifts.length ? Math.round(meanOf(pairedRtShifts)) : null,
             formDistribution,
-            kr20ByForm: {
-                A: computeKr20ForAttempts(filteredAttempts, "A"),
-                B: computeKr20ForAttempts(filteredAttempts, "B"),
-                C: computeKr20ForAttempts(filteredAttempts, "C")
+            subscaleComparison: {
+                trained: summarizeSubscale("trained_pct"),
+                transfer: summarizeSubscale("transfer_pct")
             },
-            pairedDiagnostics: computePairedDiagnostics(pairedRows),
             engagement: {
+                activeLearnersCount,
+                practiceActiveCount,
+                totalStagesCleared,
                 meanXp,
                 meanStagesCleared,
+                meanStars,
                 meanPracticeDrills,
                 meanSrsReviews,
                 meanStreak,
+                totalCurriculumAnswered: totalCurrAns,
+                totalCurriculumCorrect: totalCurrRight,
+                totalSrsReviews,
+                totalSrsMistakes,
                 overallCurriculumAccuracyPct
             }
         },
+        excludedHistoricalAttemptCount,
         availableClassCodes,
         modalityBreakdown,
         zoneBreakdown,
@@ -1132,7 +1341,9 @@ export function computeCohortAnalytics({ profiles = [], attempts = [], filters =
 
 function escapeCsvCell(value) {
     if (value === null || value === undefined) return "";
-    const str = String(value);
+    if (typeof value === "number" && !Number.isFinite(value)) return "";
+    const raw = String(value);
+    const str = /^[=+@\t\r]/.test(raw) || /^-\D/.test(raw) ? `'${raw}` : raw;
     if (/[",\r\n]/.test(str)) {
         return `"${str.replace(/"/g, "\"\"")}"`;
     }
@@ -1147,6 +1358,114 @@ function toCsvString(headers, rows) {
     return `\uFEFF${lines.join("\r\n")}`;
 }
 
+export function buildLearnerActivitySummaryCsv(analytics) {
+    const headers = [
+        "user_id",
+        "full_name",
+        "first_name",
+        "last_name",
+        "email",
+        "username",
+        "birthday",
+        "age",
+        "class_code",
+        "stages_completed",
+        "total_stars",
+        "zones_mastered",
+        "practice_sessions",
+        "srs_pairs_practiced",
+        "srs_pairs_mastered",
+        "srs_reviews",
+        "srs_successes",
+        "srs_mistakes",
+        "curriculum_answered",
+        "curriculum_correct",
+        "curriculum_accuracy_pct",
+        "total_xp",
+        "daily_streak",
+        "last_active_date",
+        "data_source"
+    ];
+
+    const learners = Array.isArray(analytics?.learners) ? analytics.learners : [];
+    const rows = learners.map((r) => [
+        r.userId,
+        r.fullName,
+        r.firstName || "",
+        r.lastName || "",
+        r.email || "",
+        r.username || "",
+        r.birthday || "",
+        r.age ?? "",
+        r.classCode === "UNASSIGNED" ? "" : r.classCode,
+        r.stagesCleared,
+        r.totalStars ?? 0,
+        r.zonesMastered ?? 0,
+        r.practiceDrills,
+        r.srsPairsPracticed ?? 0,
+        r.srsPairsMastered ?? 0,
+        r.srsReviews,
+        r.srsSuccesses ?? 0,
+        r.srsMistakes ?? 0,
+        r.curriculumAnswered,
+        r.curriculumCorrect,
+        r.curriculumAccuracyPct ?? "",
+        r.totalXp,
+        r.streak,
+        r.lastActiveDate || "",
+        r.isLocalSample ? "local_sample" : "real"
+    ]);
+
+    return toCsvString(headers, rows);
+}
+
+export function buildPairConfusionMatrixCsv(analytics, { includeLegacy = false } = {}) {
+    const baseHeaders = [
+        "pair_id",
+        "zone_id",
+        "zone_name",
+        "drug_a_tallman",
+        "drug_b_tallman",
+        "curriculum_attempts",
+        "curriculum_mistakes",
+        "curriculum_successes",
+        "curriculum_error_pct"
+    ];
+    const headers = includeLegacy
+        ? [...baseHeaders, "legacy_pre_attempts", "legacy_pre_error_pct", "legacy_post_attempts", "legacy_post_error_pct", "legacy_top_distractor", "legacy_mean_rt_ms"]
+        : baseHeaders;
+
+    const pairs = (Array.isArray(analytics?.pairMatrix) ? analytics.pairMatrix : [])
+        .filter((p) => includeLegacy || p.zoneId !== null);
+
+    const rows = pairs.map((p) => {
+        const base = [
+            p.pairId,
+            p.zoneId ?? "",
+            p.zoneName || "",
+            p.tallManA || "",
+            p.tallManB || "",
+            p.curriculumN ?? 0,
+            p.curriculumErrors ?? 0,
+            p.curriculumSuccesses ?? 0,
+            p.curriculumErrorPct ?? ""
+        ];
+        if (!includeLegacy) return base;
+        return [
+            ...base,
+            p.preN ?? 0,
+            p.preErrorPct ?? "",
+            p.postN ?? 0,
+            p.postErrorPct ?? "",
+            p.topDistractor || "",
+            p.meanRtMs ?? ""
+        ];
+    });
+
+    return toCsvString(headers, rows);
+}
+
+/** @deprecated Legacy in-app paired Pre/Post/Retention CSV export (assessments moved to Paper / Google Docs). */
 export function buildPairedLearnerSummaryCsv(analytics) {
     const headers = [
         "user_id",
@@ -1157,11 +1476,15 @@ export function buildPairedLearnerSummaryCsv(analytics) {
         "birthday",
         "age",
         "class_code",
+        "protocol_version",
+        "retention_delay_hours",
         "counterbalanced_form",
         "pre_form",
         "pre_score",
         "pre_max_score",
         "pre_pct",
+        "pre_trained_pct",
+        "pre_transfer_pct",
         "pre_mean_rt_ms",
         "pre_median_rt_ms",
         "pre_focus_loss_count",
@@ -1170,6 +1493,8 @@ export function buildPairedLearnerSummaryCsv(analytics) {
         "post_score",
         "post_max_score",
         "post_pct",
+        "post_trained_pct",
+        "post_transfer_pct",
         "post_mean_rt_ms",
         "post_median_rt_ms",
         "post_focus_loss_count",
@@ -1178,9 +1503,13 @@ export function buildPairedLearnerSummaryCsv(analytics) {
         "retention_score",
         "retention_max_score",
         "retention_pct",
+        "retention_trained_pct",
+        "retention_transfer_pct",
         "retention_mean_rt_ms",
         "retention_completed_at",
         "raw_gain_pct",
+        "trained_gain_pct",
+        "transfer_gain_pct",
         "hake_normalized_gain",
         "rt_shift_ms",
         "stages_completed",
@@ -1189,7 +1518,8 @@ export function buildPairedLearnerSummaryCsv(analytics) {
         "total_xp",
         "daily_streak",
         "curriculum_accuracy_pct",
-        "last_active_date"
+        "last_active_date",
+        "data_source"
     ];
 
     const learners = Array.isArray(analytics?.learners) ? analytics.learners : [];
@@ -1202,11 +1532,15 @@ export function buildPairedLearnerSummaryCsv(analytics) {
         r.birthday || "",
         r.age ?? "",
         r.classCode === "UNASSIGNED" ? "" : r.classCode,
+        ASSESSMENT_BANK_VERSION,
+        48,
         r.assignedForm,
         r.pre?.form_id || "",
         r.pre?.score ?? "",
         r.pre?.max_score ?? "",
         r.pre?.percentage ?? "",
+        r.pre?.trained_pct ?? "",
+        r.pre?.transfer_pct ?? "",
         r.pre?.mean_rt_ms ?? "",
         r.pre?.median_rt_ms ?? "",
         r.pre?.focus_loss_count ?? "",
@@ -1215,6 +1549,8 @@ export function buildPairedLearnerSummaryCsv(analytics) {
         r.post?.score ?? "",
         r.post?.max_score ?? "",
         r.post?.percentage ?? "",
+        r.post?.trained_pct ?? "",
+        r.post?.transfer_pct ?? "",
         r.post?.mean_rt_ms ?? "",
         r.post?.median_rt_ms ?? "",
         r.post?.focus_loss_count ?? "",
@@ -1223,9 +1559,13 @@ export function buildPairedLearnerSummaryCsv(analytics) {
         r.retention?.score ?? "",
         r.retention?.max_score ?? "",
         r.retention?.percentage ?? "",
+        r.retention?.trained_pct ?? "",
+        r.retention?.transfer_pct ?? "",
         r.retention?.mean_rt_ms ?? "",
         r.retention?.completed_at || "",
         r.rawGainPct ?? "",
+        r.trainedGainPct ?? "",
+        r.transferGainPct ?? "",
         r.hakeGain ?? "",
         r.rtShiftMs ?? "",
         r.stagesCleared,
@@ -1234,7 +1574,8 @@ export function buildPairedLearnerSummaryCsv(analytics) {
         r.totalXp,
         r.streak,
         r.curriculumAccuracyPct ?? "",
-        r.lastActiveDate || ""
+        r.lastActiveDate || "",
+        r.isLocalSample ? "local_sample" : "real"
     ]);
 
     return toCsvString(headers, rows);
@@ -1246,11 +1587,15 @@ export function buildItemLevelResponseLogCsv(analytics) {
         "full_name",
         "class_code",
         "assigned_form",
+        "protocol_version",
         "assessment_wave",
         "form_id",
         "item_order",
         "item_id",
         "pair_id",
+        "item_category",
+        "subscale",
+        "difficulty_tier",
         "zone_id",
         "stage_id",
         "modality",
@@ -1264,7 +1609,8 @@ export function buildItemLevelResponseLogCsv(analytics) {
         "tab_blur_count",
         "focus_lost_ms",
         "orthographic_similarity_pct",
-        "completed_at"
+        "completed_at",
+        "data_source"
     ];
 
     const learnerById = new Map((analytics?.learners || []).map((r) => [r.userId, r]));
@@ -1278,11 +1624,15 @@ export function buildItemLevelResponseLogCsv(analytics) {
                 learner?.fullName || "",
                 learner?.classCode && learner.classCode !== "UNASSIGNED" ? learner.classCode : (att.class_code || ""),
                 learner?.assignedForm || att.assigned_form || "",
+                att.protocol_version,
                 att.wave,
                 att.form_id,
                 idx + 1,
                 item.item_id || "",
                 item.pair_id || "",
+                item.item_category || (item.stage_id === "held_out_transfer" || String(item.pair_id || "").startsWith("transfer_") ? "transfer" : "trained"),
+                item.subscale || item.item_category || "",
+                item.difficulty_tier || "",
                 item.zone_id ?? "",
                 item.stage_id || "",
                 item.modality || "",
@@ -1296,7 +1646,8 @@ export function buildItemLevelResponseLogCsv(analytics) {
                 item.tab_blur_count ?? 0,
                 item.focus_lost_ms ?? 0,
                 item.orthographic_similarity_pct ?? "",
-                att.completed_at || ""
+                att.completed_at || "",
+                att.isLocalSample || learner?.isLocalSample ? "local_sample" : "real"
             ]);
         });
     });
@@ -1308,6 +1659,8 @@ export function buildFullRawDatasetJson(analytics) {
     return JSON.stringify(
         {
             exportedAt: new Date().toISOString(),
+            protocolVersion: ASSESSMENT_BANK_VERSION,
+            retentionDelayHours: 48,
             thesisSampleTargets: THESIS_SAMPLE_TARGETS,
             settings: analytics?.settings || DEFAULT_ASSESSMENT_SETTINGS,
             kpis: analytics?.kpis || {},

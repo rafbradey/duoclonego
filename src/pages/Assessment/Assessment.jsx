@@ -1,14 +1,31 @@
+/**
+ * @deprecated Legacy in-app Pre-Test / Post-Test / Retention assessment runner.
+ * Formal study assessments (25-item Pre-Test, Immediate Post-Test, 1-Week Follow-Up Test,
+ * and 16-item PSSUQ) are now administered externally via Paper / Google Docs.
+ * Preserved for historical reference and dev/legacy inspection (`?legacyAssessment=1`);
+ * production builds redirect `/assessment/*` to `/learn`.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { ArrowRight, CheckCircle2, Clock, Lock, LogOut, ShieldCheck, Volume2 } from "lucide-react";
-import { ASSESSMENT_MODALITIES, ASSESSMENT_MODALITY_LABELS, getAssessmentFormItems, getShuffledItemChoices } from "../../data/assessmentForms.js";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
+import { isLegacyAssessmentRouteAllowed } from "../../config/featureFlags.js";
+import { ArrowRight, CheckCircle2, Lock, LogOut, ShieldCheck, Volume2 } from "lucide-react";
+import {
+    ASSESSMENT_ITEM_CATEGORIES,
+    ASSESSMENT_MODALITIES,
+    ASSESSMENT_MODALITY_LABELS,
+    getAssessmentFormItems,
+    getAssessmentWarmupItem,
+    getShuffledItemChoices
+} from "../../data/assessmentForms.js";
 import { playMedicationAudio, stopMedicationAudio } from "../../services/audioService.js";
 import { stopLegendaryBgm } from "../../services/bgmService.js";
 import { getCurrentUser } from "../../services/userService.js";
 import {
     WAVE_LABELS,
     clearAssessmentDraft,
+    ensureAssessmentCounterbalance,
     getAssessmentSettings,
+    getHeldOutExposureWarning,
     getAssessmentWaveStates,
     getUserAssessmentAttempts,
     loadAssessmentDraft,
@@ -19,19 +36,13 @@ import "./Assessment.css";
 
 function formatDurationMs(ms) {
     const val = Math.max(0, Number(ms) || 0);
-    if (val < 1000) return `${Math.round(val)} ms`;
-    return `${(val / 1000).toFixed(2)} s`;
-}
-
-function formatCountdown(seconds) {
-    const safe = Math.max(0, Math.floor(seconds));
-    const mins = Math.floor(safe / 60);
-    const secs = safe % 60;
-    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    return `${Math.round(val)} ms`;
 }
 
 export default function Assessment() {
     const { type } = useParams();
+    const location = useLocation();
+    const legacyAllowed = isLegacyAssessmentRouteAllowed(location.search);
     const wave = ["pre", "post", "retention"].includes(type) ? type : null;
     const navigate = useNavigate();
 
@@ -45,6 +56,7 @@ export default function Assessment() {
     const [assignedForm, setAssignedForm] = useState("A");
 
     const [startedAtIso, setStartedAtIso] = useState(() => new Date().toISOString());
+    const [warmupActive, setWarmupActive] = useState(false);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [selectedAnswer, setSelectedAnswer] = useState(null);
     const [responses, setResponses] = useState([]);
@@ -53,7 +65,6 @@ export default function Assessment() {
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState("");
     const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
-    const [remainingTimedSec, setRemainingTimedSec] = useState(null);
 
     const itemStartPerfRef = useRef(0);
     const blurStartedPerfRef = useRef(null);
@@ -70,12 +81,18 @@ export default function Assessment() {
     }, []);
 
     useEffect(() => {
-        if (!wave) return undefined;
+        if (!wave || !legacyAllowed) return undefined;
         let mounted = true;
         async function bootstrap() {
             setLoading(true);
+            setCompletedAttempt(null);
+            setItems([]);
+            setSubmitError("");
+            allowUnloadRef.current = false;
+            isSubmittingRef.current = false;
             try {
-                const [userData, cfg] = await Promise.all([getCurrentUser(), getAssessmentSettings()]);
+                const [baseUser, cfg] = await Promise.all([getCurrentUser(), getAssessmentSettings()]);
+                const userData = await ensureAssessmentCounterbalance(baseUser);
                 if (!mounted) return;
                 const attempts = userData?.id ? await getUserAssessmentAttempts(userData.id) : [];
                 if (!mounted) return;
@@ -99,27 +116,29 @@ export default function Assessment() {
                     return;
                 }
 
+                const exposureWarning = getHeldOutExposureWarning();
+                if (exposureWarning) throw new Error(exposureWarning);
+
                 const resolvedFormId = stateForWave.formId;
                 const rawItems = getAssessmentFormItems(resolvedFormId);
                 const draft = loadAssessmentDraft(userData?.id, wave);
-                const validDraft = draft && draft.formId === resolvedFormId && Array.isArray(draft.responses) && draft.responses.length < rawItems.length
+                const validDraft = draft?.warmupCompleted && draft.formId === resolvedFormId && Array.isArray(draft.responses) && draft.responses.length <= rawItems.length
                     ? draft
                     : null;
 
                 setFormId(resolvedFormId);
                 setItems(rawItems);
                 setStartedAtIso(validDraft?.startedAtIso || new Date().toISOString());
-                setResponses(validDraft?.responses || []);
-                setCurrentIndex(validDraft ? validDraft.responses.length : 0);
+                const resumedResponses = validDraft?.responses?.slice(0, rawItems.length - 1) || [];
+                setResponses(resumedResponses);
+                setCurrentIndex(resumedResponses.length);
+                setWarmupActive(!validDraft);
                 setSelectedAnswer(null);
                 setAudioPlayCount(0);
                 itemStartPerfRef.current = typeof performance !== "undefined" ? performance.now() : Date.now();
                 itemBlurCountRef.current = 0;
                 itemFocusLostMsRef.current = 0;
 
-                if (cfg.timedModeEnabled) {
-                    setRemainingTimedSec(cfg.timedModeMinutes * 60);
-                }
                 setLoading(false);
             } catch (err) {
                 console.error("Failed to initialize assessment:", err);
@@ -133,17 +152,19 @@ export default function Assessment() {
         return () => {
             mounted = false;
         };
-    }, [wave]);
+    }, [wave, legacyAllowed]);
 
+    const warmupItem = useMemo(() => getAssessmentWarmupItem(), []);
     const currentItem = items[currentIndex] || null;
+    const activeItem = warmupActive ? warmupItem : currentItem;
     const shuffledChoices = useMemo(() => {
-        if (!currentItem) return [];
-        return getShuffledItemChoices(currentItem, user?.id || "anon");
-    }, [currentItem, user?.id]);
+        if (!activeItem) return [];
+        return getShuffledItemChoices(activeItem, user?.id || "anon");
+    }, [activeItem, user?.id]);
 
-    // Track per-item focus / tab-blur telemetry accurately
+    // Track per-item focus / tab-blur telemetry accurately (scored items only)
     useEffect(() => {
-        if (loading || completedAttempt || !currentItem) return undefined;
+        if (loading || completedAttempt || warmupActive || !currentItem) return undefined;
         itemStartPerfRef.current = typeof performance !== "undefined" ? performance.now() : Date.now();
         itemBlurCountRef.current = 0;
         itemFocusLostMsRef.current = 0;
@@ -175,13 +196,13 @@ export default function Assessment() {
             window.removeEventListener("focus", onFocus);
             document.removeEventListener("visibilitychange", onVisibilityChange);
         };
-    }, [loading, completedAttempt, currentIndex, currentItem]);
+    }, [loading, completedAttempt, warmupActive, currentIndex, currentItem]);
 
     // Protect against accidental tab closure mid-test
     useEffect(() => {
         if (loading || completedAttempt || !items.length || allowUnloadRef.current) return undefined;
         const onBeforeUnload = (event) => {
-            if (allowUnloadRef.current || isSubmittingRef.current) return;
+            if (allowUnloadRef.current) return;
             event.preventDefault();
             event.returnValue = "";
         };
@@ -211,63 +232,46 @@ export default function Assessment() {
             if (result.warning) setSubmitError(result.warning);
         } catch (err) {
             isSubmittingRef.current = false;
+            setSelectedAnswer(finalResponses.at(-1)?.selected_answer || null);
             setSubmitError(err?.message || "Could not submit your assessment. Your draft is saved.");
         } finally {
             setSubmitting(false);
         }
     }, [user, wave, formId, assignedForm, startedAtIso, settings]);
 
-    // Optional timed mode countdown (only active when Admin enables timed mode)
-    useEffect(() => {
-        if (!settings?.timedModeEnabled || loading || completedAttempt || remainingTimedSec === null) return undefined;
-        if (remainingTimedSec <= 0) {
-            const timeoutResponses = [...responses];
-            for (let idx = timeoutResponses.length; idx < items.length; idx += 1) {
-                const missed = items[idx];
-                const chosen = idx === currentIndex ? selectedAnswer : null;
-                timeoutResponses.push({
-                    item_id: missed.item_id,
-                    pair_id: missed.pair_id,
-                    zone_id: missed.zone_id,
-                    stage_id: missed.stage_id,
-                    modality: missed.modality,
-                    target_drug: missed.target_drug,
-                    distractor_drugs: missed.distractor_drugs,
-                    selected_answer: chosen || "",
-                    correct_answer: missed.correct_answer,
-                    is_correct: chosen === missed.correct_answer,
-                    response_time_ms: idx === currentIndex
-                        ? Math.max(0, Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - itemStartPerfRef.current))
-                        : 0,
-                    audio_replays_count: idx === currentIndex ? audioPlayCount : 0,
-                    tab_blur_count: idx === currentIndex ? itemBlurCountRef.current : 0,
-                    focus_lost_ms: idx === currentIndex ? itemFocusLostMsRef.current : 0,
-                    orthographic_similarity_pct: missed.orthographic_similarity_pct
-                });
-            }
-            const timerId = setTimeout(() => finalizeSubmission(timeoutResponses), 0);
-            return () => clearTimeout(timerId);
-        }
-        const timer = setInterval(() => {
-            setRemainingTimedSec((prev) => (prev !== null ? Math.max(0, prev - 1) : null));
-        }, 1000);
-        return () => clearInterval(timer);
-    }, [settings?.timedModeEnabled, loading, completedAttempt, remainingTimedSec, responses, items, currentIndex, selectedAnswer, audioPlayCount, finalizeSubmission]);
-
     const handlePlayAudio = () => {
-        if (!currentItem?.audioTargetId) return;
-        setAudioPlayCount((c) => c + 1);
-        playMedicationAudio(currentItem.audioTargetId, {
+        if (!activeItem?.audioTargetId) return;
+        setSubmitError("");
+        playMedicationAudio(activeItem.audioTargetId, {
             fallback: false,
-            voiceId: currentItem.voiceId || null,
+            voiceId: activeItem.voiceId || null,
             voiceMode: "hvpt",
-            onStart: () => setIsAudioPlaying(true),
+            onStart: () => { setIsAudioPlaying(true); setAudioPlayCount((c) => c + 1); },
             onEnd: () => setIsAudioPlaying(false),
-            onError: () => setIsAudioPlaying(false)
+            onError: () => { setIsAudioPlaying(false); setSubmitError("Audio could not play. Replay the recording before answering."); }
         });
     };
 
+    const handleBeginScoredAssessment = () => {
+        if (selectedAnswer === null || submitting) return;
+        stopMedicationAudio();
+        setIsAudioPlaying(false);
+        setSelectedAnswer(null);
+        setAudioPlayCount(0);
+        setStartedAtIso(new Date().toISOString());
+        itemStartPerfRef.current = typeof performance !== "undefined" ? performance.now() : Date.now();
+        itemBlurCountRef.current = 0;
+        itemFocusLostMsRef.current = 0;
+        blurStartedPerfRef.current = null;
+        setWarmupActive(false);
+        saveAssessmentDraft(user?.id, wave, { formId, assignedForm, warmupCompleted: true, startedAtIso: new Date().toISOString(), responses: [] });
+    };
+
     const handleAdvance = () => {
+        if (warmupActive) {
+            handleBeginScoredAssessment();
+            return;
+        }
         if (!currentItem || selectedAnswer === null || submitting) return;
         stopMedicationAudio();
         setIsAudioPlaying(false);
@@ -282,6 +286,10 @@ export default function Assessment() {
         const itemResponse = {
             item_id: currentItem.item_id,
             pair_id: currentItem.pair_id,
+            item_category: currentItem.item_category || "trained",
+            subscale: currentItem.subscale,
+            difficulty_tier: currentItem.difficulty_tier,
+            is_transfer: Boolean(currentItem.is_transfer),
             zone_id: currentItem.zone_id,
             stage_id: currentItem.stage_id,
             modality: currentItem.modality,
@@ -291,26 +299,21 @@ export default function Assessment() {
             correct_answer: currentItem.correct_answer,
             is_correct: selectedAnswer === currentItem.correct_answer,
             response_time_ms: Math.max(0, Math.round(now - itemStartPerfRef.current)),
-            audio_replays_count: currentItem.modality === "audio_hvpt" ? audioPlayCount : 0,
+            audio_replays_count: currentItem.modality === "audio_hvpt" ? Math.max(0, audioPlayCount - 1) : 0,
             tab_blur_count: itemBlurCountRef.current,
             focus_lost_ms: itemFocusLostMsRef.current + extraBlurMs,
             orthographic_similarity_pct: currentItem.orthographic_similarity_pct
         };
 
-        const updatedResponses = [...responses, itemResponse];
+        const updatedResponses = [...responses.slice(0, currentIndex), itemResponse];
         setResponses(updatedResponses);
         setSelectedAnswer(null);
         setAudioPlayCount(0);
 
+        saveAssessmentDraft(user?.id, wave, { formId, assignedForm, startedAtIso, warmupCompleted: true, responses: updatedResponses });
         if (currentIndex + 1 >= items.length) {
             finalizeSubmission(updatedResponses);
         } else {
-            saveAssessmentDraft(user?.id, wave, {
-                formId,
-                assignedForm,
-                startedAtIso,
-                responses: updatedResponses
-            });
             setCurrentIndex((idx) => idx + 1);
         }
     };
@@ -321,6 +324,7 @@ export default function Assessment() {
             saveAssessmentDraft(user.id, wave, {
                 formId,
                 assignedForm,
+                warmupCompleted: !warmupActive,
                 startedAtIso,
                 responses
             });
@@ -339,7 +343,7 @@ export default function Assessment() {
         setExitConfirmOpen(true);
     };
 
-    if (!wave) {
+    if (!legacyAllowed || !wave) {
         return <Navigate to="/learn" replace />;
     }
 
@@ -377,17 +381,25 @@ export default function Assessment() {
 
                         <h1>Assessment Complete</h1>
                         <p className="assessment-summary-lead">
-                            Your response accuracy and timing telemetry have been recorded cleanly with zero mid-test answer leakage.
+                            Your answers are saved. Here is your accuracy and response speed for this check.
                         </p>
 
-                        <div className="assessment-summary-kpis">
+                        <div className="assessment-summary-kpis has-subscales">
                             <article className="assessment-kpi-box">
                                 <span>Raw Score</span>
                                 <strong>{completedAttempt.score} / {completedAttempt.max_score}</strong>
                             </article>
                             <article className="assessment-kpi-box">
-                                <span>Accuracy</span>
+                                <span>Overall Accuracy</span>
                                 <strong>{Number(completedAttempt.percentage).toFixed(1)}%</strong>
+                            </article>
+                            <article className="assessment-kpi-box" data-testid="summary-trained-pct">
+                                <span>Trained Curriculum</span>
+                                <strong>{completedAttempt.trained_pct !== null && completedAttempt.trained_pct !== undefined ? `${Number(completedAttempt.trained_pct).toFixed(1)}%` : "—"}</strong>
+                            </article>
+                            <article className="assessment-kpi-box" data-testid="summary-transfer-pct">
+                                <span>Held-Out Transfer</span>
+                                <strong>{completedAttempt.transfer_pct !== null && completedAttempt.transfer_pct !== undefined ? `${Number(completedAttempt.transfer_pct).toFixed(1)}%` : "—"}</strong>
                             </article>
                             <article className="assessment-kpi-box">
                                 <span>Mean Response Speed</span>
@@ -420,7 +432,7 @@ export default function Assessment() {
 
                         <p className="assessment-confidential-note">
                             <ShieldCheck size={15} aria-hidden="true" />
-                            <span>Individual item answer keys stay hidden to preserve parallel-form validity across follow-up assessments.</span>
+                            <span>Individual answer keys stay hidden while follow-up checks are pending.</span>
                         </p>
 
                         {submitError && <p className="assessment-inline-notice" role="status">{submitError}</p>}
@@ -446,7 +458,7 @@ export default function Assessment() {
                 <div className="assessment-status-card">
                     <Lock size={28} aria-hidden="true" className="assessment-lock-icon" />
                     <h1>{WAVE_LABELS[wave]} Locked</h1>
-                    <p>{waveState?.lockReason || "Complete the prerequisite curriculum milestone to unlock this assessment."}</p>
+                    <p>{submitError || waveState?.lockReason || "Complete the prerequisite curriculum milestone to unlock this assessment."}</p>
                     <div className="assessment-summary-actions">
                         <Link to="/learn" className="duo-button duo-button-primary">Return to Learning Map</Link>
                         <Link to="/profile" className="duo-button duo-button-secondary">View Profile</Link>
@@ -457,22 +469,24 @@ export default function Assessment() {
     }
 
     const totalItems = items.length;
-    const progressPct = Math.round(((currentIndex) / Math.max(1, totalItems)) * 100);
-    const isLastQuestion = currentIndex + 1 === totalItems;
+    const progressPct = warmupActive ? 0 : Math.round(((currentIndex) / Math.max(1, totalItems)) * 100);
+    const isLastQuestion = !warmupActive && currentIndex + 1 === totalItems;
+    const displayedCategoryLabel = warmupActive
+        ? "UI Warm-Up · Practice Control (Not Scored)"
+        : activeItem.item_category === "transfer"
+            ? ASSESSMENT_ITEM_CATEGORIES.transfer
+            : `${ASSESSMENT_ITEM_CATEGORIES.trained}${activeItem.zone_id ? ` · Zone ${activeItem.zone_id}` : ""}`;
 
     return (
         <div className="assessment-page" data-testid="assessment-runner" data-wave={wave} data-form={formId}>
             <header className="assessment-topbar">
                 <div className="assessment-topbar-meta">
                     <span className="assessment-wave-pill" data-testid="assessment-header-pill">
-                        {WAVE_LABELS[wave]} · Form {formId} · Question {currentIndex + 1} of {totalItems}
+                        {warmupActive
+                            ? `${WAVE_LABELS[wave]} · Form ${formId} · UI Warm-Up`
+                            : `${WAVE_LABELS[wave]} · Form ${formId} · Question ${currentIndex + 1} of ${totalItems}`}
                     </span>
-                    {settings?.timedModeEnabled && remainingTimedSec !== null && (
-                        <span className="assessment-timer-pill" role="timer" aria-label="Remaining assessment time">
-                            <Clock size={14} aria-hidden="true" />
-                            <span>{formatCountdown(remainingTimedSec)}</span>
-                        </span>
-                    )}
+
                 </div>
 
                 <div className="assessment-progress-track" role="progressbar" aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100} aria-label="Assessment progress">
@@ -491,17 +505,24 @@ export default function Assessment() {
             </header>
 
             <main className="assessment-main">
-                <article className="assessment-question-card" data-testid="assessment-question-card" data-modality={currentItem.modality}>
+                <article
+                    className={`assessment-question-card${warmupActive ? " is-warmup" : ""}`}
+                    data-testid={warmupActive ? "assessment-warmup-card" : "assessment-question-card"}
+                    data-modality={activeItem.modality}
+                    data-item-category={activeItem.item_category || "trained"}
+                >
                     <div className="assessment-card-tags">
-                        <span className="assessment-tag">{ASSESSMENT_MODALITY_LABELS[currentItem.modality]}</span>
-                        <span className="assessment-tag is-muted">Zone {currentItem.zone_id}</span>
-                        <span className="assessment-tag is-muted">Unassisted Check · No Mid-Test Hints</span>
+                        <span className="assessment-tag">{ASSESSMENT_MODALITY_LABELS[activeItem.modality]}</span>
+                        <span className={`assessment-tag${warmupActive ? " is-warmup-tag" : " is-muted"}`}>
+                            {displayedCategoryLabel}
+                        </span>
+                        {!warmupActive && <span className="assessment-tag is-muted">Unassisted Check · No Mid-Test Hints</span>}
                     </div>
 
-                    <h1 className="assessment-prompt" data-testid="assessment-prompt-text">{currentItem.prompt}</h1>
-                    {currentItem.subtitle && <p className="assessment-subtitle">{currentItem.subtitle}</p>}
+                    <h1 className="assessment-prompt" data-testid="assessment-prompt-text">{activeItem.prompt}</h1>
+                    {activeItem.subtitle && <p className="assessment-subtitle">{activeItem.subtitle}</p>}
 
-                    {currentItem.modality === "audio_hvpt" && (
+                    {activeItem.modality === "audio_hvpt" && (
                         <div className="assessment-audio-box">
                             <button
                                 type="button"
@@ -543,21 +564,25 @@ export default function Assessment() {
 
                     <div className="assessment-actions-row">
                         <span className="assessment-integrity-caption">
-                            No answer feedback or Hearts apply until completion.
+                            {warmupActive
+                                ? "Practice interface check only — this item does not count toward your score or response speed."
+                                : "Answers are reviewed after submission. No Hearts are used."}
                         </span>
                         <button
                             type="button"
                             className="duo-button duo-button-primary assessment-next-btn"
-                            data-testid="assessment-next-btn"
-                            disabled={selectedAnswer === null || submitting}
+                            data-testid={warmupActive ? "assessment-start-scored-btn" : "assessment-next-btn"}
+                            disabled={selectedAnswer === null || submitting || (!warmupActive && activeItem.modality === "audio_hvpt" && audioPlayCount === 0)}
                             onClick={handleAdvance}
                         >
                             <span>
-                                {submitting
-                                    ? "Submitting..."
-                                    : isLastQuestion
-                                        ? "Submit Assessment"
-                                        : "Next Question"}
+                                {warmupActive
+                                    ? `Begin ${totalItems}-Item Assessment`
+                                    : submitting
+                                        ? "Submitting..."
+                                        : isLastQuestion
+                                            ? "Submit Assessment"
+                                            : "Next Question"}
                             </span>
                             <ArrowRight size={16} />
                         </button>

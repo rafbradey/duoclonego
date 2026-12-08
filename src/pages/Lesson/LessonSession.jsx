@@ -25,7 +25,6 @@ import { getLessonById, isLevelUnlocked } from "../../services/lessonService.js"
 import { getMasteryLevelByUnitId } from "../../services/unitService.js";
 import { createSession, recordSessionAnswer, prepareSessionLesson, evaluateAnswer } from "../../services/lessonEngine.js";
 import { getCurrentUser, deductHeart, isShopUnlocked, SHOP_LOCK_TOOLTIP, classifyQuestionDriver, recordAnswerAnalytics, markLasaPairsSeen, markGuideSeen, isDailyReviewCompletedToday } from "../../services/userService.js";
-import { getAssessmentSettings, getUserAssessmentAttempts, shouldGateStage1ForPreTest } from "../../services/assessmentService.js";
 import { generatePracticeSession, recordQuestionOutcome } from "../../services/practiceService.js";
 import { playCorrectSound, playIncorrectSound, collectStageAudioUrls, preloadStageAudio, resolveStageVoiceKey, setSessionVoice } from "../../services/audioService.js";
 import { stopLegendaryBgm } from "../../services/bgmService.js";
@@ -325,16 +324,7 @@ function LessonSession() {
                         getCurrentUser()
                     ]);
                     if (isMounted) {
-                        if (lessonData && String(lessonData.id).replace(/^lesson_/, "level_") === "level_001") {
-                            const [cfg, attempts] = await Promise.all([
-                                getAssessmentSettings(),
-                                userData?.id ? getUserAssessmentAttempts(userData.id) : Promise.resolve([])
-                            ]);
-                            if (isMounted && shouldGateStage1ForPreTest(userData, attempts, cfg)) {
-                                navigate("/assessment/pre", { replace: true });
-                                return;
-                            }
-                        }
+                        // @deprecated Stage-1 Pre-Test redirect gate removed; formal assessments moved to external Paper / Google Docs.
                         if (lessonData && !isLevelUnlocked(lessonData, userData)) {
                             navigate("/learn", { replace: true });
                             return;

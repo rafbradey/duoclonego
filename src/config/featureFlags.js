@@ -23,8 +23,45 @@ export function isBetaEnabled() {
     return Boolean(env.DEV);
 }
 
+/**
+ * @deprecated Formal study assessments moved to external Paper / Google Docs
+ * (25-item Pre-Test, Immediate Post-Test, 1-Week Follow-Up Test, and 16-item PSSUQ).
+ * In production builds, `/assessment/*` routes redirect to `/learn` unless
+ * `?legacyAssessment=1` or `VITE_ENABLE_LEGACY_ASSESSMENTS="true"` is explicitly set.
+ */
+export function isLegacyAssessmentRouteAllowed(search = "") {
+    if (env.VITE_ENABLE_LEGACY_ASSESSMENTS === "true") return true;
+    if (env.VITE_ENABLE_LEGACY_ASSESSMENTS === "false") return false;
+    const rawSearch = search || (typeof window !== "undefined" ? window.location.search : "");
+    if (rawSearch) {
+        try {
+            const params = new URLSearchParams(rawSearch);
+            if (params.get("legacyAssessment") === "1") return true;
+        } catch {
+            // Ignore malformed query strings
+        }
+    }
+    return !env.PROD;
+}
+
+export function isLegacyAssessmentAdminDefaultOpen(search = "") {
+    const rawSearch = search || (typeof window !== "undefined" ? window.location.search : "");
+    if (rawSearch) {
+        try {
+            const params = new URLSearchParams(rawSearch);
+            if (params.get("legacyAssessment") === "1") return true;
+        } catch {
+            // Ignore malformed query strings
+        }
+    }
+    return false;
+}
+
 export const FEATURE_FLAGS = {
     get classZones() {
         return isBetaEnabled();
+    },
+    get legacyInAppAssessments() {
+        return isLegacyAssessmentRouteAllowed();
     }
 };

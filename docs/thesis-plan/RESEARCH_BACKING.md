@@ -4,6 +4,10 @@ Verified 2026-12-05 against publisher articles, PubMed/PMC and Crossref DOI meta
 
 ## Evidence and limits
 
+Public-preview implementation note (2026-12-09, revised): the Galaxy landing now includes an unscored interactive predniSONE / prednisoLONE comparison: selecting a name spotlights its capitalized suffix and displays a comparison cue. It does not grade answers, award XP, deduct Hearts, submit assessments or persist practice/SRS records. The hero still displays DOPamine / DOBUtamine; the new LASA/TML FAQ also shows hydrOXYzine / hydrALAZINE. The former illustrative Admin roster is removed. This educational content can create prior familiarity; formal participants should complete the external baseline first, record prior public-preview/FAQ exposure, and qualify/exclude affected observations according to the approved study plan. The earlier local portal's three-pair interactive preview remains historical exposure to record. UI motion, FAQ copy and successful software checks do not establish measured learning gains or clinical efficacy. The revised hero/intro/CTA copy uses practice and recognition-building language; those are training aims, not claims of demonstrated improvement or mastery.
+
+Public FAQ source check (2026-12-09): definitions and example pairs were checked against the [FDA Name Differentiation Project](https://www.fda.gov/drugs/medication-errors-related-cder-regulated-drug-products/fda-name-differentiation-project) and the existing [FDA/ISMP lists (2023)](https://www.ismp.org/system/files/resources/2023-01/ISMP_Tallman_Letters_012523_MS5087%20%282%29.pdf). FAQ copy describes selected capital letters as a visual cue, does not describe all ISMP-listed pairs as FDA-approved, and does not claim that TML prevents confirmation bias, guarantees error prevention or changes pronunciation. The ISMP document explicitly reports mixed evidence; institutional endorsement is not validation of LASA-Quest. System/mechanics descriptions are implementation statements, not measured efficacy claims.
+
 These publications inform design; none evaluates LASA-Quest, its two-pair budget, animated difference beam, four neural voices, or learning outcomes in this application. A passing cognitive-load script checks software constraints, not measured cognitive load or clinical efficacy.
 
 | Evidence | Supported interpretation | Application and limit |
@@ -58,3 +62,21 @@ Verified against HEAD `43a14ae` plus the audit fixes described in [CURRENT_TASK.
 ## Manuscript guidance
 
 Describe these as evidence-informed design decisions and proposed mechanisms. Report measured application outcomes only after an appropriate evaluation. Keep literature results, software audit counts, and study hypotheses separate. Do not claim the application prevents overload, proves speaker-independent transfer, or reproduces a published clinical error reduction.
+
+
+## Assessment protocol and literature update — fixed 48 hours (2026-12-07)
+
+The requested 12-item rapid probe and **fixed 48-hour (2-day) Post-to-follow-up interval** revise the supplied manuscript’s 25-item instrument and follow-up schedule. The first two Zones provide the eight trained items; four held-out items per form use eight pairs absent from shipped gameplay, Field Guide and Practice data. Pre/Post forms are disjoint. Optional follow-up repeats baseline form A or B. The recombined third form, countdown and mixed-wave reliability/inferential statistics were removed. See `ASSESSMENT_DESIGN.md` for exact protocol, scoring and export variables.
+
+The following 2020+ peer-reviewed publications support the rationale for delayed testing, retrieval-based training and a consistently scheduled short-term check. They **do not prescribe or validate an exact 48-hour LASA interval**, a twelve-item instrument or its duration:
+
+| Source | What it supports; limits |
+| --- | --- |
+| Radvansky, G. A., Doolen, A. C., Pettijohn, K. A., & Ritchey, M. (2022). A new look at memory retention and forgetting. *Journal of Experimental Psychology: Learning, Memory, and Cognition, 48*(11), 1698–1723. https://doi.org/10.1037/xlm0001110 | Retention changes across time scales, motivating an explicit measurement interval. A two-day check is a short-term follow-up design choice, not proof of durable learning. |
+| Brodt, S., Inostroza, M., Niethard, N., & Born, J. (2023). Sleep—A brain-state serving systems memory consolidation. *Neuron, 111*(7), 1050–1075. https://doi.org/10.1016/j.neuron.2023.03.005 | Sleep-related consolidation motivates allowing intervening nights. The app does not measure sleep or neural consolidation. |
+| Latimier, A., Peyre, H., & Ramus, F. (2021; online 2020). A meta-analytic review of the benefit of spacing out retrieval practice episodes on retention. *Educational Psychology Review, 33*, 959–987. https://doi.org/10.1007/s10648-020-09572-8 | Supports spaced retrieval rather than a specific assessment interval. Keep training effects separate from repeated-test effects. |
+| Yang, C., Luo, L., Vadillo, M. A., Yu, R., & Shanks, D. R. (2021). Testing (quizzing) boosts classroom learning: A systematic and meta-analytic review. *Psychological Bulletin, 147*(4), 399–435. https://doi.org/10.1037/bul0000309 | Retrieval testing can itself change learning. Disjoint forms and no mid-test feedback reduce some contamination routes, but do not prove unbiased transfer. |
+
+Use exactly 48 elapsed hours as the eligibility threshold, anchored to Post completion. Actual later submissions retain their observed timestamps and should be reported as late; a fixed threshold is not an assurance of exact participant attendance. No variable two-to-three-day window is implemented. Short probe duration is a usability target requiring pilot evidence, not a claim established by these sources.
+
+Official spellings remain pinned to the [FDA and ISMP lists, January 2023](https://www.ismp.org/system/files/resources/2023-01/ISMP_Tallman_Letters_012523_MS5087%20(2).pdf). ISMP Table 2 is voluntary guidance, not an FDA-approved list of all names. Static audits, synthetic statistics and browser checks verify software only; they do not establish form equivalence, unbiased generalization, cognitive-load reduction, clinical safety or efficacy. Prior knowledge, historical custom-deck exposure and repeat assessment exposure remain possible. All empirical bibliography entries in this document are published in 2020 or later; a DOI containing an earlier year is not the publication year.
