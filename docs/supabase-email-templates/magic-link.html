@@ -1,0 +1,70 @@
+<!-- Supabase Auth Template: Magic Link -->
+<!-- Suggested Subject: Your LASA-Quest sign-in link -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign in to LASA-Quest</title>
+</head>
+<body style="margin:0;padding:0;background-color:#0b1220;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#f8fafc;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#0b1220;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#131f33;border:2px solid #263854;border-radius:22px;overflow:hidden;">
+          <tr>
+            <td align="center" style="background:linear-gradient(135deg,#132a46 0%,#0f3d3e 100%);padding:28px 24px 22px;border-bottom:2px solid #263854;">
+              <div style="display:inline-block;padding:6px 14px;border-radius:999px;background-color:#0f2b3a;border:1px solid #2dd4bf;color:#5eead4;font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:12px;">
+                LASA-QUEST · INSTANT SIGN-IN
+              </div>
+              <h1 style="margin:0;font-size:25px;line-height:1.2;font-weight:900;color:#ffffff;letter-spacing:-0.02em;">
+                Your Magic Sign-In Link
+              </h1>
+              <p style="margin:8px 0 0;font-size:14px;line-height:1.5;color:#cbd5e1;">
+                Tap below to jump straight back into your LASA-Quest learning map.
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:28px 28px 24px;">
+              <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#cbd5e1;">
+                Use this one-time link to sign in to <strong style="color:#ffffff;">LASA-Quest</strong> without entering your password:
+              </p>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px;">
+                <tr>
+                  <td align="center">
+                    <a href="{{ .ConfirmationURL }}" target="_blank" rel="noopener noreferrer"
+                       style="display:inline-block;padding:15px 32px;background-color:#22c55e;border-bottom:4px solid #15803d;border-radius:14px;color:#052e16;font-size:15px;font-weight:900;letter-spacing:0.05em;text-transform:uppercase;text-decoration:none;">
+                      Sign In to LASA-Quest
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 8px;font-size:12px;line-height:1.5;color:#94a3b8;">
+                Button not working? Copy and paste this link into your browser:
+              </p>
+              <p style="margin:0;font-size:12px;line-height:1.5;word-break:break-all;color:#5eead4;">
+                <a href="{{ .ConfirmationURL }}" style="color:#5eead4;text-decoration:underline;">{{ .ConfirmationURL }}</a>
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:16px 28px 22px;border-top:1px solid #22324d;text-align:center;">
+              <p style="margin:0 0 4px;font-size:12px;color:#94a3b8;">
+                If you didn&apos;t request this sign-in link, you can safely ignore this email.
+              </p>
+              <p style="margin:0;font-size:11px;color:#64748b;">
+                LASA-Quest · Gamified Look-Alike &amp; Sound-Alike Medication Name Recognition
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

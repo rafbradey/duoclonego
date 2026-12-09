@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, CirclePlay, Flame, Globe, Heart, RotateCcw, Search, Smartphone } from "lucide-react";
 import { PILLY_PORTRAITS } from "../../config/pillyAssets.js";
 import { PHARMACY_ZONES } from "../../data/pharmacyZones.js";
 import { getZoneBackdropAsset } from "../../config/zoneAssets.js";
 import TallManText from "../../components/TallManText/TallManText.jsx";
 import CosmicBackdrop from "../../components/CosmicBackdrop/CosmicBackdrop.jsx";
+import { useAuth, AUTH_STATUS } from "../../context/AuthContext.jsx";
+import { IS_DEMO_MODE } from "../../services/supabaseClient.js";
 import "./Home.css";
 
 const FEATURES = [
@@ -143,12 +145,43 @@ function FrequentlyAskedQuestions() {
 }
 
 export default function Home() {
+    const navigate = useNavigate();
+    const location = useLocation();
+    const { status, isDeactivated, isPasswordRecovery } = useAuth();
     const pageRef = useRef(null);
     const railRef = useRef(null);
     const scrollTimer = useRef(null);
     const [activeZone, setActiveZone] = useState(0);
 
+    const authRedirectTarget = (() => {
+        const searchParams = new URLSearchParams(location.search || "");
+        const hashParams = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+        const callbackType = searchParams.get("type") || hashParams.get("type") || "";
+        const hasAuthCallback = Boolean(
+            searchParams.get("code")
+            || searchParams.get("token_hash")
+            || hashParams.get("access_token")
+            || searchParams.get("error")
+            || hashParams.get("error")
+            || callbackType
+        );
+        if (hasAuthCallback) {
+            const targetPath = callbackType === "recovery" ? "/reset-password" : "/auth/confirm";
+            return `${targetPath}${location.search || ""}${location.hash || ""}`;
+        }
+        if (!IS_DEMO_MODE && isPasswordRecovery) return "/reset-password";
+        if (!IS_DEMO_MODE && !isDeactivated && status === AUTH_STATUS.AUTHENTICATED) return "/learn";
+        return null;
+    })();
+
     useEffect(() => {
+        if (authRedirectTarget) {
+            navigate(authRedirectTarget, { replace: true });
+        }
+    }, [authRedirectTarget, navigate]);
+
+    useEffect(() => {
+        if (authRedirectTarget || !pageRef.current) return undefined;
         const media = window.matchMedia("(prefers-reduced-motion: reduce)");
         const elements = pageRef.current.querySelectorAll("[data-reveal]");
         const ambientElements = pageRef.current.querySelectorAll("[data-ambient]");
@@ -169,7 +202,9 @@ export default function Home() {
         const onChange = () => { if (media.matches) { observer?.disconnect(); revealAll(); } };
         media.addEventListener("change", onChange);
         return () => { observer?.disconnect(); ambientObserver?.disconnect(); media.removeEventListener("change", onChange); window.clearTimeout(scrollTimer.current); };
-    }, []);
+    }, [authRedirectTarget]);
+
+    if (authRedirectTarget) return null;
 
     const selectZone = index => {
         setActiveZone(index);

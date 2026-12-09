@@ -27,6 +27,7 @@ import { getUserBadges } from "../../services/badgeService.js";
 import { allUnits, allLevels } from "../../data/levels/index.js";
 import { getUnitMasteryStatus } from "../../services/lessonService.js";
 import { saveLearnerClassCode } from "../../services/assessmentService.js";
+import { FEATURE_FLAGS } from "../../config/featureFlags.js";
 import "./Profile.css";
 
 function BadgeIcon({ iconName, size = 22 }) {
@@ -95,6 +96,7 @@ function Profile() {
     const [roleError, setRoleError] = useState("");
     const [classCodeDraft, setClassCodeDraft] = useState(null);
     const [classCodeSavedMsg, setClassCodeSavedMsg] = useState("");
+    const [settingsOpen, setSettingsOpen] = useState(false);
     const effectiveClassCodeInput = classCodeDraft !== null ? classCodeDraft : (user?.class_code || "");
 
     useEffect(() => {
@@ -298,24 +300,6 @@ function Profile() {
 
                     {!mobileViewport && summaryStats}
                     <div className="profile-top-actions">
-                        <button
-                            type="button"
-                            className="duo-button duo-button-secondary profile-action-btn"
-                            onClick={() => {
-                                playNavTapSound();
-                                settingsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                                settingsRef.current?.focus({ preventScroll: true });
-                            }}
-                        >
-                            <Settings size={15} aria-hidden="true" />
-                            <span>Profile Settings</span>
-                        </button>
-                        {workspaceRole === "admin" && (
-                            <Link className="duo-button duo-button-secondary profile-action-btn" to="/admin">
-                                <span>Admin Workshop</span>
-                                <ArrowRight size={15} />
-                            </Link>
-                        )}
                         {!IS_DEMO_MODE && (
                             user.is_cloud ? (
                                 <button
@@ -360,6 +344,31 @@ function Profile() {
                     </small>
                 </div>
                 {mobileViewport && summaryStats}
+            </section>
+
+            {/* Quick Account & Admin Actions Bar (kept outside Profile Hero to prevent crowding) */}
+            <section className="profile-utilities-bar" aria-label="Account and workspace shortcuts">
+                <button
+                    type="button"
+                    className="duo-button duo-button-secondary profile-utility-btn"
+                    onClick={() => {
+                        playNavTapSound();
+                        setSettingsOpen(true);
+                        requestAnimationFrame(() => {
+                            settingsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            settingsRef.current?.focus({ preventScroll: true });
+                        });
+                    }}
+                >
+                    <Settings size={15} aria-hidden="true" />
+                    <span>Profile Settings</span>
+                </button>
+                {workspaceRole === "admin" && (
+                    <Link className="duo-button duo-button-secondary profile-utility-btn" to="/admin">
+                        <span>Admin Workshop</span>
+                        <ArrowRight size={15} aria-hidden="true" />
+                    </Link>
+                )}
             </section>
 
             {/* Interactive LASA Drug Pairs Card */}
@@ -526,49 +535,57 @@ function Profile() {
                 </div>
             </details>
 
-            {/* Profile Settings: Personal Info + Password & Security */}
-            <ProfileSettingsPanel ref={settingsRef} user={user} authUser={authUser} />
+            {/* Profile Settings Dropdown: Personal Info + Password & Security */}
+            <ProfileSettingsPanel
+                ref={settingsRef}
+                user={user}
+                authUser={authUser}
+                isOpen={settingsOpen}
+                onToggleOpen={setSettingsOpen}
+            />
 
-            {/* Cohort / Class Code Tagging (In-app Pre/Post/Retention assessment cards deprecated; moved to Paper / Google Docs) */}
-            <section className="profile-section-block duo-card" data-testid="profile-cohort-card" aria-labelledby="profile-cohort-title">
-                <div className="profile-section-header">
-                    <div className="profile-section-title-wrap">
-                        <AppIcon name="overview" size={20} className="srs-header-icon" />
-                        <div>
-                            <h2 id="profile-cohort-title" className="heading-md">Cohort / Class Code</h2>
-                            <p className="body-text-muted profile-section-subtitle">
-                                Optional tag used by your instructor to group your in-app learning activity.
-                            </p>
+            {/* Cohort / Class Code Tagging (Beta/Local only — hidden in deployed production builds while preserving full backend/analytics logic) */}
+            {FEATURE_FLAGS.cohortCode && (
+                <section className="profile-section-block duo-card" data-testid="profile-cohort-card" aria-labelledby="profile-cohort-title">
+                    <div className="profile-section-header">
+                        <div className="profile-section-title-wrap">
+                            <AppIcon name="overview" size={20} className="srs-header-icon" />
+                            <div>
+                                <h2 id="profile-cohort-title" className="heading-md">Cohort / Class Code</h2>
+                                <p className="body-text-muted profile-section-subtitle">
+                                    Optional tag used by your instructor to group your in-app learning activity.
+                                </p>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <form
-                    className="profile-cohort-form"
-                    onSubmit={async (event) => {
-                        event.preventDefault();
-                        const res = await saveLearnerClassCode(user, effectiveClassCodeInput);
-                        if (res.ok) {
-                            setClassCodeDraft(null);
-                            setClassCodeSavedMsg(res.classCode ? `Saved cohort code ${res.classCode}` : "Cleared cohort code");
-                            setTimeout(() => setClassCodeSavedMsg(""), 3000);
-                        }
-                    }}
-                >
-                    <label>
-                        <span>Cohort / Class Code (Optional)</span>
-                        <input
-                            type="text"
-                            maxLength={24}
-                            placeholder="e.g. PHARM-2A"
-                            value={effectiveClassCodeInput}
-                            onChange={(e) => setClassCodeDraft(e.target.value)}
-                        />
-                    </label>
-                    <button type="submit" className="duo-button duo-button-secondary">Save Cohort Code</button>
-                    {classCodeSavedMsg && <span className="profile-cohort-saved" role="status">{classCodeSavedMsg}</span>}
-                </form>
-            </section>
+                    <form
+                        className="profile-cohort-form"
+                        onSubmit={async (event) => {
+                            event.preventDefault();
+                            const res = await saveLearnerClassCode(user, effectiveClassCodeInput);
+                            if (res.ok) {
+                                setClassCodeDraft(null);
+                                setClassCodeSavedMsg(res.classCode ? `Saved cohort code ${res.classCode}` : "Cleared cohort code");
+                                setTimeout(() => setClassCodeSavedMsg(""), 3000);
+                            }
+                        }}
+                    >
+                        <label>
+                            <span>Cohort / Class Code (Optional)</span>
+                            <input
+                                type="text"
+                                maxLength={24}
+                                placeholder="e.g. PHARM-2A"
+                                value={effectiveClassCodeInput}
+                                onChange={(e) => setClassCodeDraft(e.target.value)}
+                            />
+                        </label>
+                        <button type="submit" className="duo-button duo-button-secondary">Save Cohort Code</button>
+                        {classCodeSavedMsg && <span className="profile-cohort-saved" role="status">{classCodeSavedMsg}</span>}
+                    </form>
+                </section>
+            )}
 
             {/* Audio & Sound Mixer */}
             <section className="profile-section-block profile-audio-mixer-card" data-testid="profile-audio-mixer" aria-label="Audio and Sound Mixer">

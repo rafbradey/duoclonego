@@ -1587,9 +1587,43 @@
     }
 }
 
-/* Profile Settings Panel (100% Semantic Theme Tokens) */
+/* Account & Workspace Shortcuts Strip (below Profile Hero) */
+.profile-utilities-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.profile-utility-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 42px;
+    padding: 0.5rem 1.05rem;
+    font-size: 0.82rem;
+    text-decoration: none;
+}
+
+/* Profile Settings Dropdown Panel (100% Semantic Theme Tokens) */
 .profile-settings-card {
     scroll-margin-top: 1.5rem;
+}
+
+.profile-settings-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+}
+
+.profile-settings-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.75rem;
 }
 
 .profile-settings-card:focus {
@@ -1922,6 +1956,14 @@
 }
 
 @media (max-width: 768px) {
+    .profile-utilities-bar {
+        justify-content: stretch;
+    }
+
+    .profile-utility-btn {
+        flex: 1 1 160px;
+    }
+
     .profile-settings-grid {
         grid-template-columns: minmax(0, 1fr);
     }

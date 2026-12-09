@@ -51,6 +51,7 @@ export default function AuthConfirm() {
     const [resendNotice, setResendNotice] = useState("");
     const [resendError, setResendError] = useState("");
     const [hasLiveSession, setHasLiveSession] = useState(false);
+    const [redirectSeconds, setRedirectSeconds] = useState(3);
 
     useEffect(() => {
         let active = true;
@@ -145,6 +146,20 @@ export default function AuthConfirm() {
 
     const resolvedSessionReady = hasLiveSession || authStatus === AUTH_STATUS.AUTHENTICATED;
     const displayEmail = verifiedEmail || authUser?.email || resendEmail;
+
+    useEffect(() => {
+        if (viewState !== "confirmed" || !resolvedSessionReady) return undefined;
+        const interval = window.setInterval(() => {
+            setRedirectSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+        }, 1000);
+        const timer = window.setTimeout(() => {
+            navigate("/learn", { replace: true });
+        }, 3000);
+        return () => {
+            window.clearInterval(interval);
+            window.clearTimeout(timer);
+        };
+    }, [viewState, resolvedSessionReady, navigate]);
 
     const handleResend = async (e) => {
         e?.preventDefault?.();
@@ -250,6 +265,11 @@ export default function AuthConfirm() {
                                 <span>{resolvedSessionReady ? "ENTER PHARMACY MAP" : "CONTINUE TO SIGN IN"}</span>
                                 <ArrowRight size={18} />
                             </button>
+                            {resolvedSessionReady && (
+                                <p className="login-subtitle" role="status">
+                                    Redirecting you to your learning map in {redirectSeconds}s…
+                                </p>
+                            )}
                             {!resolvedSessionReady && (
                                 <Link to="/learn" className="auth-confirm-secondary-link">
                                     Go to Learning Map
@@ -305,7 +325,7 @@ export default function AuthConfirm() {
                     )}
 
                     <p className="login-footer-info">
-                        Didn&apos;t see the message? Check your Spam or Promotions folder for an email from Supabase Auth.
+                        Didn&apos;t see the message? Check your Spam or Promotions folder for an email from LASA-Quest (noreply@mail.lasa.quest).
                     </p>
                 </section>
             </main>

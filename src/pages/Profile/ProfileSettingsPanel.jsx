@@ -3,6 +3,7 @@ import {
     AlertCircle,
     Calendar,
     Check,
+    ChevronDown,
     Eye,
     EyeOff,
     KeyRound,
@@ -107,7 +108,10 @@ function PasswordInputField({
     );
 }
 
-const ProfileSettingsPanel = forwardRef(function ProfileSettingsPanel({ user, authUser }, ref) {
+const ProfileSettingsPanel = forwardRef(function ProfileSettingsPanel(
+    { user, authUser, isOpen = false, onToggleOpen },
+    ref
+) {
     const baseId = useId();
     const [activeTab, setActiveTab] = useState("personal");
     const maxBirthday = getLocalTodayDate();
@@ -361,67 +365,72 @@ const ProfileSettingsPanel = forwardRef(function ProfileSettingsPanel({ user, au
     const securityTabId = `${baseId}-tab-security`;
 
     return (
-        <section
+        <details
             ref={ref}
             id="profile-settings"
             tabIndex={-1}
-            className="profile-section-block duo-card profile-settings-card"
+            open={isOpen}
+            onToggle={(event) => {
+                onToggleOpen?.(event.currentTarget.open);
+            }}
+            className="profile-expandable-card duo-card profile-settings-card"
             data-testid="profile-settings-panel"
-            aria-labelledby="profile-settings-title"
         >
-            <div className="profile-section-header profile-settings-header">
-                <div className="profile-section-title-wrap">
+            <summary className="profile-expandable-summary">
+                <div className="profile-expandable-title">
                     <span className="profile-settings-icon-badge" aria-hidden="true">
-                        <Settings size={20} />
+                        <Settings size={18} />
                     </span>
                     <div>
-                        <h2 id="profile-settings-title" className="heading-md">Profile Settings</h2>
-                        <p className="body-text-muted profile-section-subtitle">
-                            Update your personal details, username, birthdate, and account password.
-                        </p>
+                        <h2 id="profile-settings-title">Profile Settings</h2>
+                        <p>Tap to update your name, username, birthdate, or password</p>
+                    </div>
+                </div>
+                <ChevronDown size={18} className="profile-expandable-chevron" aria-hidden="true" />
+            </summary>
+
+            <div className="profile-expandable-body profile-settings-body">
+                <div className="profile-settings-toolbar">
+                    <div className="profile-settings-tabs" role="tablist" aria-label="Profile settings sections">
+                        <button
+                            id={personalTabId}
+                            type="button"
+                            role="tab"
+                            aria-selected={activeTab === "personal"}
+                            aria-controls={personalPanelId}
+                            className={`profile-settings-tab${activeTab === "personal" ? " is-active" : ""}`}
+                            onClick={() => switchTab("personal")}
+                        >
+                            <UserRound size={15} aria-hidden="true" />
+                            <span>Personal Info</span>
+                        </button>
+                        <button
+                            id={securityTabId}
+                            type="button"
+                            role="tab"
+                            aria-selected={activeTab === "security"}
+                            aria-controls={securityPanelId}
+                            className={`profile-settings-tab${activeTab === "security" ? " is-active" : ""}`}
+                            onClick={() => switchTab("security")}
+                        >
+                            <KeyRound size={15} aria-hidden="true" />
+                            <span>Password &amp; Security</span>
+                        </button>
                     </div>
                 </div>
 
-                <div className="profile-settings-tabs" role="tablist" aria-label="Profile settings sections">
-                    <button
-                        id={personalTabId}
-                        type="button"
-                        role="tab"
-                        aria-selected={activeTab === "personal"}
-                        aria-controls={personalPanelId}
-                        className={`profile-settings-tab${activeTab === "personal" ? " is-active" : ""}`}
-                        onClick={() => switchTab("personal")}
-                    >
-                        <UserRound size={15} aria-hidden="true" />
-                        <span>Personal Info</span>
-                    </button>
-                    <button
-                        id={securityTabId}
-                        type="button"
-                        role="tab"
-                        aria-selected={activeTab === "security"}
-                        aria-controls={securityPanelId}
-                        className={`profile-settings-tab${activeTab === "security" ? " is-active" : ""}`}
-                        onClick={() => switchTab("security")}
-                    >
-                        <KeyRound size={15} aria-hidden="true" />
-                        <span>Password &amp; Security</span>
-                    </button>
+                {/* Account Identity Bar */}
+                <div className="profile-settings-account-bar">
+                    <div className="profile-settings-email-group">
+                        <Mail size={15} aria-hidden="true" />
+                        <span className="profile-settings-email-label">Account Email</span>
+                        <strong className="profile-settings-email-value">{accountEmail || "Not set"}</strong>
+                    </div>
+                    <span className="profile-settings-provider-pill">
+                        <ShieldCheck size={13} aria-hidden="true" />
+                        <span>{providerLabel}</span>
+                    </span>
                 </div>
-            </div>
-
-            {/* Account Identity Bar */}
-            <div className="profile-settings-account-bar">
-                <div className="profile-settings-email-group">
-                    <Mail size={15} aria-hidden="true" />
-                    <span className="profile-settings-email-label">Account Email</span>
-                    <strong className="profile-settings-email-value">{accountEmail || "Not set"}</strong>
-                </div>
-                <span className="profile-settings-provider-pill">
-                    <ShieldCheck size={13} aria-hidden="true" />
-                    <span>{providerLabel}</span>
-                </span>
-            </div>
 
             {/* TAB 1: Personal Info */}
             {activeTab === "personal" && (
@@ -831,7 +840,8 @@ const ProfileSettingsPanel = forwardRef(function ProfileSettingsPanel({ user, au
                     </div>
                 </div>
             )}
-        </section>
+            </div>
+        </details>
     );
 });
 

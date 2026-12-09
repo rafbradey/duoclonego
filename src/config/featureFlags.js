@@ -61,6 +61,9 @@ export const FEATURE_FLAGS = {
     get classZones() {
         return isBetaEnabled();
     },
+    get cohortCode() {
+        return isBetaEnabled();
+    },
     get legacyInAppAssessments() {
         return isLegacyAssessmentRouteAllowed();
     }
