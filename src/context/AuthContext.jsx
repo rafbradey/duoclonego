@@ -14,6 +14,7 @@ export function AuthProvider({ children }) {
     const [status, setStatus] = useState(AUTH_STATUS.INITIALIZING);
     const [authUser, setAuthUser] = useState(null);
     const [profile, setProfile] = useState(null);
+    const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
     useEffect(() => {
         let mounted = true, generation = 0;
         const refresh = async session => {
@@ -22,10 +23,29 @@ export function AuthProvider({ children }) {
                 let next = await getCurrentUser();
                 if (isSupabaseConfigured) {
                     if (!session?.user) { if (mounted && token === generation) { setAuthUser(null); setProfile(null); setStatus(AUTH_STATUS.UNAUTHENTICATED); } return; }
-                    const { data, error } = await supabase.from("profiles").select("id, role, is_active, display_name, username, email").eq("id", session.user.id).maybeSingle();
+                    let { data, error } = await supabase
+                        .from("profiles")
+                        .select("id, role, is_active, display_name, username, email, first_name, last_name, birthday")
+                        .eq("id", session.user.id)
+                        .maybeSingle();
+                    if (error && (["42703", "PGRST204"].includes(error.code) || /column|schema cache/i.test(error.message || ""))) {
+                        const fallback = await supabase
+                            .from("profiles")
+                            .select("id, role, is_active, display_name, username, email")
+                            .eq("id", session.user.id)
+                            .maybeSingle();
+                        data = fallback.data;
+                        error = fallback.error;
+                    }
                     if (error || !data) throw error || new Error("Account profile unavailable.");
                     if (!mounted || token !== generation) return;
-                    next = setUserProfileCache(data);
+                    const meta = session.user.user_metadata || {};
+                    next = setUserProfileCache({
+                        ...data,
+                        first_name: data.first_name ?? meta.first_name ?? null,
+                        last_name: data.last_name ?? meta.last_name ?? null,
+                        birthday: data.birthday ?? meta.birthday ?? null
+                    });
                 } else {
                     const account = findDemoAccountByEmail(next?.email);
                     if (account && (next.role !== account.role || next.is_active !== account.is_active)) next = setUserProfileCache({ role: account.role, is_active: account.is_active });
@@ -41,7 +61,13 @@ export function AuthProvider({ children }) {
         };
         discover();
         let timer;
-        const subscription = isSupabaseConfigured ? supabase.auth.onAuthStateChange((_event, session) => { if (!session?.user) setAdminZonePreviewEnabled(false); clearTimeout(timer); timer = setTimeout(() => refresh(session), 0); }).data.subscription : null;
+        const subscription = isSupabaseConfigured ? supabase.auth.onAuthStateChange((event, session) => {
+            if (event === "PASSWORD_RECOVERY" && mounted) setIsPasswordRecovery(true);
+            if (event === "SIGNED_OUT" && mounted) setIsPasswordRecovery(false);
+            if (!session?.user) setAdminZonePreviewEnabled(false);
+            clearTimeout(timer);
+            timer = setTimeout(() => refresh(session), 0);
+        }).data.subscription : null;
         const userUpdated = event => { if (mounted) setProfile(event.detail?.user || null); };
         const directoryUpdated = () => discover();
         const storageUpdated = event => { if (event.key === "lasa_quest_admin_accounts_v1") discover(); };
@@ -66,7 +92,7 @@ export function AuthProvider({ children }) {
         setAuthUser(null); setProfile(IS_DEMO_MODE ? await getCurrentUser() : null);
         setStatus(IS_DEMO_MODE ? AUTH_STATUS.AUTHENTICATED : AUTH_STATUS.UNAUTHENTICATED);
     };
-    const value = { status, isLoading: status === AUTH_STATUS.INITIALIZING, isAuthenticated: status === AUTH_STATUS.AUTHENTICATED, isDeactivated: Boolean(profile && profile.is_active === false), isDemoMode: IS_DEMO_MODE, authUser, profile, user: profile, signIn: params => authenticate(apiSignIn, params), signUp: params => authenticate(apiSignUp, params), signOut };
+    const value = { status, isLoading: status === AUTH_STATUS.INITIALIZING, isAuthenticated: status === AUTH_STATUS.AUTHENTICATED, isDeactivated: Boolean(profile && profile.is_active === false), isDemoMode: IS_DEMO_MODE, isPasswordRecovery, clearPasswordRecovery: () => setIsPasswordRecovery(false), authUser, profile, user: profile, signIn: params => authenticate(apiSignIn, params), signUp: params => authenticate(apiSignUp, params), signOut };
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 export function useAuth() {

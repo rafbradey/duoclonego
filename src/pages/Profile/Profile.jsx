@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { createPortal } from "react-dom";
-import { ArrowRight, ChevronDown, Info, LogIn, LogOut, RotateCcw } from "lucide-react";
+import { ArrowRight, ChevronDown, Info, LogIn, LogOut, RotateCcw, Settings } from "lucide-react";
 import AppIcon from "../../components/icons/AppIcon.jsx";
 import UserAvatar from "../../components/UserAvatar/UserAvatar.jsx";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
 import LearningAnalytics from "./LearningAnalytics.jsx";
 import MasteredPairsModal from "./MasteredPairsModal.jsx";
+import ProfileSettingsPanel from "./ProfileSettingsPanel.jsx";
 import AudioMixerControls from "../../components/AudioMixer/AudioMixerControls.jsx";
 import { playNavTapSound } from "../../utils/uiSfx.js";
 import { getLevelProgress } from "../../services/levelingService.js";
@@ -83,8 +84,9 @@ function ProfileInfoTip({ id, label, text, openTipId, setOpenTipId }) {
 
 function Profile() {
     const guideModalOpen = useGuideModalOpen();
-    const { user, signOut } = useAuth();
+    const { user, authUser, signOut } = useAuth();
     const containerRef = useRef(null);
+    const settingsRef = useRef(null);
 
     const [mobileViewport, setMobileViewport] = useState(() => typeof window !== "undefined" && Boolean(window.matchMedia?.("(max-width: 768px)").matches));
     const [openTipId, setOpenTipId] = useState(null);
@@ -296,6 +298,18 @@ function Profile() {
 
                     {!mobileViewport && summaryStats}
                     <div className="profile-top-actions">
+                        <button
+                            type="button"
+                            className="duo-button duo-button-secondary profile-action-btn"
+                            onClick={() => {
+                                playNavTapSound();
+                                settingsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                                settingsRef.current?.focus({ preventScroll: true });
+                            }}
+                        >
+                            <Settings size={15} aria-hidden="true" />
+                            <span>Profile Settings</span>
+                        </button>
                         {workspaceRole === "admin" && (
                             <Link className="duo-button duo-button-secondary profile-action-btn" to="/admin">
                                 <span>Admin Workshop</span>
@@ -511,6 +525,9 @@ function Profile() {
                     </div>
                 </div>
             </details>
+
+            {/* Profile Settings: Personal Info + Password & Security */}
+            <ProfileSettingsPanel ref={settingsRef} user={user} authUser={authUser} />
 
             {/* Cohort / Class Code Tagging (In-app Pre/Post/Retention assessment cards deprecated; moved to Paper / Google Docs) */}
             <section className="profile-section-block duo-card" data-testid="profile-cohort-card" aria-labelledby="profile-cohort-title">

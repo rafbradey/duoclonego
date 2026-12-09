@@ -2,6 +2,7 @@ import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
 import { findDemoAccountByEmail, listAccounts, requestPasswordReset } from "./accountService.js";
 import { setAdminZonePreviewEnabled } from "./adminPreviewService.js";
 import { getLocalTodayDate } from "./streakService.js";
+import { validatePasswordChange } from "./profileValidation.js";
 
 const failed = error => ({ user: null, session: null, error: error instanceof Error ? error : new Error(error?.message || "Could not sign in. Please try again.") });
 const paused = () => failed(new Error("This account has been deactivated by an Admin. Contact an administrator to reactivate it."));
@@ -145,6 +146,18 @@ export async function resendConfirmationEmail(email) {
         return error ? { ok: false, error: error.message } : { ok: true, error: null, message: `Confirmation link resent to ${cleanEmail}.` };
     } catch (error) { return { ok: false, error: error.message }; }
 }
+export function hasPasswordProvider(authUser) {
+    if (!authUser) return true;
+    const providers = Array.isArray(authUser?.app_metadata?.providers)
+        ? authUser.app_metadata.providers
+        : [];
+    const identityProviders = Array.isArray(authUser?.identities)
+        ? authUser.identities.map((id) => id?.provider).filter(Boolean)
+        : [];
+    const all = [...providers, ...identityProviders];
+    if (all.length === 0) return true;
+    return all.includes("email");
+}
 export async function sendPasswordResetEmail(email) {
     const cleanEmail = (email || "").trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return { ok: false, error: "Enter a valid email address." };
@@ -153,9 +166,64 @@ export async function sendPasswordResetEmail(email) {
         return account ? requestPasswordReset(cleanEmail) : { ok: true, demo: true, error: null, message: "Demo Mode: no email is sent; known accounts record a reset request locally." };
     }
     try {
-        const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, { redirectTo: typeof window !== "undefined" ? `${window.location.origin}/login` : undefined });
+        const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+            redirectTo: typeof window !== "undefined" ? `${window.location.origin}/reset-password` : undefined
+        });
         return error ? { ok: false, error: error.message } : { ok: true, error: null };
     } catch (error) { return { ok: false, error: error.message }; }
+}
+export async function changePassword({ email, currentPassword = "", newPassword = "", confirmPassword = "", requireCurrentPassword = true }) {
+    const check = validatePasswordChange({ currentPassword, newPassword, confirmPassword, requireCurrentPassword });
+    if (!check.valid) {
+        return { ok: false, errors: check.errors, error: Object.values(check.errors)[0] };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+        return { ok: true, demo: true, error: null, message: "Password updated locally (Demo Mode)." };
+    }
+    try {
+        if (requireCurrentPassword) {
+            const cleanEmail = (email || "").trim().toLowerCase();
+            if (!cleanEmail) return { ok: false, error: "Account email unavailable. Please sign in again." };
+            const { error: verifyError } = await supabase.auth.signInWithPassword({
+                email: cleanEmail,
+                password: currentPassword
+            });
+            if (verifyError) {
+                return {
+                    ok: false,
+                    errors: { currentPassword: "Current password is incorrect." },
+                    error: "Current password is incorrect."
+                };
+            }
+        }
+        const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+        if (updateError) {
+            return { ok: false, error: updateError.message || "Could not update your password." };
+        }
+        return { ok: true, error: null, message: "Your password has been updated." };
+    } catch (error) {
+        return { ok: false, error: error?.message || "Could not update your password." };
+    }
+}
+export async function completePasswordRecovery({ newPassword = "", confirmPassword = "" }) {
+    const check = validatePasswordChange({
+        newPassword,
+        confirmPassword,
+        requireCurrentPassword: false
+    });
+    if (!check.valid) {
+        return { ok: false, errors: check.errors, error: Object.values(check.errors)[0] };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+        return { ok: true, demo: true, error: null, message: "Password reset completed locally (Demo Mode)." };
+    }
+    try {
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        if (error) return { ok: false, error: error.message || "Could not save your new password." };
+        return { ok: true, error: null, message: "Your password has been reset. You're ready to continue." };
+    } catch (error) {
+        return { ok: false, error: error?.message || "Could not save your new password." };
+    }
 }
 export async function signOut() {
     setAdminZonePreviewEnabled(false);

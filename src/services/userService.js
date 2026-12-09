@@ -12,6 +12,7 @@ import {
     calculateStreakOnActivity,
     getLocalTodayDate
 } from "./streakService.js";
+import { validateProfileDraft } from "./profileValidation.js";
 import initialUserData from "../data/user.json" with { type: "json" };
 
 export const SRS_INTERVALS = {
@@ -1922,6 +1923,137 @@ async function updateCompatibleProfile(payload, authId) {
         } else return result;
     }
     return { error: { message: "Profile migration compatibility retry failed." } };
+}
+
+export async function updateOwnProfile(updates = {}, options = {}) {
+    const current = currentUser || await getCurrentUser();
+    if (!current) {
+        return { ok: false, error: "Sign in to update your profile." };
+    }
+
+    const check = validateProfileDraft({
+        firstName: updates.firstName ?? updates.first_name ?? current.first_name ?? "",
+        lastName: updates.lastName ?? updates.last_name ?? current.last_name ?? "",
+        displayName: updates.displayName ?? updates.display_name ?? "",
+        username: updates.username ?? current.username ?? "",
+        birthday: updates.birthday !== undefined ? updates.birthday : (current.birthday ?? "")
+    });
+    if (!check.valid) {
+        return { ok: false, errors: check.errors, error: Object.values(check.errors)[0] || "Please fix the highlighted fields." };
+    }
+
+    const { first_name, last_name, display_name, username, birthday } = check.normalized;
+    const isCloudAccount = Boolean(isSupabaseConfigured && supabase && (currentAuthUser?.id || current.is_cloud));
+
+    if (isCloudAccount && !options.forceDemo) {
+        const authId = currentAuthUser?.id || current.id;
+        try {
+            if (username.toLowerCase() !== String(current.username || "").toLowerCase()) {
+                const { data: conflictRows, error: conflictErr } = await supabase
+                    .from("profiles")
+                    .select("id")
+                    .ilike("username", username)
+                    .neq("id", authId)
+                    .limit(1);
+                if (!conflictErr && Array.isArray(conflictRows) && conflictRows.length > 0) {
+                    return {
+                        ok: false,
+                        errors: { username: "An account already uses this username." },
+                        error: "An account already uses this username."
+                    };
+                }
+            }
+
+            const payload = {
+                first_name,
+                last_name,
+                display_name,
+                username,
+                birthday,
+                updated_at: new Date().toISOString()
+            };
+
+            let metadataFallback = false;
+            const { error } = await updateCompatibleProfile(payload, authId);
+            if (error) {
+                const msg = error.message || "";
+                if (error.code === "23505" || /duplicate key|unique/i.test(msg)) {
+                    return {
+                        ok: false,
+                        errors: { username: "An account already uses this username." },
+                        error: "An account already uses this username."
+                    };
+                }
+                return { ok: false, error: msg || "Could not save profile changes. Please try again." };
+            }
+
+            const { error: metaErr } = await supabase.auth.updateUser({
+                data: { first_name, last_name, display_name, username, birthday }
+            });
+            if (metaErr) {
+                console.warn("[updateOwnProfile] auth metadata sync warning:", metaErr.message);
+            }
+
+            const { error: colProbeErr } = await supabase
+                .from("profiles")
+                .select("first_name, last_name, birthday")
+                .eq("id", authId)
+                .maybeSingle();
+            if (colProbeErr && (["42703", "PGRST204"].includes(colProbeErr.code) || /column|schema cache/i.test(colProbeErr.message || ""))) {
+                metadataFallback = true;
+            }
+
+            const updated = setUserProfileCache({
+                first_name,
+                last_name,
+                display_name,
+                username,
+                birthday
+            }, { syncCloud: false });
+
+            return { ok: true, user: updated, metadataFallback };
+        } catch (err) {
+            return { ok: false, error: err?.message || "Could not save profile changes." };
+        }
+    }
+
+    try {
+        const accounts = await import("./accountService.js");
+        const directory = await accounts.listAccounts(current);
+        if (directory.ok && Array.isArray(directory.accounts)) {
+            const clash = directory.accounts.some(
+                (acct) => acct.id !== current.id && String(acct.username || "").trim().toLowerCase() === username
+            );
+            if (clash) {
+                return {
+                    ok: false,
+                    errors: { username: "An account already uses this username." },
+                    error: "An account already uses this username."
+                };
+            }
+        }
+        const updated = setUserProfileCache({
+            first_name,
+            last_name,
+            display_name,
+            username,
+            birthday
+        });
+        await accounts.listAccounts(updated);
+        if (typeof window !== "undefined") {
+            try {
+                const key = "lasa_quest_demo_profiles_v1";
+                const saved = JSON.parse(window.localStorage.getItem(key) || "{}");
+                saved[updated.id] = { ...updated };
+                window.localStorage.setItem(key, JSON.stringify(saved));
+            } catch {
+                // Keep primary localStorage profile copy
+            }
+        }
+        return { ok: true, user: updated, demo: true };
+    } catch (err) {
+        return { ok: false, error: err?.message || "Could not save profile changes locally." };
+    }
 }
 
 export async function setUserRole(role) {

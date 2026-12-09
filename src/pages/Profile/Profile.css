@@ -1586,3 +1586,357 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* Profile Settings Panel (100% Semantic Theme Tokens) */
+.profile-settings-card {
+    scroll-margin-top: 1.5rem;
+}
+
+.profile-settings-card:focus {
+    outline: none;
+}
+
+.profile-settings-card:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.profile-settings-icon-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    flex-shrink: 0;
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--bg-page));
+    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, var(--border-color));
+    color: var(--ui-accent-ink);
+}
+
+.profile-settings-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem;
+    border-radius: 12px;
+    background: var(--bg-page);
+    border: 1px solid var(--border-color);
+    flex-wrap: wrap;
+}
+
+.profile-settings-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 38px;
+    padding: 0.45rem 0.85rem;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ui-muted);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.profile-settings-tab:hover {
+    color: var(--text-white);
+    background: color-mix(in srgb, var(--bg-surface) 75%, transparent);
+}
+
+.profile-settings-tab.is-active {
+    background: color-mix(in srgb, var(--color-primary) 16%, var(--bg-surface));
+    border-color: color-mix(in srgb, var(--color-primary) 42%, var(--border-color));
+    color: var(--ui-accent-ink);
+}
+
+.profile-settings-tab:focus-visible,
+.profile-settings-eye-btn:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.profile-settings-account-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    background: var(--bg-page);
+    border: 1px solid var(--border-color);
+}
+
+.profile-settings-email-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    color: var(--ui-muted);
+    font-size: 0.84rem;
+    min-width: 0;
+}
+
+.profile-settings-email-label {
+    font-weight: 700;
+}
+
+.profile-settings-email-value {
+    color: var(--text-white);
+    font-weight: 800;
+    word-break: break-all;
+}
+
+.profile-settings-provider-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    background: color-mix(in srgb, var(--color-secondary) 14%, var(--bg-surface));
+    border: 1px solid color-mix(in srgb, var(--color-secondary) 36%, var(--border-color));
+    color: var(--ui-secondary-ink);
+}
+
+.profile-settings-tabpanel {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.profile-settings-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+}
+
+.profile-settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.profile-settings-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+.profile-settings-field-full {
+    grid-column: 1 / -1;
+}
+
+.profile-settings-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: var(--text-white);
+}
+
+.profile-settings-req {
+    color: var(--ui-danger-ink);
+}
+
+.profile-settings-hint {
+    font-size: 0.76rem;
+    color: var(--ui-muted);
+    line-height: 1.35;
+}
+
+.profile-settings-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.55rem 0.85rem;
+    border-radius: 11px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--text-white);
+    font: inherit;
+    font-size: max(1rem, 0.92rem);
+    font-weight: 600;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.profile-settings-input:focus-visible {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+
+.profile-settings-input.is-invalid,
+.profile-settings-input-wrap.is-invalid .profile-settings-input {
+    border-color: var(--ui-danger-ink);
+    background: color-mix(in srgb, var(--ui-danger-ink) 8%, var(--bg-page));
+}
+
+.profile-settings-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.profile-settings-input-wrap.has-prefix .profile-settings-input {
+    padding-inline-start: 2rem;
+}
+
+.profile-settings-input-prefix {
+    position: absolute;
+    inset-inline-start: 0.85rem;
+    color: var(--ui-muted);
+    font-weight: 800;
+    pointer-events: none;
+}
+
+.profile-settings-input-wrap.has-action .profile-settings-input {
+    padding-inline-end: 2.85rem;
+}
+
+.profile-settings-eye-btn {
+    position: absolute;
+    inset-inline-end: 0.4rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 0;
+    background: transparent;
+    color: var(--ui-muted);
+    cursor: pointer;
+}
+
+.profile-settings-eye-btn:hover {
+    color: var(--text-white);
+    background: color-mix(in srgb, var(--bg-surface) 80%, transparent);
+}
+
+.profile-settings-date-row {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.profile-settings-date-row .profile-settings-input {
+    max-width: 260px;
+}
+
+.profile-settings-clear-date-btn {
+    min-height: 44px;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.78rem;
+}
+
+.profile-settings-field-error {
+    margin: 0.15rem 0 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ui-danger-ink);
+}
+
+.profile-settings-alert {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 11px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    border: 1px solid var(--border-color);
+}
+
+.profile-settings-alert.is-success {
+    background: color-mix(in srgb, var(--color-primary) 13%, var(--bg-page));
+    border-color: color-mix(in srgb, var(--color-primary) 42%, var(--border-color));
+    color: var(--ui-accent-ink);
+}
+
+.profile-settings-alert.is-error {
+    background: color-mix(in srgb, var(--ui-danger-ink) 12%, var(--bg-page));
+    border-color: color-mix(in srgb, var(--ui-danger-ink) 42%, var(--border-color));
+    color: var(--ui-danger-ink);
+}
+
+.profile-settings-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.profile-settings-actions .duo-button {
+    min-height: 44px;
+    padding: 0.55rem 1.15rem;
+    font-size: 0.84rem;
+}
+
+.profile-settings-security-stack {
+    gap: 1.5rem;
+}
+
+.profile-settings-subhead {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.profile-settings-subhead h3,
+.profile-settings-subhead p {
+    margin: 0;
+}
+
+.profile-settings-subhead p {
+    font-size: 0.84rem;
+    line-height: 1.45;
+}
+
+.profile-settings-reset-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.profile-settings-spinner {
+    animation: profile-settings-spin 0.85s linear infinite;
+}
+
+@keyframes profile-settings-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@media (max-width: 768px) {
+    .profile-settings-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .profile-settings-tabs {
+        width: 100%;
+    }
+
+    .profile-settings-tab {
+        flex: 1 1 0;
+        justify-content: center;
+    }
+
+    .profile-settings-date-row .profile-settings-input {
+        max-width: none;
+        flex: 1;
+    }
+}

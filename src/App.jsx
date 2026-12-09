@@ -9,6 +9,7 @@ import AppLayout from "./components/Layout/AppLayout.jsx";
 import Home from "./pages/Home/Home.jsx";
 import Login from "./pages/Login/Login.jsx";
 import AuthConfirm from "./pages/AuthConfirm/AuthConfirm.jsx";
+import ResetPassword from "./pages/ResetPassword/ResetPassword.jsx";
 import DiamondFlyBurst from "./components/DiamondFlyBurst/DiamondFlyBurst.jsx";
 import Learn from "./pages/Learn/Learn.jsx";
 import Practice from "./pages/Practice/Practice.jsx";
@@ -53,6 +54,7 @@ function App() {
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<Login />} />
                 <Route path="/auth/confirm" element={<AuthConfirm />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/completion-preview" element={<CompletionPreview />} />
                 <Route path="/test-audio" element={<AudioTestPage />} />
 

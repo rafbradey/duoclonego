@@ -41,7 +41,7 @@ function Companion({ signingUp }) {
 export default function Login() {
     const navigate = useNavigate();
     const location = useLocation();
-    const { status, isDeactivated, signIn, signUp } = useAuth();
+    const { status, isDeactivated, isPasswordRecovery, signIn, signUp } = useAuth();
     const mode = location.pathname === "/signup" ? "signup" : "signin";
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -71,10 +71,14 @@ export default function Login() {
         setFieldErrors(previous => ({ ...previous, [field.name]: field.validationMessage }));
     };
     useEffect(() => {
+        if (!IS_DEMO_MODE && isPasswordRecovery) {
+            navigate("/reset-password", { replace: true });
+            return;
+        }
         if (!IS_DEMO_MODE && !isDeactivated && status === AUTH_STATUS.AUTHENTICATED) {
             navigate(destination, { replace: true });
         }
-    }, [status, isDeactivated, navigate, destination]);
+    }, [status, isDeactivated, isPasswordRecovery, navigate, destination]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
