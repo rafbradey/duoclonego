@@ -23,6 +23,8 @@ import LessonSession from "./pages/Lesson/LessonSession.jsx";
 import Assessment from "./pages/Assessment/Assessment.jsx";
 import TtsTestPage from "./pages/TtsTestPage/TtsTestPage.jsx";
 import AudioTestPage from "./pages/AudioTestPage/AudioTestPage.jsx";
+import SfxLab from "./pages/SfxLab/SfxLab.jsx";
+import StreakLab from "./pages/StreakLab/StreakLab.jsx";
 import CompletionPreview from "./pages/CompletionPreview/CompletionPreview.jsx";
 import NotFound from "./pages/NotFound/NotFound.jsx";
 import { applyThemeToDocument, getActiveEquippedTheme, getCurrentUser } from "./services/userService.js";
@@ -72,6 +74,8 @@ function App() {
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/completion-preview" element={<CompletionPreview />} />
                 <Route path="/test-audio" element={<AudioTestPage />} />
+                <Route path="/sfx-lab" element={<SfxLab />} />
+                <Route path="/streak-lab" element={<StreakLab />} />
 
                 {/* Authenticated routes guarded by ProtectedRoute */}
                 <Route element={<ProtectedRoute />}>
@@ -90,11 +94,11 @@ function App() {
                         <Route element={<HubWorkspaceLayout />}>
                             <Route path="/practice" element={<Practice />} />
                             <Route path="/quests" element={<Quests />} />
+                            <Route path="/settings" element={<Profile initialSection="settings" />} />
+                            <Route path="/profile" element={<Profile initialSection="profile" />} />
                         </Route>
                         <Route path="/inventory" element={<Inventory />} />
                         <Route path="/shop" element={<Shop />} />
-                        <Route path="/settings" element={<Profile initialSection="settings" />} />
-                        <Route path="/profile" element={<Profile initialSection="profile" />} />
                         <Route element={<AdminRoute />}><Route path="/admin" element={<AdminConsole />} /><Route path="/admin/analytics" element={<AdminConsole initialTab="analytics" />} /><Route path="/admin/zones" element={<AdminConsole initialTab="zones" />} /><Route path="/admin/content" element={<AdminConsole initialTab="content" />} /><Route path="/admin/pairs" element={<AdminConsole initialTab="pairs" />} /><Route path="/admin/accounts" element={<AdminConsole initialTab="accounts" />} /></Route>
                         <Route path="/test-tts" element={<TtsTestPage />} />
                         <Route path="*" element={<NotFound />} />

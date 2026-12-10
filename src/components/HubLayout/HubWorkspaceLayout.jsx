@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
+import { Flame } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { getCurrentUser } from "../../services/userService.js";
+import { getCurrentUser, getMasteredPairsCount, getDueSrsPairs } from "../../services/userService.js";
+import { getOffsetLocalDate, hasRecordedActivityOnDate, isDateFrozen } from "../../services/streakService.js";
 import { getAllQuests } from "../../services/questService.js";
 import { getShowcasedBadges, getUserBadges } from "../../services/badgeService.js";
 import { useLocalToday } from "../../hooks/useLocalToday.js";
 import { playNavTapSound } from "../../utils/uiSfx.js";
+import { getThemeById } from "../../data/themes.js";
+import { getPillyCostumeById } from "../../data/customizations.js";
 import StreakCalendarCard from "../Streak/StreakCalendarCard.jsx";
 import "../../styles/hubWorkspace.css";
 
@@ -36,12 +40,19 @@ export default function HubWorkspaceLayout() {
         };
     }, [authUser?.id]);
 
+    const isSettingsView = location.pathname.startsWith("/settings") || location.pathname.startsWith("/profile");
+    const masteredCount = getMasteredPairsCount(liveUser);
+    const dueCount = getDueSrsPairs(liveUser).length;
+    const totalVerifiedPairs = 50;
     const isQuestsView = location.pathname.startsWith("/quests");
     const questTiers = getAllQuests(liveUser, today);
     const dailyQuests = (questTiers?.daily || []).slice(0, 2);
     const badgeData = getUserBadges(liveUser);
     const showcase = getShowcasedBadges(liveUser, badgeData);
-    const streakCount = liveUser?.streak ?? 0;
+    const streakCount = Math.max(0, Number(liveUser?.streak) || 0);
+    const freezeCount = Math.max(0, Number(liveUser?.streak_freeze_count) || 0);
+    const isLitToday = hasRecordedActivityOnDate(liveUser, today);
+    const isFrozenPending = !isLitToday && streakCount > 0 && isDateFrozen(liveUser, getOffsetLocalDate(-1));
 
     return (
         <div className="lasa-hub-page-shell" data-hub-route={location.pathname}>
@@ -51,26 +62,65 @@ export default function HubWorkspaceLayout() {
                 </div>
 
                 {/* Desktop Companion Rail (Paired with AppLayout's shrinking right-rail HUD) */}
-                <aside className="lasa-hub-rail" aria-label={isQuestsView ? "Streak and Badge Progress" : "Streak and Daily Quests"}>
+                <aside className="lasa-hub-rail" aria-label={isSettingsView ? "Streak, Mastery, and Appearance" : isQuestsView ? "Streak and Badge Progress" : "Streak and Daily Quests"}>
                     <section className="lasa-rail-card" aria-label="Weekly Streak Calendar">
                         <div className="lasa-rail-card-head">
                             <h2>Streak Calendar</h2>
-                            <span className="lasa-rail-meta-pill">
-                                {streakCount} {streakCount === 1 ? "day" : "days"}
+                            <span
+                                className={`lasa-rail-streak-stat${isLitToday ? "" : isFrozenPending ? " is-frozen" : " is-unlit"}`}
+                                data-testid="rail-streak-stat"
+                            >
+                                <Flame size={15} strokeWidth={2.5} aria-hidden="true" />
+                                <span>{streakCount} {streakCount === 1 ? "day" : "days"}</span>
                             </span>
                         </div>
                         <StreakCalendarCard
                             user={liveUser}
                             daysCount={5}
-                            todayLit={streakCount > 0}
+                            todayLit={isLitToday}
+                            freezeCount={freezeCount}
                             compact
-                            caption={streakCount > 0
-                                ? `${streakCount}-day streak active. Practice daily to keep it lit.`
-                                : "Finish a quick review today to light your streak."}
+                            caption={isLitToday
+                                ? "Streak lit today! Come back tomorrow to keep it going."
+                                : streakCount > 0
+                                ? "Finish 1 quick review today to keep your streak lit."
+                                : "Finish a stage or quick review today to start your streak."}
                         />
                     </section>
 
-                    {isQuestsView ? (
+                    {isSettingsView ? (
+                        <>
+                            <section className="lasa-rail-card" aria-label="LASA Mastery Summary">
+                                <div className="lasa-rail-card-head">
+                                    <h2>LASA Mastery</h2>
+                                    <Link to="/settings#profile" className="lasa-rail-link" onClick={() => playNavTapSound()}>Details</Link>
+                                </div>
+                                <div className="lasa-rail-quest-meta">
+                                    <strong>Mastered</strong>
+                                    <span>{masteredCount} / {totalVerifiedPairs}</span>
+                                </div>
+                                <div className="lasa-flat-progress" role="progressbar" aria-label="Mastered LASA pairs" aria-valuenow={masteredCount} aria-valuemin={0} aria-valuemax={totalVerifiedPairs}>
+                                    <span style={{ width: `${Math.min(100, masteredCount / totalVerifiedPairs * 100)}%` }} />
+                                </div>
+                                <p className="lasa-rail-note">{dueCount > 0 ? `${dueCount} pairs are ready for review in Practice.` : "Keep practicing to build your LASA pair mastery."}</p>
+                            </section>
+                            <section className="lasa-rail-card" aria-label="Equipped Theme and Outfit">
+                                <div className="lasa-rail-card-head">
+                                    <h2>Appearance</h2>
+                                    <Link to="/inventory" className="lasa-rail-link" onClick={() => playNavTapSound()}>Wardrobe</Link>
+                                </div>
+                                <div className="lasa-rail-quest-meta">
+                                    <strong>Theme</strong>
+                                    <span>{getThemeById(liveUser?.equipped_theme)?.name || "Midnight Galaxy"}</span>
+                                </div>
+                                <div className="lasa-rail-quest-meta">
+                                    <strong>Pilly Outfit</strong>
+                                    <span>{getPillyCostumeById(liveUser?.equipped_pilly_costume)?.name || "Classic Pilly"}</span>
+                                </div>
+                                <p className="lasa-rail-note">Equip unlocked themes, avatars, borders, and outfits in your Wardrobe.</p>
+                            </section>
+                        </>
+                    ) : isQuestsView ? (
                         <>
                             <section className="lasa-rail-card" aria-label="LASA Mastery Badges Summary">
                                 <div className="lasa-rail-card-head">

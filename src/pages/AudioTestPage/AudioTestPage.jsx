@@ -21,7 +21,10 @@ import {
     playPurchaseSound,
     playEquipWhooshSound,
     playMatchSuccessSound,
-    playMatchCompleteFlourish
+    playMatchCompleteFlourish,
+    playStreakIgniteSound,
+    playStreakFreezeSound,
+    playStreakBrokenSound
 } from "../../utils/uiSfx.js";
 import { playVictorySound } from "../../utils/celebrationEffects.js";
 import {
@@ -46,7 +49,10 @@ const SFX_ITEMS = [
     { id: "match_success", label: "Match Pair Lock-In", where: "Matching board pair matched", playOld: () => playMatchSuccessSound({ matchedCount: 2, totalPairs: 4, forceUnmuted: true }) },
     { id: "match_complete", label: "Match Board Complete", where: "All matching pairs solved", playOld: () => playMatchCompleteFlourish({ forceUnmuted: true }) },
     { id: "victory_standard", label: "Stage Clear (2★)", where: "Standard stage completion", playOld: () => playVictorySound(2, { muted: false }) },
-    { id: "victory_platinum", label: "Platinum Mastery (3★+)", where: "High-star / mastery victory", playOld: () => playVictorySound(4, { muted: false }) }
+    { id: "victory_platinum", label: "Platinum Mastery (3★+)", where: "High-star / mastery victory", playOld: () => playVictorySound(4, { muted: false }) },
+    { id: "streak_ignite", label: "Streak Ignition (Fire)", where: "First stage/drill of the day streak flame", playOld: () => playStreakIgniteSound({ forceUnmuted: true }) },
+    { id: "streak_freeze", label: "Streak Freeze Protected", where: "Login overlay when Streak Freeze saves missed day(s)", playOld: () => playStreakFreezeSound({ forceUnmuted: true }) },
+    { id: "streak_broken", label: "Streak Lost / Reset", where: "Login overlay when streak resets to 0", playOld: () => playStreakBrokenSound({ forceUnmuted: true }) }
 ];
 
 function loadSavedFlags() {
@@ -306,6 +312,10 @@ export default function AudioTestPage() {
                     <Link to="/learn" className="audio-lab-back-btn">
                         <ArrowLeft size={16} />
                         <span>Back to App</span>
+                    </Link>
+                    <Link to="/sfx-lab" className="audio-lab-back-btn">
+                        <Volume2 size={16} />
+                        <span>Open SFX Lab</span>
                     </Link>
                     <div>
                         <h1 className="audio-lab-title">Audio A/B Testing Lab</h1>

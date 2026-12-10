@@ -131,9 +131,25 @@ export const STUDIO_SFX_CUES = [
         id: "streak_ignite",
         fileName: "streak_ignite.mp3",
         durationSeconds: 1.4,
-        promptInfluence: 0.65,
+        promptInfluence: 0.75,
+        defaultGain: 0.22,
+        prompt: "Warm punchy fire ignition whoosh erupting into a roaring blazing torch flame with crisp crackling embers and deep glowing campfire warmth, celebratory fire streak lit sound effect, no bells, no coins, no chimes, no music, clean dry studio foley"
+    },
+    {
+        id: "streak_freeze",
+        fileName: "streak_freeze.mp3",
+        durationSeconds: 1.4,
+        promptInfluence: 0.75,
+        defaultGain: 0.38,
+        prompt: "Crisp magical frost shield freezing over with shimmering crystalline ice crackle and cool airy winter wind whoosh locking into a protective ice barrier, polished mobile game streak freeze saved sound effect, no music, clean dry studio foley"
+    },
+    {
+        id: "streak_broken",
+        fileName: "streak_broken.mp3",
+        durationSeconds: 1.2,
+        promptInfluence: 0.72,
         defaultGain: 0.82,
-        prompt: "Warm crisp magical flame ignition whoosh blooming into a joyful bright ascending marimba and crystal bell sparkle chime, polished mobile learning app daily streak lit celebration SFX, clean dry studio master"
+        prompt: "Gentle soft dying campfire flame puffing out with a brief warm sizzling ember hiss and subtle soft low wooden sigh, calm non-harsh mobile learning game streak extinguished sound effect, clean dry studio foley"
     }
 ];
 

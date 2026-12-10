@@ -1,20 +1,39 @@
 /**
  * Streak Service for LASA-Quest
  *
- * Handles calendar-based daily streak calculation, rollover, and
- * automatic Streak Freeze consumption when a learner misses a day.
+ * Handles calendar-based daily streak calculation, rollover, and automatic
+ * multi-day Streak Freeze consumption (up to 2 equipped freezes covering up to 2 missed days).
  */
+
+/**
+ * Formats a Date object as local YYYY-MM-DD.
+ * @param {Date} date
+ * @returns {string}
+ */
+export function formatLocalDate(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
 
 /**
  * Returns today's calendar date formatted as YYYY-MM-DD in local time.
  * @returns {string} e.g. "2026-09-17"
  */
 export function getLocalTodayDate() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    const day = String(now.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
+    return formatLocalDate(new Date());
+}
+
+/**
+ * Returns a local YYYY-MM-DD date offset from today (negative = past, positive = future).
+ * @param {number} offsetDays
+ * @param {Date} [baseDate]
+ * @returns {string}
+ */
+export function getOffsetLocalDate(offsetDays = 0, baseDate = new Date()) {
+    const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + offsetDays);
+    return formatLocalDate(d);
 }
 
 /**
@@ -29,6 +48,7 @@ export function getCalendarDaysDiff(dateStrA, dateStrB = getLocalTodayDate()) {
 
     const [yA, mA, dA] = dateStrA.split("-").map(Number);
     const [yB, mB, dB] = dateStrB.split("-").map(Number);
+    if (!Number.isFinite(yA) || !Number.isFinite(yB)) return 999;
 
     const utcA = Date.UTC(yA, mA - 1, dA);
     const utcB = Date.UTC(yB, mB - 1, dB);
@@ -38,22 +58,79 @@ export function getCalendarDaysDiff(dateStrA, dateStrB = getLocalTodayDate()) {
 }
 
 /**
+ * Returns true when `user.daily_activity[dateStr]` records real completed activity
+ * (a stage, practice session, XP earned, or daily review — not merely a frozen placeholder).
+ *
+ * @param {Object|null} user
+ * @param {string} [dateStr]
+ * @returns {boolean}
+ */
+export function hasRecordedActivityOnDate(user, dateStr = getLocalTodayDate()) {
+    if (!user || !dateStr) return false;
+    const entry = user?.daily_activity?.[dateStr];
+    if (!entry || typeof entry !== "object") return false;
+    return Boolean(
+        Number(entry.lessonsCompleted || 0) > 0 ||
+        Number(entry.practiceSessions || 0) > 0 ||
+        Number(entry.xpEarned || 0) > 0 ||
+        Number(entry.xp || 0) > 0 ||
+        Number(entry.lessons || 0) > 0 ||
+        Number(entry.practice || 0) > 0 ||
+        Boolean(entry.dailyReviewCompleted)
+    );
+}
+
+/**
+ * Returns true when `user.daily_activity[dateStr]` was protected by a Streak Freeze.
+ *
+ * @param {Object|null} user
+ * @param {string} [dateStr]
+ * @returns {boolean}
+ */
+export function isDateFrozen(user, dateStr) {
+    if (!user || !dateStr) return false;
+    const entry = user?.daily_activity?.[dateStr];
+    return Boolean(entry && typeof entry === "object" && entry.frozen === true && !hasRecordedActivityOnDate(user, dateStr));
+}
+
+/**
+ * Builds the ordered list of YYYY-MM-DD dates strictly between `lastActive` and `today`.
+ * For example, if `diff === 2` (missed yesterday), returns `[yesterday]`.
+ * If `diff === 3` (missed 2 days), returns `[twoDaysAgo, yesterday]`.
+ *
+ * @param {number} diff
+ * @param {Date} [now]
+ * @returns {string[]}
+ */
+function buildMissedDates(diff, now = new Date()) {
+    const missedDays = Math.max(0, diff - 1);
+    const dates = [];
+    for (let offset = missedDays; offset >= 1; offset -= 1) {
+        dates.push(getOffsetLocalDate(-offset, now));
+    }
+    return dates;
+}
+
+/**
  * Evaluates streak status on user login or profile load (before practicing).
  *
  * Scenarios:
- * - Days diff = 0: Already practiced today. Streak safe.
- * - Days diff = 1: Practiced yesterday, pending today's practice. Streak safe.
- * - Days diff = 2: Missed yesterday!
- *     - If streak_freeze_count > 0: Consume 1 freeze. Set last_active_date to yesterday. Streak preserved!
- *     - If streak_freeze_count === 0: Streak broken. Resets streak to 0 (pending today's lesson to restart at 1).
- * - Days diff > 2: Missed 2+ days. Streak broken regardless of freeze. Resets streak to 0.
+ * - No `last_active_date` or `currentStreak === 0`: brand-new / already reset. No rollover needed.
+ * - `diff <= 1`: Already practiced today or yesterday (pending today). Safe.
+ * - `diff >= 2` (missed `diff - 1` calendar days):
+ *     - If `streak_freeze_count >= missedDays`: Consume `missedDays` freezes (supports 1 or 2 freezes!).
+ *       Mark each missed date in `frozenDates`, advance `last_active_date` to yesterday, and preserve streak!
+ *     - Otherwise (`streak_freeze_count < missedDays`): Streak broken! Reset streak to `0` (preserving unused freezes).
  *
  * @param {Object} user - User profile
  * @returns {{
  *   streak: number,
+ *   previousStreak: number,
  *   streak_freeze_count: number,
- *   last_active_date: string,
+ *   last_active_date: string|null,
  *   freezeConsumed: boolean,
+ *   freezesConsumedCount: number,
+ *   frozenDates: string[],
  *   streakBroken: boolean,
  *   needsUpdate: boolean
  * }}
@@ -62,65 +139,73 @@ export function evaluateStreakOnLogin(user) {
     if (!user) return { needsUpdate: false };
 
     const today = getLocalTodayDate();
-    const lastActive = user.last_active_date || today;
-    const diff = getCalendarDaysDiff(lastActive, today);
+    const lastActive = user.last_active_date || null;
+    const currentStreak = Math.max(0, Number(user.streak) || 0);
+    const currentFreezes = Math.max(0, Number(user.streak_freeze_count) || 0);
 
-    const currentStreak = user.streak || 0;
-    const currentFreezes = user.streak_freeze_count || 0;
-
-    // Same day or consecutive day (waiting for today's practice)
-    if (diff <= 1) {
+    // Brand-new learner or streak already at 0: nothing to break or freeze
+    if (!lastActive || currentStreak === 0) {
         return {
             streak: currentStreak,
+            previousStreak: currentStreak,
             streak_freeze_count: currentFreezes,
             last_active_date: lastActive,
             freezeConsumed: false,
+            freezesConsumedCount: 0,
+            frozenDates: [],
             streakBroken: false,
             needsUpdate: false
         };
     }
 
-    // Exactly 1 missed day (diff == 2)
-    if (diff === 2) {
-        if (currentFreezes > 0) {
-            // Consume 1 freeze to protect the streak!
-            // Pretend yesterday was covered by freeze so diff becomes 1
-            const yesterdayDate = new Date();
-            yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-            const yYear = yesterdayDate.getFullYear();
-            const yMonth = String(yesterdayDate.getMonth() + 1).padStart(2, "0");
-            const yDay = String(yesterdayDate.getDate()).padStart(2, "0");
-            const yesterdayStr = `${yYear}-${yMonth}-${yDay}`;
+    const diff = getCalendarDaysDiff(lastActive, today);
 
-            return {
-                streak: currentStreak,
-                streak_freeze_count: Math.max(0, currentFreezes - 1),
-                last_active_date: yesterdayStr,
-                freezeConsumed: true,
-                streakBroken: false,
-                needsUpdate: true
-            };
-        } else {
-            // Streak broken
-            return {
-                streak: 0,
-                streak_freeze_count: 0,
-                last_active_date: lastActive,
-                freezeConsumed: false,
-                streakBroken: true,
-                needsUpdate: true
-            };
-        }
+    // Same day or consecutive day (waiting for today's practice)
+    if (diff <= 1) {
+        return {
+            streak: currentStreak,
+            previousStreak: currentStreak,
+            streak_freeze_count: currentFreezes,
+            last_active_date: lastActive,
+            freezeConsumed: false,
+            freezesConsumedCount: 0,
+            frozenDates: [],
+            streakBroken: false,
+            needsUpdate: false
+        };
     }
 
-    // Missed 2 or more days (diff > 2)
+    // Missed 1+ full calendar days (diff >= 2)
+    const missedDays = diff - 1;
+    const missedDates = buildMissedDates(diff);
+
+    // Multi-freeze support: 1 freeze covers 1 missed day; 2 freezes cover 2 missed days
+    if (currentFreezes >= missedDays) {
+        const yesterdayStr = missedDates[missedDates.length - 1];
+        return {
+            streak: currentStreak,
+            previousStreak: currentStreak,
+            streak_freeze_count: Math.max(0, currentFreezes - missedDays),
+            last_active_date: yesterdayStr,
+            freezeConsumed: true,
+            freezesConsumedCount: missedDays,
+            frozenDates: missedDates,
+            streakBroken: false,
+            needsUpdate: true
+        };
+    }
+
+    // Not enough freezes to bridge the gap: streak breaks cleanly to 0 (do not waste partial freezes)
     return {
         streak: 0,
+        previousStreak: currentStreak,
         streak_freeze_count: currentFreezes,
         last_active_date: lastActive,
         freezeConsumed: false,
+        freezesConsumedCount: 0,
+        frozenDates: [],
         streakBroken: true,
-        needsUpdate: currentStreak > 0
+        needsUpdate: true
     };
 }
 
@@ -128,12 +213,11 @@ export function evaluateStreakOnLogin(user) {
  * Calculates new streak status after completing an active learning session (lesson, mastery, practice).
  *
  * Scenarios:
- * - Already practiced today (diff == 0): streak does not increment again today.
- * - Practiced yesterday (diff == 1): streak increments by +1.
- * - Missed 1 day (diff == 2):
- *     - If freeze was consumed, streak increments by +1.
- *     - If no freeze, streak restarts at 1.
- * - Missed 2+ days (diff > 2): streak restarts at 1.
+ * - First ever activity (`!lastActive` or `currentStreak === 0`): ignites cleanly `0 -> 1`.
+ * - Already practiced today (`diff === 0` and `currentStreak > 0`): keeps streak unchanged.
+ * - Practiced yesterday (`diff === 1`): increments `streak + 1`.
+ * - Missed `diff - 1` days with enough freezes: consumes freezes, marks `frozenDates`, increments `streak + 1`.
+ * - Missed gap without enough freezes: restarts cleanly at `1`.
  *
  * @param {Object} user - User profile
  * @returns {{
@@ -141,67 +225,75 @@ export function evaluateStreakOnLogin(user) {
  *   newFreezes: number,
  *   lastActiveDate: string,
  *   incremented: boolean,
- *   freezeUsed: boolean
+ *   freezeUsed: boolean,
+ *   freezesConsumedCount: number,
+ *   frozenDates: string[]
  * }}
  */
 export function calculateStreakOnActivity(user) {
     const today = getLocalTodayDate();
-    const lastActive = user?.last_active_date;
-    const currentStreak = user?.streak || 0;
-    const currentFreezes = user?.streak_freeze_count || 0;
+    const lastActive = user?.last_active_date || null;
+    const currentStreak = Math.max(0, Number(user?.streak) || 0);
+    const currentFreezes = Math.max(0, Number(user?.streak_freeze_count) || 0);
 
-    if (!lastActive) {
-        // First ever activity
+    if (!lastActive || currentStreak === 0) {
         return {
             newStreak: 1,
             newFreezes: currentFreezes,
             lastActiveDate: today,
             incremented: true,
-            freezeUsed: false
+            freezeUsed: false,
+            freezesConsumedCount: 0,
+            frozenDates: []
         };
     }
 
     const diff = getCalendarDaysDiff(lastActive, today);
 
-    if (diff === 0) {
-        // Already practiced today; keep streak unchanged
+    if (diff <= 0) {
         return {
             newStreak: Math.max(1, currentStreak),
             newFreezes: currentFreezes,
             lastActiveDate: today,
             incremented: false,
-            freezeUsed: false
+            freezeUsed: false,
+            freezesConsumedCount: 0,
+            frozenDates: []
         };
     }
 
     if (diff === 1) {
-        // Consecutive day! Increment streak
         return {
             newStreak: currentStreak + 1,
             newFreezes: currentFreezes,
             lastActiveDate: today,
             incremented: true,
-            freezeUsed: false
+            freezeUsed: false,
+            freezesConsumedCount: 0,
+            frozenDates: []
         };
     }
 
-    if (diff === 2 && currentFreezes > 0) {
-        // Missed yesterday but has freeze!
+    const missedDays = diff - 1;
+    if (currentFreezes >= missedDays) {
         return {
             newStreak: currentStreak + 1,
-            newFreezes: currentFreezes - 1,
+            newFreezes: Math.max(0, currentFreezes - missedDays),
             lastActiveDate: today,
             incremented: true,
-            freezeUsed: true
+            freezeUsed: true,
+            freezesConsumedCount: missedDays,
+            frozenDates: buildMissedDates(diff)
         };
     }
 
-    // Diff > 1 without freeze or diff > 2: streak restarts at 1
     return {
         newStreak: 1,
         newFreezes: currentFreezes,
         lastActiveDate: today,
         incremented: true,
-        freezeUsed: false
+        freezeUsed: false,
+        freezesConsumedCount: 0,
+        frozenDates: []
     };
 }

@@ -13,7 +13,6 @@ import {
     UserRound,
     X
 } from "lucide-react";
-import CategoryEmblem from "../../components/icons/CategoryEmblem.jsx";
 import { updateOwnProfile } from "../../services/userService.js";
 import {
     changePassword,
@@ -373,21 +372,21 @@ const ProfileSettingsPanel = forwardRef(function ProfileSettingsPanel(
             onToggle={(event) => {
                 onToggleOpen?.(event.currentTarget.open);
             }}
-            className="profile-expandable-card duo-card profile-settings-card"
+            className="lasa-milestone-accordion profile-settings-card"
             data-testid="profile-settings-panel"
         >
-            <summary className="profile-expandable-summary">
-                <div className="profile-expandable-title">
-                    <CategoryEmblem name="security" />
-                    <div>
+            <summary className="lasa-milestone-summary">
+                <div className="lasa-milestone-summary-left">
+                    <span className="lasa-quest-icon tone-primary"><ShieldCheck size={24} strokeWidth={2.3} aria-hidden="true" /></span>
+                    <div className="lasa-milestone-summary-copy">
                         <span id="profile-settings-title" className="profile-expandable-heading">Account &amp; Security</span>
                         <p>Update your name, username, birthdate, or password</p>
                     </div>
                 </div>
-                <ChevronDown size={18} className="profile-expandable-chevron" aria-hidden="true" />
+                <span className="lasa-milestone-summary-right"><ChevronDown size={18} className="lasa-milestone-chevron" aria-hidden="true" /></span>
             </summary>
 
-            <div className="profile-expandable-body profile-settings-body">
+            <div className="lasa-milestone-body profile-settings-body">
                 <div className="profile-settings-toolbar">
                     <div className="profile-settings-tabs" role="tablist" aria-label="Profile settings sections">
                         <button

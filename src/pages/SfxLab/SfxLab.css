@@ -1,0 +1,525 @@
+/* ==========================================================================
+   LASA-Quest SFX Lab (/sfx-lab) — 100% Semantic Theme Tokens
+   Reusable studio for auditioning live animations, candidate takes, custom
+   audio uploads, core app SFX, and all 16 theme SFX packs.
+   ========================================================================== */
+
+.sfx-lab-page {
+    min-height: 100dvh;
+    background: var(--bg-page);
+    color: var(--text-white);
+    padding: 1.5rem 1.5rem 4rem;
+    box-sizing: border-box;
+}
+
+.sfx-lab-shell {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+/* Header */
+.sfx-lab-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 1.25rem 1.45rem;
+    border-radius: 20px;
+    border: 2px solid var(--border-color);
+    background: var(--bg-surface);
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--border-color) 85%, var(--bg-page));
+}
+
+.sfx-lab-header-left {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.sfx-lab-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.sfx-lab-link-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.32rem 0.72rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--text-light);
+    font-size: 0.76rem;
+    font-weight: 800;
+    text-decoration: none;
+    transition: border-color 140ms ease, color 140ms ease;
+}
+
+.sfx-lab-link-pill:hover {
+    border-color: var(--color-primary);
+    color: var(--text-white);
+}
+
+.sfx-lab-title {
+    margin: 0.15rem 0 0;
+    font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--text-white);
+}
+
+.sfx-lab-subtitle {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--ui-muted);
+    max-width: 62ch;
+}
+
+.sfx-lab-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+}
+
+/* Global Mixer Controls Bar */
+.sfx-lab-mixer-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    gap: 1rem;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border-radius: 16px;
+    border: 2px solid var(--border-color);
+    background: var(--bg-surface);
+}
+
+.sfx-lab-slider-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.sfx-lab-slider-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--text-light);
+}
+
+.sfx-lab-slider-head strong {
+    color: var(--ui-accent-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.sfx-lab-range {
+    width: 100%;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+}
+
+/* Section Card Shell */
+.sfx-lab-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.sfx-lab-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.sfx-lab-section-title {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.18rem;
+    font-weight: 900;
+    color: var(--text-white);
+}
+
+/* Streak Stage + Candidate Takes Grid */
+.sfx-lab-streak-grid {
+    display: grid;
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    gap: 1.15rem;
+    align-items: stretch;
+}
+
+.sfx-lab-stage-card {
+    padding: 1.35rem 1.25rem;
+    border-radius: 20px;
+    border: 2px solid color-mix(in srgb, var(--color-accent) 44%, var(--border-color));
+    background: linear-gradient(
+        160deg,
+        color-mix(in srgb, var(--color-accent) 16%, var(--bg-surface)) 0%,
+        var(--bg-surface) 60%,
+        color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface)) 100%
+    );
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    text-align: center;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--border-color) 85%, var(--bg-page));
+}
+
+.sfx-lab-stage-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-accent) 18%, var(--bg-page));
+    border: 1px solid color-mix(in srgb, var(--color-accent) 44%, var(--border-color));
+    color: var(--ui-gold);
+    font-size: 0.7rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.sfx-lab-stage-count {
+    margin: 0;
+    font-size: 2.3rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--ui-gold);
+}
+
+.sfx-lab-stage-count.is-dead {
+    color: var(--ui-muted);
+}
+
+.sfx-lab-stage-count.is-frozen {
+    color: var(--ui-secondary-ink);
+}
+
+.sfx-lab-stage-sub {
+    margin: -0.4rem 0 0;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--text-light);
+}
+
+.sfx-lab-stage-controls {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.sfx-lab-timing-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+}
+
+.sfx-lab-takes-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.sfx-lab-take-card {
+    padding: 1rem 1.15rem;
+    border-radius: 16px;
+    border: 2px solid var(--border-color);
+    background: var(--bg-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.sfx-lab-take-card.is-selected {
+    border-color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 8%, var(--bg-surface));
+}
+
+.sfx-lab-take-card.is-preferred {
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--color-primary) 55%, var(--border-color));
+}
+
+.sfx-lab-take-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.sfx-lab-take-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+.sfx-lab-take-title {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 900;
+    color: var(--text-white);
+}
+
+.sfx-lab-take-desc {
+    margin: 0.25rem 0 0;
+    font-size: 0.82rem;
+    line-height: 1.42;
+    color: var(--ui-muted);
+}
+
+.sfx-lab-take-meta {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--ui-muted);
+}
+
+.sfx-lab-btn-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+/* Pill / Small Action Buttons */
+.sfx-lab-chip-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.36rem;
+    padding: 0.42rem 0.78rem;
+    border-radius: 11px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--text-white);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: border-color 130ms ease, background-color 130ms ease, transform 100ms ease;
+}
+
+.sfx-lab-chip-btn:hover {
+    border-color: var(--color-primary);
+    background: var(--bg-surface-hover);
+}
+
+.sfx-lab-chip-btn:active {
+    transform: translateY(1px);
+}
+
+.sfx-lab-chip-btn.is-primary {
+    border-color: color-mix(in srgb, var(--color-primary) 55%, var(--border-color));
+    background: color-mix(in srgb, var(--color-primary) 16%, var(--bg-page));
+    color: var(--ui-accent-ink);
+}
+
+.sfx-lab-chip-btn.is-accent {
+    border-color: color-mix(in srgb, var(--color-accent) 55%, var(--border-color));
+    background: color-mix(in srgb, var(--color-accent) 16%, var(--bg-page));
+    color: var(--ui-gold);
+}
+
+.sfx-lab-chip-btn.is-playing {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--ui-on-hover, var(--bg-page));
+}
+
+.sfx-lab-chip-btn.is-flagged {
+    border-color: var(--color-danger);
+    background: color-mix(in srgb, var(--color-danger) 18%, var(--bg-page));
+    color: var(--ui-danger-ink);
+}
+
+.sfx-lab-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    padding: 0.16rem 0.52rem;
+    border-radius: 8px;
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border: 1px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--ui-muted);
+}
+
+.sfx-lab-badge.is-live {
+    border-color: color-mix(in srgb, var(--color-primary) 50%, var(--border-color));
+    background: color-mix(in srgb, var(--color-primary) 15%, var(--bg-page));
+    color: var(--ui-accent-ink);
+}
+
+.sfx-lab-badge.is-synth {
+    border-color: color-mix(in srgb, var(--color-secondary) 50%, var(--border-color));
+    background: color-mix(in srgb, var(--color-secondary) 15%, var(--bg-page));
+    color: var(--ui-secondary-ink);
+}
+
+.sfx-lab-badge.is-gold {
+    border-color: color-mix(in srgb, var(--color-accent) 50%, var(--border-color));
+    background: color-mix(in srgb, var(--color-accent) 15%, var(--bg-page));
+    color: var(--ui-gold);
+}
+
+/* Upload Local File Drop Card */
+.sfx-lab-upload-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    padding: 0.85rem 1.05rem;
+    border-radius: 14px;
+    border: 2px dashed var(--border-color);
+    background: color-mix(in srgb, var(--bg-surface) 70%, var(--bg-page));
+}
+
+.sfx-lab-upload-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.sfx-lab-upload-copy strong {
+    font-size: 0.86rem;
+    font-weight: 900;
+    color: var(--text-white);
+}
+
+.sfx-lab-upload-copy span {
+    font-size: 0.78rem;
+    color: var(--ui-muted);
+}
+
+/* Filter Toolbar + Soundboard Grid */
+.sfx-lab-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.sfx-lab-filter-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+}
+
+.sfx-lab-search {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-width: min(260px, 100%);
+}
+
+.sfx-lab-search svg {
+    position: absolute;
+    left: 0.75rem;
+    color: var(--ui-muted);
+    pointer-events: none;
+}
+
+.sfx-lab-search input {
+    width: 100%;
+    padding: 0.48rem 0.8rem 0.48rem 2.2rem;
+    border-radius: 11px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-white);
+    font: inherit;
+    font-size: 0.84rem;
+    box-sizing: border-box;
+}
+
+.sfx-lab-board-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 0.9rem;
+}
+
+.sfx-lab-cue-card {
+    padding: 1rem 1.15rem;
+    border-radius: 16px;
+    border: 2px solid var(--border-color);
+    background: var(--bg-surface);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.sfx-lab-cue-card.is-flagged {
+    border-color: var(--color-danger);
+}
+
+.sfx-lab-cue-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.65rem;
+}
+
+.sfx-lab-cue-head h3 {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 900;
+    color: var(--text-white);
+}
+
+.sfx-lab-cue-sub {
+    margin: 0.22rem 0 0;
+    font-size: 0.78rem;
+    color: var(--ui-muted);
+}
+
+.sfx-lab-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (max-width: 900px) {
+    .sfx-lab-streak-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sfx-lab-mixer-bar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .sfx-lab-page {
+        padding: 1rem 0.9rem 3.5rem;
+    }
+}

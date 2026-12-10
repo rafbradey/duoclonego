@@ -1,0 +1,38 @@
+{
+  "generatedAt": "2026-12-10T15:16:07.956Z",
+  "takes": [
+    {
+      "id": "streak_torch_live",
+      "targetCue": "streak_ignite",
+      "label": "Take 1 — Torch Whoosh + Crackle (Active Live)",
+      "styleNote": "Warm punchy fire ignition whoosh erupting into a blazing torch flame with crisp ember crackle. Zero bells/coins.",
+      "path": "/audio/sfx/streak_ignite.mp3",
+      "durationSeconds": 1.4,
+      "defaultGain": 0.22,
+      "fileSizeBytes": 23030,
+      "isLive": true
+    },
+    {
+      "id": "streak_match_blaze",
+      "targetCue": "streak_ignite",
+      "label": "Take 2 — Match Strike -> Campfire Flare",
+      "styleNote": "Crisp wooden match strike sparking into a lively blazing bonfire flare with sizzling embers.",
+      "path": "/audio/sfx/lab/streak_match_blaze.mp3",
+      "durationSeconds": 1.5,
+      "defaultGain": 0.72,
+      "fileSizeBytes": 24702,
+      "isLive": false
+    },
+    {
+      "id": "streak_inferno_burst",
+      "targetCue": "streak_ignite",
+      "label": "Take 3 — Bold Inferno Ignition Swell",
+      "styleNote": "Dramatic deep fire burst ignition whoosh with roaring flame swell and bright fiery ember tail.",
+      "path": "/audio/sfx/lab/streak_inferno_burst.mp3",
+      "durationSeconds": 1.5,
+      "defaultGain": 0.72,
+      "fileSizeBytes": 24702,
+      "isLive": false
+    }
+  ]
+}

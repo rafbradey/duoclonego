@@ -29,6 +29,7 @@ import questCompletePilly from "../../assets/pilly/costumes/pilly-costume-platin
 import AppIcon from "../../components/icons/AppIcon.jsx";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
 import StreakCalendarCard from "../../components/Streak/StreakCalendarCard.jsx";
+import { hasRecordedActivityOnDate } from "../../services/streakService.js";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
 import { shouldShowGuide } from "../../services/pillyService.js";
 import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
@@ -269,7 +270,9 @@ function Quests() {
     const dailyCompletedCount = questTiers.daily.filter((q) => q.isCompleted).length;
     const dailyTotalCount = questTiers.daily.length;
     const allDailyDone = dailyTotalCount > 0 && dailyCompletedCount >= dailyTotalCount;
-    const streak = user?.streak ?? 0;
+    const streak = Math.max(0, Number(user?.streak) || 0);
+    const freezeCount = Math.max(0, Number(user?.streak_freeze_count) || 0);
+    const isLitToday = hasRecordedActivityOnDate(user, today);
 
     const activeMoodId = resolveQuestReactionId({
         allDailyDone,
@@ -447,11 +450,12 @@ function Quests() {
             <section className="lasa-mobile-streak-strip" aria-label="Streak Calendar">
                 <div className="lasa-rail-card-head">
                     <h2>Streak Calendar</h2>
-                    <span className="lasa-rail-meta-pill">
-                        {streak} {streak === 1 ? "day" : "days"}
+                    <span className={`lasa-rail-streak-stat${isLitToday ? "" : " is-unlit"}`}>
+                        <Flame size={15} strokeWidth={2.5} aria-hidden="true" />
+                        <span>{streak} {streak === 1 ? "day" : "days"}</span>
                     </span>
                 </div>
-                <StreakCalendarCard user={user} daysCount={5} todayLit={streak > 0} compact caption="" />
+                <StreakCalendarCard user={user} daysCount={5} todayLit={isLitToday} freezeCount={freezeCount} compact caption="" />
             </section>
 
             {/* Inline Error Alert */}

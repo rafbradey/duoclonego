@@ -118,6 +118,33 @@ export const playStreakIgniteSound = (options) => {
     return () => {};
 };
 
+export const playStreakFreezeSound = (options) => {
+    const studio = playStudioSfx("streak_freeze", options);
+    if (studio.played) return studio.stop;
+    cue(
+        [
+            [1174.66, 1567.98, 0.16, 0.05, 0, "sine"],
+            [1567.98, 1760.0, 0.2, 0.045, 0.1, "triangle"],
+            [2093.0, 1567.98, 0.26, 0.035, 0.22, "sine"]
+        ],
+        options
+    );
+    return () => {};
+};
+
+export const playStreakBrokenSound = (options) => {
+    const studio = playStudioSfx("streak_broken", options);
+    if (studio.played) return studio.stop;
+    cue(
+        [
+            [330, 220, 0.2, 0.05, 0, "triangle"],
+            [220, 146.83, 0.26, 0.045, 0.16, "sine"]
+        ],
+        options
+    );
+    return () => {};
+};
+
 const STREAK_COMBO_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
 
 /**

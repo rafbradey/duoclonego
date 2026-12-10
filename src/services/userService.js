@@ -138,6 +138,9 @@ function pruneDailyActivity(activityMap) {
         if (stats?.dailyReviewCompleted) {
             entry.dailyReviewCompleted = true;
         }
+        if (stats?.frozen) {
+            entry.frozen = true;
+        }
         kept[k] = entry;
     });
     return kept;
@@ -193,13 +196,76 @@ export function isShopUnlocked(user) {
     return Boolean(user && hasCompletedStage1(user) && getEarnedDiamondsCount(user) > 0);
 }
 
+const PENDING_STREAK_EVENT_PREFIX = "lasa_pending_streak_event_";
+
+function applyFrozenDatesToDailyActivity(dailyActivity, frozenDates = []) {
+    if (!Array.isArray(frozenDates) || frozenDates.length === 0) {
+        return dailyActivity && typeof dailyActivity === "object" ? dailyActivity : {};
+    }
+    const next = dailyActivity && typeof dailyActivity === "object" ? { ...dailyActivity } : {};
+    for (const dateStr of frozenDates) {
+        if (!dateStr) continue;
+        next[dateStr] = {
+            ...(next[dateStr] || {}),
+            frozen: true
+        };
+    }
+    return next;
+}
+
+function recordPendingStreakEvent(user, streakEval) {
+    if (!user || !streakEval || (!streakEval.freezeConsumed && !streakEval.streakBroken)) return;
+    const payload = {
+        type: streakEval.freezeConsumed ? "freeze_protected" : "streak_broken",
+        userId: user.id || "guest",
+        previousStreak: streakEval.previousStreak ?? 0,
+        currentStreak: streakEval.streak ?? 0,
+        freezesConsumed: streakEval.freezesConsumedCount ?? 0,
+        freezesRemaining: streakEval.streak_freeze_count ?? 0,
+        frozenDates: Array.isArray(streakEval.frozenDates) ? streakEval.frozenDates : [],
+        eventDate: getLocalTodayDate()
+    };
+    if (typeof window !== "undefined") {
+        try {
+            window.localStorage?.setItem(`${PENDING_STREAK_EVENT_PREFIX}${payload.userId}`, JSON.stringify(payload));
+        } catch {
+            // ignore storage errors
+        }
+        try {
+            window.dispatchEvent(new CustomEvent("duoclongo:streak-event", { detail: payload }));
+        } catch {
+            // ignore event dispatch errors
+        }
+    }
+}
+
+export function peekPendingStreakEvent(userId) {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    try {
+        const raw = window.localStorage.getItem(`${PENDING_STREAK_EVENT_PREFIX}${userId || "guest"}`);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : null;
+    } catch {
+        return null;
+    }
+}
+
+export function clearPendingStreakEvent(userId) {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+        window.localStorage.removeItem(`${PENDING_STREAK_EVENT_PREFIX}${userId || "guest"}`);
+    } catch {
+        // ignore
+    }
+}
+
 /**
  * Normalizes a user profile object, ensuring arrays and nested SRS dicts are properly typed.
  */
 function normalizeUserData(raw) {
     if (!raw) return null;
 
-    const today = getLocalTodayDate();
     const seenGuides = normalizeSeenGuides(raw.seen_guides, raw.has_completed_onboarding);
     const leveling = getLevelProgress(raw.xp);
     const inventory = (catalog, value) => [...new Set([...catalog.filter((item) => item.isDefault || (item.milestoneOnly && leveling.level >= item.minLevel)).map((item) => item.id),
@@ -238,12 +304,12 @@ function normalizeUserData(raw) {
         equipped_avatar: raw.equipped_avatar || raw.avatar || "default_male",
         level: leveling.level,
         hearts: typeof raw.hearts === "number" ? Math.min(MAX_HEARTS, Math.max(0, raw.hearts)) : MAX_HEARTS,
-        streak: typeof raw.streak === "number" ? raw.streak : 1,
+        streak: typeof raw.streak === "number" ? Math.max(0, raw.streak) : 0,
         xp: leveling.totalXp,
         diamonds: typeof raw.diamonds === "number" ? raw.diamonds : 1200,
         earned_diamonds: Math.max(0, Number(raw.earned_diamonds) || 0),
-        streak_freeze_count: typeof raw.streak_freeze_count === "number" ? raw.streak_freeze_count : 0,
-        last_active_date: raw.last_active_date || today,
+        streak_freeze_count: typeof raw.streak_freeze_count === "number" ? Math.max(0, raw.streak_freeze_count) : 0,
+        last_active_date: raw.last_active_date || null,
         completed_lessons: Array.isArray(raw.completed_lessons) ? raw.completed_lessons : [],
         completed_npcs: Array.isArray(raw.completed_npcs) ? [...new Set(raw.completed_npcs.filter((id) => typeof id === "string"))] : [],
         completed_storyboards: Array.isArray(raw.completed_storyboards) ? raw.completed_storyboards : [],
@@ -308,12 +374,12 @@ const DEFAULT_GUEST_PROFILE = {
     equipped_avatar: SEED_USER.equipped_avatar || SEED_USER.avatar || "default_male",
     level: typeof SEED_USER.level === "number" ? SEED_USER.level : 1,
     hearts: typeof SEED_USER.hearts === "number" ? Math.min(MAX_HEARTS, Math.max(0, SEED_USER.hearts)) : MAX_HEARTS,
-    streak: typeof SEED_USER.streak === "number" ? SEED_USER.streak : 1,
+    streak: typeof SEED_USER.streak === "number" ? Math.max(0, SEED_USER.streak) : 0,
     xp: typeof SEED_USER.xp === "number" ? SEED_USER.xp : 0,
     diamonds: typeof SEED_USER.diamonds === "number" ? SEED_USER.diamonds : 1200,
     earned_diamonds: typeof SEED_USER.earned_diamonds === "number" ? SEED_USER.earned_diamonds : 0,
     streak_freeze_count: typeof SEED_USER.streak_freeze_count === "number" ? SEED_USER.streak_freeze_count : 0,
-    last_active_date: SEED_USER.last_active_date || getLocalTodayDate(),
+    last_active_date: SEED_USER.last_active_date || null,
     completed_lessons: Array.isArray(SEED_USER.completed_lessons) ? SEED_USER.completed_lessons : [],
     completed_npcs: Array.isArray(SEED_USER.completed_npcs) ? SEED_USER.completed_npcs : [],
     completed_storyboards: Array.isArray(SEED_USER.completed_storyboards) ? SEED_USER.completed_storyboards : [],
@@ -349,7 +415,17 @@ function loadPersistedGuestUser() {
             } else {
                 parsed.hearts = Math.min(MAX_HEARTS, Math.max(0, parsed.hearts));
             }
-            return mergeNarrativeCache(normalizeUserData({ ...DEFAULT_GUEST_PROFILE, ...parsed, is_cloud: false }));
+            const guest = mergeNarrativeCache(normalizeUserData({ ...DEFAULT_GUEST_PROFILE, ...parsed, is_cloud: false }));
+            const streakEval = evaluateStreakOnLogin(guest);
+            if (streakEval.needsUpdate) {
+                guest.streak = streakEval.streak;
+                guest.streak_freeze_count = streakEval.streak_freeze_count;
+                guest.last_active_date = streakEval.last_active_date;
+                guest.daily_activity = applyFrozenDatesToDailyActivity(guest.daily_activity, streakEval.frozenDates);
+                savePersistedUser(guest);
+                recordPendingStreakEvent(guest, streakEval);
+            }
+            return guest;
         }
     } catch (e) {
         console.warn("Failed to load user from localStorage, falling back to default:", e);
@@ -424,11 +500,11 @@ async function fetchCloudProfile(authUser) {
         equipped_avatar: authUser.user_metadata?.avatar || "default_male",
         xp: 0,
         hearts: MAX_HEARTS,
-        streak: 1,
+        streak: 0,
         diamonds: 1200,
         earned_diamonds: 0,
         streak_freeze_count: 0,
-        last_active_date: getLocalTodayDate(),
+        last_active_date: null,
         completed_lessons: [],
         completed_npcs: [],
         completed_storyboards: [],
@@ -570,6 +646,8 @@ async function fetchCloudProfile(authUser) {
             profile.streak = streakEval.streak;
             profile.streak_freeze_count = streakEval.streak_freeze_count;
             profile.last_active_date = streakEval.last_active_date;
+            profile.daily_activity = applyFrozenDatesToDailyActivity(profile.daily_activity, streakEval.frozenDates);
+            recordPendingStreakEvent(profile, streakEval);
             syncToCloud(profile);
         }
 
@@ -598,6 +676,8 @@ async function fetchCloudProfile(authUser) {
             fallback.streak = streakEval.streak;
             fallback.streak_freeze_count = streakEval.streak_freeze_count;
             fallback.last_active_date = streakEval.last_active_date;
+            fallback.daily_activity = applyFrozenDatesToDailyActivity(fallback.daily_activity, streakEval.frozenDates);
+            recordPendingStreakEvent(fallback, streakEval);
         }
         return fallback;
     }
@@ -640,7 +720,7 @@ async function writeCloudProfile(user, authId) {
             diamonds: user.diamonds,
             earned_diamonds: getEarnedDiamondsCount(user),
             streak_freeze_count: user.streak_freeze_count ?? 0,
-            last_active_date: user.last_active_date || getLocalTodayDate(),
+            last_active_date: user.last_active_date || null,
             completed_lessons: user.completed_lessons,
             completed_npcs: user.completed_npcs || [],
             completed_storyboards: user.completed_storyboards || [],
@@ -938,15 +1018,17 @@ export async function updateUserProgress({
 
     // Dynamically calculate streak transition when learner completes an activity
     const isLearningActivity = xpToAdd > 0 || Boolean(completedLessonId) || practiceSessionCompleted;
-    let newStreak = currentUser.streak ?? 1;
-    let newFreezes = currentUser.streak_freeze_count ?? 0;
-    let newLastActive = currentUser.last_active_date || today;
+    let newStreak = Math.max(0, Number(currentUser.streak) || 0);
+    let newFreezes = Math.max(0, Number(currentUser.streak_freeze_count) || 0);
+    let newLastActive = currentUser.last_active_date || null;
+    let frozenDatesApplied = [];
 
     if (isLearningActivity) {
         const streakResult = calculateStreakOnActivity(currentUser);
         newStreak = streakResult.newStreak;
         newFreezes = streakResult.newFreezes;
         newLastActive = streakResult.lastActiveDate;
+        frozenDatesApplied = streakResult.frozenDates || [];
     }
 
     const claimedQuests = claimedQuestsUpdate || (Array.isArray(currentUser.claimed_quests) ? [...currentUser.claimed_quests] : []);
@@ -978,9 +1060,12 @@ export async function updateUserProgress({
     }
 
     // Update calendar-date-scoped daily_activity counters so Daily Quests reset cleanly at midnight
-    const existingDailyMap = currentUser.daily_activity && typeof currentUser.daily_activity === "object"
-        ? { ...currentUser.daily_activity }
-        : {};
+    const existingDailyMap = applyFrozenDatesToDailyActivity(
+        currentUser.daily_activity && typeof currentUser.daily_activity === "object"
+            ? { ...currentUser.daily_activity }
+            : {},
+        frozenDatesApplied
+    );
     const todayRecord = existingDailyMap[today] || {
         lessonsCompleted: 0,
         practiceSessions: 0,
@@ -1187,7 +1272,7 @@ export async function resetUserProgress() {
     const authId = currentAuthUser.id;
     return enqueueCloudWrite(async () => {
         if (currentAuthUser?.id !== authId) throw new Error("Your account changed. Please try again.");
-        const updates = { xp: 0, level: 1, hearts: MAX_HEARTS, streak: 1, diamonds: 1200, earned_diamonds: 0,
+        const updates = { xp: 0, level: 1, hearts: MAX_HEARTS, streak: 0, last_active_date: null, diamonds: 1200, earned_diamonds: 0,
             completed_lessons: [], unlocked_badges: [], mistakes_queue: [], practice_sessions_completed: 0,
             srs_records: {}, level_stars: {}, level_bounties_claimed: {}, ...defaultCustomizationState(),
             has_completed_onboarding: false, seen_narrative_beats: [], seen_guides: {}, seen_lasa_pairs: [], updated_at: new Date().toISOString() };

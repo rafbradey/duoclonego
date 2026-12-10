@@ -1,3 +1,17 @@
+# Settings / Profile hub handoff - 2026-12-11 (Asia/Shanghai)
+
+- Settings/Profile routes are nested in HubWorkspaceLayout and included in AppLayout's compact-HUD route list. Settings rail = Streak Calendar, LASA Mastery (50 pairs) and equipped Appearance. Practice/Quests behavior and pre-existing streak/audio edits are preserved.
+- Profile hero uses theme-derived settings_profile/settings_admin harmonies, equipped borderless Pilly, 64px avatar, identity, level/XP and Wardrobe. Three-slot badge showcase is now its own card below the hero on all viewports. Flat Lucide summaries use shared milestone classes; Profile & Progress has grouped expansion. Account forms and service calls are unchanged. All requested test IDs, guide, hash/state deep links and role/Beta/demo gates remain.
+- Lint PASS (0 errors/warnings); theme audit PASS (190 existing exact exceptions, 0 unreviewed literals); testProfileSettings PASS; production build PASS (existing large-chunk/static-dynamic import warnings). testPhase415 FAILS at its unchanged legacy title assertion, scripts/testPhase415.js:21, before profile SSR checks. Browser confirms the actual profile XP track and values; do not present that historical regression as passing. Full 28-script inventory not rerun.
+- Chrome checks: desktop 1280x800, tablet 768px, mobile 390x844. Settings, all four supported hashes and /profile open the intended disclosure. Native Enter, rounded keyboard-only focus, Expand/Collapse all, badge pin/unpin/limit/reload, long identity/empty showcase, validation/discard, both security tabs/eye toggles/reset cooldown, panel audio mute, 50-pair library, admin links, explicit Beta-on and Beta-off servers, reduced motion and three themes checked. No horizontal overflow. At 1280px Practice/Quests/Settings all have main x=280,width=617 and rail x=925,width=316. Scrolled HUD right=1241,width=316 matches the rail exactly. Initial/full-route and final comparison runs reported no runtime exceptions or Supabase writes. Authenticated live services/sign-out remain unverified.
+- Screenshots inspected in local temp directories:
+  - `C:/Users/Raf Bradey/AppData/Local/Temp/lasa-settings-hub-Do82AQ/`: 1280/768/390 hero, compact HUD, Midnight/Cloud Nine/Sunset.
+  - `C:/Users/Raf Bradey/AppData/Local/Temp/lasa-settings-hub-dUSX7h/`: visible desktop/mobile personal/security/audio panels, pair library, three pinned badges and long/empty identity.
+  - `C:/Users/Raf Bradey/AppData/Local/Temp/lasa-settings-hub-aXDQam/`: matching sibling hubs, desktop/mobile open admin and Beta-off state.
+- Disposable browser fixtures only; no live account writes. No SQL/backend, instructional flow, research-outcome claim, provider/corpus, dependency, commit or deployment change. Working tree already contained unrelated streak/audio/lab/service edits and an untracked streak SQL file; those were preserved and are outside this task. Existing migration status below remains historical/unverified where stated.
+
+---
+
 # Grounded landing copy / footer handoff — 2026-12-09 (Asia/Shanghai)
 
 - Current Home adds the supplied LASA/TML/audio/spaced-review hero paragraph (max 460px); removes master/best claims from intro and final CTA and softens anytime/anywhere availability language. Existing Galaxy artwork, five FAQs and unscored comparison are retained. Home.jsx/Home.css are the current landing files; both read in full.

@@ -1,7 +1,7 @@
 {
   "provider": "ElevenLabs",
   "format": "mp3_44100_128",
-  "generatedAt": "2026-12-10T14:45:58.056Z",
+  "generatedAt": "2026-12-10T15:40:05.315Z",
   "cues": {
     "nav_tap": {
       "path": "/audio/sfx/nav_tap.mp3",
@@ -78,8 +78,20 @@
     "streak_ignite": {
       "path": "/audio/sfx/streak_ignite.mp3",
       "durationSeconds": 1.4,
-      "defaultGain": 0.82,
+      "defaultGain": 0.22,
       "fileSizeBytes": 23030
+    },
+    "streak_freeze": {
+      "path": "/audio/sfx/streak_freeze.mp3",
+      "durationSeconds": 1.4,
+      "defaultGain": 0.38,
+      "fileSizeBytes": 23030
+    },
+    "streak_broken": {
+      "path": "/audio/sfx/streak_broken.mp3",
+      "durationSeconds": 1.2,
+      "defaultGain": 0.82,
+      "fileSizeBytes": 20105
     }
   }
 }

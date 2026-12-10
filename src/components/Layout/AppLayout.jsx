@@ -31,7 +31,20 @@ import FirstDiamondShopNudge, {
     hasSeenFirstDiamondShopGuide,
     markFirstDiamondShopGuideSeen
 } from "../ShopNudge/FirstDiamondShopNudge.jsx";
-import { getCurrentUser, claimQuestReward, isShopUnlocked, SHOP_LOCK_TOOLTIP } from "../../services/userService.js";
+import StreakStatusOverlay from "../Streak/StreakStatusOverlay.jsx";
+import {
+    getCurrentUser,
+    claimQuestReward,
+    isShopUnlocked,
+    SHOP_LOCK_TOOLTIP,
+    peekPendingStreakEvent,
+    clearPendingStreakEvent
+} from "../../services/userService.js";
+import {
+    getOffsetLocalDate,
+    hasRecordedActivityOnDate,
+    isDateFrozen
+} from "../../services/streakService.js";
 import { getAllQuests, getHudActiveQuests } from "../../services/questService.js";
 import "./AppLayout.css";
 
@@ -104,6 +117,7 @@ function AppLayout() {
     const hudRevealTimerRef = useRef(0);
     const [claimingKey, setClaimingKey] = useState(null);
     const [user, setUser] = useState(null);
+    const [pendingStreakEvent, setPendingStreakEvent] = useState(null);
     const [showFirstDiamondNudge, setShowFirstDiamondNudge] = useState(false);
     const prevShopStateRef = useRef({ userId: null, unlocked: null });
     const [displayedDiamonds, setDisplayedDiamonds] = useState(null);
@@ -121,6 +135,40 @@ function AppLayout() {
     const prevDisplayedLevelRef = useRef(null);
     const levelPulseTimerRef = useRef(0);
     const today = useLocalToday();
+    const isStreakLitToday = hasRecordedActivityOnDate(user, today);
+    const isStreakFrozenPending = !isStreakLitToday && (user?.streak ?? 0) > 0 && isDateFrozen(user, getOffsetLocalDate(-1));
+    const streakHudStateClass = isStreakLitToday ? " is-lit" : isStreakFrozenPending ? " is-frozen" : " is-unlit";
+    const streakHudTooltip = isStreakLitToday
+        ? `${user?.streak ?? 0}-day streak lit today!`
+        : isStreakFrozenPending
+        ? `${user?.streak ?? 0}-day streak protected by Freeze — complete 1 drill today to relight`
+        : (user?.streak ?? 0) > 0
+        ? `${user?.streak ?? 0}-day streak — complete a stage or drill today to keep it lit`
+        : "0-day streak — finish a stage or drill to ignite your streak";
+
+    useEffect(() => {
+        const userId = user?.id;
+        if (!userId) return undefined;
+        const queued = peekPendingStreakEvent(userId);
+        if (queued) {
+            queueMicrotask(() => setPendingStreakEvent(queued));
+        }
+        const onStreakEvent = (event) => {
+            const detail = event?.detail;
+            if (!detail) return;
+            if (!detail.userId || detail.userId === userId) {
+                setPendingStreakEvent(detail);
+            }
+        };
+        window.addEventListener("duoclongo:streak-event", onStreakEvent);
+        return () => window.removeEventListener("duoclongo:streak-event", onStreakEvent);
+    }, [user?.id]);
+
+    const handleDismissStreakStatus = () => {
+        clearPendingStreakEvent(user?.id);
+        setPendingStreakEvent(null);
+    };
+
     const effectiveXp = displayedXp ?? user?.xp ?? 0;
     const effectiveDiamonds = displayedDiamonds ?? user?.diamonds ?? 0;
     const leveling = getLevelProgress(Math.round(effectiveXp));
@@ -134,7 +182,7 @@ function AppLayout() {
     const isLearnMap = location.pathname === "/learn";
     const isAdminRoute = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
     const isHudAutoHideRoute = location.pathname.startsWith("/inventory") || location.pathname.startsWith("/shop");
-    const isHudCompactOnScrollRoute = location.pathname === "/practice" || location.pathname === "/quests";
+    const isHudCompactOnScrollRoute = ["/practice", "/quests", "/settings", "/profile"].includes(location.pathname);
 
     const [prevPath, setPrevPath] = useState(location.pathname);
     if (prevPath !== location.pathname) {
@@ -555,6 +603,13 @@ function AppLayout() {
 
     return (
         <div className={`app-layout-root ${isLearnMap ? "learn-map-shell" : ""} ${isAdminRoute ? "admin-shell" : ""}`}>
+            {pendingStreakEvent && !isAdminRoute && (
+                <StreakStatusOverlay
+                    event={pendingStreakEvent}
+                    user={user}
+                    onContinue={handleDismissStreakStatus}
+                />
+            )}
             <LevelUpToast user={user} />
             {/* Desktop Sidebar Column */}
             <div className="app-sidebar-column">
@@ -609,7 +664,7 @@ function AppLayout() {
                         </Link>
 
                         <div className="mobile-stat-capsules" data-testid="mobile-unified-stat-pill">
-                            <div className="mobile-stat-item streak" title="Current Day Streak">
+                            <div className={`mobile-stat-item streak${streakHudStateClass}`} title={streakHudTooltip}>
                                 <AppIcon name="streak" size={14} className="mobile-stat-icon-streak" />
                                 <span className="mobile-stat-value">{user?.streak ?? 0}</span>
                             </div>
@@ -841,7 +896,7 @@ function AppLayout() {
                                 <span className={suppressXpBarTransition ? "is-instant" : ""} style={{ width: `${leveling.progressPct}%` }} />
                             </span>
                         </Link>
-                        <span className="desktop-hud-pill streak" title="Current Day Streak"><AppIcon name="streak" size={15} />{user?.streak ?? 0}</span>
+                        <span className={`desktop-hud-pill streak${streakHudStateClass}`} title={streakHudTooltip}><AppIcon name="streak" size={15} />{user?.streak ?? 0}</span>
                         <Link
                             to={shopLocked ? "#" : "/shop"}
                             onClick={(e) => { if (shopLocked) e.preventDefault(); }}

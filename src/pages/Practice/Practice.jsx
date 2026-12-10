@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { ArrowRight, Check, Clock, RotateCcw, Search, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Check, Clock, Flame, RotateCcw, Search, ShieldCheck, X } from "lucide-react";
 import freshShiftPilly from "../../assets/pilly/reactions/fresh-shift.png";
 import detectiveAlertPilly from "../../assets/pilly/reactions/detective-alert.png";
 import clockDuePilly from "../../assets/pilly/reactions/clock-due.png";
@@ -21,6 +21,8 @@ import PracticeModalDialog from "../../components/PracticeArena/PracticeModalDia
 import { filterUnlockedPairsByScope } from "../../components/PracticeArena/practiceScopeUtils.js";
 import TermInfoBadge from "../../components/TermInfoBadge/TermInfoBadge.jsx";
 import StreakCalendarCard from "../../components/Streak/StreakCalendarCard.jsx";
+import StreakIgnitionOverlay from "../../components/Streak/StreakIgnitionOverlay.jsx";
+import { hasRecordedActivityOnDate } from "../../services/streakService.js";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
 import { allLevels } from "../../data/levels/index.js";
 import { useLocalToday } from "../../hooks/useLocalToday.js";
@@ -157,6 +159,8 @@ function Practice() {
     const [activeDrill, setActiveDrill] = useState(null); // "daily" | "smart" | "reflex" | "ear" | null
     const [dailyPairPreview, setDailyPairPreview] = useState(false);
     const [smartPairPreview, setSmartPairPreview] = useState(false);
+    const [pendingStreakIgnite, setPendingStreakIgnite] = useState(null);
+    const [showStreakOverlay, setShowStreakOverlay] = useState(false);
     const [nowMs, setNowMs] = useState(() => Date.now());
     const [loading, setLoading] = useState(true);
 
@@ -244,7 +248,9 @@ function Practice() {
 
     const dailyCompleted = isDailyReviewCompletedToday(user, today);
     const hearts = user?.hearts ?? 5;
-    const streak = user?.streak ?? 0;
+    const streak = Math.max(0, Number(user?.streak) || 0);
+    const freezeCount = Math.max(0, Number(user?.streak_freeze_count) || 0);
+    const isLitToday = hasRecordedActivityOnDate(user, today);
     const needsHeartRecovery = hearts < 5;
 
     const activeReactionId = resolveAutoReactionId({ dailyCompleted, hearts, mistakesCount, dueCount, streak });
@@ -311,18 +317,38 @@ function Practice() {
         pairPreview: dailyPairPreview
     });
 
-    const handleCloseDrill = useCallback(() => {
+    const handleCloseDrill = () => {
         setActiveDrill(null);
         syncReflexBest(user?.id);
-    }, [syncReflexBest, user]);
-
-    const handleDrillUserUpdate = useCallback((updated) => {
-        if (updated) {
-            setUser(updated);
-            setNowMs(Date.now());
-            syncReflexBest(updated.id);
+        if (pendingStreakIgnite) {
+            setShowStreakOverlay(true);
         }
-    }, [syncReflexBest]);
+    };
+
+    const handleDrillUserUpdate = (updated) => {
+        if (!updated) return;
+        const hadActivityBefore = hasRecordedActivityOnDate(user, today);
+        const hasActivityNow = hasRecordedActivityOnDate(updated, today);
+        const seenKey = `lasa_streak_ignited_seen_${updated.id || "guest"}_${today}`;
+        let alreadySeen;
+        try {
+            alreadySeen = localStorage.getItem(seenKey) === "1";
+        } catch {
+            alreadySeen = false;
+        }
+        if (!hadActivityBefore && hasActivityNow && !alreadySeen && Number(updated.streak || 0) > 0) {
+            try {
+                localStorage.setItem(seenKey, "1");
+            } catch { /* ignore */ }
+            setPendingStreakIgnite({
+                user: updated,
+                prevStreak: Math.max(0, Number(user?.streak) || 0)
+            });
+        }
+        setUser(updated);
+        setNowMs(Date.now());
+        syncReflexBest(updated.id);
+    };
 
     const handleBrowseDeckClick = () => {
         playNavTapSound();
@@ -442,11 +468,12 @@ function Practice() {
             <section className="lasa-mobile-streak-strip" aria-label="Streak Calendar">
                 <div className="lasa-rail-card-head">
                     <h2>Streak Calendar</h2>
-                    <span className="lasa-rail-meta-pill">
-                        {streak} {streak === 1 ? "day" : "days"}
+                    <span className={`lasa-rail-streak-stat${isLitToday ? "" : " is-unlit"}`}>
+                        <Flame size={15} strokeWidth={2.5} aria-hidden="true" />
+                        <span>{streak} {streak === 1 ? "day" : "days"}</span>
                     </span>
                 </div>
-                <StreakCalendarCard user={user} daysCount={5} todayLit={streak > 0} compact caption="" />
+                <StreakCalendarCard user={user} daysCount={5} todayLit={isLitToday} freezeCount={freezeCount} compact caption="" />
             </section>
 
             {/* Section 2: Skill Practice (Seamless Single-Surface Cards + Red Action Badges) */}
@@ -1002,6 +1029,17 @@ function Practice() {
                     user={user}
                     onClose={handleCloseDrill}
                     onCompleteUpdate={handleDrillUserUpdate}
+                />
+            )}
+
+            {showStreakOverlay && pendingStreakIgnite && (
+                <StreakIgnitionOverlay
+                    user={pendingStreakIgnite.user}
+                    prevStreak={pendingStreakIgnite.prevStreak}
+                    onContinue={() => {
+                        setShowStreakOverlay(false);
+                        setPendingStreakIgnite(null);
+                    }}
                 />
             )}
         </>

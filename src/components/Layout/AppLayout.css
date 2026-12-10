@@ -206,6 +206,20 @@
         color: var(--ui-gold);
     }
 
+    .mobile-stat-item.streak.is-unlit {
+        color: var(--ui-muted);
+    }
+
+    .mobile-stat-item.streak.is-unlit .mobile-stat-icon-streak {
+        color: var(--ui-muted);
+        opacity: 0.62;
+    }
+
+    .mobile-stat-item.streak.is-frozen,
+    .mobile-stat-item.streak.is-frozen .mobile-stat-icon-streak {
+        color: var(--color-secondary-hover, var(--color-secondary));
+    }
+
     .mobile-stat-icon-streak {
         color: var(--ui-gold);
         flex-shrink: 0;
@@ -581,6 +595,9 @@
 .desktop-hud-cluster { position: relative; z-index: 2; display: flex; align-items: center; gap: .4rem; flex-shrink: 0; }
 .desktop-hud-pill, .desktop-quests-trigger { display: inline-flex; align-items: center; gap: .35rem; min-height: 32px; padding: .3rem .55rem; border-radius: 20px; background: var(--bg-surface); color: var(--text-white); text-decoration: none; font-size: .75rem; font-weight: 800; }
 .desktop-hud-pill.streak { color: var(--ui-gold); }
+.desktop-hud-pill.streak.is-unlit { color: var(--ui-muted); }
+.desktop-hud-pill.streak.is-unlit svg { color: var(--ui-muted); opacity: 0.62; }
+.desktop-hud-pill.streak.is-frozen { color: var(--color-secondary-hover, var(--color-secondary)); }
 .desktop-hud-pill.hearts { color: var(--ui-danger-ink); }
 .desktop-hud-pill.diamonds { color: var(--ui-secondary-ink); }
 .desktop-quests-trigger { cursor: pointer; border: 1px solid var(--border-color); transition: border-color 0.15s ease, background-color 0.15s ease; }
