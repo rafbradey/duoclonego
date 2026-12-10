@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { ArrowRight, Check, Eye, Film, Loader2, Music, Pin, Sparkles, Crown, Volume2, X } from "lucide-react";
 import AppIcon from "../../components/icons/AppIcon.jsx";
+import AnimatedMedallion from "../../components/icons/AnimatedMedallion.jsx";
 import HubHero from "../../components/HubHero/HubHero.jsx";
 import HorizontalShelf from "../../components/HorizontalShelf/HorizontalShelf.jsx";
 import ThemeAmbientLayer from "../../components/ThemeAmbientLayer/ThemeAmbientLayer.jsx";
@@ -712,7 +713,7 @@ function Inventory() {
                                     const acting = actionKey === `badge:${badge.id}`;
                                     return (
                                         <article key={badge.id} className={`inventory-badge-card ${isShowcased ? "is-showcased" : ""}`}>
-                                            <AppIcon name="trophy" size={20} tone="gold" />
+                                            <AnimatedMedallion name="global-achievements" size={38} />
                                             <div className="inventory-badge-body">
                                                 <span className="inventory-badge-tier">{badge.tier.toUpperCase()}</span>
                                                 <h4>{badge.title}</h4>

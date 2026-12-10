@@ -1,4 +1,4 @@
-/* Open luminous radial-glow medallion for custom Quests & Settings SVG emblems (100% semantic tokens) */
+/* Clean, glow-free medallion container for Settings & Quests SVG emblems */
 .category-emblem-medallion {
     position: relative;
     display: inline-grid;
@@ -7,21 +7,20 @@
     height: 52px;
     border-radius: 50%;
     flex-shrink: 0;
-    background: radial-gradient(
-        circle at 50% 50%,
-        color-mix(in srgb, var(--emblem-glow, var(--color-primary)) 26%, transparent) 0%,
-        color-mix(in srgb, var(--emblem-glow, var(--color-primary)) 8%, transparent) 58%,
-        transparent 76%
-    );
-    transition: transform 200ms ease, filter 200ms ease;
+    background: transparent;
+    transition: transform 200ms ease;
 }
 
 .category-emblem-svg {
     display: block;
     width: 48px;
     height: 48px;
-    filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--emblem-glow, var(--color-primary)) 28%, transparent));
+    filter: none;
     transition: transform 200ms ease;
+}
+
+.category-emblem-svg circle[fill*="-halo"] {
+    display: none;
 }
 
 .category-emblem-medallion.tone-amber,

@@ -209,26 +209,28 @@ export const PHARMACY_ICONS = Object.freeze({
                     <stop offset="100%" stopColor="#b9123b" />
                 </linearGradient>
             </defs>
-            <path
-                d="M12 20.8c-5.15-3.3-8.6-6.65-8.6-10.55A4.85 4.85 0 0 1 12 7.1a4.85 4.85 0 0 1 8.6 3.15c0 3.9-3.45 7.25-8.6 10.55Z"
-                fill={`url(#${uid}-h)`}
-                stroke="#700f29"
-                strokeWidth="1.35"
-                strokeLinejoin="round"
-            />
-            <path
-                d="M6.4 9.7c.25-1.45 1.25-2.35 2.6-2.55"
-                stroke="#ffffff"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                opacity="0.8"
-            />
-            <circle cx="9.9" cy="7.8" r="0.7" fill="#ffffff" opacity="0.85" />
-            <path
-                d="M12 19.1c3.4-2.3 5.95-4.7 6.8-7.45-.5 3.2-3.2 5.95-6.8 8.3Z"
-                fill="#7f0c29"
-                opacity="0.28"
-            />
+            <g className="app-icon-heart-beat">
+                <path
+                    d="M12 20.8c-5.15-3.3-8.6-6.65-8.6-10.55A4.85 4.85 0 0 1 12 7.1a4.85 4.85 0 0 1 8.6 3.15c0 3.9-3.45 7.25-8.6 10.55Z"
+                    fill={`url(#${uid}-h)`}
+                    stroke="#700f29"
+                    strokeWidth="1.35"
+                    strokeLinejoin="round"
+                />
+                <path
+                    d="M6.4 9.7c.25-1.45 1.25-2.35 2.6-2.55"
+                    stroke="#ffffff"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    opacity="0.8"
+                />
+                <circle cx="9.9" cy="7.8" r="0.7" fill="#ffffff" opacity="0.85" />
+                <path
+                    d="M12 19.1c3.4-2.3 5.95-4.7 6.8-7.45-.5 3.2-3.2 5.95-6.8 8.3Z"
+                    fill="#7f0c29"
+                    opacity="0.28"
+                />
+            </g>
         </>
     ),
 
@@ -248,6 +250,9 @@ export const PHARMACY_ICONS = Object.freeze({
                     <stop offset="0%" stopColor="#0ea5e9" />
                     <stop offset="100%" stopColor="#0369a1" />
                 </linearGradient>
+                <clipPath id={`${uid}-clip`}>
+                    <path d="M6.3 3.8h11.4l3.5 5.1L12 20.8 2.8 8.9l3.5-5.1Z" />
+                </clipPath>
             </defs>
             <path d="M6.3 3.8h11.4l3.5 5.1L12 20.8 2.8 8.9l3.5-5.1Z" fill={`url(#${uid}-top)`} stroke="#0c4a6e" strokeWidth="1.35" strokeLinejoin="round" />
             <path d="M2.8 8.9h5.6L12 20.8 2.8 8.9Z" fill="#22d3ee" opacity="0.85" />
@@ -256,6 +261,15 @@ export const PHARMACY_ICONS = Object.freeze({
             <path d="M6.3 3.8h11.4l3.5 5.1H2.8l3.5-5.1Z" fill="none" stroke="#0c4a6e" strokeWidth="1.1" strokeLinejoin="round" />
             <path d="m8.8 8.4 2.7-3.6h1.2l-1.5 3.6H8.8Z" fill="#ffffff" opacity="0.68" />
             <path d="M6.4 6.1h2.4" stroke="#ffffff" strokeWidth="1.35" strokeLinecap="round" opacity="0.9" />
+            <g clipPath={`url(#${uid}-clip)`} aria-hidden="true">
+                <rect className="app-icon-diamond-sheen" x="-8" y="-2" width="5.2" height="28" fill="#ffffff" />
+            </g>
+            <path
+                className="app-icon-diamond-spark"
+                d="m19.2 2.2.42 1.08 1.08.42-1.08.42-.42 1.08-.42-1.08-1.08-.42 1.08-.42.42-1.08Z"
+                fill="#ffffff"
+                aria-hidden="true"
+            />
         </>
     ),
 

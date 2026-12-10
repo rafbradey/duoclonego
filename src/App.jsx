@@ -23,6 +23,13 @@ import Assessment from "./pages/Assessment/Assessment.jsx";
 import TtsTestPage from "./pages/TtsTestPage/TtsTestPage.jsx";
 import AudioTestPage from "./pages/AudioTestPage/AudioTestPage.jsx";
 import CompletionPreview from "./pages/CompletionPreview/CompletionPreview.jsx";
+import TestUiLayout from "./components/testui/TestUiLayout.jsx";
+import TestUiHome from "./pages/testui/TestUiHome.jsx";
+import TestUiLogin from "./pages/testui/TestUiLogin.jsx";
+import TestUiPractice from "./pages/testui/TestUiPractice.jsx";
+import TestUiQuests from "./pages/testui/TestUiQuests.jsx";
+import TestUiShop from "./pages/testui/TestUiShop.jsx";
+import TestUiSettings from "./pages/testui/TestUiSettings.jsx";
 import NotFound from "./pages/NotFound/NotFound.jsx";
 import { applyThemeToDocument, getActiveEquippedTheme, getCurrentUser } from "./services/userService.js";
 import { getPillyAsset } from "./config/pillyAssets.js";
@@ -71,6 +78,18 @@ function App() {
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/completion-preview" element={<CompletionPreview />} />
                 <Route path="/test-audio" element={<AudioTestPage />} />
+
+                {/* Isolated /testUI Experimental Sandbox (Public + Live-Auth-Aware App Routes — Excludes /learn) */}
+                <Route path="/testUI" element={<TestUiHome />} />
+                <Route path="/testUI/login" element={<TestUiLogin initialMode="signin" />} />
+                <Route path="/testUI/signup" element={<TestUiLogin initialMode="signup" />} />
+                <Route element={<TestUiLayout />}>
+                    <Route path="/testUI/practice" element={<TestUiPractice />} />
+                    <Route path="/testUI/quests" element={<TestUiQuests />} />
+                    <Route path="/testUI/shop" element={<TestUiShop />} />
+                    <Route path="/testUI/profile" element={<TestUiSettings initialSection="profile" />} />
+                    <Route path="/testUI/settings" element={<TestUiSettings initialSection="settings" />} />
+                </Route>
 
                 {/* Authenticated routes guarded by ProtectedRoute */}
                 <Route element={<ProtectedRoute />}>

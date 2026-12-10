@@ -1,0 +1,1789 @@
+/* ==========================================================================
+   LASA-Quest /testUI Sandbox — Crisp De-Glowed Midnight Galaxy System
+   Duolingo Bold Tactile Simplicity x Linear/Clerk Crisp Dark-Surface Craft
+   100% Semantic Tokens & color-mix() (Zero Raw Color Literals)
+   ========================================================================== */
+
+.testui-root {
+    min-height: 100dvh;
+    background: var(--bg-page);
+    color: var(--text-white);
+    position: relative;
+    overflow-x: clip;
+}
+
+.testui-root *,
+.testui-root *::before,
+.testui-root *::after {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.testui-root :is([role="dialog"], [aria-modal="true"], dialog, .practice-modal-dialog):focus {
+    outline: none;
+}
+
+.testui-root :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 2px;
+}
+
+/* Crisp Tactile Card Primitive (Zero Neon Blur Slop) */
+.testui-card {
+    background: var(--bg-surface);
+    border: 2px solid var(--border-color);
+    border-radius: 20px;
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--text-white) 8%, transparent),
+        0 4px 0 var(--testui-lip-shadow);
+    transition:
+        border-color 150ms ease-out,
+        background-color 150ms ease-out,
+        transform 180ms ease-out;
+}
+
+.testui-card.is-interactive:hover {
+    background: var(--bg-surface-hover);
+    border-color: var(--testui-border-strong);
+    transform: translateY(-2px);
+}
+
+.testui-card-elevated {
+    background: var(--bg-surface-hover);
+    border: 2px solid var(--border-light);
+    border-radius: 22px;
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--text-white) 10%, transparent),
+        0 5px 0 var(--testui-lip-shadow);
+}
+
+/* Tactile 3D Buttons with Spring Release & Physical Compression */
+.testui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0.72rem 1.35rem;
+    border-radius: 14px;
+    border: 2px solid transparent;
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    transition:
+        transform 160ms ease-out,
+        box-shadow 140ms ease-out,
+        background-color 140ms ease-out,
+        border-color 140ms ease-out;
+    transition-timing-function: linear(0, 0.36 14%, 1.07 42%, 0.98 68%, 1.01 85%, 1);
+}
+
+.testui-btn:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.testui-btn-primary {
+    background: var(--color-primary);
+    border-color: color-mix(in srgb, var(--color-primary-hover) 55%, var(--color-primary));
+    color: var(--bg-page);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--text-white) 28%, transparent),
+        0 4px 0 var(--color-primary-shadow);
+}
+
+.testui-btn-primary:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+    transform: translateY(-1px);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--text-white) 32%, transparent),
+        0 5px 0 var(--color-primary-shadow);
+}
+
+.testui-btn-primary:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--color-primary-shadow);
+}
+
+.testui-btn-secondary {
+    background: var(--bg-surface-hover);
+    border-color: var(--border-light);
+    color: var(--text-white);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--text-white) 8%, transparent),
+        0 4px 0 var(--testui-lip-shadow);
+}
+
+.testui-btn-secondary:hover:not(:disabled) {
+    border-color: var(--testui-border-strong);
+    background: color-mix(in srgb, var(--bg-surface-hover) 82%, var(--color-secondary));
+    transform: translateY(-1px);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--text-white) 12%, transparent),
+        0 5px 0 var(--testui-lip-shadow);
+}
+
+.testui-btn-secondary:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--testui-lip-shadow);
+}
+
+.testui-btn-gold {
+    background: var(--color-accent);
+    border-color: color-mix(in srgb, var(--text-white) 25%, var(--color-accent));
+    color: var(--bg-page);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--text-white) 35%, transparent),
+        0 4px 0 var(--color-accent-shadow);
+}
+
+.testui-btn-gold:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--text-white) 40%, transparent),
+        0 5px 0 var(--color-accent-shadow);
+}
+
+.testui-btn-gold:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--color-accent-shadow);
+}
+
+.testui-btn-sm {
+    min-height: 40px;
+    padding: 0.48rem 0.95rem;
+    font-size: 0.82rem;
+    border-radius: 12px;
+}
+
+/* Bold Generated Animated Icon Open Medallion Stage (Zero Cramped Dark Square Boxes) */
+.testui-anim-icon-stage {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--testui-icon-size, 64px);
+    height: var(--testui-icon-size, 64px);
+    flex-shrink: 0;
+    border-radius: 50%;
+    transition: transform 280ms ease-out;
+    transition-timing-function: linear(0, 0.36 14%, 1.09 42%, 0.97 68%, 1.01 86%, 1);
+}
+
+.testui-anim-picture {
+    display: contents;
+}
+
+.testui-anim-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.testui-card:hover .testui-anim-icon-stage,
+.profile-expandable-card:hover .testui-anim-icon-stage,
+.settings-nav-row:hover .testui-anim-icon-stage {
+    transform: translateY(-2px) scale(1.06);
+}
+
+/* Expressive Multi-State Animated Pilly Stage */
+.testui-pilly-stage {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+}
+
+.testui-pilly-pedestal {
+    position: absolute;
+    bottom: 2.35rem;
+    width: calc(var(--pilly-size, 220px) * 0.78);
+    height: 22px;
+    border-radius: 999px;
+    background: var(--testui-lip-shadow);
+    border: 2px solid var(--border-color);
+    z-index: 0;
+}
+
+.testui-pilly-trigger {
+    position: relative;
+    z-index: 2;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    border-radius: 28px;
+}
+
+.testui-pilly-img {
+    position: relative;
+    z-index: 2;
+    width: var(--pilly-size, 220px);
+    height: var(--pilly-size, 220px);
+    object-fit: contain;
+    display: block;
+    transition: transform 320ms ease-out;
+    transition-timing-function: linear(0, 0.38 14%, 1.12 42%, 0.96 68%, 1.02 86%, 1);
+}
+
+.testui-pilly-sparkles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.testui-pilly-spark {
+    position: absolute;
+    color: var(--ui-gold);
+    font-size: 1.15rem;
+    font-weight: 900;
+    opacity: 0.9;
+}
+
+.testui-pilly-spark.s1 { top: 8%; left: 10%; }
+.testui-pilly-spark.s2 { top: 16%; right: 8%; color: var(--ui-accent-ink); }
+.testui-pilly-spark.s3 { bottom: 26%; right: 12%; color: var(--ui-secondary-ink); font-size: 0.9rem; }
+
+.testui-pilly-speech {
+    position: relative;
+    z-index: 2;
+    padding: 0.45rem 0.9rem;
+    border-radius: 12px;
+    background: var(--bg-surface-hover);
+    border: 2px solid var(--border-light);
+    box-shadow: 0 3px 0 var(--testui-lip-shadow);
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--text-white);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .testui-pilly-stage.is-in-view .testui-pilly-img {
+        animation: testui-pilly-entrance 620ms linear(0, 0.38 14%, 1.09 42%, 0.97 68%, 1.01 86%, 1) both,
+            testui-pilly-breathe 3.6s ease-in-out 650ms infinite;
+    }
+
+    .testui-pilly-stage.is-waving .testui-pilly-img {
+        animation: testui-pilly-wave 520ms linear(0, 0.4 16%, 1.12 44%, 0.96 70%, 1) both;
+    }
+
+    .testui-pilly-stage.is-celebrating .testui-pilly-img {
+        animation: testui-pilly-celebrate 680ms ease-in-out infinite;
+    }
+
+    .testui-pilly-stage.is-in-view .testui-pilly-spark {
+        animation: testui-spark-twinkle 2.6s ease-in-out infinite;
+    }
+
+    .testui-pilly-stage.is-in-view .testui-pilly-spark.s2 { animation-delay: 0.7s; }
+    .testui-pilly-stage.is-in-view .testui-pilly-spark.s3 { animation-delay: 1.4s; }
+
+    .testui-stagger-item {
+        animation: testui-card-enter 440ms ease-out both;
+        animation-timing-function: linear(0, 0.36 14%, 1.05 46%, 0.99 72%, 1);
+        animation-delay: calc(var(--stagger-i, 0) * 55ms);
+    }
+}
+
+@keyframes testui-pilly-entrance {
+    from { opacity: 0; transform: translateY(22px) scale(0.88); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes testui-pilly-breathe {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-7px) scale(1.018); }
+}
+
+@keyframes testui-pilly-wave {
+    0% { transform: rotate(0deg) scale(1); }
+    28% { transform: translateY(-8px) rotate(-8deg) scale(1.05); }
+    62% { transform: translateY(-5px) rotate(7deg) scale(1.04); }
+    100% { transform: rotate(0deg) scale(1.02); }
+}
+
+@keyframes testui-pilly-celebrate {
+    0%, 100% { transform: translateY(0) scale(1); }
+    45% { transform: translateY(-14px) scale(1.06); }
+}
+
+@keyframes testui-spark-twinkle {
+    0%, 100% { transform: scale(0.85) rotate(0deg); opacity: 0.65; }
+    50% { transform: scale(1.22) rotate(22deg); opacity: 1; }
+}
+
+@keyframes testui-card-enter {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   /testUI Authenticated App Shell (Sidebar + Top HUD + Mobile Nav)
+   ========================================================================== */
+.testui-shell {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    min-height: 100dvh;
+    background: var(--bg-page);
+}
+
+.testui-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.15rem 0.9rem;
+    background: var(--bg-surface);
+    border-right: 2px solid var(--border-color);
+    z-index: 20;
+}
+
+.testui-sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.45rem 0.55rem;
+    border-radius: 14px;
+    text-decoration: none;
+    color: var(--text-white);
+}
+
+.testui-sidebar-brand-copy {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+
+.testui-sidebar-brand-copy strong {
+    font-size: 1.05rem;
+    font-weight: 900;
+    letter-spacing: 0.01em;
+}
+
+.testui-sidebar-brand-copy small {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ui-accent-ink);
+}
+
+.testui-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex: 1;
+}
+
+.testui-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 14px;
+    border: 2px solid transparent;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-decoration: none;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.testui-nav-link:hover {
+    background: var(--bg-surface-hover);
+    color: var(--text-white);
+}
+
+.testui-nav-link.is-active {
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--bg-surface-hover));
+    border-color: color-mix(in srgb, var(--color-primary) 55%, var(--border-color));
+    color: var(--text-white);
+    box-shadow: 0 3px 0 var(--testui-lip-shadow);
+}
+
+.testui-nav-badge {
+    margin-left: auto;
+    padding: 0.12rem 0.48rem;
+    border-radius: 999px;
+    background: var(--color-accent);
+    color: var(--bg-page);
+    font-size: 0.72rem;
+    font-weight: 900;
+}
+
+.testui-sidebar-divider {
+    height: 2px;
+    background: var(--border-color);
+    margin: 0.25rem 0;
+}
+
+.testui-sidebar-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.testui-sidebar-profile {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.6rem 0.7rem;
+    border-radius: 14px;
+    background: var(--bg-page);
+    border: 2px solid var(--border-color);
+    text-decoration: none;
+    color: var(--text-white);
+}
+
+.testui-sidebar-profile:hover {
+    border-color: var(--testui-border-strong);
+}
+
+.testui-sidebar-profile-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.testui-sidebar-profile-meta strong {
+    font-size: 0.86rem;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.testui-sidebar-profile-meta span {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+.testui-main-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.testui-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1.5rem;
+    background: color-mix(in srgb, var(--bg-page) 92%, var(--bg-surface));
+    border-bottom: 2px solid var(--border-color);
+}
+
+.testui-topbar-title {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.8rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.testui-topbar-stats {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.testui-stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.36rem 0.75rem;
+    border-radius: 12px;
+    background: var(--bg-surface);
+    border: 2px solid var(--border-color);
+    box-shadow: 0 2px 0 var(--testui-lip-shadow);
+    color: var(--text-white);
+    font-size: 0.82rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.testui-stat-pill.is-gold { color: var(--ui-gold); }
+.testui-stat-pill.is-mint { color: var(--ui-accent-ink); }
+.testui-stat-pill.is-sky { color: var(--ui-secondary-ink); }
+.testui-stat-pill.is-heart { color: var(--ui-danger-ink); }
+
+.testui-main-content {
+    flex: 1;
+    width: 100%;
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 6rem;
+    box-sizing: border-box;
+}
+
+/* Mobile Bottom Nav inside /testUI */
+.testui-mobile-nav {
+    display: none;
+}
+
+/* ==========================================================================
+   Floating EXPERIMENTAL /testUI SANDBOX Switcher Pill
+   ========================================================================== */
+.testui-sandbox-switcher {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 420;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.6rem;
+    max-width: calc(100vw - 1.5rem);
+}
+
+.testui-sandbox-pill-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.32rem;
+    border-radius: 999px;
+    background: var(--bg-surface);
+    border: 2px solid var(--color-primary);
+    box-shadow: 0 4px 0 var(--testui-lip-shadow);
+}
+
+.testui-sandbox-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.85rem;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: var(--text-white);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+}
+
+.testui-sandbox-trigger svg:first-child {
+    color: var(--ui-accent-ink);
+}
+
+.testui-sandbox-chevron {
+    transition: transform 160ms ease;
+}
+
+.testui-sandbox-chevron.is-open {
+    transform: rotate(180deg);
+}
+
+.testui-sandbox-quick-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 999px;
+    background: var(--bg-surface-hover);
+    border: 1.5px solid var(--border-light);
+    color: var(--ui-accent-ink);
+    font-size: 0.74rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.testui-sandbox-quick-live:hover {
+    border-color: var(--color-primary);
+    color: var(--text-white);
+}
+
+.testui-sandbox-panel {
+    width: min(330px, calc(100vw - 1.5rem));
+    padding: 0.9rem;
+    border-radius: 18px;
+    background: var(--bg-surface);
+    border: 2px solid var(--border-light);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--text-white) 10%, transparent),
+        0 6px 0 var(--testui-lip-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.testui-sandbox-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.testui-sandbox-panel-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ui-accent-ink);
+}
+
+.testui-sandbox-close {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.testui-sandbox-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.testui-sandbox-chip {
+    padding: 0.38rem 0.7rem;
+    border-radius: 10px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--text-light);
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.testui-sandbox-chip:hover {
+    border-color: var(--testui-border-strong);
+    color: var(--text-white);
+}
+
+.testui-sandbox-chip.is-active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--bg-page);
+}
+
+.testui-sandbox-footer-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding-top: 0.55rem;
+    border-top: 1.5px solid var(--border-color);
+}
+
+.testui-sandbox-compare-btn,
+.testui-sandbox-learn-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.8rem;
+    border-radius: 11px;
+    border: 1.5px solid var(--border-light);
+    background: var(--bg-surface-hover);
+    color: var(--text-white);
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.testui-sandbox-compare-btn {
+    border-color: color-mix(in srgb, var(--color-primary) 55%, var(--border-color));
+    color: var(--ui-accent-ink);
+}
+
+/* ==========================================================================
+   Page Header Banner (Crisp Linear x Duolingo Hero for Practice/Quests/Shop/Settings)
+   ========================================================================== */
+.testui-page-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    padding: 1.65rem 1.85rem;
+    margin-bottom: 1.5rem;
+    background: var(--bg-surface);
+    border: 2px solid var(--border-color);
+    border-radius: 22px;
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--text-white) 9%, transparent),
+        0 5px 0 var(--testui-lip-shadow);
+}
+
+.testui-page-hero-left {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    min-width: 0;
+    flex: 1 1 320px;
+}
+
+.testui-page-eyebrow {
+    display: inline-block;
+    margin-bottom: 0.3rem;
+    font-size: 0.74rem;
+    font-weight: 900;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ui-accent-ink);
+}
+
+.testui-page-title {
+    margin: 0;
+    font-size: clamp(1.55rem, 3vw, 2.15rem);
+    font-weight: 900;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    color: var(--text-white);
+}
+
+.testui-page-subtitle {
+    margin: 0.4rem 0 0;
+    font-size: 0.96rem;
+    line-height: 1.48;
+    color: var(--text-muted);
+    max-width: 58ch;
+}
+
+.testui-page-hero-stats {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.testui-metric-tile {
+    display: flex;
+    flex-direction: column;
+    padding: 0.65rem 1rem;
+    border-radius: 14px;
+    background: var(--bg-page);
+    border: 2px solid var(--border-color);
+    min-width: 104px;
+}
+
+.testui-metric-tile strong {
+    font-size: 1.22rem;
+    font-weight: 900;
+    color: var(--text-white);
+    line-height: 1.15;
+}
+
+.testui-metric-tile span {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+}
+
+/* ==========================================================================
+   /testUI Landing Page (TestUiHome)
+   ========================================================================== */
+.testui-home-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: color-mix(in srgb, var(--bg-page) 94%, var(--bg-surface));
+    border-bottom: 2px solid var(--border-color);
+}
+
+.testui-home-nav {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 0.9rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.testui-brand-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--text-white);
+    text-decoration: none;
+    font-size: 1.05rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+}
+
+.testui-home-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.testui-section {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 3.5rem 1.5rem;
+}
+
+.testui-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 2.5rem;
+    align-items: center;
+}
+
+.testui-hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    background: var(--bg-surface);
+    border: 2px solid var(--border-color);
+    color: var(--ui-accent-ink);
+    font-size: 0.74rem;
+    font-weight: 900;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+}
+
+.testui-hero-h1 {
+    margin: 0;
+    font-size: clamp(2.1rem, 4.4vw, 3.25rem);
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    color: var(--text-white);
+}
+
+.testui-hero-copy {
+    margin: 1.1rem 0 1.6rem;
+    max-width: 48ch;
+    font-size: 1.04rem;
+    line-height: 1.6;
+    color: var(--text-light);
+}
+
+.testui-hero-cta-row {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+}
+
+.testui-hero-stage-card {
+    padding: 2rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.testui-tml-callout-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    width: 100%;
+}
+
+.testui-tml-pill {
+    padding: 0.75rem 0.9rem;
+    border-radius: 14px;
+    background: var(--bg-page);
+    border: 2px solid var(--border-color);
+    text-align: center;
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--text-white);
+}
+
+.testui-tml-pill small {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+}
+
+/* Interactive TML Comparison Band */
+.testui-compare-card {
+    padding: 2rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 2rem;
+    align-items: center;
+}
+
+.testui-compare-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+}
+
+.testui-compare-choice {
+    padding: 1.15rem 1rem;
+    border-radius: 16px;
+    border: 2px solid var(--border-light);
+    background: var(--bg-page);
+    color: var(--text-white);
+    font: inherit;
+    font-size: 1.15rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 var(--testui-lip-shadow);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    transition: border-color 140ms ease, transform 140ms ease, background-color 140ms ease;
+}
+
+.testui-compare-choice span {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.testui-compare-choice[aria-pressed="true"] {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--bg-page));
+    transform: translateY(-2px);
+}
+
+.testui-compare-feedback {
+    margin-top: 1rem;
+    padding: 0.9rem 1.05rem;
+    border-radius: 14px;
+    background: var(--bg-surface-hover);
+    border: 2px solid var(--border-color);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--text-light);
+}
+
+/* 4-Zone Grid & 4-Feature Grid */
+.testui-section-head {
+    margin-bottom: 1.6rem;
+}
+
+.testui-section-head h2 {
+    margin: 0.25rem 0 0;
+    font-size: clamp(1.45rem, 3vw, 2rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+}
+
+.testui-zones-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.testui-zone-card {
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+}
+
+.testui-zone-card.is-selected {
+    border-color: var(--color-primary);
+}
+
+.testui-zone-thumb {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    display: block;
+    border-bottom: 2px solid var(--border-color);
+}
+
+.testui-zone-body {
+    padding: 1rem 1.05rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.testui-zone-num {
+    font-size: 0.7rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ui-accent-ink);
+}
+
+.testui-zone-body strong {
+    font-size: 1rem;
+    font-weight: 900;
+    color: var(--text-white);
+}
+
+.testui-zone-body p {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+}
+
+.testui-features-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem;
+}
+
+.testui-feature-card {
+    padding: 1.35rem 1.45rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 1.15rem;
+}
+
+.testui-feature-card h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: var(--text-white);
+}
+
+.testui-feature-card p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+/* FAQ & 3-Column Footer */
+.testui-faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.testui-faq-card {
+    overflow: hidden;
+}
+
+.testui-faq-trigger {
+    width: 100%;
+    padding: 1.15rem 1.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border: 0;
+    background: transparent;
+    color: var(--text-white);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 800;
+    text-align: left;
+    cursor: pointer;
+}
+
+.testui-faq-answer {
+    padding: 0 1.35rem 1.25rem;
+    border-top: 2px solid var(--border-color);
+    padding-top: 1rem;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: var(--text-light);
+}
+
+.testui-faq-answer p {
+    margin: 0 0 0.7rem;
+}
+
+.testui-faq-answer p:last-child {
+    margin-bottom: 0;
+}
+
+.testui-home-footer {
+    border-top: 2px solid var(--border-color);
+    background: var(--bg-surface);
+    padding: 2.75rem 1.5rem 5.5rem;
+}
+
+.testui-footer-grid {
+    max-width: 1140px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2rem;
+}
+
+.testui-footer-col h3 {
+    margin: 0 0 0.8rem;
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ui-accent-ink);
+}
+
+.testui-footer-col ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.testui-footer-col a {
+    color: var(--text-light);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+
+.testui-footer-col a:hover {
+    color: var(--text-white);
+    text-decoration: underline;
+}
+
+.testui-footer-bottom {
+    max-width: 1140px;
+    margin: 2rem auto 0;
+    padding-top: 1.25rem;
+    border-top: 2px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+/* ==========================================================================
+   /testUI Login & Sign Up (TestUiLogin)
+   ========================================================================== */
+.testui-auth-main {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 2.25rem 1.5rem 5.5rem;
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: 2rem;
+    align-items: center;
+}
+
+.testui-auth-companion {
+    padding: 2rem 1.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 1.25rem;
+}
+
+.testui-auth-companion h2 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 900;
+    line-height: 1.15;
+}
+
+.testui-auth-bullets {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    text-align: left;
+}
+
+.testui-auth-bullets li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.85rem;
+    border-radius: 14px;
+    background: var(--bg-page);
+    border: 2px solid var(--border-color);
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text-light);
+}
+
+.testui-auth-card {
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+}
+
+.testui-auth-card h1 {
+    margin: 0;
+    font-size: 1.7rem;
+    font-weight: 900;
+}
+
+.testui-auth-subtitle {
+    margin: 0.25rem 0 0;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+}
+
+.testui-auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+}
+
+.testui-auth-row-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.testui-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.testui-field label {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--text-light);
+}
+
+.testui-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.testui-input {
+    width: 100%;
+    min-height: 46px;
+    padding: 0.65rem 0.9rem;
+    border-radius: 12px;
+    border: 2px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--text-white);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    box-sizing: border-box;
+    transition: border-color 140ms ease;
+}
+
+.testui-input:focus-visible {
+    border-color: var(--color-primary);
+}
+
+.testui-input-eye {
+    position: absolute;
+    right: 0.5rem;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+}
+
+.testui-auth-alert {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.75rem 0.95rem;
+    border-radius: 12px;
+    border: 2px solid var(--border-color);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.testui-auth-alert.is-error {
+    border-color: var(--ui-danger-ink);
+    background: color-mix(in srgb, var(--ui-danger-ink) 12%, var(--bg-page));
+    color: var(--ui-danger-ink);
+}
+
+.testui-auth-alert.is-success {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--bg-page));
+    color: var(--ui-accent-ink);
+}
+
+.testui-auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.testui-auth-divider::before,
+.testui-auth-divider::after {
+    content: "";
+    flex: 1;
+    height: 2px;
+    background: var(--border-color);
+}
+
+/* ==========================================================================
+   /testUI Practice Hub (TestUiPractice)
+   ========================================================================== */
+.testui-practice-daily {
+    padding: 1.45rem 1.6rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+}
+
+.testui-practice-daily-left {
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+    flex: 1 1 320px;
+}
+
+.testui-practice-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+}
+
+.testui-mode-card {
+    padding: 1.55rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+}
+
+.testui-mode-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.testui-mode-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 10px;
+    background: var(--bg-page);
+    border: 2px solid var(--border-color);
+    font-size: 0.74rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ui-accent-ink);
+}
+
+.testui-mode-pill.is-gold {
+    border-color: color-mix(in srgb, var(--color-accent) 60%, var(--border-color));
+    color: var(--ui-gold);
+}
+
+.testui-mode-title {
+    margin: 0;
+    font-size: 1.28rem;
+    font-weight: 900;
+    color: var(--text-white);
+}
+
+.testui-mode-desc {
+    margin: 0.35rem 0 0;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+.testui-due-strip {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.85rem;
+    border-radius: 12px;
+    background: var(--bg-page);
+    border: 2px solid var(--border-color);
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--text-light);
+}
+
+.testui-mode-cta {
+    margin-top: auto;
+    width: 100%;
+}
+
+.testui-ref-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+
+.testui-ref-search {
+    position: relative;
+    flex: 1 1 260px;
+    max-width: 420px;
+}
+
+.testui-ref-search svg {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.testui-ref-search .testui-input {
+    padding-left: 2.5rem;
+}
+
+.testui-zone-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+.testui-tab-pill {
+    min-height: 38px;
+    padding: 0.38rem 0.85rem;
+    border-radius: 11px;
+    border: 2px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-light);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.testui-tab-pill.is-active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--bg-page);
+}
+
+.testui-pairs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+/* ==========================================================================
+   /testUI Quests (TestUiQuests)
+   ========================================================================== */
+.testui-quests-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+}
+
+.testui-quests-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.testui-accordion {
+    overflow: hidden;
+}
+
+.testui-accordion-summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.15rem 1.4rem;
+    cursor: pointer;
+    user-select: none;
+}
+
+.testui-accordion-summary::-webkit-details-marker {
+    display: none;
+}
+
+.testui-accordion-head {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    min-width: 0;
+}
+
+.testui-accordion-title {
+    display: block;
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: var(--text-white);
+}
+
+.testui-accordion-sub {
+    margin: 0.2rem 0 0;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+}
+
+.testui-accordion-right {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-shrink: 0;
+}
+
+.testui-accordion-chevron {
+    color: var(--text-muted);
+    transition: transform 180ms ease;
+}
+
+.testui-accordion[open] .testui-accordion-chevron {
+    transform: rotate(180deg);
+}
+
+.testui-accordion-body {
+    padding: 1.15rem 1.4rem 1.4rem;
+    border-top: 2px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.testui-quest-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 1rem 1.15rem;
+    border-radius: 16px;
+    background: var(--bg-page);
+    border: 2px solid var(--border-color);
+}
+
+.testui-quest-row.is-claimable {
+    border-color: var(--color-primary);
+}
+
+.testui-quest-info {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.testui-quest-info h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 900;
+    color: var(--text-white);
+}
+
+.testui-quest-info p {
+    margin: 0.22rem 0 0.6rem;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+}
+
+.testui-progress-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--bg-surface-hover);
+    border: 1.5px solid var(--border-color);
+    overflow: hidden;
+}
+
+.testui-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--color-primary);
+    transition: width 260ms ease-out;
+}
+
+.testui-quest-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.testui-badges-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+}
+
+/* ==========================================================================
+   Crisp De-Glowed Overrides for Composed Shop & Settings inside /testUI
+   ========================================================================== */
+.testui-shell .shop-container,
+.testui-shell .profile-container {
+    padding: 0;
+    max-width: none;
+}
+
+.testui-shell :is(.duo-card, .shop-item-card, .shop-theme-card, .shop-cosmetic-card, .profile-expandable-card, .profile-hero-simple, .settings-nav-row, .profile-badge-card, .profile-stat-card, .srs-progress-card, .practice-modal-dialog, .practice-modal-surface) {
+    background: var(--bg-surface);
+    border: 2px solid var(--border-color);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--text-white) 8%, transparent),
+        0 4px 0 var(--testui-lip-shadow);
+    backdrop-filter: none;
+}
+
+.testui-shell .duo-button.duo-button-primary {
+    border: 2px solid color-mix(in srgb, var(--color-primary-hover) 55%, var(--color-primary));
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--text-white) 25%, transparent),
+        0 4px 0 var(--color-primary-shadow);
+    transition: transform 150ms ease-out, box-shadow 140ms ease-out, background-color 140ms ease-out;
+}
+
+.testui-shell .duo-button.duo-button-primary:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--color-primary-shadow);
+}
+
+.testui-shell .duo-button.duo-button-secondary {
+    border: 2px solid var(--border-light);
+    background: var(--bg-surface-hover);
+    box-shadow: 0 4px 0 var(--testui-lip-shadow);
+}
+
+.testui-shell .duo-button.duo-button-secondary:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--testui-lip-shadow);
+}
+
+.testui-shell .shop-hero {
+    display: none;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints (Mobile 390x844 Parity)
+   ========================================================================== */
+@media (max-width: 900px) {
+    .testui-hero-grid,
+    .testui-compare-card,
+    .testui-auth-main {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .testui-zones-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .testui-shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .testui-sidebar {
+        display: none;
+    }
+
+    .testui-topbar {
+        padding: 0.65rem 1rem;
+    }
+
+    .testui-main-content {
+        padding: 1.1rem 1rem 8.5rem;
+    }
+
+    .testui-mobile-nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 220;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.2rem;
+        padding: 0.45rem 0.5rem calc(0.45rem + env(safe-area-inset-bottom, 0px));
+        background: var(--bg-surface);
+        border-top: 2px solid var(--border-color);
+    }
+
+    .testui-mobile-tab {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.2rem;
+        padding: 0.35rem 0.2rem;
+        border-radius: 11px;
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 0.68rem;
+        font-weight: 800;
+    }
+
+    .testui-mobile-tab.is-active {
+        background: color-mix(in srgb, var(--color-primary) 16%, var(--bg-page));
+        color: var(--ui-accent-ink);
+    }
+
+    .testui-shell .testui-sandbox-switcher {
+        bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px));
+        right: 0.75rem;
+    }
+
+    .testui-practice-grid,
+    .testui-features-grid,
+    .testui-pairs-grid,
+    .testui-badges-grid,
+    .testui-footer-grid,
+    .testui-auth-row-2 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .testui-zones-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .testui-page-hero {
+        padding: 1.25rem;
+    }
+
+    .testui-compare-buttons {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

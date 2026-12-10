@@ -18,6 +18,7 @@ import {
     Users
 } from "lucide-react";
 import AppIcon from "../../components/icons/AppIcon.jsx";
+import AnimatedMedallion from "../../components/icons/AnimatedMedallion.jsx";
 import CategoryEmblem from "../../components/icons/CategoryEmblem.jsx";
 import UserAvatar from "../../components/UserAvatar/UserAvatar.jsx";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
@@ -328,9 +329,7 @@ function Profile({ initialSection = "settings" }) {
     const summaryStats = (
         <section className="profile-stats-grid" aria-label="Learning Summary">
                         <div className="profile-stat-card">
-                            <div className="profile-stat-icon-wrapper flame-color">
-                                <AppIcon name="streak" size={24} />
-                            </div>
+                            <AnimatedMedallion name="daily-quests" size={44} />
                             <div className="profile-stat-text">
                                 <span className="profile-stat-num">{user.streak ?? 0}</span>
                                 <span className="profile-stat-label-row">

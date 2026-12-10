@@ -34,3 +34,112 @@
 .app-icon--muted {
     color: var(--ui-muted);
 }
+
+/* Subtle Heartbeat & Crystalline Diamond Shine (same vector artwork; static by default) */
+.app-icon-diamond-sheen,
+.app-icon-diamond-spark {
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .app-icon--heart .app-icon-heart-beat {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: app-icon-heartbeat 2.8s ease-in-out infinite;
+    }
+
+    .app-icon--diamond .app-icon-diamond-sheen {
+        transform-box: view-box;
+        animation: app-icon-diamond-sheen 3.4s ease-in-out infinite;
+    }
+
+    .app-icon--diamond .app-icon-diamond-spark {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: app-icon-diamond-spark 3.4s ease-in-out infinite;
+    }
+}
+
+/* Keep navigation bars and active teaching/drill screens completely calm and distraction-free */
+:is(
+    .sidebar,
+    .mobile-bottom-nav,
+    .mobile-drawer-panel,
+    .testui-sidebar,
+    .testui-mobile-nav,
+    .lesson-session-container,
+    .lesson-question-card,
+    .lesson-topbar,
+    .rapid-reflex-modal,
+    .ear-training-modal
+) .app-icon-heart-beat {
+    animation: none;
+}
+
+:is(
+    .sidebar,
+    .mobile-bottom-nav,
+    .mobile-drawer-panel,
+    .testui-sidebar,
+    .testui-mobile-nav,
+    .lesson-session-container,
+    .lesson-question-card,
+    .lesson-topbar,
+    .rapid-reflex-modal,
+    .ear-training-modal
+) :is(.app-icon-diamond-sheen, .app-icon-diamond-spark) {
+    animation: none;
+    opacity: 0;
+}
+
+@keyframes app-icon-heartbeat {
+    0%, 66%, 100% {
+        transform: scale(1);
+    }
+    72% {
+        transform: scale(1.12);
+    }
+    78% {
+        transform: scale(1);
+    }
+    84% {
+        transform: scale(1.07);
+    }
+    91% {
+        transform: scale(1);
+    }
+}
+
+@keyframes app-icon-diamond-sheen {
+    0%, 58% {
+        transform: translateX(-2px) skewX(-22deg);
+        opacity: 0;
+    }
+    66% {
+        opacity: 0.62;
+    }
+    80% {
+        transform: translateX(30px) skewX(-22deg);
+        opacity: 0.55;
+    }
+    86%, 100% {
+        transform: translateX(34px) skewX(-22deg);
+        opacity: 0;
+    }
+}
+
+@keyframes app-icon-diamond-spark {
+    0%, 64%, 92%, 100% {
+        transform: scale(0.4) rotate(0deg);
+        opacity: 0;
+    }
+    76% {
+        transform: scale(1.15) rotate(24deg);
+        opacity: 0.95;
+    }
+    84% {
+        transform: scale(0.85) rotate(45deg);
+        opacity: 0.65;
+    }
+}
