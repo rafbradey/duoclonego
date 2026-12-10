@@ -27,3 +27,7 @@ scratch/
 # Microsoft Office lock and temporary export files
 ~$*
 LASA_QUEST_PROPOSED_THESIS_REVISIONS_latest.docx
+
+# Environment files (keep .env.example tracked)
+.env
+.env.production
