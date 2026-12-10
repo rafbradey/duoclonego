@@ -119,6 +119,16 @@ export async function signInWithGoogle({ redirectPath = "/learn" } = {}) {
         const safeNext = typeof redirectPath === "string" && redirectPath.startsWith("/") && !redirectPath.startsWith("//")
             ? redirectPath
             : "/learn";
+        if (typeof window !== "undefined") {
+            try {
+                window.sessionStorage?.setItem(
+                    "lasa_oauth_pending",
+                    JSON.stringify({ provider: "google", next: safeNext, ts: Date.now() })
+                );
+            } catch {
+                // Ignore storage restrictions
+            }
+        }
         const redirectTo = typeof window !== "undefined"
             ? `${window.location.origin}/auth/confirm?provider=google&next=${encodeURIComponent(safeNext)}`
             : undefined;

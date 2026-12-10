@@ -15,6 +15,32 @@ function parseHashParams() {
     return new URLSearchParams(window.location.hash.replace(/^#/, ""));
 }
 
+function readPendingOAuth() {
+    if (typeof window === "undefined") return null;
+    try {
+        const raw = window.sessionStorage?.getItem("lasa_oauth_pending");
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return null;
+        if (Date.now() - Number(parsed.ts || 0) > 10 * 60 * 1000) {
+            window.sessionStorage?.removeItem("lasa_oauth_pending");
+            return null;
+        }
+        return parsed;
+    } catch {
+        return null;
+    }
+}
+
+function clearPendingOAuth() {
+    if (typeof window === "undefined") return;
+    try {
+        window.sessionStorage?.removeItem("lasa_oauth_pending");
+    } catch {
+        // Ignore storage restrictions
+    }
+}
+
 export default function AuthConfirm() {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
@@ -22,12 +48,13 @@ export default function AuthConfirm() {
 
     const initialParams = useMemo(() => {
         const hashParams = parseHashParams();
-        const nextParam = searchParams.get("next") || "/learn";
+        const pendingOAuth = readPendingOAuth();
+        const nextParam = searchParams.get("next") || pendingOAuth?.next || "/learn";
         const safeNext = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/learn";
         return {
             stateParam: searchParams.get("state"),
             verifiedParam: searchParams.get("verified"),
-            providerParam: searchParams.get("provider") || "",
+            providerParam: searchParams.get("provider") || pendingOAuth?.provider || "",
             safeNext,
             emailParam: searchParams.get("email") || "",
             code: searchParams.get("code"),
@@ -83,7 +110,13 @@ export default function AuthConfirm() {
                     }
                 }
                 if (!active) return;
-                if (initialParams.providerParam === "google" && sessionObj) {
+                clearPendingOAuth();
+                const isExplicitEmailConfirm = ["signup", "email", "email_change", "invite"].includes(String(initialParams.type || "").toLowerCase());
+                const isOAuthUser = !isExplicitEmailConfirm && (
+                    initialParams.providerParam === "google"
+                    || (sessionUser?.app_metadata?.provider && sessionUser.app_metadata.provider !== "email")
+                );
+                if (isOAuthUser && sessionObj) {
                     navigate(initialParams.safeNext, { replace: true });
                     return;
                 }
