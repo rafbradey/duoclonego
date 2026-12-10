@@ -684,6 +684,52 @@
     color: var(--ui-accent-ink);
 }
 
+.reflex-scoring-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.72rem 0.85rem;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 32%, var(--border-color));
+    background: color-mix(in srgb, var(--color-accent) 7%, var(--bg-page));
+}
+
+.reflex-scoring-label {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ui-muted);
+}
+
+.reflex-scoring-chips {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.reflex-scoring-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.26rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-white);
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.reflex-scoring-chip.is-safe {
+    border-color: color-mix(in srgb, var(--color-primary) 42%, var(--border-color));
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--bg-surface));
+    color: var(--ui-accent-ink);
+}
+
 @media (max-width: 600px) {
     .reflex-setup-panel {
         padding: 1.05rem 0.9rem;

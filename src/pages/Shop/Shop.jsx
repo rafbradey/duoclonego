@@ -11,6 +11,7 @@ import { shouldShowGuide } from "../../services/pillyService.js";
 import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import UserAvatar from "../../components/UserAvatar/UserAvatar.jsx";
 import ThemeAmbientLayer from "../../components/ThemeAmbientLayer/ThemeAmbientLayer.jsx";
+import HorizontalShelf from "../../components/HorizontalShelf/HorizontalShelf.jsx";
 import { getThemePerks } from "../../config/themeMediaConfig.js";
 import { preloadThemeSfx, playThemePreviewSample, stopAllThemeSfx } from "../../services/audioService.js";
 import { syncLegendaryBgmForTheme, stopLegendaryBgm } from "../../services/bgmService.js";
@@ -62,7 +63,7 @@ function Shop() {
             observer?.disconnect();
             if (!filterSentinel.current) return;
             const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-            const top = media.matches ? (document.querySelector(".app-mobile-header")?.getBoundingClientRect().height || 56) + rem * 0.35 : rem * 4.25;
+            const top = media.matches ? Math.round(rem * 0.65) : Math.round(rem * 0.85);
             observer = new IntersectionObserver(([entry]) => setFilterStuck(!entry.isIntersecting && entry.boundingClientRect.top <= top), { rootMargin: `-${top}px 0px 0px 0px`, threshold: 0 });
             observer.observe(filterSentinel.current);
         };
@@ -244,18 +245,40 @@ function Shop() {
     ];
     const showThemes = activeCategory === "all" || activeCategory === "themes";
 
-    const filteredThemes = themeRarityFilter === "all"
-        ? themesCatalog
-        : themesCatalog.filter(
-            (t) => t.rarity.id === themeRarityFilter || (t.id === "default" && themeRarityFilter === "common")
-        );
+    const rarityShelves = [
+        {
+            id: "common",
+            label: "Common",
+            accentColor: RARITY_ACCENTS.common,
+            themes: themesCatalog.filter((t) => t.rarity.id === "common" || t.id === "default")
+        },
+        {
+            id: "rare",
+            label: "Rare",
+            accentColor: RARITY_ACCENTS.rare,
+            themes: themesCatalog.filter((t) => t.rarity.id === "rare")
+        },
+        {
+            id: "epic",
+            label: "Epic",
+            accentColor: RARITY_ACCENTS.epic,
+            themes: themesCatalog.filter((t) => t.rarity.id === "epic")
+        },
+        {
+            id: "legendary",
+            label: "Legendary",
+            accentColor: RARITY_ACCENTS.legendary,
+            themes: themesCatalog.filter((t) => t.rarity.id === "legendary")
+        }
+    ];
+
+    const visibleRarityShelves = themeRarityFilter === "all"
+        ? rarityShelves
+        : rarityShelves.filter((shelf) => shelf.id === themeRarityFilter);
 
     const rarityFilters = [
         { id: "all", label: "All Themes", count: themesCatalog.length },
-        { id: "common", label: "Common", count: themesCatalog.filter((t) => t.rarity.id === "common" || t.id === "default").length },
-        { id: "rare", label: "Rare", count: themesCatalog.filter((t) => t.rarity.id === "rare").length },
-        { id: "epic", label: "Epic", count: themesCatalog.filter((t) => t.rarity.id === "epic").length },
-        { id: "legendary", label: "Legendary", count: themesCatalog.filter((t) => t.rarity.id === "legendary").length }
+        ...rarityShelves.map((shelf) => ({ id: shelf.id, label: shelf.label, count: shelf.themes.length }))
     ];
 
     const handleDevGrantDiamonds = async () => {
@@ -381,6 +404,22 @@ function Shop() {
                 }}>
                     {categories.map((category) => <button key={category.id} id={`shop-tab-${category.id}`} type="button" role="tab" aria-selected={activeCategory === category.id} aria-controls="shop-storefront-catalog" tabIndex={activeCategory === category.id ? 0 : -1} className={`shop-category-pill ${activeCategory === category.id ? "active" : ""}`} onClick={() => { playNavTapSound(); setActiveCategory(category.id); }}><span>{category.label}</span><span className="shop-category-count">{category.count}</span></button>)}
                 </div>
+
+                <div
+                    className={`shop-sticky-balances${filterStuck ? " is-visible" : ""}`}
+                    data-testid="shop-sticky-balances"
+                    aria-hidden={!filterStuck}
+                >
+                    <span className="shop-sticky-stat is-hearts" title="Hearts Remaining">
+                        <AppIcon name="heart" size={14} tone="danger" />
+                        <span>{user?.hearts ?? 5}/5</span>
+                    </span>
+                    <span className="shop-sticky-divider" aria-hidden="true" />
+                    <span className={`shop-sticky-stat is-gems${justPurchasedKey ? " is-just-purchased" : ""}`} title="Gems Available">
+                        <AppIcon name="diamond" size={14} />
+                        <span>{gemBalance.toLocaleString()}</span>
+                    </span>
+                </div>
             </div>
 
             {/* Purchase Feedback Toast */}
@@ -406,9 +445,13 @@ function Shop() {
             {/* SECTION 1: Power-Ups & Boosts */}
             <div id="shop-storefront-catalog" className="shop-storefront-catalog" role="tabpanel" aria-labelledby={`shop-tab-${activeCategory}`}>
             <section data-guide-target="shop-powerups" className="shop-section" hidden={activeCategory !== "all" && activeCategory !== "powerups"}>
-                <h2 className="shop-section-title">Power-Ups & Boosts</h2>
-
-                <div className="shop-items-list">
+                <HorizontalShelf
+                    title="Power-Ups & Boosts"
+                    headingAs="h2"
+                    countLabel={`${catalog.length} ${catalog.length === 1 ? "item" : "items"}`}
+                    cardSize="wide"
+                    testId="shop-powerups-shelf"
+                >
                     {catalog.map((item) => {
                         const isPurchasingThis = purchasingId === item.id;
                         const isBusy = purchasingId !== null || actionThemeId !== null || cosmeticAction !== null;
@@ -485,7 +528,7 @@ function Shop() {
                             </div>
                         );
                     })}
-                </div>
+                </HorizontalShelf>
             </section>
 
             {/* SECTION 2: Customizations → Site Themes */}
@@ -518,162 +561,187 @@ function Shop() {
                     ))}
                 </div>
 
-                {/* Themes Grid */}
-                <div className="shop-themes-grid">
-                    {filteredThemes.map((theme) => {
-                        const isActingThis = actionThemeId === theme.id;
-                        const isBusy = isAnyActionBusy;
-                        const isPreviewing = previewThemeId === theme.id;
+                {/* Horizontal Scrollable Rarity Shelves */}
+                <div className="shop-rarity-shelves" data-testid="shop-theme-rarity-shelves">
+                    {visibleRarityShelves.map((shelf) => (
+                        <HorizontalShelf
+                            key={shelf.id}
+                            title={shelf.label}
+                            countLabel={`${shelf.themes.length} ${shelf.themes.length === 1 ? "theme" : "themes"}`}
+                            accentColor={shelf.accentColor}
+                            showAccentDot
+                            cardSize="theme"
+                            testId={`shop-theme-row-${shelf.id}`}
+                        >
+                            {shelf.themes.map((theme) => {
+                                const isActingThis = actionThemeId === theme.id;
+                                const isBusy = isAnyActionBusy;
+                                const isPreviewing = previewThemeId === theme.id;
 
-                        return (
-                            <div
-                                key={theme.id}
-                                className={`shop-theme-card ${feedbackClass(`theme:${theme.id}`)} ${theme.isEquipped ? "theme-card-active" : ""} ${isPreviewing ? "theme-card-previewing" : ""}`}
-                                style={{ "--rarity-accent": theme.rarity?.color || RARITY_ACCENTS[theme.rarity?.id] || "#58cc02", "--preview-page": theme.previewColors.bgPage, "--preview-surface": theme.previewColors.bgSurface, "--preview-primary": theme.previewColors.primary, "--preview-secondary": theme.previewColors.secondary, "--preview-text": theme.previewColors.text, "--preview-border": theme.previewColors.border || theme.previewColors.bgSurface }}
-                            >
-                                <div className="theme-mini-preview">
-                                    <div className="theme-mini-ui" aria-hidden="true"><div className="theme-mini-header"><AppIcon name="learn" size={12} /><span>PHARMACY</span></div><div className="theme-mini-progress"><i /></div><div className="theme-mini-pills"><i /><i /></div></div>
-                                    <div className="theme-card-badges">
-                                        <span className={`theme-card-rarity ${theme.rarity.badgeClass}`}>
-                                            {theme.isDefault ? "DEFAULT" : theme.rarity.label}
-                                        </span>
-                                        {theme.isEquipped && (
-                                            <span className="theme-card-equipped-badge">
-                                                <Check size={12} />
-                                                <span>EQUIPPED</span>
-                                            </span>
-                                        )}
-                                        {!theme.isEquipped && theme.isOwned && <span className="theme-card-owned-badge">OWNED</span>}
-                                    </div>
-                                </div>
-                                <h3 className="theme-card-name">{theme.name}</h3>
-
-                                {/* Palette preview chips */}
-                                <div className="theme-card-swatches" title="Theme Color Palette Preview">
-                                    <div className="theme-swatch-dots">
-                                    <span
-                                        className="theme-swatch-chip"
-                                        style={{ backgroundColor: theme.previewColors.bgPage }}
-                                        title="Page Background"
-                                    />
-                                    <span
-                                        className="theme-swatch-chip"
-                                        style={{ backgroundColor: theme.previewColors.bgSurface }}
-                                        title="Surface Background"
-                                    />
-                                    <span
-                                        className="theme-swatch-chip"
-                                        style={{ backgroundColor: theme.previewColors.primary }}
-                                        title="Primary Color"
-                                    />
-                                    <span
-                                        className="theme-swatch-chip"
-                                        style={{ backgroundColor: theme.previewColors.secondary }}
-                                        title="Secondary / Accent"
-                                    />
-                                    <span
-                                        className="theme-swatch-chip"
-                                        style={{ backgroundColor: theme.previewColors.text }}
-                                        title="Text Color"
-                                    />
-                                    </div>
-                                    <span className="theme-swatches-label">PALETTE</span>
-                                </div>
-
-                                <p className="theme-card-desc">{theme.tagline || theme.description}</p>
-
-                                {(() => {
-                                    const perks = getThemePerks(theme);
-                                    if (perks.length === 0) return null;
-                                    const perkIcon = (perkId) => {
-                                        if (perkId === "ambient") return <Sparkles size={11} />;
-                                        if (perkId === "loading") return <Film size={11} />;
-                                        if (perkId === "pilly") return <Crown size={11} />;
-                                        return <Music size={11} />;
-                                    };
-                                    return (
-                                        <div className="theme-card-perks" aria-label={`${theme.name} theme perks`}>
-                                            {perks.map((perk) => (
-                                                <span key={perk.id} className={`theme-perk-pill is-${perk.id}`}>
-                                                    {perkIcon(perk.id)}
-                                                    <span>{perk.label}</span>
+                                return (
+                                    <div
+                                        key={theme.id}
+                                        className={`shop-theme-card ${feedbackClass(`theme:${theme.id}`)} ${theme.isEquipped ? "theme-card-active" : ""} ${isPreviewing ? "theme-card-previewing" : ""}`}
+                                        style={{ "--rarity-accent": theme.rarity?.color || RARITY_ACCENTS[theme.rarity?.id] || "#58cc02", "--preview-page": theme.previewColors.bgPage, "--preview-surface": theme.previewColors.bgSurface, "--preview-primary": theme.previewColors.primary, "--preview-secondary": theme.previewColors.secondary, "--preview-text": theme.previewColors.text, "--preview-border": theme.previewColors.border || theme.previewColors.bgSurface }}
+                                    >
+                                        <div className="theme-mini-preview">
+                                            <div className="theme-mini-ui" aria-hidden="true"><div className="theme-mini-header"><AppIcon name="learn" size={12} /><span>PHARMACY</span></div><div className="theme-mini-progress"><i /></div><div className="theme-mini-pills"><i /><i /></div></div>
+                                            <div className="theme-card-badges">
+                                                <span className={`theme-card-rarity ${theme.rarity.badgeClass}`}>
+                                                    {theme.isDefault ? "DEFAULT" : theme.rarity.label}
                                                 </span>
-                                            ))}
-                                        </div>
-                                    );
-                                })()}
-
-                                <div className="theme-card-footer">
-                                    <div className="theme-card-actions">
-                                        <button
-                                            type="button"
-                                            className={`shop-theme-preview-btn${isPreviewing ? " is-previewing" : ""}`}
-                                            aria-pressed={isPreviewing}
-                                            onClick={() => {
-                                                playNavTapSound();
-                                                setPreviewThemeId((current) => (current === theme.id ? null : theme.id));
-                                            }}
-                                            title={isPreviewing ? `Exit live preview of ${theme.name}` : `Preview ${theme.name} live`}
-                                        >
-                                            <Eye size={14} />
-                                            <span>{isPreviewing ? "Previewing" : "Preview"}</span>
-                                        </button>
-
-                                        {theme.isOwned || theme.isDefault ? (
-                                            <Link
-                                                to="/inventory"
-                                                className="duo-button duo-button-secondary shop-manage-in-inventory-link"
-                                                title={`Manage ${theme.name} in My Inventory`}
-                                            >
-                                                INVENTORY →
-                                            </Link>
-                                        ) : (
-                                            <button
-                                                type="button"
-                                                className={`duo-button ${theme.canBuy ? "duo-button-primary" : "shop-buy-btn-disabled"} shop-theme-buy-btn`}
-                                                disabled={!theme.canBuy || isBusy}
-                                                onClick={() => handlePurchaseTheme(theme)}
-                                                title={!theme.canBuy ? `Need ${theme.missingGems.toLocaleString()} more gems` : `Purchase ${theme.name} for ${theme.cost} gems`}
-                                            >
-                                                {isActingThis ? (
-                                                    <>
-                                                        <Loader2 size={14} className="spin-icon" />
-                                                        <span>BUYING...</span>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <span>BUY</span>
-                                                        <span className="shop-gem-cost">
-                                                            <AppIcon name="diamond" size={14} />
-                                                            <span>{theme.cost.toLocaleString()}</span>
-                                                        </span>
-                                                    </>
+                                                {theme.isEquipped && (
+                                                    <span className="theme-card-equipped-badge">
+                                                        <Check size={12} />
+                                                        <span>EQUIPPED</span>
+                                                    </span>
                                                 )}
-                                            </button>
-                                        )}
+                                                {!theme.isEquipped && theme.isOwned && <span className="theme-card-owned-badge">OWNED</span>}
+                                            </div>
+                                        </div>
+                                        <h4 className="theme-card-name">{theme.name}</h4>
+
+                                        {/* Palette preview chips */}
+                                        <div className="theme-card-swatches" title="Theme Color Palette Preview">
+                                            <div className="theme-swatch-dots">
+                                                <span
+                                                    className="theme-swatch-chip"
+                                                    style={{ backgroundColor: theme.previewColors.bgPage }}
+                                                    title="Page Background"
+                                                />
+                                                <span
+                                                    className="theme-swatch-chip"
+                                                    style={{ backgroundColor: theme.previewColors.bgSurface }}
+                                                    title="Surface Background"
+                                                />
+                                                <span
+                                                    className="theme-swatch-chip"
+                                                    style={{ backgroundColor: theme.previewColors.primary }}
+                                                    title="Primary Color"
+                                                />
+                                                <span
+                                                    className="theme-swatch-chip"
+                                                    style={{ backgroundColor: theme.previewColors.secondary }}
+                                                    title="Secondary / Accent"
+                                                />
+                                                <span
+                                                    className="theme-swatch-chip"
+                                                    style={{ backgroundColor: theme.previewColors.text }}
+                                                    title="Text Color"
+                                                />
+                                            </div>
+                                            <span className="theme-swatches-label">PALETTE</span>
+                                        </div>
+
+                                        <p className="theme-card-desc">{theme.tagline || theme.description}</p>
+
+                                        {(() => {
+                                            const perks = getThemePerks(theme);
+                                            if (perks.length === 0) return null;
+                                            const perkIcon = (perkId) => {
+                                                if (perkId === "ambient") return <Sparkles size={11} />;
+                                                if (perkId === "loading") return <Film size={11} />;
+                                                if (perkId === "pilly") return <Crown size={11} />;
+                                                return <Music size={11} />;
+                                            };
+                                            return (
+                                                <div className="theme-card-perks" aria-label={`${theme.name} theme perks`}>
+                                                    {perks.map((perk) => (
+                                                        <span key={perk.id} className={`theme-perk-pill is-${perk.id}`}>
+                                                            {perkIcon(perk.id)}
+                                                            <span>{perk.label}</span>
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            );
+                                        })()}
+
+                                        <div className="theme-card-footer">
+                                            <div className="theme-card-actions">
+                                                <button
+                                                    type="button"
+                                                    className={`shop-theme-preview-btn${isPreviewing ? " is-previewing" : ""}`}
+                                                    aria-pressed={isPreviewing}
+                                                    onClick={() => {
+                                                        playNavTapSound();
+                                                        setPreviewThemeId((current) => (current === theme.id ? null : theme.id));
+                                                    }}
+                                                    title={isPreviewing ? `Exit live preview of ${theme.name}` : `Preview ${theme.name} live`}
+                                                >
+                                                    <Eye size={14} />
+                                                    <span>{isPreviewing ? "Previewing" : "Preview"}</span>
+                                                </button>
+
+                                                {theme.isOwned || theme.isDefault ? (
+                                                    <Link
+                                                        to="/inventory"
+                                                        className="duo-button duo-button-secondary shop-manage-in-inventory-link"
+                                                        title={`Manage ${theme.name} in My Inventory`}
+                                                    >
+                                                        INVENTORY →
+                                                    </Link>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        className={`duo-button ${theme.canBuy ? "duo-button-primary" : "shop-buy-btn-disabled"} shop-theme-buy-btn`}
+                                                        disabled={!theme.canBuy || isBusy}
+                                                        onClick={() => handlePurchaseTheme(theme)}
+                                                        title={!theme.canBuy ? `Need ${theme.missingGems.toLocaleString()} more gems` : `Purchase ${theme.name} for ${theme.cost} gems`}
+                                                    >
+                                                        {isActingThis ? (
+                                                            <>
+                                                                <Loader2 size={14} className="spin-icon" />
+                                                                <span>BUYING...</span>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <span>BUY</span>
+                                                                <span className="shop-gem-cost">
+                                                                    <AppIcon name="diamond" size={14} />
+                                                                    <span>{theme.cost.toLocaleString()}</span>
+                                                                </span>
+                                                            </>
+                                                        )}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
-                            </div>
-                        );
-                    })}
+                                );
+                            })}
+                        </HorizontalShelf>
+                    ))}
                 </div>
                 </div>
-                {[{ category: "pilly_costume", title: "Pilly Costumes", items: costumesCatalog }, { category: "border", title: "Animated Profile Borders", items: bordersCatalog }].filter(({ category }) => activeCategory === "all" || (category === "pilly_costume" ? activeCategory === "costumes" : activeCategory === "frames")).map(({ category, title, items }) => <section key={category} className="shop-wardrobe-section" aria-label={title}>
-                    <h3>{title}</h3><div className="shop-cosmetics-grid">
-                        {category === "pilly_costume" && <article className={`shop-cosmetic-card ${feedbackClass("pilly_costume:classic")} ${!user?.equipped_pilly_costume ? "equipped" : ""}`} style={{ "--rarity-accent": RARITY_ACCENTS.common }}><span className={`shop-cosmetic-status ${!user?.equipped_pilly_costume ? "is-equipped" : ""}`}>{!user?.equipped_pilly_costume ? "EQUIPPED" : "OWNED"}</span><span className="shop-cosmetic-rarity common">common</span><div className="shop-costume-stage"><img src={getClinicalPropAsset("shop_pedestal")} alt="" aria-hidden="true" className="shop-pedestal-img" /><img className="shop-costume-preview" src={getPillyCostumeAsset(null)} alt="Classic Pilly" /></div><h3>Classic Pilly (Expressions)</h3><p>Original expressive guide portraits.</p><span className="shop-level-gate">Free default</span><Link to="/inventory" className="duo-button duo-button-secondary shop-manage-in-inventory-link">IN INVENTORY →</Link></article>}
-                        {items.map((item) => <article key={item.id} className={`shop-cosmetic-card ${feedbackClass(`${category}:${item.id}`)} ${item.isEquipped ? "equipped" : ""}`} style={{ "--rarity-accent": RARITY_ACCENTS[item.rarity] || "#58cc02" }}>
-                            {category === "pilly_costume" ? <div className="shop-costume-stage"><img src={getClinicalPropAsset("shop_pedestal")} alt="" aria-hidden="true" className="shop-pedestal-img" /><img className="shop-costume-preview" src={getPillyCostumeAsset(item.id)} alt={item.name} /></div> : <UserAvatar avatarId={user?.equipped_avatar} borderId={item.id} size={56} />}
-                            {item.isOwned && <span className={`shop-cosmetic-status ${item.isEquipped ? "is-equipped" : ""}`}>{item.isEquipped ? "EQUIPPED" : "OWNED"}</span>}<span className={`shop-cosmetic-rarity ${item.rarity}`}>{item.rarity}</span><h3>{item.name}</h3><p>{item.description}</p>
-                            <span className="shop-level-gate">{item.milestoneOnly ? `Lv. ${item.minLevel} Milestone Exclusive` : item.minLevel > 1 ? `Requires Lv. ${item.minLevel}` : item.cost === 0 ? "Free default" : "Available now"}</span>
-                            {item.isOwned ? <Link to="/inventory" className="duo-button duo-button-secondary shop-manage-in-inventory-link">IN INVENTORY →</Link> : <button type="button" className="duo-button duo-button-secondary" disabled={!user || Boolean(purchasingId || actionThemeId || cosmeticAction) || !item.canBuy} title={item.lockReason || item.name} onClick={() => handleCosmeticBuy(category, item)}>{cosmeticAction === `${category}:${item.id}` ? "Saving…" : item.milestoneOnly ? "Earn via Leveling" : <><span>BUY</span><AppIcon name="diamond" size={14} /><span>{item.cost.toLocaleString()}</span></>}</button>}
-                        </article>)}
-                    </div></section>)}
+                {[{ category: "pilly_costume", title: "Pilly Costumes", items: costumesCatalog }, { category: "border", title: "Animated Profile Borders", items: bordersCatalog }].filter(({ category }) => activeCategory === "all" || (category === "pilly_costume" ? activeCategory === "costumes" : activeCategory === "frames")).map(({ category, title, items }) => (
+                    <div key={category} className="shop-wardrobe-section">
+                        <HorizontalShelf
+                            title={title}
+                            countLabel={`${items.length + (category === "pilly_costume" ? 1 : 0)} items`}
+                            cardSize="cosmetic"
+                            testId={`shop-${category}-shelf`}
+                        >
+                            {category === "pilly_costume" && <article key="classic" className={`shop-cosmetic-card ${feedbackClass("pilly_costume:classic")} ${!user?.equipped_pilly_costume ? "equipped" : ""}`} style={{ "--rarity-accent": RARITY_ACCENTS.common }}><span className={`shop-cosmetic-status ${!user?.equipped_pilly_costume ? "is-equipped" : ""}`}>{!user?.equipped_pilly_costume ? "EQUIPPED" : "OWNED"}</span><span className="shop-cosmetic-rarity common">common</span><div className="shop-costume-stage"><img src={getClinicalPropAsset("shop_pedestal")} alt="" aria-hidden="true" className="shop-pedestal-img" /><img className="shop-costume-preview" src={getPillyCostumeAsset(null)} alt="Classic Pilly" /></div><h4>Classic Pilly (Expressions)</h4><p>Original expressive guide portraits.</p><span className="shop-level-gate">Free default</span><Link to="/inventory" className="duo-button duo-button-secondary shop-manage-in-inventory-link">IN INVENTORY →</Link></article>}
+                            {items.map((item) => <article key={item.id} className={`shop-cosmetic-card ${feedbackClass(`${category}:${item.id}`)} ${item.isEquipped ? "equipped" : ""}`} style={{ "--rarity-accent": RARITY_ACCENTS[item.rarity] || "#58cc02" }}>
+                                {category === "pilly_costume" ? <div className="shop-costume-stage"><img src={getClinicalPropAsset("shop_pedestal")} alt="" aria-hidden="true" className="shop-pedestal-img" /><img className="shop-costume-preview" src={getPillyCostumeAsset(item.id)} alt={item.name} /></div> : <UserAvatar avatarId={user?.equipped_avatar} borderId={item.id} size={56} />}
+                                {item.isOwned && <span className={`shop-cosmetic-status ${item.isEquipped ? "is-equipped" : ""}`}>{item.isEquipped ? "EQUIPPED" : "OWNED"}</span>}<span className={`shop-cosmetic-rarity ${item.rarity}`}>{item.rarity}</span><h4>{item.name}</h4><p>{item.description}</p>
+                                <span className="shop-level-gate">{item.milestoneOnly ? `Lv. ${item.minLevel} Milestone Exclusive` : item.minLevel > 1 ? `Requires Lv. ${item.minLevel}` : item.cost === 0 ? "Free default" : "Available now"}</span>
+                                {item.isOwned ? <Link to="/inventory" className="duo-button duo-button-secondary shop-manage-in-inventory-link">IN INVENTORY →</Link> : <button type="button" className="duo-button duo-button-secondary" disabled={!user || Boolean(purchasingId || actionThemeId || cosmeticAction) || !item.canBuy} title={item.lockReason || item.name} onClick={() => handleCosmeticBuy(category, item)}>{cosmeticAction === `${category}:${item.id}` ? "Saving…" : item.milestoneOnly ? "Earn via Leveling" : <><span>BUY</span><AppIcon name="diamond" size={14} /><span>{item.cost.toLocaleString()}</span></>}</button>}
+                            </article>)}
+                        </HorizontalShelf>
+                    </div>
+                ))}
             </section>
 
             {[{ category: "avatar", title: "Profile Avatars", items: avatarsCatalog }, { category: "emblem", title: "Profile Emblems", items: emblemsCatalog }].filter(() => activeCategory === "all" || activeCategory === "frames").map(({ category, title, items }) => (
                 <section key={category} className="shop-section" aria-label={title}>
-                    <h2 className="shop-section-title">Customizations • {title}</h2>
-                    <div className="shop-cosmetics-grid">
+                    <HorizontalShelf
+                        title={`Customizations • ${title}`}
+                        headingAs="h2"
+                        countLabel={`${items.length} items`}
+                        cardSize="cosmetic"
+                        testId={`shop-${category}-shelf`}
+                    >
                         {items.map((item) => {
                             const busy = Boolean(purchasingId || actionThemeId || cosmeticAction || !user);
                             const acting = cosmeticAction === `${category}:${item.id}`;
@@ -693,7 +761,7 @@ function Shop() {
                                 )}
                             </article>;
                         })}
-                    </div>
+                    </HorizontalShelf>
                 </section>
             ))}
             </div>

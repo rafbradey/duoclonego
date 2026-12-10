@@ -655,3 +655,198 @@
     flex: 1;
     min-width: 0;
 }
+
+/* Minimal Collapsible Quests Accordion Dropdowns (100% semantic tokens) */
+.quests-accordion-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0 0.2rem;
+}
+
+.quests-toolbar-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ui-muted);
+}
+
+.quests-expand-all-btn {
+    padding: 0.32rem 0.72rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--ui-muted);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.quests-expand-all-btn:hover {
+    border-color: var(--color-primary);
+    color: var(--text-white);
+}
+
+.quests-expand-all-btn:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px var(--focus-ring-color);
+}
+
+.quests-accordion-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.quests-accordion-card {
+    border-radius: 18px;
+    background: var(--bg-surface);
+    border: 1.5px solid var(--border-color);
+    overflow: hidden;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.quests-accordion-card[open] {
+    border-color: color-mix(in srgb, var(--color-primary) 34%, var(--border-color));
+}
+
+.quests-accordion-card:has(> .quests-accordion-summary:focus-visible) {
+    box-shadow: 0 0 0 3px var(--focus-ring-color);
+}
+
+.quests-accordion-summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    padding: 0.95rem 1.25rem;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 140ms ease;
+}
+
+.quests-accordion-summary::-webkit-details-marker {
+    display: none;
+}
+
+.quests-accordion-summary:hover {
+    background: color-mix(in srgb, var(--ui-ink) 3%, transparent);
+}
+
+.quests-accordion-summary:focus,
+.quests-accordion-summary:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
+.quests-accordion-title-group {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.quests-accordion-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.14rem;
+    min-width: 0;
+}
+
+.quests-accordion-heading {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--text-white);
+    line-height: 1.25;
+}
+
+.quests-accordion-sub {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ui-muted);
+    line-height: 1.3;
+}
+
+.quests-accordion-sub time {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+}
+
+.quests-accordion-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+}
+
+.quests-accordion-count {
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--ui-muted);
+    font-size: 0.74rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.quests-accordion-chevron {
+    color: var(--ui-muted);
+    flex-shrink: 0;
+    transition: transform 180ms ease;
+}
+
+.quests-accordion-card[open] > .quests-accordion-summary .quests-accordion-chevron {
+    transform: rotate(180deg);
+}
+
+.quests-accordion-card::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+}
+
+.quests-accordion-card:not([open])::details-content {
+    block-size: 0;
+}
+
+.quests-accordion-body {
+    padding: 0 1.2rem 1.2rem;
+    border-top: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent);
+    padding-top: 1rem;
+}
+
+.quests-badges-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.85rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .quests-accordion-card::details-content {
+        transition: block-size 220ms ease, content-visibility 220ms ease allow-discrete;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .quests-accordion-chevron,
+    .quests-accordion-summary,
+    .quests-expand-all-btn {
+        transition: none;
+    }
+}
+
+@media (max-width: 640px) {
+    .quests-accordion-summary {
+        padding: 0.9rem 0.95rem;
+    }
+
+    .quests-accordion-body {
+        padding: 0.85rem 0.9rem 0.95rem;
+    }
+}

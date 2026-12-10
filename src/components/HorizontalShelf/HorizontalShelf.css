@@ -1,0 +1,211 @@
+/* Shared Horizontally Scrollable Shelf for Shop & Inventory (100% Semantic Tokens) */
+
+@property --shelf-fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --shelf-fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+.horizontal-shelf {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.horizontal-shelf-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--shelf-accent, var(--border-color)) 26%, var(--border-color));
+}
+
+.horizontal-shelf-title-group {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+}
+
+.horizontal-shelf-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--shelf-accent, var(--color-primary));
+    box-shadow: 0 0 10px color-mix(in srgb, var(--shelf-accent, var(--color-primary)) 65%, transparent);
+}
+
+.horizontal-shelf-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-white);
+}
+
+.horizontal-shelf-count {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.16rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--shelf-accent, var(--border-color)) 40%, var(--border-color));
+    background: color-mix(in srgb, var(--shelf-accent, var(--color-primary)) 12%, var(--bg-surface));
+    color: var(--shelf-accent, var(--ui-accent-ink));
+    font-size: 0.72rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.horizontal-shelf-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+.horizontal-shelf-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-white);
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease, opacity 140ms ease;
+}
+
+.horizontal-shelf-nav-btn:hover:not(:disabled) {
+    border-color: var(--shelf-accent, var(--color-primary));
+    background: var(--bg-surface-hover);
+}
+
+.horizontal-shelf-nav-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.horizontal-shelf-nav-btn:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px var(--focus-ring-color);
+}
+
+.horizontal-shelf-track {
+    --shelf-fade-size: 2.25rem;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 1rem;
+    overflow-x: auto;
+    overflow-y: visible;
+    padding: 0.25rem 0.15rem 0.85rem;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 0.25rem;
+    overscroll-behavior-x: contain;
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--shelf-accent, var(--color-primary)) 45%, var(--border-color)) transparent;
+    -webkit-overflow-scrolling: touch;
+    transition: --shelf-fade-start 180ms ease, --shelf-fade-end 180ms ease;
+    mask:
+        linear-gradient(var(--bg-page), var(--bg-page)) no-clip subtract,
+        linear-gradient(to right, var(--bg-page), transparent) 0 0 / var(--shelf-fade-start) 100% no-repeat no-clip,
+        linear-gradient(to right, transparent, var(--bg-page)) 100% 0 / var(--shelf-fade-end) 100% no-repeat no-clip;
+}
+
+.horizontal-shelf-track.has-more-left {
+    --shelf-fade-start: var(--shelf-fade-size);
+}
+
+.horizontal-shelf-track.has-more-right {
+    --shelf-fade-end: var(--shelf-fade-size);
+}
+
+.horizontal-shelf-track::-webkit-scrollbar {
+    height: 6px;
+}
+
+.horizontal-shelf-track::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.horizontal-shelf-track::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--shelf-accent, var(--color-primary)) 45%, var(--border-color));
+    border-radius: 999px;
+}
+
+.horizontal-shelf-slot {
+    min-width: 0;
+    display: flex;
+    scroll-snap-align: start;
+}
+
+.horizontal-shelf-slot > * {
+    width: 100%;
+    height: 100%;
+}
+
+/* Card slot widths per shelf type */
+.horizontal-shelf.size-theme .horizontal-shelf-slot {
+    flex: 0 0 clamp(275px, 30.5%, 320px);
+}
+
+.horizontal-shelf.size-cosmetic .horizontal-shelf-slot {
+    flex: 0 0 clamp(220px, 24%, 255px);
+}
+
+.horizontal-shelf.size-wide .horizontal-shelf-slot {
+    flex: 0 0 clamp(300px, 46%, 480px);
+}
+
+@media (max-width: 640px) {
+    .horizontal-shelf-nav {
+        display: none;
+    }
+
+    .horizontal-shelf-track {
+        gap: 0.75rem;
+        --shelf-fade-size: 1.5rem;
+        scrollbar-width: none;
+    }
+
+    .horizontal-shelf-track::-webkit-scrollbar {
+        display: none;
+    }
+
+    .horizontal-shelf.size-theme .horizontal-shelf-slot {
+        flex: 0 0 min(82vw, 310px);
+    }
+
+    .horizontal-shelf.size-cosmetic .horizontal-shelf-slot {
+        flex: 0 0 min(70vw, 248px);
+    }
+
+    .horizontal-shelf.size-wide .horizontal-shelf-slot {
+        flex: 0 0 min(86vw, 330px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .horizontal-shelf-track {
+        scroll-behavior: auto;
+        transition: none;
+    }
+
+    .horizontal-shelf-nav-btn {
+        transition: none;
+    }
+}

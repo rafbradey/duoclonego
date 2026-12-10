@@ -349,69 +349,134 @@
 .sidebar-units-tree::-webkit-scrollbar-track { background: transparent; }
 .sidebar-units-tree::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--color-primary) 35%, transparent); border-radius: 99px; }
 
-/* Sleek sidebar quick-access Map Tools replacing the archived ZONE ROUTE stage list. */
-.sidebar-map-tools {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    margin-top: 0.85rem;
-    padding-top: 0.85rem;
+/* Collapsible Minimal Secondary Dropdown (Inventory + Map Tools, 100% semantic tokens) */
+.sidebar-secondary-section {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
     border-top: 1px solid var(--border-color);
     flex-shrink: 0;
 }
 
-.sidebar-map-tools-heading {
-    padding: 0 0.6rem;
-    font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    color: var(--ui-muted);
-    text-transform: uppercase;
-}
-
-.sidebar-map-tools-list {
+.sidebar-more-dropdown {
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
 }
 
-.sidebar-map-tool-btn {
+.sidebar-more-summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    color: var(--ui-muted);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.sidebar-more-summary::-webkit-details-marker {
+    display: none;
+}
+
+.sidebar-more-summary:hover {
+    background: var(--bg-surface);
+    color: var(--text-white);
+}
+
+.sidebar-more-summary:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px var(--focus-ring-color);
+}
+
+.sidebar-more-chevron {
+    flex-shrink: 0;
+    transition: transform 180ms ease;
+}
+
+.sidebar-more-dropdown[open] > .sidebar-more-summary {
+    color: var(--text-white);
+}
+
+.sidebar-more-dropdown[open] > .sidebar-more-summary .sidebar-more-chevron {
+    transform: rotate(180deg);
+}
+
+.sidebar-more-dropdown::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+}
+
+.sidebar-more-dropdown:not([open])::details-content {
+    block-size: 0;
+}
+
+.sidebar-more-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    padding-top: 0.45rem;
+}
+
+.sidebar-more-item {
     display: flex;
     align-items: center;
     gap: 0.65rem;
     width: 100%;
-    min-height: 40px;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
-    border-radius: 12px;
+    min-height: 38px;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+    border-radius: 11px;
     background: var(--bg-surface);
     color: var(--text-white);
     font-size: 0.8rem;
-    font-weight: 800;
-    letter-spacing: 0.01em;
+    font-weight: 700;
     text-align: left;
+    text-decoration: none;
     cursor: pointer;
     box-sizing: border-box;
-    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, transform 120ms ease;
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
 }
 
-.sidebar-map-tool-btn.is-briefing {
+.sidebar-more-item.is-briefing {
     color: var(--ui-accent-ink);
-    border-color: color-mix(in srgb, var(--color-primary) 38%, var(--border-color));
+    border-color: color-mix(in srgb, var(--color-primary) 34%, var(--border-color));
 }
 
-.sidebar-map-tool-btn:hover {
+.sidebar-more-item.is-active {
+    border-color: var(--color-secondary);
+    color: var(--ui-secondary-ink);
+    background: color-mix(in srgb, var(--color-secondary) 10%, var(--bg-surface));
+}
+
+.sidebar-more-item:hover {
     background: var(--bg-surface-hover);
     border-color: var(--color-primary);
     color: var(--ui-accent-ink);
-    transform: translateY(-1px);
 }
 
-.sidebar-map-tool-btn:focus-visible {
-    outline: 3px solid var(--color-primary);
-    outline-offset: 2px;
+.sidebar-more-item:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px var(--focus-ring-color);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sidebar-more-dropdown::details-content {
+        transition: block-size 200ms ease, content-visibility 200ms ease allow-discrete;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .sidebar-map-tool-btn { transition: none; }
+    .sidebar-more-summary,
+    .sidebar-more-chevron,
+    .sidebar-more-item {
+        transition: none;
+    }
 }

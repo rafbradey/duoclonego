@@ -1,8 +1,10 @@
 import NewTermBriefing from "../../components/NewTermBriefing/NewTermBriefing.jsx";
+import PracticeContrastCard from "../../components/PracticeArena/PracticeContrastCard.jsx";
 import { getPairPreviewEnabled } from "../../services/pairPreviewService.js";
 import { getNewTermsForLesson, buildTermBriefingCard, extractLessonPairIds, buildMicroChunkPlan, buildZoneMasteryInterleavedQuestions } from "../../services/termPrimerService.js";
 import { getPlayableClassZone, buildClassStageLesson, recordClassStageResult, normalizeClassCode } from "../../services/classZoneService.js";
-import { synchronizeMatchingQuestion, getMatchingFeedback, isMatchingSelectionComplete, gradeMatchingSelection } from "../../services/questionGenerator.js";
+import { getLasaPairById, synchronizeMatchingQuestion, getMatchingFeedback, isMatchingSelectionComplete, gradeMatchingSelection } from "../../services/questionGenerator.js";
+import { isPracticePairPreviewRequested } from "../../utils/practiceScheduleUtils.js";
 import { buildTrialStageLesson, TRIAL_Q1_SPOTLIGHT_STEPS } from "../../data/trialStageData.js";
 import NpcPortraitArt from "../../components/VNDialogue/NpcPortraitArt.jsx";
 import { getPillyAsset } from "../../config/pillyAssets.js";
@@ -130,10 +132,14 @@ function LessonSession() {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const launchRoute = classCode ? `/class/${classCode}/stage/${stageId}` : unitId ? `/unit/${unitId}/mastery` : `/lesson/${lessonId}`;
-    const pairPreviewEnabled = searchParams.has("pairPreview") ? searchParams.get("pairPreview") !== "0" : getPairPreviewEnabled(launchRoute);
+    const isPracticeRoute = lessonId === "practice";
+    const pairPreviewEnabled = isPracticeRoute
+        ? isPracticePairPreviewRequested(searchParams)
+        : (searchParams.has("pairPreview") ? searchParams.get("pairPreview") !== "0" : getPairPreviewEnabled(launchRoute));
 
     const [introDismissedKey, setIntroDismissedKey] = useState(null);
     const [briefingSnapshot, setBriefingSnapshot] = useState({ runId: null, lessonKey: null, userId: null, cards: [], cycles: [], dismissedCycles: [], dismissed: false });
+    const [dismissedPracticeContrastKeys, setDismissedPracticeContrastKeys] = useState([]);
     const guideModalOpen = useGuideModalOpen();
     const [user, setUser] = useState(null);
     const receivedUserUpdate = useRef(false);
@@ -235,6 +241,7 @@ function LessonSession() {
             trialCompletionSavedRef.current = false;
             setGameOverActive(false);
             setDailyReviewAlreadyDone(false);
+            setDismissedPracticeContrastKeys([]);
             setClassSave(null); setClassError("");
             try {
                 if (isClassZoneMode) {
@@ -311,10 +318,16 @@ function LessonSession() {
                         if (practiceData) {
                             const prepared = prepareSessionLesson(practiceData);
                             prepared.questions = prepared.questions.map(synchronizeMatchingQuestion);
-                            const briefingCards = captureBriefing(prepared, userData);
+                            captureBriefing(prepared, userData);
+                            const practicePreviewCards = pairPreviewEnabled
+                                ? extractLessonPairIds(prepared)
+                                    .map((pairId) => getLasaPairById(pairId))
+                                    .filter((pair) => pair?.drugA && pair?.drugB)
+                                    .map((pair) => buildTermBriefingCard(pair))
+                                : [];
                             setLesson(prepared);
                             setSession(createSession(prepared));
-                            await preloadPreparedStage(prepared, briefingCards);
+                            await preloadPreparedStage(prepared, practicePreviewCards);
                         }
                         if (isMounted) setLoading(false);
                     }
@@ -414,11 +427,38 @@ function LessonSession() {
         }).catch(error => console.warn("Could not save seen terms:", error));
     };
     const currentQuestion = lesson?.questions[session?.currentIndex];
+    const currentPracticeContrastCard = useMemo(() => {
+        if (!isPracticeMode || !pairPreviewEnabled || !currentQuestion) return null;
+        const pairId = currentQuestion.lasaId || currentQuestion.pairId;
+        if (!pairId) return null;
+        const record = getLasaPairById(pairId);
+        if (!record?.drugA || !record?.drugB) return null;
+        return buildTermBriefingCard(record);
+    }, [isPracticeMode, pairPreviewEnabled, currentQuestion]);
+    const practiceContrastKey = currentPracticeContrastCard
+        ? `${briefingSnapshot.runId || currentLessonKey}:q:${session?.currentIndex}`
+        : null;
+    const practiceContrastActive = Boolean(
+        !isGameOver &&
+        !loading &&
+        lesson &&
+        session &&
+        !session.isCompleted &&
+        !isSubmitted &&
+        !currentEvaluation &&
+        currentPracticeContrastCard &&
+        practiceContrastKey &&
+        !dismissedPracticeContrastKeys.includes(practiceContrastKey)
+    );
+    const handleDismissPracticeContrast = useCallback(() => {
+        if (!practiceContrastKey) return;
+        setDismissedPracticeContrastKeys((prev) => (prev.includes(practiceContrastKey) ? prev : [...prev, practiceContrastKey]));
+    }, [practiceContrastKey]);
     const matchingFeedback = currentEvaluation && currentQuestion?.type === "matching" ? getMatchingFeedback(currentQuestion, selectedAnswer, currentEvaluation.isCorrect) : null;
     if (isClassZoneMode && matchingFeedback) { matchingFeedback.pearl = currentEvaluation.isCorrect ? currentQuestion.feedbackFact || currentQuestion.riskSummary || matchingFeedback.pearl : ""; matchingFeedback.sourceUrl = currentQuestion.sourceUrl || ""; matchingFeedback.sourceCitation = currentQuestion.sourceCitation || ""; }
     const activeModeGuideId = !isGameOver && !loading && lesson && session && !session.isCompleted && !currentEvaluation && currentQuestion
         ? getChallengeModeGuideId({ lesson, question: currentQuestion, user }) : null;
-    const modeGuideActive = !isGameOver && pairPreviewEnabled && !isTrialMode && !isClassZoneMode && shouldShowGuide({ user, guideId: activeModeGuideId, modalOpen: guideModalOpen || stageIntroActive || termBriefingActive });
+    const modeGuideActive = !isGameOver && pairPreviewEnabled && !isTrialMode && !isClassZoneMode && shouldShowGuide({ user, guideId: activeModeGuideId, modalOpen: guideModalOpen || stageIntroActive || termBriefingActive || practiceContrastActive });
 
     const persistClassResult = useCallback(() => {
         if (!lesson?.isClassZone || !session?.isCompleted || classSaved.current || lesson.classCode !== normalizeClassCode(classCode) || lesson.classStageId !== stageId || lesson.classAttemptKey !== searchParams.toString()) return;
@@ -860,7 +900,7 @@ function LessonSession() {
                         <button
                             type="button"
                             onClick={() => handleDeveloperOverride("correct")}
-                            disabled={isSubmitted || modeGuideActive || stageIntroActive || termBriefingActive || isGameOver}
+                            disabled={isSubmitted || modeGuideActive || stageIntroActive || termBriefingActive || practiceContrastActive || isGameOver}
                             className="duo-button dev-override-btn dev-btn-correct"
                             title="Force current question to evaluate as Correct"
                         >
@@ -870,7 +910,7 @@ function LessonSession() {
                         <button
                             type="button"
                             onClick={() => handleDeveloperOverride("incorrect")}
-                            disabled={isSubmitted || modeGuideActive || stageIntroActive || termBriefingActive || isGameOver}
+                            disabled={isSubmitted || modeGuideActive || stageIntroActive || termBriefingActive || practiceContrastActive || isGameOver}
                             className="duo-button dev-override-btn dev-btn-incorrect"
                             title="Force current question to evaluate as Incorrect"
                         >
@@ -884,19 +924,29 @@ function LessonSession() {
             <main inert={stageIntroActive || modeGuideActive || isGameOver} className={`lesson-runner-content ${showTrialHint ? (trialTipExpanded ? "has-trial-hint-expanded" : "has-trial-hint-collapsed") : ""}`}>
                 <div inert={termBriefingActive} data-guide-target="lesson-question-stage" className="lesson-question-column">
                 {lesson.audioFallbackNote && <p className="class-audio-notice" role="status">{lesson.audioFallbackNote}</p>}
-                <QuestionRenderer
-                    trialTargetChoice={isTrialMode && session.currentIndex === 0 ? "predniSONE" : null}
-                    question={currentQuestion}
-                    selectedAnswer={selectedAnswer}
-                    onSelect={(answer) => { if (isGameOver || termBriefingActive || stageIntroActive) return; if (!modeGuideActive) setSelectedAnswer(answer); }}
-                    onSubmit={handleCheckAnswer}
-                    isSubmitted={isSubmitted}
-                    isPracticeMode={isPracticeMode}
-                />
+                {practiceContrastActive ? (
+                    <PracticeContrastCard
+                        key={practiceContrastKey}
+                        card={currentPracticeContrastCard}
+                        questionNumber={(session?.currentIndex ?? 0) + 1}
+                        totalQuestions={initialCount}
+                        onContinue={handleDismissPracticeContrast}
+                    />
+                ) : (
+                    <QuestionRenderer
+                        trialTargetChoice={isTrialMode && session.currentIndex === 0 ? "predniSONE" : null}
+                        question={currentQuestion}
+                        selectedAnswer={selectedAnswer}
+                        onSelect={(answer) => { if (isGameOver || termBriefingActive || stageIntroActive) return; if (!modeGuideActive) setSelectedAnswer(answer); }}
+                        onSubmit={handleCheckAnswer}
+                        isSubmitted={isSubmitted}
+                        isPracticeMode={isPracticeMode}
+                    />
+                )}
                 </div>
             </main>
 
-            {!currentEvaluation && !isGameOver && (
+            {!currentEvaluation && !isGameOver && !practiceContrastActive && (
                 <footer inert={termBriefingActive} className="lesson-runner-footer">
                     <div className="lesson-runner-footer-inner">
                         <button

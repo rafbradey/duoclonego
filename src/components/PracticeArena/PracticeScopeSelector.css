@@ -77,8 +77,8 @@
 }
 
 .practice-scope-chip:focus-visible {
-    outline: 2px solid var(--ui-focus);
-    outline-offset: 2px;
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px var(--focus-ring-color);
 }
 
 .practice-scope-stages-block {

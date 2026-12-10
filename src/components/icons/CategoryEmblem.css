@@ -1,0 +1,73 @@
+/* Open luminous radial-glow medallion for custom Quests & Settings SVG emblems (100% semantic tokens) */
+.category-emblem-medallion {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: radial-gradient(
+        circle at 50% 50%,
+        color-mix(in srgb, var(--emblem-glow, var(--color-primary)) 26%, transparent) 0%,
+        color-mix(in srgb, var(--emblem-glow, var(--color-primary)) 8%, transparent) 58%,
+        transparent 76%
+    );
+    transition: transform 200ms ease, filter 200ms ease;
+}
+
+.category-emblem-svg {
+    display: block;
+    width: 48px;
+    height: 48px;
+    filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--emblem-glow, var(--color-primary)) 28%, transparent));
+    transition: transform 200ms ease;
+}
+
+.category-emblem-medallion.tone-amber,
+.category-emblem-medallion.tone-gold-violet {
+    --emblem-glow: var(--color-accent);
+}
+
+.category-emblem-medallion.tone-emerald,
+.category-emblem-medallion.tone-teal-gold,
+.category-emblem-medallion.tone-slate-teal {
+    --emblem-glow: var(--color-primary);
+}
+
+.category-emblem-medallion.tone-cyan-indigo,
+.category-emblem-medallion.tone-sky-indigo,
+.category-emblem-medallion.tone-cyan-violet,
+.category-emblem-medallion.tone-violet-gold {
+    --emblem-glow: var(--color-secondary);
+}
+
+/* Subtle interactive lift when hovering parent accordion or navigation cards */
+@media (hover: hover) {
+    :is(.quests-accordion-summary, .profile-expandable-summary, .settings-nav-row):hover .category-emblem-medallion {
+        transform: scale(1.06);
+    }
+}
+
+@media (max-width: 640px) {
+    .category-emblem-medallion {
+        width: 46px;
+        height: 46px;
+    }
+
+    .category-emblem-svg {
+        width: 42px;
+        height: 42px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .category-emblem-medallion,
+    .category-emblem-svg {
+        transition: none;
+    }
+
+    :is(.quests-accordion-summary, .profile-expandable-summary, .settings-nav-row):hover .category-emblem-medallion {
+        transform: none;
+    }
+}

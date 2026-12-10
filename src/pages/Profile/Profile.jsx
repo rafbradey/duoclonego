@@ -1,8 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { createPortal } from "react-dom";
-import { ArrowRight, ChevronDown, Info, LogIn, LogOut, RotateCcw, Settings } from "lucide-react";
+import {
+    ArrowRight,
+    BarChart3,
+    BookOpen,
+    ChevronDown,
+    ChevronRight,
+    Info,
+    Layers,
+    LogIn,
+    LogOut,
+    Pin,
+    Plus,
+    RotateCcw,
+    SlidersHorizontal,
+    Users
+} from "lucide-react";
 import AppIcon from "../../components/icons/AppIcon.jsx";
+import CategoryEmblem from "../../components/icons/CategoryEmblem.jsx";
 import UserAvatar from "../../components/UserAvatar/UserAvatar.jsx";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
 import LearningAnalytics from "./LearningAnalytics.jsx";
@@ -19,11 +35,12 @@ import {
     getDueSrsPairs,
     getMasteredPairsCount,
     resetDemoUserProgress,
-    setUserRole
+    setUserRole,
+    togglePinnedBadge
 } from "../../services/userService.js";
 import { IS_DEMO_MODE } from "../../services/supabaseClient.js";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { getUserBadges } from "../../services/badgeService.js";
+import { getShowcasedBadges, getUserBadges } from "../../services/badgeService.js";
 import { allUnits, allLevels } from "../../data/levels/index.js";
 import { getUnitMasteryStatus } from "../../services/lessonService.js";
 import { saveLearnerClassCode } from "../../services/assessmentService.js";
@@ -83,28 +100,65 @@ function ProfileInfoTip({ id, label, text, openTipId, setOpenTipId }) {
     );
 }
 
-function Profile() {
+function Profile({ initialSection = "settings" }) {
+    const location = useLocation();
     const guideModalOpen = useGuideModalOpen();
     const { user, authUser, signOut } = useAuth();
     const containerRef = useRef(null);
+    const profileSectionRef = useRef(null);
     const settingsRef = useRef(null);
+    const badgesSectionRef = useRef(null);
 
-    const [mobileViewport, setMobileViewport] = useState(() => typeof window !== "undefined" && Boolean(window.matchMedia?.("(max-width: 768px)").matches));
+    const requestedSection = location.state?.openSection
+        || (location.hash === "#profile"
+            ? "profile"
+            : location.hash === "#badges"
+                ? "badges"
+                : (location.hash === "#account" || location.hash === "#profile-settings")
+                    ? "account"
+                    : (initialSection === "profile" ? "profile" : null));
+    const navTriggerKey = `${location.key}:${location.pathname}:${location.hash}:${location.state?.focusTs || ""}:${initialSection}`;
+
     const [openTipId, setOpenTipId] = useState(null);
     const [pairsModalState, setPairsModalState] = useState({ open: false, filter: "all" });
     const [roleChange, setRoleChange] = useState(null);
     const [roleError, setRoleError] = useState("");
     const [classCodeDraft, setClassCodeDraft] = useState(null);
     const [classCodeSavedMsg, setClassCodeSavedMsg] = useState("");
-    const [settingsOpen, setSettingsOpen] = useState(false);
-    const effectiveClassCodeInput = classCodeDraft !== null ? classCodeDraft : (user?.class_code || "");
+    const [profileSectionOpen, setProfileSectionOpen] = useState(() => requestedSection === "profile");
+    const [badgesSectionOpen, setBadgesSectionOpen] = useState(() => requestedSection === "badges");
+    const [badgePinBusyId, setBadgePinBusyId] = useState(null);
+    const [badgePinFeedback, setBadgePinFeedback] = useState("");
+    const [settingsOpen, setSettingsOpen] = useState(() => requestedSection === "account");
+    const [prevNavTriggerKey, setPrevNavTriggerKey] = useState(navTriggerKey);
+    if (prevNavTriggerKey !== navTriggerKey) {
+        setPrevNavTriggerKey(navTriggerKey);
+        if (requestedSection === "profile") setProfileSectionOpen(true);
+        else if (requestedSection === "badges") setBadgesSectionOpen(true);
+        else if (requestedSection === "account") setSettingsOpen(true);
+    }
 
     useEffect(() => {
-        const media = window.matchMedia("(max-width: 768px)");
-        const update = event => { setMobileViewport(event.matches); setOpenTipId(null); };
-        media.addEventListener("change", update);
-        return () => media.removeEventListener("change", update);
-    }, []);
+        if (!requestedSection) return undefined;
+        const targetRef = requestedSection === "profile"
+            ? profileSectionRef
+            : requestedSection === "badges"
+                ? badgesSectionRef
+                : requestedSection === "account"
+                    ? settingsRef
+                    : null;
+        if (!targetRef) return undefined;
+        const rafId = window.requestAnimationFrame(() => {
+            const prefersReduced = typeof window !== "undefined"
+                && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+            targetRef.current?.scrollIntoView({
+                behavior: prefersReduced ? "auto" : "smooth",
+                block: "start"
+            });
+        });
+        return () => window.cancelAnimationFrame(rafId);
+    }, [navTriggerKey, requestedSection]);
+    const effectiveClassCodeInput = classCodeDraft !== null ? classCodeDraft : (user?.class_code || "");
 
     const workspaceRole = roleChange?.owner === user ? roleChange.role : user?.role;
     const leveling = getLevelProgress(user?.xp);
@@ -156,6 +210,55 @@ function Profile() {
     }, []);
 
     const badgeData = useMemo(() => getUserBadges(user), [user]);
+    const badgeShowcase = useMemo(() => getShowcasedBadges(user, badgeData), [user, badgeData]);
+
+    const openProfileSection = () => {
+        playNavTapSound();
+        setProfileSectionOpen(true);
+        window.requestAnimationFrame(() => {
+            const prefersReduced = typeof window !== "undefined"
+                && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+            profileSectionRef.current?.scrollIntoView({
+                behavior: prefersReduced ? "auto" : "smooth",
+                block: "start"
+            });
+        });
+    };
+
+    const openBadgesShowcaseEditor = () => {
+        playNavTapSound();
+        setBadgesSectionOpen(true);
+        window.requestAnimationFrame(() => {
+            const prefersReduced = typeof window !== "undefined"
+                && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+            badgesSectionRef.current?.scrollIntoView({
+                behavior: prefersReduced ? "auto" : "smooth",
+                block: "start"
+            });
+        });
+    };
+
+    const handleToggleBadgePin = async (badge) => {
+        if (!badge?.isUnlocked || badgePinBusyId) return;
+        playNavTapSound();
+        setBadgePinBusyId(badge.id);
+        try {
+            const res = await togglePinnedBadge(badge.id);
+            if (!res.ok) {
+                setBadgePinFeedback(res.error || "Could not update badge showcase.");
+            } else {
+                setBadgePinFeedback(
+                    res.pinned
+                        ? `Pinned "${badge.title}" to your profile header.`
+                        : `Removed "${badge.title}" from your profile header.`
+                );
+            }
+        } catch (err) {
+            setBadgePinFeedback(err?.message || "Could not update badge showcase.");
+        } finally {
+            setBadgePinBusyId(null);
+        }
+    };
 
     const pairProgress = useMemo(() => {
         if (!user) {
@@ -271,34 +374,113 @@ function Profile() {
         setPairsModalState({ open: true, filter });
     };
 
+    const displayName = /^(pharmacy\s+student|pharmacy\s+intern)$/i.test(String(user.display_name || "").trim())
+        ? "Learner"
+        : (user.display_name || "Learner");
+
     return (
-        <div ref={containerRef} className="profile-container">
+        <div ref={containerRef} className="profile-container settings-hub-container">
             {shouldShowGuide({ user, guideId: "profile_analytics", modalOpen: guideModalOpen || pairsModalState.open }) && (
                 <ContextualGuide key={user.id} guideId="profile_analytics" steps={CONTEXTUAL_GUIDES.profile_analytics} />
             )}
 
-            {/* Clean Profile Header */}
-            <section className="profile-hero-simple duo-card" aria-label="My Profile">
+            {/* Minimal Settings Header & Identity Card */}
+            <section className="profile-hero-simple duo-card" aria-label="Settings and Account Summary">
                 <div className="profile-hero-top">
                     <div className="profile-identity-cluster">
                         <div className="profile-avatar-wrap">
-                            <UserAvatar
-                                avatarId={user.equipped_avatar || user.avatar}
-                                emblemId={user.equipped_emblem}
-                                borderId={user.equipped_border}
-                                displayName={/^(pharmacy\s+student|pharmacy\s+intern)$/i.test(String(user.display_name || "").trim()) ? "Learner" : (user.display_name || "Learner")}
-                                size={82}
-                            />
+                            <button
+                                type="button"
+                                className="profile-avatar-trigger"
+                                onClick={openProfileSection}
+                                title="Open Profile & LASA Mastery"
+                                aria-label="Open Profile & LASA Mastery section"
+                            >
+                                <UserAvatar
+                                    avatarId={user.equipped_avatar || user.avatar}
+                                    emblemId={user.equipped_emblem}
+                                    borderId={user.equipped_border}
+                                    displayName={displayName}
+                                    size={72}
+                                />
+                            </button>
                         </div>
 
                         <div className="profile-identity-copy">
-                            <span className="profile-eyebrow">My Profile</span>
-                            <h1 className="profile-display-name">{/^(pharmacy\s+student|pharmacy\s+intern)$/i.test(String(user.display_name || "").trim()) ? "Learner" : (user.display_name || "Learner")}</h1>
-                            <p className="profile-handle">@{user.username || "learner"}</p>
+                            <span className="profile-eyebrow">
+                                {workspaceRole === "admin" ? "Settings · Admin" : "Settings"}
+                            </span>
+                            <h1 className="profile-display-name">{displayName}</h1>
+                            <p className="profile-handle">@{user.username || "learner"} · Lv. {leveling.level} {leveling.title}</p>
                         </div>
                     </div>
 
-                    {!mobileViewport && summaryStats}
+                    <div className="profile-badge-showcase" data-testid="profile-badge-showcase" aria-label="Showcased Achievement Badges">
+                        <div className="profile-showcase-head">
+                            <span className="profile-showcase-label">
+                                Badge Showcase
+                                {badgeShowcase.unlockedCount > 0 && (
+                                    <span className="profile-showcase-count">
+                                        {badgeShowcase.showcasedBadges.length}/{badgeShowcase.maxSlots}
+                                    </span>
+                                )}
+                            </span>
+                            <button
+                                type="button"
+                                className="profile-showcase-edit-btn"
+                                onClick={openBadgesShowcaseEditor}
+                                aria-label={badgeShowcase.unlockedCount > 0 ? "Customize showcased badges" : "View achievement badges"}
+                            >
+                                <SlidersHorizontal size={12} aria-hidden="true" />
+                                <span>{badgeShowcase.unlockedCount > 0 ? "Customize" : "View Badges"}</span>
+                            </button>
+                        </div>
+
+                        {badgeShowcase.showcasedBadges.length > 0 ? (
+                            <div className="profile-showcase-pills">
+                                {badgeShowcase.showcasedBadges.map((badge) => (
+                                    <button
+                                        key={badge.id}
+                                        type="button"
+                                        className={`profile-showcase-pill tier-${badge.tier}`}
+                                        title={`${badge.title} (${badge.tier.toUpperCase()}) — ${badge.description}`}
+                                        onClick={openBadgesShowcaseEditor}
+                                    >
+                                        <span className={`profile-showcase-pill-icon tier-${badge.tier}`} aria-hidden="true">
+                                            <BadgeIcon iconName={badge.iconName} size={15} />
+                                        </span>
+                                        <span className="profile-showcase-pill-title">{badge.title}</span>
+                                    </button>
+                                ))}
+                                {badgeShowcase.showcasedBadges.length < badgeShowcase.maxSlots
+                                    && badgeShowcase.unlockedCount > badgeShowcase.showcasedBadges.length && (
+                                    <button
+                                        type="button"
+                                        className="profile-showcase-add-chip"
+                                        onClick={openBadgesShowcaseEditor}
+                                        title="Pin another unlocked achievement badge"
+                                    >
+                                        <Plus size={13} aria-hidden="true" />
+                                        <span>Pin Badge</span>
+                                    </button>
+                                )}
+                            </div>
+                        ) : (
+                            <button
+                                type="button"
+                                className="profile-showcase-empty-btn"
+                                onClick={openBadgesShowcaseEditor}
+                            >
+                                <Pin size={13} aria-hidden="true" />
+                                <span>
+                                    {badgeShowcase.unlockedCount > 0
+                                        ? `Pin up to ${badgeShowcase.maxSlots} unlocked badges here`
+                                        : "Unlock achievement badges to display them here"}
+                                </span>
+                            </button>
+                        )}
+                    </div>
+
                     <div className="profile-top-actions">
                         {!IS_DEMO_MODE && (
                             user.is_cloud ? (
@@ -318,10 +500,9 @@ function Profile() {
                             )
                         )}
                     </div>
-
                 </div>
 
-                {/* Simple Level & XP Progress Bar */}
+                {/* Slim Level & XP Progress Bar */}
                 <div className="profile-level-bar-card">
                     <div className="profile-level-meta">
                         <strong>Lv. {leveling.level} · {leveling.title}</strong>
@@ -343,287 +524,440 @@ function Profile() {
                             : "All level rewards unlocked"}
                     </small>
                 </div>
-                {mobileViewport && summaryStats}
             </section>
 
-            {/* Quick Account & Admin Actions Bar (kept outside Profile Hero to prevent crowding) */}
-            <section className="profile-utilities-bar" aria-label="Account and workspace shortcuts">
-                <button
-                    type="button"
-                    className="duo-button duo-button-secondary profile-utility-btn"
-                    onClick={() => {
-                        playNavTapSound();
-                        setSettingsOpen(true);
-                        requestAnimationFrame(() => {
-                            settingsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                            settingsRef.current?.focus({ preventScroll: true });
-                        });
-                    }}
+            {/* GROUP 1: PROFILE & PROGRESS */}
+            <section className="settings-group" aria-labelledby="settings-group-profile">
+                <h2 id="settings-group-profile" className="settings-group-label">Profile &amp; Progress</h2>
+
+                {/* Dropdown 1: My Profile & LASA Mastery */}
+                <details
+                    ref={profileSectionRef}
+                    id="profile-section"
+                    className="profile-expandable-card duo-card"
+                    data-testid="settings-profile-dropdown"
+                    open={profileSectionOpen}
+                    onToggle={(event) => setProfileSectionOpen(event.currentTarget.open)}
                 >
-                    <Settings size={15} aria-hidden="true" />
-                    <span>Profile Settings</span>
-                </button>
-                {workspaceRole === "admin" && (
-                    <Link className="duo-button duo-button-secondary profile-utility-btn" to="/admin">
-                        <span>Admin Workshop</span>
-                        <ArrowRight size={15} aria-hidden="true" />
-                    </Link>
-                )}
-            </section>
+                    <summary className="profile-expandable-summary">
+                        <div className="profile-expandable-title">
+                            <CategoryEmblem name="profile" />
+                            <div>
+                                <span className="profile-expandable-heading">Profile &amp; LASA Mastery</span>
+                                <p>{user.streak ?? 0} day streak · {curriculumProgress.earnedStars}/{curriculumProgress.maxStars} ★ · {pairProgress.mastered}/{totalVerifiedPairs} mastered</p>
+                            </div>
+                        </div>
+                        <ChevronDown size={18} className="profile-expandable-chevron" aria-hidden="true" />
+                    </summary>
 
-            {/* Interactive LASA Drug Pairs Card */}
-            <section className="profile-section-block duo-card profile-pairs-card" aria-labelledby="lasa-pairs-title">
-                <div className="profile-section-header">
-                    <div className="profile-section-title-wrap">
-                        <AppIcon name="practice" size={22} className="srs-header-icon" />
-                        <div>
-                            <div className="profile-heading-with-tip">
-                                <h2 id="lasa-pairs-title" className="heading-md">LASA Drug Pairs</h2>
-                                <ProfileInfoTip
-                                    id="pairs"
-                                    label="LASA Drug Pairs"
-                                    text="Shows your progress across all 50 look-alike and sound-alike drug pairs: Learning → Practicing → Mastered."
-                                    openTipId={openTipId}
-                                    setOpenTipId={setOpenTipId}
+                    <div className="profile-expandable-body settings-profile-body">
+                        {summaryStats}
+
+                        <div className="srs-progress-card">
+                            <div className="settings-pairs-head">
+                                <div className="profile-heading-with-tip">
+                                    <span className="settings-subcard-title">LASA Drug Pairs</span>
+                                    <ProfileInfoTip
+                                        id="pairs"
+                                        label="LASA Drug Pairs"
+                                        text="Progress across all 50 look-alike and sound-alike drug pairs: Learning → Practicing → Mastered."
+                                        openTipId={openTipId}
+                                        setOpenTipId={setOpenTipId}
+                                    />
+                                </div>
+                                <button
+                                    type="button"
+                                    className="duo-button duo-button-primary profile-view-pairs-btn"
+                                    onClick={() => openPairsModal("all")}
+                                >
+                                    <span>View All Pairs</span>
+                                    <ArrowRight size={15} />
+                                </button>
+                            </div>
+
+                            <div className="srs-progress-meta">
+                                <div>
+                                    <span className="srs-progress-big-number">{pairProgress.mastered}</span>
+                                    <span className="srs-progress-total"> / {totalVerifiedPairs} Mastered</span>
+                                </div>
+                                <span className="srs-mastery-badge">{pairProgress.masteredPct}%</span>
+                            </div>
+
+                            <div
+                                className="srs-multi-bar"
+                                role="progressbar"
+                                aria-valuenow={pairProgress.masteredPct}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-label="LASA drug pair mastery"
+                            >
+                                <div
+                                    className="srs-bar-segment segment-mastered"
+                                    style={{ width: `${(pairProgress.mastered / totalVerifiedPairs) * 100}%` }}
+                                    title={`Mastered: ${pairProgress.mastered}`}
+                                />
+                                <div
+                                    className="srs-bar-segment segment-practicing"
+                                    style={{ width: `${(pairProgress.practicing / totalVerifiedPairs) * 100}%` }}
+                                    title={`Practicing: ${pairProgress.practicing}`}
                                 />
                             </div>
-                            <p className="body-text-muted profile-section-subtitle">
-                                Tap any mastery tier below to inspect each pair by zone and see why their names get confused.
-                            </p>
-                        </div>
-                    </div>
 
-                    <button
-                        type="button"
-                        className="duo-button duo-button-primary profile-view-pairs-btn"
-                        onClick={() => openPairsModal("all")}
-                    >
-                        <span>View All Pairs</span>
-                        <ArrowRight size={15} />
-                    </button>
-                </div>
+                            <div className="profile-pairs-tier-row">
+                                <button type="button" className="profile-tier-chip tier-mastered" onClick={() => openPairsModal("mastered")}>
+                                    <span className="legend-dot dot-mastered" />
+                                    <span>Mastered ({pairProgress.mastered})</span>
+                                </button>
+                                <button type="button" className="profile-tier-chip tier-practicing" onClick={() => openPairsModal("practicing")}>
+                                    <span className="legend-dot dot-practicing" />
+                                    <span>Practicing ({pairProgress.practicing})</span>
+                                </button>
+                                <button type="button" className="profile-tier-chip tier-learning" onClick={() => openPairsModal("learning")}>
+                                    <span className="legend-dot dot-learning" />
+                                    <span>Learning ({pairProgress.learning})</span>
+                                </button>
 
-                <div className="srs-progress-card">
-                    <div className="srs-progress-meta">
-                        <div>
-                            <span className="srs-progress-big-number">{pairProgress.mastered}</span>
-                            <span className="srs-progress-total"> / {totalVerifiedPairs} Mastered</span>
-                        </div>
-                        <span className="srs-mastery-badge">{pairProgress.masteredPct}%</span>
-                    </div>
-
-                    <div
-                        className="srs-multi-bar"
-                        role="progressbar"
-                        aria-valuenow={pairProgress.masteredPct}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-label="LASA drug pair mastery"
-                    >
-                        <div
-                            className="srs-bar-segment segment-mastered"
-                            style={{ width: `${(pairProgress.mastered / totalVerifiedPairs) * 100}%` }}
-                            title={`Mastered: ${pairProgress.mastered}`}
-                        />
-                        <div
-                            className="srs-bar-segment segment-practicing"
-                            style={{ width: `${(pairProgress.practicing / totalVerifiedPairs) * 100}%` }}
-                            title={`Practicing: ${pairProgress.practicing}`}
-                        />
-                    </div>
-
-                    <div className="profile-pairs-tier-row">
-                        <button type="button" className="profile-tier-chip tier-mastered" onClick={() => openPairsModal("mastered")}>
-                            <span className="legend-dot dot-mastered" />
-                            <span>Mastered ({pairProgress.mastered})</span>
-                        </button>
-                        <button type="button" className="profile-tier-chip tier-practicing" onClick={() => openPairsModal("practicing")}>
-                            <span className="legend-dot dot-practicing" />
-                            <span>Practicing ({pairProgress.practicing})</span>
-                        </button>
-                        <button type="button" className="profile-tier-chip tier-learning" onClick={() => openPairsModal("learning")}>
-                            <span className="legend-dot dot-learning" />
-                            <span>Learning ({pairProgress.learning})</span>
-                        </button>
-
-                        <Link
-                            to={pairProgress.due > 0 ? "/practice?mode=due" : "/practice"}
-                            className="profile-pairs-practice-link"
-                        >
-                            <span>{pairProgress.due > 0 ? `Review ${pairProgress.due} Due` : "Open Practice"}</span>
-                            <ArrowRight size={14} />
-                        </Link>
-                    </div>
-                </div>
-            </section>
-
-            {/* Click-to-Expand: Accuracy & Practice Analytics */}
-            <details className="profile-expandable-card duo-card">
-                <summary className="profile-expandable-summary">
-                    <div className="profile-expandable-title">
-                        <AppIcon name="guidebook" size={20} className="curriculum-header-icon" />
-                        <div>
-                            <h2>Accuracy &amp; Practice Analytics</h2>
-                            <p>Tap to view session accuracy &amp; LASA skill breakdown</p>
-                        </div>
-                    </div>
-                    <ChevronDown size={18} className="profile-expandable-chevron" aria-hidden="true" />
-                </summary>
-
-                <div className="profile-expandable-body">
-                    <LearningAnalytics user={user} />
-                </div>
-            </details>
-
-            {/* Click-to-Expand: Achievements & Badges */}
-            <details className="profile-expandable-card duo-card">
-                <summary className="profile-expandable-summary">
-                    <div className="profile-expandable-title">
-                        <AppIcon name="trophy" size={20} className="badges-header-icon" />
-                        <div>
-                            <h2>Achievements &amp; Badges</h2>
-                            <p>{badgeData.unlockedCount} / {badgeData.totalCount} unlocked ({badgeData.completionPercentage}%)</p>
-                        </div>
-                    </div>
-                    <ChevronDown size={18} className="profile-expandable-chevron" aria-hidden="true" />
-                </summary>
-
-                <div className="profile-expandable-body">
-                    <div className="profile-badges-grid">
-                        {badgeData.badges.map((badge) => (
-                            <div
-                                key={badge.id}
-                                className={`profile-badge-card ${badge.isUnlocked ? "unlocked" : "locked"} tier-${badge.tier}`}
-                            >
-                                <div className="badge-card-icon-wrap">
-                                    <div className={`badge-icon-disc tier-${badge.tier}`}>
-                                        <BadgeIcon iconName={badge.iconName} size={22} />
-                                    </div>
-                                    {!badge.isUnlocked && (
-                                        <div className="badge-lock-overlay" title="Locked">
-                                            <AppIcon name="lock" size={12} />
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="badge-card-content">
-                                    <div className="badge-card-header">
-                                        <span className={`badge-tier-pill tier-${badge.tier}`}>{badge.tier.toUpperCase()}</span>
-                                        {badge.isUnlocked ? (
-                                            <span className="badge-status-pill unlocked">
-                                                <AppIcon name="check-seal" size={12} /> Unlocked
-                                            </span>
-                                        ) : (
-                                            <span className="badge-status-pill locked">
-                                                {badge.currentValue}/{badge.targetValue}
-                                            </span>
-                                        )}
-                                    </div>
-                                    <h3 className="heading-xs badge-title">{badge.title}</h3>
-                                    <p className="badge-desc">{badge.description}</p>
-                                    {!badge.isUnlocked && (
-                                        <div className="badge-progress-container">
-                                            <div className="badge-progress-track">
-                                                <div className="badge-progress-fill" style={{ width: `${badge.percentage}%` }} />
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
+                                <Link
+                                    to={pairProgress.due > 0 ? "/practice?mode=due" : "/practice"}
+                                    className="profile-pairs-practice-link"
+                                >
+                                    <span>{pairProgress.due > 0 ? `Review ${pairProgress.due} Ready` : "Open Practice"}</span>
+                                    <ArrowRight size={14} />
+                                </Link>
                             </div>
-                        ))}
+                        </div>
                     </div>
-                </div>
-            </details>
+                </details>
 
-            {/* Profile Settings Dropdown: Personal Info + Password & Security */}
-            <ProfileSettingsPanel
-                ref={settingsRef}
-                user={user}
-                authUser={authUser}
-                isOpen={settingsOpen}
-                onToggleOpen={setSettingsOpen}
-            />
-
-            {/* Cohort / Class Code Tagging (Beta/Local only — hidden in deployed production builds while preserving full backend/analytics logic) */}
-            {FEATURE_FLAGS.cohortCode && (
-                <section className="profile-section-block duo-card" data-testid="profile-cohort-card" aria-labelledby="profile-cohort-title">
-                    <div className="profile-section-header">
-                        <div className="profile-section-title-wrap">
-                            <AppIcon name="overview" size={20} className="srs-header-icon" />
+                {/* Dropdown 2: Accuracy & Practice Analytics */}
+                <details className="profile-expandable-card duo-card">
+                    <summary className="profile-expandable-summary">
+                        <div className="profile-expandable-title">
+                            <CategoryEmblem name="analytics" />
                             <div>
-                                <h2 id="profile-cohort-title" className="heading-md">Cohort / Class Code</h2>
-                                <p className="body-text-muted profile-section-subtitle">
-                                    Optional tag used by your instructor to group your in-app learning activity.
+                                <span className="profile-expandable-heading">Accuracy &amp; Practice Analytics</span>
+                                <p>Session accuracy and LASA skill breakdown</p>
+                            </div>
+                        </div>
+                        <ChevronDown size={18} className="profile-expandable-chevron" aria-hidden="true" />
+                    </summary>
+
+                    <div className="profile-expandable-body">
+                        <LearningAnalytics user={user} />
+                    </div>
+                </details>
+
+                {/* Dropdown 3: Achievements & Badges */}
+                <details
+                    ref={badgesSectionRef}
+                    id="badges-section"
+                    className="profile-expandable-card duo-card"
+                    data-testid="settings-badges-dropdown"
+                    open={badgesSectionOpen}
+                    onToggle={(event) => setBadgesSectionOpen(event.currentTarget.open)}
+                >
+                    <summary className="profile-expandable-summary">
+                        <div className="profile-expandable-title">
+                            <CategoryEmblem name="badges" />
+                            <div>
+                                <span className="profile-expandable-heading">Achievements &amp; Badges</span>
+                                <p>
+                                    {badgeData.unlockedCount} / {badgeData.totalCount} unlocked ({badgeData.completionPercentage}%)
+                                    {badgeShowcase.showcasedBadges.length > 0 ? ` · ${badgeShowcase.showcasedBadges.length}/${badgeShowcase.maxSlots} showcased` : ""}
                                 </p>
                             </div>
                         </div>
-                    </div>
+                        <ChevronDown size={18} className="profile-expandable-chevron" aria-hidden="true" />
+                    </summary>
 
-                    <form
-                        className="profile-cohort-form"
-                        onSubmit={async (event) => {
-                            event.preventDefault();
-                            const res = await saveLearnerClassCode(user, effectiveClassCodeInput);
-                            if (res.ok) {
-                                setClassCodeDraft(null);
-                                setClassCodeSavedMsg(res.classCode ? `Saved cohort code ${res.classCode}` : "Cleared cohort code");
-                                setTimeout(() => setClassCodeSavedMsg(""), 3000);
-                            }
-                        }}
-                    >
-                        <label>
-                            <span>Cohort / Class Code (Optional)</span>
-                            <input
-                                type="text"
-                                maxLength={24}
-                                placeholder="e.g. PHARM-2A"
-                                value={effectiveClassCodeInput}
-                                onChange={(e) => setClassCodeDraft(e.target.value)}
-                            />
-                        </label>
-                        <button type="submit" className="duo-button duo-button-secondary">Save Cohort Code</button>
-                        {classCodeSavedMsg && <span className="profile-cohort-saved" role="status">{classCodeSavedMsg}</span>}
-                    </form>
+                    <div className="profile-expandable-body">
+                        <div className="badges-showcase-toolbar">
+                            <div className="badges-showcase-toolbar-copy">
+                                <strong>Profile Header Showcase ({badgeShowcase.showcasedBadges.length}/{badgeShowcase.maxSlots})</strong>
+                                <span>
+                                    Pin up to {badgeShowcase.maxSlots} unlocked badges to display beside your name on your profile header.
+                                </span>
+                            </div>
+                            {badgePinFeedback && (
+                                <span className="badges-showcase-feedback" role="status">{badgePinFeedback}</span>
+                            )}
+                        </div>
+
+                        <div className="profile-badges-grid">
+                            {badgeData.badges.map((badge) => {
+                                const isShowcased = badgeShowcase.effectiveIds.includes(badge.id);
+                                const isAtLimit = !isShowcased && badgeShowcase.effectiveIds.length >= badgeShowcase.maxSlots;
+                                const isPinning = badgePinBusyId === badge.id;
+                                return (
+                                    <div
+                                        key={badge.id}
+                                        className={`profile-badge-card ${badge.isUnlocked ? "unlocked" : "locked"} ${isShowcased ? "is-showcased" : ""} tier-${badge.tier}`}
+                                    >
+                                        <div className="badge-card-icon-wrap">
+                                            <div className={`badge-icon-disc tier-${badge.tier}`}>
+                                                <BadgeIcon iconName={badge.iconName} size={22} />
+                                            </div>
+                                            {!badge.isUnlocked && (
+                                                <div className="badge-lock-overlay" title="Locked">
+                                                    <AppIcon name="lock" size={12} />
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="badge-card-content">
+                                            <div className="badge-card-header">
+                                                <span className={`badge-tier-pill tier-${badge.tier}`}>{badge.tier.toUpperCase()}</span>
+                                                {badge.isUnlocked ? (
+                                                    <span className="badge-status-pill unlocked">
+                                                        <AppIcon name="check-seal" size={12} /> Unlocked
+                                                    </span>
+                                                ) : (
+                                                    <span className="badge-status-pill locked">
+                                                        {badge.currentValue}/{badge.targetValue}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <h3 className="heading-xs badge-title">{badge.title}</h3>
+                                            <p className="badge-desc">{badge.description}</p>
+                                            {badge.isUnlocked ? (
+                                                <div className="badge-card-actions">
+                                                    <button
+                                                        type="button"
+                                                        className={`badge-pin-btn ${isShowcased ? "is-pinned" : ""}`}
+                                                        aria-pressed={isShowcased}
+                                                        disabled={Boolean(badgePinBusyId) || isAtLimit}
+                                                        title={isAtLimit ? `Unpin a badge first (max ${badgeShowcase.maxSlots})` : (isShowcased ? "Remove from profile header" : "Display on profile header")}
+                                                        onClick={() => handleToggleBadgePin(badge)}
+                                                    >
+                                                        <Pin size={12} aria-hidden="true" />
+                                                        <span>
+                                                            {isPinning
+                                                                ? "Saving..."
+                                                                : isShowcased
+                                                                    ? "Showcased"
+                                                                    : isAtLimit
+                                                                        ? "Max 3 Pinned"
+                                                                        : "Pin to Profile"}
+                                                        </span>
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <div className="badge-progress-container">
+                                                    <div className="badge-progress-track">
+                                                        <div className="badge-progress-fill" style={{ width: `${badge.percentage}%` }} />
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </details>
+
+                {/* Quick Link Row: Inventory & Cosmetics (clean mobile access without crowding bottom bar) */}
+                <Link
+                    to="/inventory"
+                    className="settings-nav-row duo-card"
+                    data-testid="settings-inventory-link"
+                    onClick={() => playNavTapSound()}
+                >
+                    <div className="profile-expandable-title">
+                        <CategoryEmblem name="inventory" />
+                        <div>
+                            <span className="profile-expandable-heading">Inventory &amp; Cosmetics</span>
+                            <p>Equip unlocked Pilly outfits, themes, avatars, and borders</p>
+                        </div>
+                    </div>
+                    <ChevronRight size={18} className="settings-row-arrow" aria-hidden="true" />
+                </Link>
+            </section>
+
+            {/* GROUP 2: ACCOUNT & PREFERENCES */}
+            <section className="settings-group" aria-labelledby="settings-group-account">
+                <h2 id="settings-group-account" className="settings-group-label">Account &amp; Preferences</h2>
+
+                {/* Dropdown 4: Account & Security (Personal Info + Password) */}
+                <ProfileSettingsPanel
+                    ref={settingsRef}
+                    user={user}
+                    authUser={authUser}
+                    isOpen={settingsOpen}
+                    onToggleOpen={setSettingsOpen}
+                />
+
+                {/* Dropdown 5: Audio & Sound Mixer */}
+                <details className="profile-expandable-card duo-card" data-testid="profile-audio-mixer">
+                    <summary className="profile-expandable-summary">
+                        <div className="profile-expandable-title">
+                            <CategoryEmblem name="audio" />
+                            <div>
+                                <span className="profile-expandable-heading">Audio &amp; Sound Mixer</span>
+                                <p>Adjust ambient music and sound effects independently</p>
+                            </div>
+                        </div>
+                        <ChevronDown size={18} className="profile-expandable-chevron" aria-hidden="true" />
+                    </summary>
+
+                    <div className="profile-expandable-body">
+                        <AudioMixerControls variant="panel" />
+                    </div>
+                </details>
+
+                {/* Cohort / Class Code Tagging (Beta/Local only — hidden in deployed production builds) */}
+                {FEATURE_FLAGS.cohortCode && (
+                    <details className="profile-expandable-card duo-card" data-testid="profile-cohort-card">
+                        <summary className="profile-expandable-summary">
+                            <div className="profile-expandable-title">
+                                <CategoryEmblem name="cohort" />
+                                <div>
+                                    <span className="profile-expandable-heading">Cohort / Class Code</span>
+                                    <p>{user?.class_code ? `Current code: ${user.class_code}` : "Optional tag for instructor activity grouping"}</p>
+                                </div>
+                            </div>
+                            <ChevronDown size={18} className="profile-expandable-chevron" aria-hidden="true" />
+                        </summary>
+
+                        <div className="profile-expandable-body">
+                            <form
+                                className="profile-cohort-form"
+                                onSubmit={async (event) => {
+                                    event.preventDefault();
+                                    const res = await saveLearnerClassCode(user, effectiveClassCodeInput);
+                                    if (res.ok) {
+                                        setClassCodeDraft(null);
+                                        setClassCodeSavedMsg(res.classCode ? `Saved cohort code ${res.classCode}` : "Cleared cohort code");
+                                        setTimeout(() => setClassCodeSavedMsg(""), 3000);
+                                    }
+                                }}
+                            >
+                                <label>
+                                    <span>Cohort / Class Code (Optional)</span>
+                                    <input
+                                        type="text"
+                                        maxLength={24}
+                                        placeholder="e.g. PHARM-2A"
+                                        value={effectiveClassCodeInput}
+                                        onChange={(e) => setClassCodeDraft(e.target.value)}
+                                    />
+                                </label>
+                                <button type="submit" className="duo-button duo-button-secondary">Save Cohort Code</button>
+                                {classCodeSavedMsg && <span className="profile-cohort-saved" role="status">{classCodeSavedMsg}</span>}
+                            </form>
+                        </div>
+                    </details>
+                )}
+            </section>
+
+            {/* GROUP 3: ADMINISTRATION (Admin-only dropdown — keeps mobile bottom nav clean at 5 tabs!) */}
+            {workspaceRole === "admin" && (
+                <section className="settings-group" aria-labelledby="settings-group-admin">
+                    <h2 id="settings-group-admin" className="settings-group-label">Administration</h2>
+
+                    <details className="profile-expandable-card duo-card settings-admin-card" data-testid="settings-admin-dropdown">
+                        <summary className="profile-expandable-summary">
+                            <div className="profile-expandable-title">
+                                <CategoryEmblem name="admin" />
+                                <div>
+                                    <span className="profile-expandable-heading">Admin Settings &amp; Workshop</span>
+                                    <p>Analytics, curriculum levels, LASA pairs, and user accounts</p>
+                                </div>
+                            </div>
+                            <ChevronDown size={18} className="profile-expandable-chevron" aria-hidden="true" />
+                        </summary>
+
+                        <div className="profile-expandable-body settings-admin-body">
+                            <div className="settings-admin-grid">
+                                <Link to="/admin/analytics" className="settings-admin-tile" onClick={() => playNavTapSound()}>
+                                    <BarChart3 size={17} aria-hidden="true" />
+                                    <div>
+                                        <strong>Analytics &amp; Exports</strong>
+                                        <span>Learner metrics, confusion matrix &amp; CSV</span>
+                                    </div>
+                                    <ChevronRight size={15} aria-hidden="true" />
+                                </Link>
+                                <Link to="/admin/content" className="settings-admin-tile" onClick={() => playNavTapSound()}>
+                                    <Layers size={17} aria-hidden="true" />
+                                    <div>
+                                        <strong>Curriculum &amp; Levels</strong>
+                                        <span>Adjust zones, stages &amp; questions</span>
+                                    </div>
+                                    <ChevronRight size={15} aria-hidden="true" />
+                                </Link>
+                                <Link to="/admin/pairs" className="settings-admin-tile" onClick={() => playNavTapSound()}>
+                                    <BookOpen size={17} aria-hidden="true" />
+                                    <div>
+                                        <strong>LASA Drug Pairs</strong>
+                                        <span>Edit pair entries and safety tips</span>
+                                    </div>
+                                    <ChevronRight size={15} aria-hidden="true" />
+                                </Link>
+                                <Link to="/admin/accounts" className="settings-admin-tile" onClick={() => playNavTapSound()}>
+                                    <Users size={17} aria-hidden="true" />
+                                    <div>
+                                        <strong>Manage Accounts</strong>
+                                        <span>Roles, rosters &amp; learner profiles</span>
+                                    </div>
+                                    <ChevronRight size={15} aria-hidden="true" />
+                                </Link>
+                            </div>
+
+                            <div className="settings-admin-footer">
+                                <Link to="/admin" className="duo-button duo-button-primary" onClick={() => playNavTapSound()}>
+                                    <span>Open Admin Workshop</span>
+                                    <ArrowRight size={15} aria-hidden="true" />
+                                </Link>
+                            </div>
+                        </div>
+                    </details>
                 </section>
             )}
 
-            {/* Audio & Sound Mixer */}
-            <section className="profile-section-block profile-audio-mixer-card" data-testid="profile-audio-mixer" aria-label="Audio and Sound Mixer">
-                <div className="profile-audio-mixer-header">
-                    <h2 className="profile-audio-mixer-title">Audio &amp; Sound Mixer</h2>
-                    <p className="profile-audio-mixer-sub">Adjust ambient music and sound effects independently.</p>
-                </div>
-                <AudioMixerControls variant="panel" />
-            </section>
-
-            {/* Demo-mode-only utility controls (never rendered on live accounts) */}
+            {/* Demo-mode-only utility controls (collapsed cleanly so demo mode stays minimal) */}
             {IS_DEMO_MODE && (
-                <section className="profile-demo-bar" aria-label="Local demo controls">
-                    <div className="workspace-role-switcher" role="group" aria-label="Workspace role">
-                        {[["student", "Learner"], ["admin", "Admin"]].map(([role, label]) => (
+                <section className="settings-group" aria-labelledby="settings-group-demo">
+                    <h2 id="settings-group-demo" className="settings-group-label">Local Demo</h2>
+                    <details className="profile-expandable-card duo-card">
+                        <summary className="profile-expandable-summary">
+                            <div className="profile-expandable-title">
+                                <CategoryEmblem name="demo" />
+                                <div>
+                                    <span className="profile-expandable-heading">Demo Workspace Controls</span>
+                                    <p>Switch local role ({workspaceRole === "admin" ? "Admin" : "Learner"}) or reset demo data</p>
+                                </div>
+                            </div>
+                            <ChevronDown size={18} className="profile-expandable-chevron" aria-hidden="true" />
+                        </summary>
+
+                        <div className="profile-expandable-body settings-demo-body">
+                            <div className="workspace-role-switcher" role="group" aria-label="Workspace role">
+                                {[["student", "Learner"], ["admin", "Admin"]].map(([role, label]) => (
+                                    <button
+                                        type="button"
+                                        key={role}
+                                        aria-pressed={(workspaceRole || "student") === role}
+                                        onClick={() => switchRole(role)}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                            {roleError && <p className="profile-demo-error" role="alert">{roleError}</p>}
                             <button
                                 type="button"
-                                key={role}
-                                aria-pressed={(workspaceRole || "student") === role}
-                                onClick={() => switchRole(role)}
+                                className="duo-button duo-button-secondary profile-reset-demo-btn"
+                                onClick={() => {
+                                    if (window.confirm("Reset local demo progress back to defaults?")) {
+                                        resetDemoUserProgress();
+                                    }
+                                }}
                             >
-                                {label}
+                                <RotateCcw size={14} />
+                                <span>Reset Local Demo</span>
                             </button>
-                        ))}
-                    </div>
-                    {roleError && <p className="profile-demo-error" role="alert">{roleError}</p>}
-                    <button
-                        type="button"
-                        className="duo-button duo-button-secondary profile-reset-demo-btn"
-                        onClick={() => {
-                            if (window.confirm("Reset local demo progress back to defaults?")) {
-                                resetDemoUserProgress();
-                            }
-                        }}
-                    >
-                        <RotateCcw size={14} />
-                        <span>Reset Local Demo</span>
-                    </button>
+                        </div>
+                    </details>
                 </section>
             )}
 

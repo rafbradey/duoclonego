@@ -46,8 +46,8 @@
 }
 
 .term-info-btn:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px var(--focus-ring-color);
 }
 
 .term-info-popover {
@@ -128,8 +128,8 @@
 }
 
 .term-info-close:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px var(--focus-ring-color);
 }
 
 .term-info-popover-body {

@@ -16,6 +16,7 @@ export default function TermInfoBadge({
     text = "",
     terms = null,
     label = "",
+    heading = "Quick Guide",
     maxTerms = 3,
     size = "sm",
     className = ""
@@ -228,7 +229,7 @@ export default function TermInfoBadge({
                 >
                     <span className="term-info-arrow" aria-hidden="true" />
                     <div className="term-info-popover-header">
-                        <span className="term-info-eyebrow">Plain English</span>
+                        <span className="term-info-eyebrow">{heading}</span>
                         <button
                             type="button"
                             className="term-info-close"

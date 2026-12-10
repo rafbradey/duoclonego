@@ -9,11 +9,11 @@ import {
     KeyRound,
     Loader2,
     Mail,
-    Settings,
     ShieldCheck,
     UserRound,
     X
 } from "lucide-react";
+import CategoryEmblem from "../../components/icons/CategoryEmblem.jsx";
 import { updateOwnProfile } from "../../services/userService.js";
 import {
     changePassword,
@@ -378,12 +378,10 @@ const ProfileSettingsPanel = forwardRef(function ProfileSettingsPanel(
         >
             <summary className="profile-expandable-summary">
                 <div className="profile-expandable-title">
-                    <span className="profile-settings-icon-badge" aria-hidden="true">
-                        <Settings size={18} />
-                    </span>
+                    <CategoryEmblem name="security" />
                     <div>
-                        <h2 id="profile-settings-title">Profile Settings</h2>
-                        <p>Tap to update your name, username, birthdate, or password</p>
+                        <span id="profile-settings-title" className="profile-expandable-heading">Account &amp; Security</span>
+                        <p>Update your name, username, birthdate, or password</p>
                     </div>
                 </div>
                 <ChevronDown size={18} className="profile-expandable-chevron" aria-hidden="true" />

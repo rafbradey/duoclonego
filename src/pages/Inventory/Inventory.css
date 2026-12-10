@@ -269,11 +269,20 @@
 }
 
 .inventory-item-card h3,
-.inventory-theme-card h3 {
+.inventory-item-card h4,
+.inventory-theme-card h3,
+.inventory-theme-card h4 {
     margin: 0;
     font-size: 0.96rem;
     font-weight: 800;
     color: var(--text-white);
+}
+
+.inventory-rarity-shelves {
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+    min-width: 0;
 }
 
 .inventory-item-card p,
@@ -501,6 +510,18 @@
     border-radius: 16px;
     background: var(--bg-surface);
     border: 1.5px solid var(--border-color);
+    transition: border-color 140ms ease;
+}
+
+.inventory-badge-card.is-showcased {
+    border-color: color-mix(in srgb, var(--color-primary) 62%, var(--border-color));
+}
+
+.inventory-badge-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
 }
 
 .inventory-badge-card h4 {
@@ -521,6 +542,42 @@
     font-weight: 900;
     letter-spacing: 0.06em;
     color: var(--ui-gold);
+}
+
+.inventory-badge-pin-btn {
+    margin-top: 0.55rem;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    min-height: 30px;
+    padding: 0.25rem 0.68rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--ui-ink);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.inventory-badge-pin-btn:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    color: var(--ui-accent-ink);
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--bg-page));
+}
+
+.inventory-badge-pin-btn.is-pinned {
+    border-color: color-mix(in srgb, var(--color-primary) 58%, var(--border-color));
+    background: color-mix(in srgb, var(--color-primary) 18%, var(--bg-page));
+    color: var(--ui-accent-ink);
+}
+
+.inventory-badge-pin-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 @media (max-width: 768px) {

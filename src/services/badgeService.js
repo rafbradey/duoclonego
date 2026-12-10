@@ -283,6 +283,68 @@ export function getUserBadges(user) {
     };
 }
 
+export const MAX_SHOWCASE_BADGES = 3;
+
+const TIER_PRESTIGE = {
+    platinum: 4,
+    gold: 3,
+    silver: 2,
+    bronze: 1
+};
+
+/**
+ * Resolves the achievement badges displayed on the learner's profile header showcase.
+ * Supports up to MAX_SHOWCASE_BADGES (3) custom pinned badges; before manual customization,
+ * automatically features up to 3 unlocked badges ordered by tier prestige.
+ *
+ * @param {Object} user - Current user profile
+ * @param {Object} [evaluatedSummary] - Optional precomputed getUserBadges(user) result
+ * @returns {{
+ *   showcasedBadges: Object[],
+ *   pinnedIds: string[],
+ *   effectiveIds: string[],
+ *   isCustomized: boolean,
+ *   isAutoFeatured: boolean,
+ *   maxSlots: number,
+ *   unlockedCount: number
+ * }}
+ */
+export function getShowcasedBadges(user, evaluatedSummary = null) {
+    const summary = evaluatedSummary || getUserBadges(user);
+    const unlockedBadges = (summary?.badges || []).filter((badge) => badge.isUnlocked);
+    const unlockedMap = new Map(unlockedBadges.map((badge) => [badge.id, badge]));
+
+    const rawPinned = Array.isArray(user?.performance_stats?.pinned_badges)
+        ? user.performance_stats.pinned_badges
+        : [];
+    const isCustomized = Boolean(user?.performance_stats?.pinned_badges_customized);
+    const validPinned = [...new Set(
+        rawPinned.filter((id) => typeof id === "string" && unlockedMap.has(id))
+    )].slice(0, MAX_SHOWCASE_BADGES);
+
+    let showcasedBadges = [];
+    let isAutoFeatured = false;
+
+    if (validPinned.length > 0) {
+        showcasedBadges = validPinned.map((id) => unlockedMap.get(id));
+    } else if (!isCustomized && unlockedBadges.length > 0) {
+        showcasedBadges = [...unlockedBadges]
+            .sort((a, b) => (TIER_PRESTIGE[b.tier] || 0) - (TIER_PRESTIGE[a.tier] || 0))
+            .slice(0, MAX_SHOWCASE_BADGES);
+        isAutoFeatured = true;
+    }
+
+    return {
+        showcasedBadges,
+        pinnedIds: validPinned,
+        effectiveIds: showcasedBadges.map((badge) => badge.id),
+        isCustomized,
+        isAutoFeatured,
+        maxSlots: MAX_SHOWCASE_BADGES,
+        unlockedCount: unlockedBadges.length
+    };
+}
+
 /**
  * Checks for any newly unlocked badges by comparing before/after state.
  * @param {Object} prevUser - Previous user state

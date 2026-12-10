@@ -459,9 +459,9 @@ function LessonCompletion({ session, lesson }) {
                                     <RotateCcw size={22} />
                                 </div>
                                 <div className="remediation-gate-text">
-                                    <strong>Stamina Depleted (0/5 Hearts)</strong>
+                                    <strong>Out of Hearts (0/5)</strong>
                                     <p>
-                                        Progress to new curriculum levels is paused. Remediate your missed medications in the Practice Hub to restore your hearts!
+                                        New stages are paused. Finish a drill in the Practice Hub to restore Hearts and continue.
                                     </p>
                                 </div>
                             </div>
@@ -471,7 +471,7 @@ function LessonCompletion({ session, lesson }) {
                                     {showPreMasteryCallout && <p className="completion-unit-gate-note" role="status">Final Check Ready: Meet {preMasteryPin?.name} on the Pharmacy Map to unlock Unit Mastery!</p>}
                                     {showUnitMasteryGateCallout && (
                                         <p className="completion-unit-gate-note" role="status">
-                                            Unit Mastery Progress: <strong>{currentUnitMastery.earnedStars} / {currentUnitMastery.maxStars} Stars</strong> — Achieve 4-Star Platinum (0 errors) on all {currentUnitMastery.totalLevels} stages to unlock Unit {(currentUnit.unitNumber || 1) + 1}.
+                                            Zone Mastery: <strong>{currentUnitMastery.earnedStars} / {currentUnitMastery.maxStars} Stars</strong> — earn 3-Star Platinum (0 errors) on all {currentUnitMastery.totalLevels} stages to unlock Zone {(currentUnit.unitNumber || 1) + 1}.
                                         </p>
                                     )}
 

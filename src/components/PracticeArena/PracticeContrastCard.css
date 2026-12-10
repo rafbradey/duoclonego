@@ -1,0 +1,160 @@
+/* Calm side-by-side Practice Pair Preview Contrast Card (100% semantic tokens) */
+.practice-contrast-card {
+    width: 100%;
+    max-width: 680px;
+    margin: 0.75rem auto 0;
+    padding: 1.45rem 1.5rem;
+    border-radius: 22px;
+    border: 1.5px solid color-mix(in srgb, var(--color-primary) 34%, var(--border-color));
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-md);
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    box-sizing: border-box;
+}
+
+.practice-contrast-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.practice-contrast-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ui-accent-ink);
+}
+
+.practice-contrast-timer-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.24rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--ui-muted);
+    font-size: 0.72rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.practice-contrast-intro {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.practice-contrast-title {
+    margin: 0;
+    font-size: clamp(1.2rem, 2.5vw, 1.48rem);
+    font-weight: 900;
+    color: var(--text-white);
+    line-height: 1.22;
+}
+
+.practice-contrast-sub {
+    margin: 0;
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1.42;
+    color: var(--ui-muted);
+}
+
+.practice-contrast-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0.75rem;
+}
+
+.practice-contrast-drug {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem 1.05rem;
+    border-radius: 16px;
+    border: 1.5px solid var(--border-color);
+    background: color-mix(in srgb, var(--bg-page) 68%, var(--bg-surface));
+    min-width: 0;
+}
+
+.practice-contrast-drug-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.practice-contrast-side-label {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ui-muted);
+}
+
+.practice-contrast-name {
+    font-size: clamp(1.15rem, 2.6vw, 1.45rem);
+    font-weight: 900;
+    color: var(--text-white);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.practice-contrast-class {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ui-muted);
+}
+
+.practice-contrast-vs {
+    align-self: center;
+    font-size: 1.2rem;
+    font-weight: 900;
+    color: var(--ui-muted);
+    padding: 0 0.1rem;
+}
+
+.practice-contrast-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 0.2rem;
+}
+
+.practice-contrast-continue-btn {
+    min-height: 46px;
+    padding: 0.7rem 1.35rem;
+}
+
+@media (max-width: 600px) {
+    .practice-contrast-card {
+        padding: 1.15rem 1rem;
+        gap: 0.95rem;
+    }
+
+    .practice-contrast-pair {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.55rem;
+    }
+
+    .practice-contrast-vs {
+        text-align: center;
+        transform: rotate(90deg);
+        line-height: 1;
+    }
+
+    .practice-contrast-continue-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}

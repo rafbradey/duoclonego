@@ -23,8 +23,13 @@ export function normalizePerformanceStats(raw) {
         return [id, { answered, correct, errors: answered - correct }];
     }));
     const totalAnswered = count(raw?.totalAnswered);
+    const pinnedBadges = Array.isArray(raw?.pinned_badges)
+        ? [...new Set(raw.pinned_badges.filter((id) => typeof id === "string" && id.trim()).map((id) => id.trim()))].slice(0, 3)
+        : [];
     return {
         totalAnswered, totalCorrect: Math.min(totalAnswered, count(raw?.totalCorrect)), byDriver,
+        pinned_badges: pinnedBadges,
+        pinned_badges_customized: Boolean(raw?.pinned_badges_customized),
         recentAttempts: (Array.isArray(raw?.recentAttempts) ? raw.recentAttempts : []).filter((attempt) => attempt && typeof attempt === "object").slice(-20).map((attempt) => ({
             levelId: String(attempt.levelId || attempt.level_id || "unknown"), title: String(attempt.title || "Learning session"),
             accuracy: percentage(attempt.accuracy), score: count(attempt.score), totalQuestions: count(attempt.totalQuestions),

@@ -3,7 +3,7 @@ import { getAvatarById, getEmblemById, getPillyCostumeById, getProfileBorderById
 import { normalizePerformanceStats, CHALLENGE_DRIVERS } from "./analyticsService.js";
 export { classifyQuestionDriver } from "./analyticsService.js";
 import { getNpcCaseById } from "./npcService.js";
-import { getUserBadges } from "./badgeService.js";
+import { getShowcasedBadges, getUserBadges, MAX_SHOWCASE_BADGES } from "./badgeService.js";
 import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
 import { onAuthStateChange } from "./authService.js";
 import { setAdminZonePreviewEnabled } from "./adminPreviewService.js";
@@ -1751,6 +1751,97 @@ export const equipAvatar = (id) => equipCosmetic("avatar", id);
 export const equipEmblem = (id) => equipCosmetic("emblem", id);
 export const equipPillyCostume = (id) => equipCosmetic("pilly_costume", id);
 export const equipProfileBorder = (id) => equipCosmetic("border", id);
+
+/**
+ * Sets the learner's customized showcase badges (up to 3 unlocked achievement badges).
+ * Persists inside performance_stats JSONB for zero-migration local + Supabase cloud sync.
+ * @param {string[]} badgeIds
+ * @returns {Promise<{ ok: boolean, pinnedIds: string[], user: Object|null, error?: string }>}
+ */
+export async function setPinnedBadges(badgeIds = []) {
+    await authReadyPromise;
+    const accountId = currentUser?.id;
+    return enqueueCloudWrite(() => {
+        if (!currentUser || currentUser.id !== accountId) {
+            return { ok: false, pinnedIds: [], user: null, error: "Your account changed. Please try again." };
+        }
+        const unlockedIds = new Set(
+            getUserBadges(currentUser).badges.filter((b) => b.isUnlocked).map((b) => b.id)
+        );
+        const sanitized = [...new Set(
+            (Array.isArray(badgeIds) ? badgeIds : []).filter((id) => typeof id === "string" && unlockedIds.has(id))
+        )].slice(0, MAX_SHOWCASE_BADGES);
+
+        const nextStats = {
+            ...normalizePerformanceStats(currentUser.performance_stats),
+            pinned_badges: sanitized,
+            pinned_badges_customized: true
+        };
+        const user = setUserProfileCache({ performance_stats: nextStats }, { syncCloud: true });
+        return { ok: true, pinnedIds: sanitized, user };
+    });
+}
+
+/**
+ * Toggles an unlocked achievement badge in or out of the learner's 3-slot profile header showcase.
+ * @param {string} badgeId
+ * @returns {Promise<{ ok: boolean, pinned?: boolean, pinnedIds: string[], user: Object|null, error?: string }>}
+ */
+export async function togglePinnedBadge(badgeId) {
+    if (typeof badgeId !== "string" || !badgeId.trim()) {
+        return { ok: false, pinnedIds: [], user: currentUser, error: "Invalid badge ID." };
+    }
+    const targetId = badgeId.trim();
+    await authReadyPromise;
+    const accountId = currentUser?.id;
+    return enqueueCloudWrite(() => {
+        if (!currentUser || currentUser.id !== accountId) {
+            return { ok: false, pinnedIds: [], user: null, error: "Your account changed. Please try again." };
+        }
+        const summary = getUserBadges(currentUser);
+        const unlockedIds = new Set(summary.badges.filter((b) => b.isUnlocked).map((b) => b.id));
+        const showcase = getShowcasedBadges(currentUser, summary);
+        const currentIds = showcase.effectiveIds;
+
+        if (!unlockedIds.has(targetId)) {
+            return {
+                ok: false,
+                pinnedIds: currentIds,
+                user: currentUser,
+                error: "Unlock this achievement badge before showcasing it on your profile."
+            };
+        }
+
+        const isAlreadyShown = currentIds.includes(targetId);
+        let nextPinned;
+        if (isAlreadyShown) {
+            nextPinned = currentIds.filter((id) => id !== targetId);
+        } else {
+            if (currentIds.length >= MAX_SHOWCASE_BADGES) {
+                return {
+                    ok: false,
+                    pinnedIds: currentIds,
+                    user: currentUser,
+                    error: `You can showcase up to ${MAX_SHOWCASE_BADGES} badges. Remove one first to pin another.`
+                };
+            }
+            nextPinned = [...currentIds, targetId];
+        }
+
+        const nextStats = {
+            ...normalizePerformanceStats(currentUser.performance_stats),
+            pinned_badges: nextPinned,
+            pinned_badges_customized: true
+        };
+        const user = setUserProfileCache({ performance_stats: nextStats }, { syncCloud: true });
+        return {
+            ok: true,
+            pinned: !isAlreadyShown,
+            pinnedIds: nextPinned,
+            user
+        };
+    });
+}
 
 // Uses the same queue as profile saves and quest/NPC rewards to avoid stale writes.
 export async function purchaseCosmeticItem(category, itemId) {

@@ -1,5 +1,6 @@
 import RewardChips from "../../components/icons/RewardChips.jsx";
 import AppIcon from "../../components/icons/AppIcon.jsx";
+import CategoryEmblem from "../../components/icons/CategoryEmblem.jsx";
 import { playNavTapSound, playQuestClaimSound } from "../../utils/uiSfx.js";
 import { launchMiniConfetti } from "../../utils/celebrationEffects.js";
 import { triggerDiamondFly, getDiamondBurstCount, triggerXpFly, getXpBurstCount } from "../../utils/diamondFly.js";
@@ -11,7 +12,7 @@ import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
 import { useLocalToday } from "../../hooks/useLocalToday.js";
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router";
-import { Clock, ArrowRight, X, Sparkles, Loader2 } from "lucide-react";
+import { Clock, ArrowRight, ChevronDown, X, Sparkles, Loader2 } from "lucide-react";
 import HubHero from "../../components/HubHero/HubHero.jsx";
 import { getCurrentUser, claimQuestReward } from "../../services/userService.js";
 import { getAllQuests } from "../../services/questService.js";
@@ -173,6 +174,28 @@ function Quests() {
     const [claimingId, setClaimingId] = useState(null);
     const [isCollectingAll, setIsCollectingAll] = useState(false);
     const [claimError, setClaimError] = useState("");
+    const [openSections, setOpenSections] = useState({
+        daily: true,
+        progression: false,
+        global: false,
+        badges: false
+    });
+
+    const toggleSection = (key, isOpen) => {
+        setOpenSections((prev) => (prev[key] === isOpen ? prev : { ...prev, [key]: isOpen }));
+    };
+
+    const allSectionsOpen = Object.values(openSections).every(Boolean);
+    const handleToggleAllSections = () => {
+        playNavTapSound();
+        const next = !allSectionsOpen;
+        setOpenSections({
+            daily: next,
+            progression: next,
+            global: next,
+            badges: next
+        });
+    };
 
     useEffect(() => {
         let isMounted = true;
@@ -311,8 +334,11 @@ function Quests() {
     };
 
     const dailyReadyCount = questTiers.daily.filter((q) => q.canClaim).length;
+    const dailyDoneCount = questTiers.daily.filter((q) => q.isCompleted).length;
     const progressionReadyCount = questTiers.progression.filter((q) => q.canClaim).length;
+    const progressionDoneCount = questTiers.progression.filter((q) => q.isCompleted).length;
     const globalReadyCount = questTiers.global.filter((q) => q.canClaim).length;
+    const globalDoneCount = questTiers.global.filter((q) => q.isCompleted).length;
 
     return (
         <div className="quests-container">
@@ -388,141 +414,209 @@ function Quests() {
                 </div>
             )}
 
-            {/* SECTION 1: DAILY QUESTS */}
-            <section data-guide-target="quests-daily" className="quests-section" aria-labelledby="daily-quests-title">
-                <div className="quests-section-header">
-                    <div className="quests-section-title-wrap">
-                        <AppIcon name="streak" size={20} style={{ color: "var(--color-secondary)" }} />
-                        <h2 id="daily-quests-title">Daily Quests</h2>
-                        {dailyReadyCount > 0 && <span className="quests-section-ready-pill">{dailyReadyCount} ready</span>}
-                    </div>
-                    <div className="quests-reset-timer">
-                        <Clock size={14} aria-hidden="true" />
-                        <span>Resets in <time>{midnightCountdown}</time></span>
-                    </div>
-                </div>
+            {/* Minimal Quest Accordion Controls */}
+            <div className="quests-accordion-toolbar">
+                <span className="quests-toolbar-label">Mission Categories</span>
+                <button
+                    type="button"
+                    className="quests-expand-all-btn"
+                    aria-expanded={allSectionsOpen}
+                    onClick={handleToggleAllSections}
+                >
+                    {allSectionsOpen ? "Collapse all" : "Expand all"}
+                </button>
+            </div>
 
-                <div className="daily-quests-list">
-                    {questTiers.daily.map((quest) => (
-                        <QuestRowCard
-                            key={quest.id}
-                            quest={quest}
-                            claimingId={claimingId}
-                            isCollectingAll={isCollectingAll}
-                            onClaim={handleClaim}
-                            recentlyClaimedKey={recentlyClaimedKey}
-                        />
-                    ))}
-                </div>
-            </section>
-
-            {/* SECTION 2: PROGRESSION QUESTS */}
-            <section data-guide-target="quests-progression" className="quests-section" aria-labelledby="progression-quests-title">
-                <div className="quests-section-header">
-                    <div className="quests-section-title-wrap">
-                        <AppIcon name="quests" size={20} style={{ color: "var(--color-primary)" }} />
-                        <h2 id="progression-quests-title">Progression Quests</h2>
-                        {progressionReadyCount > 0 && <span className="quests-section-ready-pill">{progressionReadyCount} ready</span>}
-                    </div>
-                    <div className="quests-reset-timer">
-                        <span>Pharmacy Map Milestones</span>
-                    </div>
-                </div>
-
-                <div className="daily-quests-list">
-                    {questTiers.progression.map((quest) => (
-                        <QuestRowCard
-                            key={quest.id}
-                            quest={quest}
-                            claimingId={claimingId}
-                            isCollectingAll={isCollectingAll}
-                            onClaim={handleClaim}
-                            recentlyClaimedKey={recentlyClaimedKey}
-                        />
-                    ))}
-                </div>
-            </section>
-
-            {/* SECTION 3: GLOBAL ONE-TIME ACHIEVEMENTS */}
-            <section className="quests-section" aria-labelledby="global-quests-title">
-                <div className="quests-section-header">
-                    <div className="quests-section-title-wrap">
-                        <AppIcon name="trophy" size={20} tone="gold" />
-                        <h2 id="global-quests-title">Global One-Time Achievements</h2>
-                        {globalReadyCount > 0 && <span className="quests-section-ready-pill">{globalReadyCount} ready</span>}
-                    </div>
-                    <div className="quests-reset-timer">
-                        <span>Claimable once per account</span>
-                    </div>
-                </div>
-
-                <div className="daily-quests-list">
-                    {questTiers.global.map((quest) => (
-                        <QuestRowCard
-                            key={quest.id}
-                            quest={quest}
-                            claimingId={claimingId}
-                            isCollectingAll={isCollectingAll}
-                            onClaim={handleClaim}
-                            recentlyClaimedKey={recentlyClaimedKey}
-                        />
-                    ))}
-                </div>
-            </section>
-
-            {/* SECTION 4: LASA MILESTONES & BADGES PREVIEW */}
-            <section className="quests-section" aria-labelledby="milestones-title">
-                <div className="quests-section-header">
-                    <div className="quests-section-title-wrap">
-                        <AppIcon name="xp" size={20} tone="gold" />
-                        <h2 id="milestones-title">LASA Mastery Badges</h2>
-                    </div>
-                    <Link to="/profile" className="profile-learn-link">
-                        <span>View All {badgeData.totalCount} Badges</span>
-                        <ArrowRight size={14} />
-                    </Link>
-                </div>
-
-                <div className="milestones-grid">
-                    {badgeData.badges.slice(0, 6).map((badge) => (
-                        <Link
-                            key={badge.id}
-                            to="/profile"
-                            className={`milestone-card ${badge.isUnlocked ? "unlocked" : "locked"}`}
-                        >
-                            <div className={`milestone-icon-wrap badge-icon-disc tier-${badge.tier}`}>
-                                <QuestIcon iconName={badge.iconName} size={20} />
+            {/* Collapsible Quest & Badge Dropdowns */}
+            <div className="quests-accordion-stack">
+                {/* SECTION 1: DAILY QUESTS (Open by default) */}
+                <details
+                    data-guide-target="quests-daily"
+                    data-testid="quests-dropdown-daily"
+                    className="quests-accordion-card duo-card"
+                    open={openSections.daily}
+                    onToggle={(event) => toggleSection("daily", event.currentTarget.open)}
+                >
+                    <summary className="quests-accordion-summary">
+                        <div className="quests-accordion-title-group">
+                            <CategoryEmblem name="daily" />
+                            <div className="quests-accordion-text">
+                                <span className="quests-accordion-heading">Daily Quests</span>
+                                <span className="quests-accordion-sub">
+                                    Resets in <time>{midnightCountdown}</time>
+                                </span>
                             </div>
-                            <div className="milestone-card-content">
-                                <div className="milestone-header">
-                                    <span className={`badge-tier-pill tier-${badge.tier}`}>
-                                        {badge.tier.toUpperCase()}
-                                    </span>
-                                    {badge.isUnlocked ? (
-                                        <span className="badge-status-pill unlocked">
-                                            <AppIcon name="check-seal" size={12} /> Done
-                                        </span>
-                                    ) : (
-                                        <span className="badge-status-pill locked">
-                                            {badge.currentValue}/{badge.targetValue}
-                                        </span>
-                                    )}
-                                </div>
-                                <h3 className="milestone-title">{badge.title}</h3>
-                                <p className="milestone-desc">{badge.description}</p>
-                                {!badge.isUnlocked && (
-                                    <div className="milestone-progress-track">
-                                        <div
-                                            className="milestone-progress-fill"
-                                            style={{ width: `${badge.percentage}%` }}
-                                        />
+                        </div>
+                        <div className="quests-accordion-meta">
+                            {dailyReadyCount > 0 && <span className="quests-section-ready-pill">{dailyReadyCount} ready</span>}
+                            <span className="quests-accordion-count">{dailyDoneCount}/{questTiers.daily.length}</span>
+                            <ChevronDown size={18} className="quests-accordion-chevron" aria-hidden="true" />
+                        </div>
+                    </summary>
+
+                    <div className="quests-accordion-body">
+                        <div className="daily-quests-list">
+                            {questTiers.daily.map((quest) => (
+                                <QuestRowCard
+                                    key={quest.id}
+                                    quest={quest}
+                                    claimingId={claimingId}
+                                    isCollectingAll={isCollectingAll}
+                                    onClaim={handleClaim}
+                                    recentlyClaimedKey={recentlyClaimedKey}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                </details>
+
+                {/* SECTION 2: PROGRESSION QUESTS */}
+                <details
+                    data-guide-target="quests-progression"
+                    data-testid="quests-dropdown-progression"
+                    className="quests-accordion-card duo-card"
+                    open={openSections.progression}
+                    onToggle={(event) => toggleSection("progression", event.currentTarget.open)}
+                >
+                    <summary className="quests-accordion-summary">
+                        <div className="quests-accordion-title-group">
+                            <CategoryEmblem name="progression" />
+                            <div className="quests-accordion-text">
+                                <span className="quests-accordion-heading">Progression Quests</span>
+                                <span className="quests-accordion-sub">Pharmacy Map milestones</span>
+                            </div>
+                        </div>
+                        <div className="quests-accordion-meta">
+                            {progressionReadyCount > 0 && <span className="quests-section-ready-pill">{progressionReadyCount} ready</span>}
+                            <span className="quests-accordion-count">{progressionDoneCount}/{questTiers.progression.length}</span>
+                            <ChevronDown size={18} className="quests-accordion-chevron" aria-hidden="true" />
+                        </div>
+                    </summary>
+
+                    <div className="quests-accordion-body">
+                        <div className="daily-quests-list">
+                            {questTiers.progression.map((quest) => (
+                                <QuestRowCard
+                                    key={quest.id}
+                                    quest={quest}
+                                    claimingId={claimingId}
+                                    isCollectingAll={isCollectingAll}
+                                    onClaim={handleClaim}
+                                    recentlyClaimedKey={recentlyClaimedKey}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                </details>
+
+                {/* SECTION 3: GLOBAL ONE-TIME ACHIEVEMENTS */}
+                <details
+                    data-testid="quests-dropdown-global"
+                    className="quests-accordion-card duo-card"
+                    open={openSections.global}
+                    onToggle={(event) => toggleSection("global", event.currentTarget.open)}
+                >
+                    <summary className="quests-accordion-summary">
+                        <div className="quests-accordion-title-group">
+                            <CategoryEmblem name="achievements" />
+                            <div className="quests-accordion-text">
+                                <span className="quests-accordion-heading">Global Achievements</span>
+                                <span className="quests-accordion-sub">One-time account milestones</span>
+                            </div>
+                        </div>
+                        <div className="quests-accordion-meta">
+                            {globalReadyCount > 0 && <span className="quests-section-ready-pill">{globalReadyCount} ready</span>}
+                            <span className="quests-accordion-count">{globalDoneCount}/{questTiers.global.length}</span>
+                            <ChevronDown size={18} className="quests-accordion-chevron" aria-hidden="true" />
+                        </div>
+                    </summary>
+
+                    <div className="quests-accordion-body">
+                        <div className="daily-quests-list">
+                            {questTiers.global.map((quest) => (
+                                <QuestRowCard
+                                    key={quest.id}
+                                    quest={quest}
+                                    claimingId={claimingId}
+                                    isCollectingAll={isCollectingAll}
+                                    onClaim={handleClaim}
+                                    recentlyClaimedKey={recentlyClaimedKey}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                </details>
+
+                {/* SECTION 4: LASA MASTERY BADGES */}
+                <details
+                    data-testid="quests-dropdown-badges"
+                    className="quests-accordion-card duo-card"
+                    open={openSections.badges}
+                    onToggle={(event) => toggleSection("badges", event.currentTarget.open)}
+                >
+                    <summary className="quests-accordion-summary">
+                        <div className="quests-accordion-title-group">
+                            <CategoryEmblem name="badges" />
+                            <div className="quests-accordion-text">
+                                <span className="quests-accordion-heading">LASA Mastery Badges</span>
+                                <span className="quests-accordion-sub">{badgeData.unlockedCount} of {badgeData.totalCount} unlocked</span>
+                            </div>
+                        </div>
+                        <div className="quests-accordion-meta">
+                            <span className="quests-accordion-count">{badgeData.unlockedCount}/{badgeData.totalCount}</span>
+                            <ChevronDown size={18} className="quests-accordion-chevron" aria-hidden="true" />
+                        </div>
+                    </summary>
+
+                    <div className="quests-accordion-body">
+                        <div className="milestones-grid">
+                            {badgeData.badges.slice(0, 6).map((badge) => (
+                                <Link
+                                    key={badge.id}
+                                    to="/profile"
+                                    className={`milestone-card ${badge.isUnlocked ? "unlocked" : "locked"}`}
+                                >
+                                    <div className={`milestone-icon-wrap badge-icon-disc tier-${badge.tier}`}>
+                                        <QuestIcon iconName={badge.iconName} size={20} />
                                     </div>
-                                )}
-                            </div>
-                        </Link>
-                    ))}
-                </div>
-            </section>
+                                    <div className="milestone-card-content">
+                                        <div className="milestone-header">
+                                            <span className={`badge-tier-pill tier-${badge.tier}`}>
+                                                {badge.tier.toUpperCase()}
+                                            </span>
+                                            {badge.isUnlocked ? (
+                                                <span className="badge-status-pill unlocked">
+                                                    <AppIcon name="check-seal" size={12} /> Done
+                                                </span>
+                                            ) : (
+                                                <span className="badge-status-pill locked">
+                                                    {badge.currentValue}/{badge.targetValue}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <h3 className="milestone-title">{badge.title}</h3>
+                                        <p className="milestone-desc">{badge.description}</p>
+                                        {!badge.isUnlocked && (
+                                            <div className="milestone-progress-track">
+                                                <div
+                                                    className="milestone-progress-fill"
+                                                    style={{ width: `${badge.percentage}%` }}
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
+                                </Link>
+                            ))}
+                        </div>
+                        <div className="quests-badges-footer">
+                            <Link to="/profile" className="profile-learn-link" onClick={() => playNavTapSound()}>
+                                <span>View All {badgeData.totalCount} Badges in Settings</span>
+                                <ArrowRight size={14} />
+                            </Link>
+                        </div>
+                    </div>
+                </details>
+            </div>
         </div>
     );
 }

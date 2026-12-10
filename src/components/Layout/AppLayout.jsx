@@ -132,7 +132,7 @@ function AppLayout() {
     };
     const isLearnMap = location.pathname === "/learn";
     const isAdminRoute = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
-    const isInventoryRoute = location.pathname.startsWith("/inventory");
+    const isHudAutoHideRoute = location.pathname.startsWith("/inventory") || location.pathname.startsWith("/shop");
 
     const [prevPath, setPrevPath] = useState(location.pathname);
     if (prevPath !== location.pathname) {
@@ -226,9 +226,9 @@ function AppLayout() {
         return () => media?.removeEventListener("change", syncViewportQuests);
     }, []);
 
-    // Smoothly hide floating Top HUD ONLY on /inventory when scrolling past the initial top bar (> 48px)
+    // Smoothly hide floating Top HUD on /inventory & /shop when scrolling past the initial top bar (> 48px)
     useEffect(() => {
-        if (!isInventoryRoute) {
+        if (!isHudAutoHideRoute) {
             queueMicrotask(() => setIsHudScrolledHidden(false));
             return undefined;
         }
@@ -252,7 +252,7 @@ function AppLayout() {
             window.removeEventListener("scroll", onScroll);
             mainEl?.removeEventListener("scroll", onScroll);
         };
-    }, [isInventoryRoute, location.pathname]);
+    }, [isHudAutoHideRoute, location.pathname]);
 
     // Temporarily reveal the Top HUD whenever a fly-to-HUD Diamond/XP reward animation fires
     useEffect(() => {
@@ -470,7 +470,7 @@ function AppLayout() {
 
     const activeUnclaimedCount = mobileQuestSummary.all.filter((quest) => !quest.isClaimed).length;
     const shopLocked = Boolean(user && !isShopUnlocked(user));
-    const hudHidden = isInventoryRoute && isHudScrolledHidden && !hudRewardReveal && !isDesktopQuestsOpen && !isMobileQuestsOpen && !isAudioMixerOpen && !isDrawerOpen;
+    const hudHidden = isHudAutoHideRoute && isHudScrolledHidden && !hudRewardReveal && !isDesktopQuestsOpen && !isMobileQuestsOpen && !isAudioMixerOpen && !isDrawerOpen;
 
     useEffect(() => {
         if (typeof document !== "undefined") {
@@ -535,7 +535,8 @@ function AppLayout() {
                 ) : (
                     <div data-onboarding-target="mobile-hud-stats" className="mobile-header-stats">
                         <Link
-                            to="/profile"
+                            to="/settings#profile"
+                            state={{ openSection: "profile" }}
                             data-hud-xp
                             data-testid="mobile-rank-xp-capsule"
                             className={`mobile-level-pill${xpRolling ? " hud-counter-rolling" : ""}${levelUpPulsing ? " hud-level-up-pulse" : ""}`}
@@ -623,8 +624,8 @@ function AppLayout() {
                 )}
             </header>
 
-            {/* Mobile Floating Map Tools Trigger (safely offset below sticky Top HUD on /learn) */}
-            {!isAdminRoute && (isLearnMap || user?.role === "admin") && (
+            {/* Mobile Floating Map Tools Trigger (visible cleanly on /learn only) */}
+            {!isAdminRoute && isLearnMap && (
                 <button
                     type="button"
                     data-testid="mobile-map-tools-trigger"
@@ -734,7 +735,7 @@ function AppLayout() {
                                 className="mobile-drawer-brand"
                                 onClick={() => { playNavTapSound(); setIsDrawerOpen(false); }}
                             >
-                                <img src={getPillyAsset("happy")} alt="Pilly" className="mobile-drawer-pilly" />
+                                <img src={getPillyAsset("happy", user?.equipped_pilly_costume)} alt="Pilly" className="mobile-drawer-pilly" />
                                 <span className="mobile-drawer-intern"><strong className="mobile-drawer-title">LASA-Quest</strong><small>{user?.role === "admin" ? "Admin Mode" : `Lv. ${leveling.level} · ${leveling.title}`}</small></span>
                             </Link>
 
@@ -758,16 +759,11 @@ function AppLayout() {
                                         {tool === "class-code" && <span className="beta-feature-pill">BETA</span>}
                                     </button>
                                 ))}
+                                <Link to="/inventory" className="mobile-map-tool-btn" onClick={() => { playNavTapSound(); setIsDrawerOpen(false); }}>
+                                    <AppIcon name="inventory" size={18} />
+                                    <span>Inventory</span>
+                                </Link>
                             </section>
-                            {user?.role === "admin" && (
-                                <section className="mobile-drawer-tools mobile-drawer-educator" aria-labelledby="mobile-educator-tools-label">
-                                    <h2 id="mobile-educator-tools-label" className="mobile-drawer-section-label">ADMIN TOOLS</h2>
-                                    <Link to="/admin" className="mobile-map-tool-btn is-educator" onClick={() => { playNavTapSound(); setIsDrawerOpen(false); }}>
-                                        <img src={emblemWorkshopCrest} alt="" aria-hidden="true" className="mobile-drawer-emblem" />
-                                        <span>Admin Workshop</span>
-                                    </Link>
-                                </section>
-                            )}
                         </div>
                     </div>
                 </div>
@@ -780,7 +776,8 @@ function AppLayout() {
                     <div className="desktop-learn-map-label"><AppIcon name="learn" size={16} /><span>PHARMACY LEARNING MAP</span></div>
                     <div className="desktop-hud-cluster" data-onboarding-target="hud-stats-bar">
                         <Link
-                            to="/profile"
+                            to="/settings#profile"
+                            state={{ openSection: "profile" }}
                             data-hud-xp
                             data-testid="desktop-rank-xp-capsule"
                             className={`desktop-hud-level-pill${xpRolling ? " hud-counter-rolling" : ""}${levelUpPulsing ? " hud-level-up-pulse" : ""}`}

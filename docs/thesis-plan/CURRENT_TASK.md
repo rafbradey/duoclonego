@@ -1,3 +1,13 @@
+# Thesis Paper Addition — Customizable Achievement Badge Showcase (2026-12-10)
+
+**[THESIS PAPER ADDITION — NOTE FOR CHAPTERS 3 & 4]** Added a customizable **Achievement Badge Showcase** directly inside the learner's Profile / Settings identity header (`src/pages/Profile/Profile.jsx`, `src/pages/Inventory/Inventory.jsx`, `src/services/badgeService.js`, `src/services/userService.js`, `src/services/analyticsService.js`):
+
+- **Gamification Purpose & Pedagogical Rationale:** Converts achievement badges from passive collectibles buried inside a collapsed list into visible, learner-curated mastery markers displayed right beside the learner's name and rank title. Learners can pin up to **3 unlocked achievement badges** (`bronze`, `silver`, `gold`, or `platinum` tiers) from either **Settings → Achievements & Badges** or **Inventory → Unlocked Badges**. Before manual customization, the header automatically highlights up to 3 unlocked badges ordered by tier prestige; once customized, explicit pin/unpin preferences persist cleanly.
+- **Zero-Migration Persistence:** Stored inside the existing `profiles.performance_stats` JSONB column (`pinned_badges` string array capped at 3 + `pinned_badges_customized` boolean flag) and `localStorage` fallback — **no new Supabase SQL migration required**, and preserved across all `recordAnswerAnalytics` / `updateUserProgress` writes via `normalizePerformanceStats`.
+- **Manuscript Sync Reminder:** When preparing the next thesis manuscript export (Chapter 3 System Architecture / Gamification Mechanics & Chapter 4 Results / Implementation Screenshots), document the **3-slot Customizable Achievement Badge Showcase** alongside the equipped Pilly brand icon sync and horizontal shelf Shop/Inventory updates.
+
+---
+
 # Current task — Grounded landing copy and three-column footer (2026-12-09)
 
 **[DONE]** Read current Home.jsx/Home.css in full (the requested Landing.jsx/Landing.css do not exist). Added the exact supplied practice-focused paragraph between hero heading and Get started, with a 460px maximum width and legible token-derived slate/lavender text.

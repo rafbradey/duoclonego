@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
-import { ArrowRight, Check, Eye, Film, Loader2, Music, Sparkles, Crown, Volume2, X } from "lucide-react";
+import { ArrowRight, Check, Eye, Film, Loader2, Music, Pin, Sparkles, Crown, Volume2, X } from "lucide-react";
 import AppIcon from "../../components/icons/AppIcon.jsx";
 import HubHero from "../../components/HubHero/HubHero.jsx";
+import HorizontalShelf from "../../components/HorizontalShelf/HorizontalShelf.jsx";
 import ThemeAmbientLayer from "../../components/ThemeAmbientLayer/ThemeAmbientLayer.jsx";
 import UserAvatar from "../../components/UserAvatar/UserAvatar.jsx";
 import { getClinicalPropAsset } from "../../config/propAssets.js";
 import { getPillyCostumeAsset } from "../../config/pillyAssets.js";
 import { getThemePerks } from "../../config/themeMediaConfig.js";
 import { getLevelProgress } from "../../services/levelingService.js";
-import { getUserBadges } from "../../services/badgeService.js";
+import { getShowcasedBadges, getUserBadges } from "../../services/badgeService.js";
 import { preloadThemeSfx, playThemePreviewSample, stopAllThemeSfx } from "../../services/audioService.js";
 import { syncLegendaryBgmForTheme, stopLegendaryBgm } from "../../services/bgmService.js";
 import { playEquipWhooshSound, playNavTapSound } from "../../utils/uiSfx.js";
@@ -24,7 +25,8 @@ import {
     equipTheme,
     getActiveEquippedTheme,
     getCurrentUser,
-    isShopUnlocked
+    isShopUnlocked,
+    togglePinnedBadge
 } from "../../services/userService.js";
 import {
     getAvatarShopCatalog,
@@ -34,6 +36,8 @@ import {
     getThemeShopCatalog
 } from "../../services/shopService.js";
 import "./Inventory.css";
+
+const RARITY_ACCENTS = { common: "#58cc02", rare: "#38bdf8", epic: "#a855f7", legendary: "#ffc700" };
 
 const INVENTORY_TABS = [
     { id: "all", label: "All Owned" },
@@ -133,6 +137,32 @@ function Inventory() {
         () => getThemeShopCatalog(user).filter((item) => item.isOwned || item.isDefault),
         [user]
     );
+    const ownedThemeRarityShelves = useMemo(() => ([
+        {
+            id: "common",
+            label: "Common",
+            accentColor: RARITY_ACCENTS.common,
+            themes: ownedThemes.filter((t) => t.rarity?.id === "common" || t.id === "default")
+        },
+        {
+            id: "rare",
+            label: "Rare",
+            accentColor: RARITY_ACCENTS.rare,
+            themes: ownedThemes.filter((t) => t.rarity?.id === "rare")
+        },
+        {
+            id: "epic",
+            label: "Epic",
+            accentColor: RARITY_ACCENTS.epic,
+            themes: ownedThemes.filter((t) => t.rarity?.id === "epic")
+        },
+        {
+            id: "legendary",
+            label: "Legendary",
+            accentColor: RARITY_ACCENTS.legendary,
+            themes: ownedThemes.filter((t) => t.rarity?.id === "legendary")
+        }
+    ]).filter((shelf) => shelf.themes.length > 0), [ownedThemes]);
     const ownedCostumes = useMemo(
         () => getPillyCostumeShopCatalog(user).filter((item) => item.isOwned),
         [user]
@@ -151,6 +181,7 @@ function Inventory() {
     );
 
     const badgeSummary = useMemo(() => getUserBadges(user), [user]);
+    const badgeShowcase = useMemo(() => getShowcasedBadges(user, badgeSummary), [user, badgeSummary]);
     const leveling = useMemo(() => getLevelProgress(user?.xp), [user?.xp]);
     const unlockedBadges = useMemo(
         () => badgeSummary.badges.filter((badge) => badge.isUnlocked),
@@ -340,12 +371,14 @@ function Inventory() {
                 {/* 1. Pilly Outfits */}
                 {(activeCategory === "all" || activeCategory === "costumes") && (
                     <section className="inventory-section" aria-label="Pilly Outfits">
-                        <div className="inventory-section-header">
-                            <h2 className="inventory-section-title">Pilly Outfits</h2>
-                            <span className="inventory-section-count">{ownedCostumes.length + 1} owned</span>
-                        </div>
-                        <div className="inventory-cards-grid">
-                            <article className={`inventory-item-card ${justEquippedKey === "pilly_costume:classic" ? "is-just-equipped" : ""} ${!user?.equipped_pilly_costume ? "is-equipped" : ""}`}>
+                        <HorizontalShelf
+                            title="Pilly Outfits"
+                            headingAs="h2"
+                            countLabel={`${ownedCostumes.length + 1} owned`}
+                            cardSize="cosmetic"
+                            testId="inventory-costumes-shelf"
+                        >
+                            <article key="classic" className={`inventory-item-card ${justEquippedKey === "pilly_costume:classic" ? "is-just-equipped" : ""} ${!user?.equipped_pilly_costume ? "is-equipped" : ""}`}>
                                 <span className={`inventory-status-badge ${!user?.equipped_pilly_costume ? "is-equipped" : ""}`}>
                                     {!user?.equipped_pilly_costume ? "EQUIPPED" : "OWNED"}
                                 </span>
@@ -395,18 +428,20 @@ function Inventory() {
                                     </article>
                                 );
                             })}
-                        </div>
+                        </HorizontalShelf>
                     </section>
                 )}
 
                 {/* 2. Avatar Frames */}
                 {(activeCategory === "all" || activeCategory === "frames") && (
                     <section className="inventory-section" aria-label="Avatar Frames">
-                        <div className="inventory-section-header">
-                            <h2 className="inventory-section-title">Avatar Frames</h2>
-                            <span className="inventory-section-count">{ownedBorders.length} owned</span>
-                        </div>
-                        <div className="inventory-cards-grid">
+                        <HorizontalShelf
+                            title="Avatar Frames"
+                            headingAs="h2"
+                            countLabel={`${ownedBorders.length} owned`}
+                            cardSize="cosmetic"
+                            testId="inventory-frames-shelf"
+                        >
                             {ownedBorders.map((item) => {
                                 const acting = actionKey === `border:${item.id}`;
                                 const isDefaultFrame = item.id === "border_none";
@@ -435,116 +470,128 @@ function Inventory() {
                                     </article>
                                 );
                             })}
-                        </div>
+                        </HorizontalShelf>
                     </section>
                 )}
 
-                {/* 3. Site Themes */}
+                {/* 3. Site Themes (Assorted by Rarity Sections) */}
                 {(activeCategory === "all" || activeCategory === "themes") && (
                     <section className="inventory-section" aria-label="Themes">
                         <div className="inventory-section-header">
                             <h2 className="inventory-section-title">Site Themes</h2>
                             <span className="inventory-section-count">{ownedThemes.length} owned</span>
                         </div>
-                        <div className="inventory-themes-grid">
-                            {ownedThemes.map((theme) => {
-                                const isPreviewing = previewThemeId === theme.id;
-                                const isActingThis = actionKey === `theme:${theme.id}`;
-                                const perks = getThemePerks(theme);
-                                return (
-                                    <article
-                                        key={theme.id}
-                                        className={`inventory-theme-card ${justEquippedKey === `theme:${theme.id}` ? "is-just-equipped" : ""} ${theme.isEquipped ? "is-equipped" : ""} ${isPreviewing ? "is-previewing" : ""}`}
-                                        style={{
-                                            "--preview-page": theme.previewColors.bgPage,
-                                            "--preview-surface": theme.previewColors.bgSurface,
-                                            "--preview-primary": theme.previewColors.primary,
-                                            "--preview-secondary": theme.previewColors.secondary,
-                                            "--preview-text": theme.previewColors.text,
-                                            "--preview-border": theme.previewColors.border || theme.previewColors.bgSurface
-                                        }}
-                                    >
-                                        <div className="inventory-theme-preview-box">
-                                            <div className="theme-mini-ui" aria-hidden="true">
-                                                <div className="theme-mini-header"><AppIcon name="learn" size={12} /><span>PHARMACY</span></div>
-                                                <div className="theme-mini-progress"><i /></div>
-                                                <div className="theme-mini-pills"><i /><i /></div>
-                                            </div>
-                                            <div className="inventory-theme-badges">
-                                                <span className={`inventory-rarity-tag rarity-${theme.rarity?.id || "common"}`}>
-                                                    {theme.isDefault ? "DEFAULT" : theme.rarity?.label}
-                                                </span>
-                                                <span className={`inventory-status-badge ${theme.isEquipped ? "is-equipped" : ""}`}>
-                                                    {theme.isEquipped ? "EQUIPPED" : "OWNED"}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <h3>{theme.name}</h3>
-                                        <div className="inventory-theme-swatches" aria-hidden="true">
-                                            <span style={{ backgroundColor: theme.previewColors.bgPage }} />
-                                            <span style={{ backgroundColor: theme.previewColors.bgSurface }} />
-                                            <span style={{ backgroundColor: theme.previewColors.primary }} />
-                                            <span style={{ backgroundColor: theme.previewColors.secondary }} />
-                                            <span style={{ backgroundColor: theme.previewColors.text }} />
-                                        </div>
-                                        <p>{theme.tagline || theme.description}</p>
-
-                                        {perks.length > 0 && (
-                                            <div className="inventory-theme-perks">
-                                                {perks.map((perk) => (
-                                                    <span key={perk.id} className="inventory-perk-pill">
-                                                        {perk.id === "ambient" ? <Sparkles size={11} /> : perk.id === "loading" ? <Film size={11} /> : perk.id === "pilly" ? <Crown size={11} /> : <Music size={11} />}
-                                                        <span>{perk.label}</span>
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        )}
-
-                                        <div className="inventory-theme-actions">
-                                            <button
-                                                type="button"
-                                                className={`inventory-preview-btn${isPreviewing ? " is-previewing" : ""}`}
-                                                aria-pressed={isPreviewing}
-                                                onClick={() => {
-                                                    playNavTapSound();
-                                                    setPreviewThemeId((current) => (current === theme.id ? null : theme.id));
+                        <div className="inventory-rarity-shelves" data-testid="inventory-theme-rarity-shelves">
+                            {ownedThemeRarityShelves.map((shelf) => (
+                                <HorizontalShelf
+                                    key={shelf.id}
+                                    title={shelf.label}
+                                    countLabel={`${shelf.themes.length} ${shelf.themes.length === 1 ? "theme" : "themes"}`}
+                                    accentColor={shelf.accentColor}
+                                    showAccentDot
+                                    cardSize="theme"
+                                    testId={`inventory-theme-row-${shelf.id}`}
+                                >
+                                    {shelf.themes.map((theme) => {
+                                        const isPreviewing = previewThemeId === theme.id;
+                                        const isActingThis = actionKey === `theme:${theme.id}`;
+                                        const perks = getThemePerks(theme);
+                                        return (
+                                            <article
+                                                key={theme.id}
+                                                className={`inventory-theme-card ${justEquippedKey === `theme:${theme.id}` ? "is-just-equipped" : ""} ${theme.isEquipped ? "is-equipped" : ""} ${isPreviewing ? "is-previewing" : ""}`}
+                                                style={{
+                                                    "--preview-page": theme.previewColors.bgPage,
+                                                    "--preview-surface": theme.previewColors.bgSurface,
+                                                    "--preview-primary": theme.previewColors.primary,
+                                                    "--preview-secondary": theme.previewColors.secondary,
+                                                    "--preview-text": theme.previewColors.text,
+                                                    "--preview-border": theme.previewColors.border || theme.previewColors.bgSurface
                                                 }}
                                             >
-                                                <Eye size={14} />
-                                                <span>{isPreviewing ? "Previewing" : "Preview"}</span>
-                                            </button>
+                                                <div className="inventory-theme-preview-box">
+                                                    <div className="theme-mini-ui" aria-hidden="true">
+                                                        <div className="theme-mini-header"><AppIcon name="learn" size={12} /><span>PHARMACY</span></div>
+                                                        <div className="theme-mini-progress"><i /></div>
+                                                        <div className="theme-mini-pills"><i /><i /></div>
+                                                    </div>
+                                                    <div className="inventory-theme-badges">
+                                                        <span className={`inventory-rarity-tag rarity-${theme.rarity?.id || "common"}`}>
+                                                            {theme.isDefault ? "DEFAULT" : theme.rarity?.label}
+                                                        </span>
+                                                        <span className={`inventory-status-badge ${theme.isEquipped ? "is-equipped" : ""}`}>
+                                                            {theme.isEquipped ? "EQUIPPED" : "OWNED"}
+                                                        </span>
+                                                    </div>
+                                                </div>
 
-                                            {theme.isEquipped ? (
-                                                !theme.isDefault ? (
+                                                <h4>{theme.name}</h4>
+                                                <div className="inventory-theme-swatches" aria-hidden="true">
+                                                    <span style={{ backgroundColor: theme.previewColors.bgPage }} />
+                                                    <span style={{ backgroundColor: theme.previewColors.bgSurface }} />
+                                                    <span style={{ backgroundColor: theme.previewColors.primary }} />
+                                                    <span style={{ backgroundColor: theme.previewColors.secondary }} />
+                                                    <span style={{ backgroundColor: theme.previewColors.text }} />
+                                                </div>
+                                                <p>{theme.tagline || theme.description}</p>
+
+                                                {perks.length > 0 && (
+                                                    <div className="inventory-theme-perks">
+                                                        {perks.map((perk) => (
+                                                            <span key={perk.id} className="inventory-perk-pill">
+                                                                {perk.id === "ambient" ? <Sparkles size={11} /> : perk.id === "loading" ? <Film size={11} /> : perk.id === "pilly" ? <Crown size={11} /> : <Music size={11} />}
+                                                                <span>{perk.label}</span>
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                )}
+
+                                                <div className="inventory-theme-actions">
                                                     <button
                                                         type="button"
-                                                        className="duo-button duo-button-secondary"
-                                                        disabled={isBusy}
-                                                        onClick={() => handleEquipTheme("default")}
+                                                        className={`inventory-preview-btn${isPreviewing ? " is-previewing" : ""}`}
+                                                        aria-pressed={isPreviewing}
+                                                        onClick={() => {
+                                                            playNavTapSound();
+                                                            setPreviewThemeId((current) => (current === theme.id ? null : theme.id));
+                                                        }}
                                                     >
-                                                        {isActingThis ? <Loader2 size={14} className="spin-icon" /> : "UNEQUIP"}
+                                                        <Eye size={14} />
+                                                        <span>{isPreviewing ? "Previewing" : "Preview"}</span>
                                                     </button>
-                                                ) : (
-                                                    <button type="button" className="duo-button duo-button-secondary" disabled>
-                                                        <Check size={14} />
-                                                        <span>EQUIPPED</span>
-                                                    </button>
-                                                )
-                                            ) : (
-                                                <button
-                                                    type="button"
-                                                    className="duo-button duo-button-primary"
-                                                    disabled={isBusy}
-                                                    onClick={() => handleEquipTheme(theme.id)}
-                                                >
-                                                    {isActingThis ? <Loader2 size={14} className="spin-icon" /> : "EQUIP"}
-                                                </button>
-                                            )}
-                                        </div>
-                                    </article>
-                                );
-                            })}
+
+                                                    {theme.isEquipped ? (
+                                                        !theme.isDefault ? (
+                                                            <button
+                                                                type="button"
+                                                                className="duo-button duo-button-secondary"
+                                                                disabled={isBusy}
+                                                                onClick={() => handleEquipTheme("default")}
+                                                            >
+                                                                {isActingThis ? <Loader2 size={14} className="spin-icon" /> : "UNEQUIP"}
+                                                            </button>
+                                                        ) : (
+                                                            <button type="button" className="duo-button duo-button-secondary" disabled>
+                                                                <Check size={14} />
+                                                                <span>EQUIPPED</span>
+                                                            </button>
+                                                        )
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            className="duo-button duo-button-primary"
+                                                            disabled={isBusy}
+                                                            onClick={() => handleEquipTheme(theme.id)}
+                                                        >
+                                                            {isActingThis ? <Loader2 size={14} className="spin-icon" /> : "EQUIP"}
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </article>
+                                        );
+                                    })}
+                                </HorizontalShelf>
+                            ))}
                         </div>
                     </section>
                 )}
@@ -552,11 +599,13 @@ function Inventory() {
                 {/* 4. Avatars */}
                 {(activeCategory === "all" || activeCategory === "avatars") && (
                     <section className="inventory-section" aria-label="Avatars">
-                        <div className="inventory-section-header">
-                            <h2 className="inventory-section-title">Profile Avatars</h2>
-                            <span className="inventory-section-count">{ownedAvatars.length} owned</span>
-                        </div>
-                        <div className="inventory-cards-grid">
+                        <HorizontalShelf
+                            title="Profile Avatars"
+                            headingAs="h2"
+                            countLabel={`${ownedAvatars.length} owned`}
+                            cardSize="cosmetic"
+                            testId="inventory-avatars-shelf"
+                        >
                             {ownedAvatars.map((item) => {
                                 const acting = actionKey === `avatar:${item.id}`;
                                 const canRevert = item.id !== "default_male";
@@ -584,7 +633,7 @@ function Inventory() {
                                     </article>
                                 );
                             })}
-                        </div>
+                        </HorizontalShelf>
                     </section>
                 )}
 
@@ -604,14 +653,19 @@ function Inventory() {
                                 <h3>Lv. {leveling.level} · {leveling.title}</h3>
                                 <p>{leveling.xpIntoLevel} / {leveling.xpRequiredForNext} XP toward Lv. {leveling.level + 1}</p>
                             </div>
-                            <Link to="/profile" className="duo-button duo-button-secondary">
+                            <Link to="/settings#badges" state={{ openSection: "badges" }} className="duo-button duo-button-secondary">
                                 <span>View All Badges</span>
                                 <ArrowRight size={15} />
                             </Link>
                         </div>
 
                         {ownedEmblems.length > 0 ? (
-                            <div className="inventory-cards-grid">
+                            <HorizontalShelf
+                                title="Profile Emblems"
+                                countLabel={`${ownedEmblems.length} owned`}
+                                cardSize="cosmetic"
+                                testId="inventory-emblems-shelf"
+                            >
                                 {ownedEmblems.map((item) => {
                                     const acting = actionKey === `emblem:${item.id}`;
                                     const mode = item.isEquipped ? "unequip" : "equip";
@@ -625,7 +679,7 @@ function Inventory() {
                                             </span>
                                             <span className={`inventory-rarity-tag rarity-${item.rarity || "common"}`}>{item.rarity || "common"}</span>
                                             <UserAvatar avatarId={user?.equipped_avatar} emblemId={item.id} displayName={item.name} size={64} />
-                                            <h3>{item.name}</h3>
+                                            <h4>{item.name}</h4>
                                             <p>Profile Emblem displayed beside your avatar.</p>
                                             <button
                                                 type="button"
@@ -638,7 +692,7 @@ function Inventory() {
                                         </article>
                                     );
                                 })}
-                            </div>
+                            </HorizontalShelf>
                         ) : (
                             <p className="inventory-empty-note">
                                 No profile emblems unlocked yet. Complete Stage 1 and earn Diamonds to unlock emblems in the Shop.
@@ -646,18 +700,63 @@ function Inventory() {
                         )}
 
                         {unlockedBadges.length > 0 && (
-                            <div className="inventory-badges-grid">
-                                {unlockedBadges.map((badge) => (
-                                    <article key={badge.id} className="inventory-badge-card">
-                                        <AppIcon name="trophy" size={20} tone="gold" />
-                                        <div>
-                                            <span className="inventory-badge-tier">{badge.tier.toUpperCase()}</span>
-                                            <h4>{badge.title}</h4>
-                                            <p>{badge.description}</p>
-                                        </div>
-                                    </article>
-                                ))}
-                            </div>
+                            <HorizontalShelf
+                                title="Unlocked Badges"
+                                countLabel={`${unlockedBadges.length} earned · ${badgeShowcase.showcasedBadges.length}/${badgeShowcase.maxSlots} showcased`}
+                                cardSize="wide"
+                                testId="inventory-badges-shelf"
+                            >
+                                {unlockedBadges.map((badge) => {
+                                    const isShowcased = badgeShowcase.effectiveIds.includes(badge.id);
+                                    const isAtLimit = !isShowcased && badgeShowcase.effectiveIds.length >= badgeShowcase.maxSlots;
+                                    const acting = actionKey === `badge:${badge.id}`;
+                                    return (
+                                        <article key={badge.id} className={`inventory-badge-card ${isShowcased ? "is-showcased" : ""}`}>
+                                            <AppIcon name="trophy" size={20} tone="gold" />
+                                            <div className="inventory-badge-body">
+                                                <span className="inventory-badge-tier">{badge.tier.toUpperCase()}</span>
+                                                <h4>{badge.title}</h4>
+                                                <p>{badge.description}</p>
+                                                <button
+                                                    type="button"
+                                                    className={`inventory-badge-pin-btn ${isShowcased ? "is-pinned" : ""}`}
+                                                    aria-pressed={isShowcased}
+                                                    disabled={isBusy || isAtLimit}
+                                                    onClick={async () => {
+                                                        playNavTapSound();
+                                                        setActionKey(`badge:${badge.id}`);
+                                                        try {
+                                                            const res = await togglePinnedBadge(badge.id);
+                                                            if (res.user) setUser(res.user);
+                                                            setToast({
+                                                                type: res.ok ? "success" : "error",
+                                                                message: res.ok
+                                                                    ? (res.pinned ? `Pinned "${badge.title}" to your profile header.` : `Removed "${badge.title}" from your profile header.`)
+                                                                    : (res.error || "Could not update badge showcase.")
+                                                            });
+                                                        } catch (err) {
+                                                            setToast({ type: "error", message: err?.message || "Could not update badge showcase." });
+                                                        } finally {
+                                                            setActionKey(null);
+                                                        }
+                                                    }}
+                                                >
+                                                    <Pin size={12} aria-hidden="true" />
+                                                    <span>
+                                                        {acting
+                                                            ? "Saving..."
+                                                            : isShowcased
+                                                                ? "Showcased on Profile"
+                                                                : isAtLimit
+                                                                    ? "Max 3 Showcased"
+                                                                    : "Pin to Profile"}
+                                                    </span>
+                                                </button>
+                                            </div>
+                                        </article>
+                                    );
+                                })}
+                            </HorizontalShelf>
                         )}
                     </section>
                 )}

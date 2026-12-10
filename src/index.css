@@ -76,10 +76,11 @@
     --radius-2xl: 20px;
     --radius-full: 9999px;
 
-    /* Shadows */
+    /* Shadows & Focus Ring */
     --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.15);
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.25);
     --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --focus-ring-color: color-mix(in srgb, var(--ui-focus, var(--color-primary)) 82%, transparent);
 
     /* Dimensions */
     --sidebar-width: 16rem;
@@ -294,7 +295,26 @@ a {
 /* Shared controls use a tested foreground independently of page text color. */
 .duo-button.duo-button-primary { color: var(--ui-on-primary); }
 .duo-button.duo-button-primary:hover:not(:disabled) { color: var(--ui-on-hover); }
-:where(button, a, input, select, textarea):focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 3px; }
+
+/* Global mobile tap-highlight & rounded keyboard-only focus standardization */
+:where(button, a, select, input, textarea, summary, [role="button"], [role="dialog"], dialog) {
+    -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, a, select, summary, [role="button"], [tabindex]):focus:not(:focus-visible) {
+    outline: none;
+}
+
+:where(dialog, [role="dialog"], [aria-modal="true"], .modal-content, .mobile-drawer-panel, .practice-modal-dialog):focus,
+:where(dialog, [role="dialog"], [aria-modal="true"], .modal-content, .mobile-drawer-panel, .practice-modal-dialog):focus-visible {
+    outline: none;
+}
+
+:where(button, a, input, select, textarea, summary, [role="button"]):focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px var(--focus-ring-color);
+}
+
 :where(.duo-card, [role="dialog"], .completion-breakdown-drawer) { scrollbar-color: var(--ui-scrollbar) transparent; scrollbar-width: thin; }
 
 

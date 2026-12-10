@@ -9,6 +9,7 @@ function SidebarNav({
     iconSize = 24,
     link,
     text,
+    isActiveOverride = null,
     badgeCount = 0,
     badgeLabel,
     dataOnboardingTarget,
@@ -57,11 +58,12 @@ function SidebarNav({
                 data-onboarding-target={dataOnboardingTarget || undefined}
                 onClick={(event) => { playNavTapSound(); onClick?.(event); }}
                 aria-label={badgeCount > 0 && badgeLabel ? `${text}, ${badgeLabel}` : undefined}
-                className={({ isActive }) =>
-                    isActive
+                className={({ isActive }) => {
+                    const active = isActiveOverride !== null ? Boolean(isActiveOverride) : isActive;
+                    return active
                         ? "bar-link body-text-dark-md active"
-                        : "bar-link body-text-dark-md"
-                }
+                        : "bar-link body-text-dark-md";
+                }}
             >
                 {iconName ? <AppIcon name={iconName} size={iconSize} className="bar-link-icon" /> : Icon && (
                     <Icon

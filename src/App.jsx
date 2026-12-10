@@ -24,20 +24,34 @@ import TtsTestPage from "./pages/TtsTestPage/TtsTestPage.jsx";
 import AudioTestPage from "./pages/AudioTestPage/AudioTestPage.jsx";
 import CompletionPreview from "./pages/CompletionPreview/CompletionPreview.jsx";
 import NotFound from "./pages/NotFound/NotFound.jsx";
-import { applyThemeToDocument, getActiveEquippedTheme } from "./services/userService.js";
+import { applyThemeToDocument, getActiveEquippedTheme, getCurrentUser } from "./services/userService.js";
+import { getPillyAsset } from "./config/pillyAssets.js";
 
 function App() {
     const location = useLocation();
     const isAssessment = location.pathname.startsWith("/assessment/");
     const legacyAssessmentAllowed = isLegacyAssessmentRouteAllowed(location.search);
     useEffect(() => {
-        // Apply active theme immediately on app startup
+        const syncFavicon = (costumeId) => {
+            if (typeof document === "undefined") return;
+            const href = costumeId ? getPillyAsset("default", costumeId) : "/pilly-favicon.png?v=2";
+            const iconLink = document.querySelector('link[rel="icon"]');
+            if (iconLink && iconLink.getAttribute("href") !== href) {
+                iconLink.setAttribute("href", href);
+            }
+        };
+
+        // Apply active theme & equipped Pilly icon immediately on app startup
         const activeTheme = getActiveEquippedTheme();
         applyThemeToDocument(activeTheme);
+        getCurrentUser()
+            .then((u) => syncFavicon(u?.equipped_pilly_costume || null))
+            .catch(() => {});
 
         const handleUserUpdate = (e) => {
             const equipped = e.detail?.user?.equipped_theme;
             applyThemeToDocument(equipped);
+            syncFavicon(e.detail?.user?.equipped_pilly_costume || null);
         };
 
         window.addEventListener("duoclongo:user-updated", handleUserUpdate);
@@ -76,7 +90,8 @@ function App() {
                         <Route path="/quests" element={<Quests />} />
                         <Route path="/inventory" element={<Inventory />} />
                         <Route path="/shop" element={<Shop />} />
-                        <Route path="/profile" element={<Profile />} />
+                        <Route path="/settings" element={<Profile initialSection="settings" />} />
+                        <Route path="/profile" element={<Profile initialSection="profile" />} />
                         <Route element={<AdminRoute />}><Route path="/admin" element={<AdminConsole />} /><Route path="/admin/analytics" element={<AdminConsole initialTab="analytics" />} /><Route path="/admin/zones" element={<AdminConsole initialTab="zones" />} /><Route path="/admin/content" element={<AdminConsole initialTab="content" />} /><Route path="/admin/pairs" element={<AdminConsole initialTab="pairs" />} /><Route path="/admin/accounts" element={<AdminConsole initialTab="accounts" />} /></Route>
                         <Route path="/test-tts" element={<TtsTestPage />} />
                         <Route path="*" element={<NotFound />} />

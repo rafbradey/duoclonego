@@ -407,7 +407,7 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
                                 <span className="reflex-eyebrow">TALL MAN RAPID REFLEX</span>
                                 <h1 className="reflex-setup-title">Choose Challenge Types &amp; Scope</h1>
                                 <p className="reflex-setup-sub">
-                                    Pick the Tall Man discrimination drills and unlocked scope for your 60-second sprint ({activeScopeLabel} · {scopedPairs.length} pairs).
+                                    Pick the Tall Man question types and unlocked scope for your 60-second timed drill ({activeScopeLabel} · {scopedPairs.length} pairs).
                                 </p>
                             </div>
                             <button
@@ -461,6 +461,17 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
                             </p>
                         )}
 
+                        <div className="reflex-scoring-box" data-testid="reflex-scoring-summary">
+                            <span className="reflex-scoring-label">Scoring &amp; Rules</span>
+                            <ul className="reflex-scoring-chips" aria-label="Scoring tiers and rules">
+                                <li className="reflex-scoring-chip">10 pts / right answer</li>
+                                <li className="reflex-scoring-chip">2× at 3 in a row</li>
+                                <li className="reflex-scoring-chip">3× at 6</li>
+                                <li className="reflex-scoring-chip">4× at 9+</li>
+                                <li className="reflex-scoring-chip is-safe">No Hearts lost</li>
+                            </ul>
+                        </div>
+
                         <div className="reflex-setup-actions">
                             <button
                                 type="button"
@@ -477,7 +488,7 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
                                 onClick={() => startRunWithFilters(selectedKinds)}
                             >
                                 <Zap size={17} aria-hidden="true" />
-                                <span>LAUNCH 60S RUN</span>
+                                <span>START 60-SECOND DRILL</span>
                             </button>
                         </div>
                     </main>
@@ -491,7 +502,7 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
                     >
                         <div className="reflex-meta-strip">
                             <span className="reflex-scope-badge">{activeScopeLabel}</span>
-                            <span className="reflex-streak-note">Streak: {streak} · Best: {personalBest}</span>
+                            <span className="reflex-streak-note">In a row: {streak} · Best: {personalBest}</span>
                         </div>
 
                         <section className={`reflex-pair-banner duo-card${roundState ? ` is-${roundState.status}` : ""}`}>
@@ -531,7 +542,7 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
                                 )}
                             </div>
                             {roundState?.status === "correct" && (
-                                <span className="reflex-score-pop" role="status">+{roundState.delta} {roundState.multiplier > 1 ? `· ${roundState.multiplier}x COMBO!` : ""}</span>
+                                <span className="reflex-score-pop" role="status">+{roundState.delta} {roundState.multiplier > 1 ? `· ${roundState.multiplier}× BONUS!` : ""}</span>
                             )}
                         </section>
 
