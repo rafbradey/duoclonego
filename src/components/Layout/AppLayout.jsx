@@ -100,6 +100,7 @@ function AppLayout() {
     const mainViewportRef = useRef(null);
     const [isHudScrolledHidden, setIsHudScrolledHidden] = useState(false);
     const [hudRewardReveal, setHudRewardReveal] = useState(false);
+    const [railGeom, setRailGeom] = useState(null);
     const hudRevealTimerRef = useRef(0);
     const [claimingKey, setClaimingKey] = useState(null);
     const [user, setUser] = useState(null);
@@ -133,6 +134,7 @@ function AppLayout() {
     const isLearnMap = location.pathname === "/learn";
     const isAdminRoute = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
     const isHudAutoHideRoute = location.pathname.startsWith("/inventory") || location.pathname.startsWith("/shop");
+    const isHudCompactOnScrollRoute = location.pathname.startsWith("/testUI");
 
     const [prevPath, setPrevPath] = useState(location.pathname);
     if (prevPath !== location.pathname) {
@@ -226,9 +228,9 @@ function AppLayout() {
         return () => media?.removeEventListener("change", syncViewportQuests);
     }, []);
 
-    // Smoothly hide floating Top HUD on /inventory & /shop when scrolling past the initial top bar (> 48px)
+    // Smoothly hide (/inventory, /shop) or shrink-to-rail (/testUI) floating Top HUD past 48px scroll
     useEffect(() => {
-        if (!isHudAutoHideRoute) {
+        if (!isHudAutoHideRoute && !isHudCompactOnScrollRoute) {
             queueMicrotask(() => setIsHudScrolledHidden(false));
             return undefined;
         }
@@ -252,7 +254,46 @@ function AppLayout() {
             window.removeEventListener("scroll", onScroll);
             mainEl?.removeEventListener("scroll", onScroll);
         };
-    }, [isHudAutoHideRoute, location.pathname]);
+    }, [isHudAutoHideRoute, isHudCompactOnScrollRoute, location.pathname]);
+
+    // Sync exact pixel bounds of the right companion rail so shrinking HUD aligns 0px flush on any screen/scrollbar
+    useEffect(() => {
+        if (!isHudCompactOnScrollRoute) {
+            queueMicrotask(() => setRailGeom(null));
+            return undefined;
+        }
+        let rafId = 0;
+        const syncRail = () => {
+            rafId = 0;
+            const railEl = mainViewportRef.current?.querySelector(".lasa-testui-rail");
+            if (!railEl) return;
+            const rect = railEl.getBoundingClientRect();
+            if (rect.width < 120) {
+                setRailGeom(null);
+                return;
+            }
+            const rightOffset = Math.max(12, Math.round(document.documentElement.clientWidth - rect.right));
+            const width = Math.round(rect.width);
+            setRailGeom((prev) => (prev && prev.right === rightOffset && prev.width === width ? prev : { right: rightOffset, width }));
+        };
+        const scheduleSync = () => {
+            if (!rafId) rafId = requestAnimationFrame(syncRail);
+        };
+        scheduleSync();
+        const t1 = window.setTimeout(scheduleSync, 120);
+        window.addEventListener("resize", scheduleSync);
+        let ro = null;
+        if (typeof ResizeObserver !== "undefined" && mainViewportRef.current) {
+            ro = new ResizeObserver(scheduleSync);
+            ro.observe(mainViewportRef.current);
+        }
+        return () => {
+            window.clearTimeout(t1);
+            if (rafId) cancelAnimationFrame(rafId);
+            window.removeEventListener("resize", scheduleSync);
+            ro?.disconnect();
+        };
+    }, [isHudCompactOnScrollRoute, location.pathname]);
 
     // Temporarily reveal the Top HUD whenever a fly-to-HUD Diamond/XP reward animation fires
     useEffect(() => {
@@ -471,6 +512,7 @@ function AppLayout() {
     const activeUnclaimedCount = mobileQuestSummary.all.filter((quest) => !quest.isClaimed).length;
     const shopLocked = Boolean(user && !isShopUnlocked(user));
     const hudHidden = isHudAutoHideRoute && isHudScrolledHidden && !hudRewardReveal && !isDesktopQuestsOpen && !isMobileQuestsOpen && !isAudioMixerOpen && !isDrawerOpen;
+    const hudCompact = isHudCompactOnScrollRoute && isHudScrolledHidden && !hudRewardReveal && !isDesktopQuestsOpen && !isAudioMixerOpen;
 
     useEffect(() => {
         if (typeof document !== "undefined") {
@@ -771,7 +813,10 @@ function AppLayout() {
 
             {/* Main Application Content */}
             <main ref={mainViewportRef} className={`app-main-viewport ${isLearnMap ? "is-learn-map" : ""}`}>
-                {!isAdminRoute && <header className={`desktop-learn-hud-bar${hudHidden ? " is-scrolled-hidden" : ""}`}>
+                {!isAdminRoute && <header
+                    className={`desktop-learn-hud-bar${hudHidden ? " is-scrolled-hidden" : ""}${hudCompact ? " is-scrolled-compact" : ""}${isHudCompactOnScrollRoute ? " is-rail-aligned-route" : ""}`}
+                    style={railGeom ? { "--hud-rail-right": `${railGeom.right}px`, "--hud-rail-width": `${railGeom.width}px` } : undefined}
+                >
                     {user?.role === "admin" && <Link className="admin-mode-badge" to="/admin">ADMIN MODE</Link>}
                     <div className="desktop-learn-map-label"><AppIcon name="learn" size={16} /><span>PHARMACY LEARNING MAP</span></div>
                     <div className="desktop-hud-cluster" data-onboarding-target="hud-stats-bar">

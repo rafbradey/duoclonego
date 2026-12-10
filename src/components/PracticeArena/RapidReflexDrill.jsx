@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Flame, RotateCcw, Trophy, X, Zap } from "lucide-react";
+import { ArrowLeft, Check, Clock, Flame, History, RotateCcw, Trophy, X, Zap } from "lucide-react";
 import AppIcon from "../icons/AppIcon.jsx";
 import ConfettiBurst from "../ConfettiBurst/ConfettiBurst.jsx";
 import TallManText from "../TallManText/TallManText.jsx";
@@ -11,6 +11,13 @@ import { calculateBalancedLessonRewards } from "../../services/lessonEngine.js";
 import { getLocalTodayDate } from "../../services/streakService.js";
 import { MAX_HEARTS, restoreHeart, updateUserProgress } from "../../services/userService.js";
 import { recordPracticeOutcome } from "../../services/practiceService.js";
+import {
+    fetchReflexHistory,
+    readLegacyReflexBest,
+    readLocalReflexRuns,
+    saveReflexRun,
+    summarizeReflexHistory
+} from "../../services/reflexHistoryService.js";
 import { playVictorySound } from "../../utils/celebrationEffects.js";
 import { playMatchMismatchSound, playNavTapSound, playStreakComboChime } from "../../utils/uiSfx.js";
 import { CHALLENGE_TYPE_OPTIONS, ALL_CHALLENGE_TYPES, buildReflexDeck } from "./rapidReflexDeck.js";
@@ -18,8 +25,16 @@ import PracticeScopeSelector from "./PracticeScopeSelector.jsx";
 import { filterUnlockedPairsByScope } from "./practiceScopeUtils.js";
 import "./RapidReflexDrill.css";
 
-const DURATION_SECONDS = 60;
+const DURATION_OPTIONS = [30, 60, 90];
+const DEFAULT_DURATION_SECONDS = 60;
 const REFLEX_FILTER_STORAGE_KEY = "lasa_reflex_challenge_filters";
+
+function formatHistoryDate(iso) {
+    if (!iso) return "Recent";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "Recent";
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
 
 function readSavedChallengeFilters() {
     if (typeof window === "undefined") return ALL_CHALLENGE_TYPES;
@@ -51,21 +66,14 @@ function getComboMultiplier(streak) {
     return 1;
 }
 
-function getBestScoreKey(userId) {
-    return `lasa_rapid_reflex_best_${userId || "guest"}`;
-}
-
-function readBestScore(userId) {
-    try {
-        return Math.max(0, Number(localStorage.getItem(getBestScoreKey(userId)) || 0) || 0);
-    } catch {
-        return 0;
-    }
-}
-
 export default function RapidReflexDrill({ pairs = [], user = null, onClose, onCompleteUpdate }) {
     const [scopeZone, setScopeZone] = useState("all");
     const [scopeStage, setScopeStage] = useState("all");
+    const [durationSeconds, setDurationSeconds] = useState(DEFAULT_DURATION_SECONDS);
+    const [showHistoryView, setShowHistoryView] = useState(false);
+    const [runHistory, setRunHistory] = useState(() => readLocalReflexRuns(user?.id));
+    const [historySource, setHistorySource] = useState("local");
+
     const { pairs: scopedPairs, scopeLabel: activeScopeLabel, scope: practiceScope } = useMemo(
         () => filterUnlockedPairsByScope(pairs, user, scopeZone, scopeStage),
         [pairs, user, scopeZone, scopeStage]
@@ -73,23 +81,23 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
     const [selectedKinds, setSelectedKinds] = useState(() => readSavedChallengeFilters());
     const [filterWarning, setFilterWarning] = useState("");
     const [deck, setDeck] = useState(() => buildReflexDeck(scopedPairs, readSavedChallengeFilters()));
-    const [secondsLeft, setSecondsLeft] = useState(DURATION_SECONDS);
+    const [secondsLeft, setSecondsLeft] = useState(DEFAULT_DURATION_SECONDS);
     const [roundIdx, setRoundIdx] = useState(0);
     const [score, setScore] = useState(0);
     const [streak, setStreak] = useState(0);
     const [bestCombo, setBestCombo] = useState(1);
     const [answered, setAnswered] = useState(0);
     const [correctCount, setCorrectCount] = useState(0);
+    const [missedPairs, setMissedPairs] = useState([]);
+    const [lastAvgResponseMs, setLastAvgResponseMs] = useState(null);
     const [typedValue, setTypedValue] = useState("");
     const [isTransitioning, setIsTransitioning] = useState(false);
     const [roundState, setRoundState] = useState(null); // { status: "correct"|"wrong", delta, multiplier, pickedText }
     const [phase, setPhase] = useState("setup"); // "setup" | "playing" | "summary"
-    const [personalBest, setPersonalBest] = useState(() => readBestScore(user?.id));
     const [isNewBest, setIsNewBest] = useState(false);
     const [rewardResult, setRewardResult] = useState(null);
 
     const typingInputRef = useRef(null);
-
     const advanceTimerRef = useRef(null);
     const lockedRef = useRef(false);
     const savedRef = useRef(false);
@@ -97,9 +105,35 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
     const scoreRef = useRef(0);
     const answeredRef = useRef(0);
     const correctRef = useRef(0);
+    const bestComboRef = useRef(1);
+    const durationRef = useRef(DEFAULT_DURATION_SECONDS);
+    const selectedKindsRef = useRef(selectedKinds);
+    const scopeLabelRef = useRef(activeScopeLabel);
+    const responseTimesRef = useRef([]);
+    const roundStartedAtRef = useRef(0);
+    const missedPairsRef = useRef([]);
     const userRef = useRef(user);
     const onCloseRef = useRef(onClose);
     const onCompleteUpdateRef = useRef(onCompleteUpdate);
+
+    useEffect(() => {
+        let mounted = true;
+        fetchReflexHistory(user?.id, { limit: 15 })
+            .then(({ runs, source }) => {
+                if (!mounted) return;
+                setRunHistory(runs);
+                setHistorySource(source);
+            })
+            .catch(() => {});
+        return () => { mounted = false; };
+    }, [user?.id]);
+
+    const legacyBest = useMemo(() => readLegacyReflexBest(user?.id), [user?.id]);
+    const historyStats = useMemo(
+        () => summarizeReflexHistory(runHistory, durationSeconds, legacyBest),
+        [runHistory, durationSeconds, legacyBest]
+    );
+    const personalBest = historyStats.durationBest;
 
     useEffect(() => {
         userRef.current = user;
@@ -111,7 +145,11 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
         scoreRef.current = score;
         answeredRef.current = answered;
         correctRef.current = correctCount;
-    }, [score, answered, correctCount]);
+        bestComboRef.current = bestCombo;
+        durationRef.current = durationSeconds;
+        selectedKindsRef.current = selectedKinds;
+        scopeLabelRef.current = activeScopeLabel;
+    }, [score, answered, correctCount, bestCombo, durationSeconds, selectedKinds, activeScopeLabel]);
 
     const currentRound = deck.length > 0 ? deck[roundIdx % deck.length] : null;
     const hasMultiplePairs = useMemo(() => new Set(deck.map((r) => r.lasaId)).size >= 2, [deck]);
@@ -131,15 +169,22 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
         const totalAnswered = answeredRef.current;
         const totalCorrect = correctRef.current;
         const finalScore = scoreRef.current;
+        const finalBestCombo = bestComboRef.current;
+        const activeDuration = durationRef.current;
         const accuracy = totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
+        const rts = responseTimesRef.current;
+        const avgResponseMs = rts.length > 0
+            ? Math.round(rts.reduce((sum, ms) => sum + ms, 0) / rts.length)
+            : null;
+        setLastAvgResponseMs(avgResponseMs);
 
-        const prevBest = readBestScore(activeUser?.id);
-        if (finalScore > prevBest) {
-            setPersonalBest(finalScore);
+        const prevStats = summarizeReflexHistory(
+            readLocalReflexRuns(activeUser?.id),
+            activeDuration,
+            readLegacyReflexBest(activeUser?.id)
+        );
+        if (finalScore > prevStats.durationBest && totalAnswered > 0) {
             setIsNewBest(true);
-            try {
-                localStorage.setItem(getBestScoreKey(activeUser?.id), String(finalScore));
-            } catch { /* ignore storage quota */ }
         }
 
         setPhase("summary");
@@ -151,6 +196,25 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
             setRewardResult({ xpEarned: 0, diamondsEarned: 0, heartRestored: false });
             return;
         }
+
+        // Persist detailed run (score, duration, avg response speed, missed pairs) to Supabase with safe local fallback
+        saveReflexRun(activeUser?.id, {
+            durationSeconds: activeDuration,
+            score: finalScore,
+            totalAnswered,
+            totalCorrect,
+            accuracy,
+            bestCombo: finalBestCombo,
+            avgResponseMs,
+            scopeLabel: scopeLabelRef.current,
+            challengeTypes: selectedKindsRef.current,
+            missedPairs: missedPairsRef.current
+        }).then(({ savedRun, persistedToDb }) => {
+            if (savedRun) {
+                setRunHistory((prev) => [savedRun, ...prev.filter((r) => r.id !== savedRun.id)].slice(0, 15));
+                if (persistedToDb) setHistorySource("supabase");
+            }
+        }).catch(() => {});
 
         const balanced = calculateBalancedLessonRewards({
             lesson: { isPractice: true, xpReward: Math.max(8, Math.min(20, totalCorrect * 2)) },
@@ -231,6 +295,7 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
         setIsTransitioning(false);
         setRoundState(null);
         setTypedValue("");
+        roundStartedAtRef.current = performance.now();
         setRoundIdx((prevIdx) => {
             if (deck.length <= 1) return prevIdx + 1;
             let step = 1;
@@ -261,6 +326,10 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
             window.clearTimeout(advanceTimerRef.current);
             advanceTimerRef.current = null;
         }
+        if (roundStartedAtRef.current > 0) {
+            const elapsed = Math.min(30_000, Math.max(120, Math.round(performance.now() - roundStartedAtRef.current)));
+            responseTimesRef.current.push(elapsed);
+        }
         answeredRef.current += 1;
         setAnswered((a) => a + 1);
 
@@ -286,6 +355,16 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
         } else {
             playMatchMismatchSound();
             setStreak(0);
+            const missItem = {
+                lasaId: activeLasaId,
+                targetName: currentRound.target?.tallManName || "",
+                peerName: currentRound.peer?.tallManName || "",
+                kind: currentRound.kind
+            };
+            if (!missedPairsRef.current.some((m) => m.lasaId === activeLasaId && m.targetName === missItem.targetName)) {
+                missedPairsRef.current = [...missedPairsRef.current, missItem].slice(0, 12);
+                setMissedPairs(missedPairsRef.current);
+            }
             setRoundState({ status: "wrong", delta: 0, multiplier: 1, pickedText, isCaseMismatch });
             recordPracticeOutcome(`reflex_${activeLasaId}`, false, activeLasaId).catch(() => {});
             advanceTimerRef.current = window.setTimeout(() => {
@@ -294,7 +373,36 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
         }
     }, [phase, currentRound, streak, advanceToNextReflexPair]);
 
-    const startRunWithFilters = useCallback((kindsToUse = selectedKinds) => {
+    // Working 1-4 keyboard shortcuts for all non-typing reflex rounds!
+    useEffect(() => {
+        if (phase !== "playing" || !currentRound || isTransitioning || currentRound.kind === "typing") {
+            return undefined;
+        }
+        const onDigitKey = (event) => {
+            if (event.metaKey || event.ctrlKey || event.altKey) return;
+            const idx = Number(event.key) - 1;
+            if (!Number.isInteger(idx) || idx < 0 || idx > 3) return;
+
+            if (currentRound.kind === "segment") {
+                const tile = currentRound.tiles?.[idx];
+                if (!tile) return;
+                event.preventDefault();
+                handlePick(tile.isTarget, tile.text);
+                return;
+            }
+            const choiceName = currentRound.choices?.[idx];
+            if (!choiceName) return;
+            event.preventDefault();
+            const isRight = currentRound.kind === "partner"
+                ? choiceName === currentRound.peer?.tallManName
+                : choiceName === currentRound.target?.tallManName;
+            handlePick(isRight, choiceName);
+        };
+        window.addEventListener("keydown", onDigitKey);
+        return () => window.removeEventListener("keydown", onDigitKey);
+    }, [phase, currentRound, isTransitioning, handlePick]);
+
+    const startRunWithFilters = useCallback((kindsToUse = selectedKinds, dur = durationSeconds) => {
         playNavTapSound();
         if (advanceTimerRef.current) {
             window.clearTimeout(advanceTimerRef.current);
@@ -306,22 +414,29 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
         scoreRef.current = 0;
         answeredRef.current = 0;
         correctRef.current = 0;
+        bestComboRef.current = 1;
+        responseTimesRef.current = [];
+        missedPairsRef.current = [];
+        roundStartedAtRef.current = performance.now();
         const activeKinds = Array.isArray(kindsToUse) && kindsToUse.length > 0 ? kindsToUse : ALL_CHALLENGE_TYPES;
         setDeck(buildReflexDeck(scopedPairs, activeKinds));
-        setSecondsLeft(DURATION_SECONDS);
+        setSecondsLeft(dur);
         setRoundIdx(0);
         setScore(0);
         setStreak(0);
         setBestCombo(1);
         setAnswered(0);
         setCorrectCount(0);
+        setMissedPairs([]);
+        setLastAvgResponseMs(null);
         setTypedValue("");
         setIsTransitioning(false);
         setRoundState(null);
         setIsNewBest(false);
         setRewardResult(null);
+        setShowHistoryView(false);
         setPhase("playing");
-    }, [scopedPairs, selectedKinds]);
+    }, [scopedPairs, selectedKinds, durationSeconds]);
 
     const handleResetPlay = () => {
         startRunWithFilters(selectedKinds);
@@ -329,17 +444,19 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
 
     const handleToggleChallengeKind = (kindId) => {
         playNavTapSound();
-        const isSelected = selectedKinds.includes(kindId);
-        if (isSelected && selectedKinds.length === 1) {
-            setFilterWarning("Select at least 1 challenge type");
-            return;
-        }
-        setFilterWarning("");
-        const next = isSelected
-            ? selectedKinds.filter((id) => id !== kindId)
-            : ALL_CHALLENGE_TYPES.filter((id) => id === kindId || selectedKinds.includes(id));
-        setSelectedKinds(next);
-        saveChallengeFilters(next);
+        setSelectedKinds((prev) => {
+            const isSelected = prev.includes(kindId);
+            if (isSelected && prev.length === 1) {
+                setFilterWarning("Select at least 1 challenge type");
+                return prev;
+            }
+            setFilterWarning("");
+            const next = isSelected
+                ? prev.filter((id) => id !== kindId)
+                : ALL_CHALLENGE_TYPES.filter((id) => id === kindId || prev.includes(id));
+            saveChallengeFilters(next);
+            return next;
+        });
     };
 
     const handleSelectAllChallenges = () => {
@@ -372,125 +489,252 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
 
     const modal = (
         <div className="reflex-overlay" role="dialog" aria-modal="true" aria-label="Tall Man Rapid Reflex 60-second challenge" data-testid="rapid-reflex-drill">
-            <div className="reflex-shell">
-                <header className="reflex-topbar">
-                    <button type="button" className="reflex-exit-btn" onClick={() => { playNavTapSound(); onClose?.(); }} aria-label="Exit Rapid Reflex">
-                        <X size={20} />
-                        <span>Exit</span>
-                    </button>
+            <div className={`reflex-shell${phase === "setup" ? " is-setup" : ""}`}>
+                {phase !== "setup" && (
+                    <header className="reflex-topbar">
+                        <button type="button" className="reflex-exit-btn" onClick={() => { playNavTapSound(); onClose?.(); }} aria-label="Exit Rapid Reflex">
+                            <X size={20} />
+                            <span>Exit</span>
+                        </button>
 
-                    <div className="reflex-timer-group">
-                        <div className="reflex-timer-track" role="progressbar" aria-label="Time remaining" aria-valuenow={secondsLeft} aria-valuemin={0} aria-valuemax={DURATION_SECONDS}>
-                            <span style={{ width: `${(secondsLeft / DURATION_SECONDS) * 100}%` }} />
+                        <div className="reflex-timer-group">
+                            <div className="reflex-timer-track" role="progressbar" aria-label="Time remaining" aria-valuenow={secondsLeft} aria-valuemin={0} aria-valuemax={durationSeconds}>
+                                <span style={{ width: `${(secondsLeft / Math.max(1, durationSeconds)) * 100}%` }} />
+                            </div>
+                            <span className={`reflex-timer-value${secondsLeft <= 10 ? " is-urgent" : ""}`}>
+                                {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}
+                            </span>
                         </div>
-                        <span className={`reflex-timer-value${secondsLeft <= 10 ? " is-urgent" : ""}`}>
-                            {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}
-                        </span>
-                    </div>
 
-                    <div className="reflex-hud-pills">
-                        <span className={`reflex-combo-pill mult-${multiplier}`} data-testid="reflex-combo-pill">
-                            <Flame size={14} aria-hidden="true" />
-                            <span>{multiplier}x</span>
-                        </span>
-                        <span className="reflex-score-pill" data-testid="reflex-score-pill">
-                            <Zap size={14} aria-hidden="true" />
-                            <span>{score}</span>
-                        </span>
-                    </div>
-                </header>
+                        <div className="reflex-hud-pills">
+                            <span className={`reflex-combo-pill mult-${multiplier}`} data-testid="reflex-combo-pill">
+                                <Flame size={14} aria-hidden="true" />
+                                <span>{multiplier}x</span>
+                            </span>
+                            <span className="reflex-score-pill" data-testid="reflex-score-pill">
+                                <Zap size={14} aria-hidden="true" />
+                                <span>{score}</span>
+                            </span>
+                        </div>
+                    </header>
+                )}
 
                 {phase === "setup" ? (
                     <main className="reflex-setup-panel duo-card" data-testid="reflex-setup-panel">
-                        <div className="reflex-setup-header">
-                            <div>
-                                <span className="reflex-eyebrow">TALL MAN RAPID REFLEX</span>
-                                <h1 className="reflex-setup-title">Choose Challenge Types &amp; Scope</h1>
-                                <p className="reflex-setup-sub">
-                                    Pick the Tall Man question types and unlocked scope for your 60-second timed drill ({activeScopeLabel} · {scopedPairs.length} pairs).
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                data-testid="reflex-filter-all"
-                                aria-pressed={selectedKinds.length === ALL_CHALLENGE_TYPES.length}
-                                className={`reflex-filter-all-btn${selectedKinds.length === ALL_CHALLENGE_TYPES.length ? " is-active" : ""}`}
-                                onClick={handleSelectAllChallenges}
-                            >
-                                <Check size={14} aria-hidden="true" />
-                                <span>All Challenges</span>
-                            </button>
-                        </div>
+                        {showHistoryView ? (
+                            <>
+                                <div className="reflex-setup-header">
+                                    <div className="reflex-setup-title-wrap">
+                                        <span className="reflex-eyebrow">PERSONAL RUN LOG</span>
+                                        <h1 className="reflex-setup-title">Recent Rapid Reflex Runs</h1>
+                                        <p className="reflex-setup-sub">
+                                            {historySource === "supabase"
+                                                ? "Synced to your account across devices."
+                                                : "Saved on this device (syncs automatically once cloud history is enabled)."}
+                                        </p>
+                                    </div>
+                                    <div className="reflex-setup-header-controls">
+                                        <button
+                                            type="button"
+                                            className="reflex-filter-all-btn"
+                                            onClick={() => { playNavTapSound(); setShowHistoryView(false); }}
+                                        >
+                                            <ArrowLeft size={14} aria-hidden="true" />
+                                            <span>Back to Setup</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="reflex-setup-close-btn"
+                                            onClick={() => { playNavTapSound(); onClose?.(); }}
+                                            aria-label="Close Rapid Reflex setup"
+                                        >
+                                            <X size={18} aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                </div>
 
-                        <PracticeScopeSelector
-                            scope={practiceScope}
-                            zoneValue={scopeZone}
-                            stageValue={scopeStage}
-                            pairCount={scopedPairs.length}
-                            onChangeZone={setScopeZone}
-                            onChangeStage={setScopeStage}
-                        />
+                                {runHistory.length === 0 ? (
+                                    <div className="reflex-history-empty">
+                                        <History size={28} aria-hidden="true" />
+                                        <p>No completed drills yet — finish your first sprint to track score, speed, and missed pairs!</p>
+                                    </div>
+                                ) : (
+                                    <div className="reflex-history-list" data-testid="reflex-history-list">
+                                        {runHistory.slice(0, 8).map((run) => (
+                                            <article key={run.id} className="reflex-history-row">
+                                                <div className="reflex-history-main">
+                                                    <span className="reflex-history-dur">{run.durationSeconds}s</span>
+                                                    <strong>{run.score} pts</strong>
+                                                    <span className="reflex-history-meta">
+                                                        {run.accuracy}% ({run.totalCorrect}/{run.totalAnswered})
+                                                        {run.avgResponseMs ? ` · ${(run.avgResponseMs / 1000).toFixed(1)}s/Q` : ""}
+                                                    </span>
+                                                </div>
+                                                <div className="reflex-history-right">
+                                                    {run.missedPairs.length > 0 && (
+                                                        <span className="reflex-history-miss-pill">
+                                                            {run.missedPairs.length} missed
+                                                        </span>
+                                                    )}
+                                                    <span className="reflex-history-date">{formatHistoryDate(run.createdAt)}</span>
+                                                </div>
+                                            </article>
+                                        ))}
+                                    </div>
+                                )}
 
-                        <div className="reflex-filter-grid" role="group" aria-label="Select Tall Man Rapid Reflex challenge formats">
-                            {CHALLENGE_TYPE_OPTIONS.map((opt) => {
-                                const isActive = selectedKinds.includes(opt.id);
-                                return (
+                                <div className="reflex-setup-actions">
                                     <button
-                                        key={opt.id}
                                         type="button"
-                                        data-testid={`reflex-filter-${opt.id}`}
-                                        aria-pressed={isActive}
-                                        className={`reflex-filter-chip${isActive ? " is-active" : ""}`}
-                                        onClick={() => handleToggleChallengeKind(opt.id)}
+                                        className="duo-button duo-button-secondary"
+                                        onClick={() => { playNavTapSound(); setShowHistoryView(false); }}
                                     >
-                                        <span className="reflex-filter-chip-top">
-                                            <strong>{opt.label}</strong>
-                                            <span className="reflex-filter-check" aria-hidden="true">
-                                                {isActive && <Check size={13} strokeWidth={3} />}
-                                            </span>
-                                        </span>
-                                        <span className="reflex-filter-desc">{opt.example}</span>
+                                        <ArrowLeft size={15} aria-hidden="true" />
+                                        <span>Back to Setup</span>
                                     </button>
-                                );
-                            })}
-                        </div>
+                                    <button
+                                        type="button"
+                                        className="duo-button duo-button-primary"
+                                        onClick={() => startRunWithFilters(selectedKinds, durationSeconds)}
+                                    >
+                                        <Zap size={17} aria-hidden="true" />
+                                        <span>START {durationSeconds}-SECOND DRILL</span>
+                                    </button>
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <div className="reflex-setup-header">
+                                    <div className="reflex-setup-title-wrap">
+                                        <span className="reflex-eyebrow">TALL MAN RAPID REFLEX</span>
+                                        <h1 className="reflex-setup-title">Choose Challenge Types &amp; Scope</h1>
+                                        <p className="reflex-setup-sub">
+                                            Pick your Tall Man formats and unlocked scope ({activeScopeLabel} · {scopedPairs.length} pairs).
+                                        </p>
+                                    </div>
+                                    <div className="reflex-setup-header-controls">
+                                        <button
+                                            type="button"
+                                            data-testid="reflex-history-btn"
+                                            className="reflex-filter-all-btn"
+                                            onClick={() => { playNavTapSound(); setShowHistoryView(true); }}
+                                        >
+                                            <History size={14} aria-hidden="true" />
+                                            <span>History{historyStats.totalRuns > 0 ? ` (${historyStats.totalRuns})` : ""}</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            data-testid="reflex-filter-all"
+                                            aria-pressed={selectedKinds.length === ALL_CHALLENGE_TYPES.length}
+                                            className={`reflex-filter-all-btn${selectedKinds.length === ALL_CHALLENGE_TYPES.length ? " is-active" : ""}`}
+                                            onClick={handleSelectAllChallenges}
+                                        >
+                                            <Check size={14} aria-hidden="true" />
+                                            <span>All Challenges</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="reflex-setup-close-btn"
+                                            onClick={() => { playNavTapSound(); onClose?.(); }}
+                                            aria-label="Close Rapid Reflex setup"
+                                        >
+                                            <X size={18} aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                </div>
 
-                        {filterWarning && (
-                            <p className="reflex-filter-warning" data-testid="reflex-filter-min-warning" role="status">
-                                {filterWarning}
-                            </p>
+                                <PracticeScopeSelector
+                                    scope={practiceScope}
+                                    zoneValue={scopeZone}
+                                    stageValue={scopeStage}
+                                    pairCount={scopedPairs.length}
+                                    onChangeZone={setScopeZone}
+                                    onChangeStage={setScopeStage}
+                                />
+
+                                <div className="reflex-filter-grid" role="group" aria-label="Select Tall Man Rapid Reflex challenge formats">
+                                    {CHALLENGE_TYPE_OPTIONS.map((opt) => {
+                                        const isActive = selectedKinds.includes(opt.id);
+                                        return (
+                                            <button
+                                                key={opt.id}
+                                                type="button"
+                                                role="switch"
+                                                data-testid={`reflex-filter-${opt.id}`}
+                                                aria-checked={isActive}
+                                                className={`reflex-filter-chip${isActive ? " is-active" : ""}`}
+                                                onClick={() => handleToggleChallengeKind(opt.id)}
+                                            >
+                                                <span className="reflex-filter-chip-top">
+                                                    <strong>{opt.label}</strong>
+                                                    <span className={`reflex-block-switch${isActive ? " is-on" : ""}`} aria-hidden="true">
+                                                        <span className="reflex-block-switch-label">{isActive ? "ON" : "OFF"}</span>
+                                                        <span className="reflex-block-switch-thumb" />
+                                                    </span>
+                                                </span>
+                                                <span className="reflex-filter-desc">{opt.example}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                {filterWarning && (
+                                    <p className="reflex-filter-warning" data-testid="reflex-filter-min-warning" role="status">
+                                        {filterWarning}
+                                    </p>
+                                )}
+
+                                {/* Compact Single-Row Duration + Personal Target + Scoring Bar */}
+                                <div className="reflex-scoring-box" data-testid="reflex-scoring-summary">
+                                    <div className="reflex-duration-group" role="group" aria-label="Choose drill duration">
+                                        <Clock size={13} aria-hidden="true" />
+                                        {DURATION_OPTIONS.map((sec) => (
+                                            <button
+                                                key={sec}
+                                                type="button"
+                                                data-testid={`reflex-duration-${sec}`}
+                                                aria-pressed={durationSeconds === sec}
+                                                className={`reflex-duration-pill${durationSeconds === sec ? " is-active" : ""}`}
+                                                onClick={() => { playNavTapSound(); setDurationSeconds(sec); }}
+                                            >
+                                                {sec}s
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <ul className="reflex-scoring-chips" aria-label="Personal best and drill rules">
+                                        <li className="reflex-scoring-chip is-best">
+                                            <Trophy size={12} aria-hidden="true" />
+                                            <span>Best ({durationSeconds}s): {personalBest}</span>
+                                        </li>
+                                        {historyStats.avgResponseMs && (
+                                            <li className="reflex-scoring-chip">Avg {historyStats.avgResponseLabel}</li>
+                                        )}
+                                        <li className="reflex-scoring-chip">Keys 1–4</li>
+                                        <li className="reflex-scoring-chip is-safe">No Hearts lost</li>
+                                    </ul>
+                                </div>
+
+                                <div className="reflex-setup-actions">
+                                    <button
+                                        type="button"
+                                        data-testid="reflex-setup-cancel-btn"
+                                        className="duo-button duo-button-secondary"
+                                        onClick={() => { playNavTapSound(); onClose?.(); }}
+                                    >
+                                        <span>Cancel</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-testid="reflex-launch-run-btn"
+                                        className="duo-button duo-button-primary"
+                                        onClick={() => startRunWithFilters(selectedKinds, durationSeconds)}
+                                    >
+                                        <Zap size={17} aria-hidden="true" />
+                                        <span>START {durationSeconds}-SECOND DRILL</span>
+                                    </button>
+                                </div>
+                            </>
                         )}
-
-                        <div className="reflex-scoring-box" data-testid="reflex-scoring-summary">
-                            <span className="reflex-scoring-label">Scoring &amp; Rules</span>
-                            <ul className="reflex-scoring-chips" aria-label="Scoring tiers and rules">
-                                <li className="reflex-scoring-chip">10 pts / right answer</li>
-                                <li className="reflex-scoring-chip">2× at 3 in a row</li>
-                                <li className="reflex-scoring-chip">3× at 6</li>
-                                <li className="reflex-scoring-chip">4× at 9+</li>
-                                <li className="reflex-scoring-chip is-safe">No Hearts lost</li>
-                            </ul>
-                        </div>
-
-                        <div className="reflex-setup-actions">
-                            <button
-                                type="button"
-                                data-testid="reflex-setup-cancel-btn"
-                                className="duo-button duo-button-secondary"
-                                onClick={() => { playNavTapSound(); onClose?.(); }}
-                            >
-                                <span>Cancel</span>
-                            </button>
-                            <button
-                                type="button"
-                                data-testid="reflex-launch-run-btn"
-                                className="duo-button duo-button-primary"
-                                onClick={() => startRunWithFilters(selectedKinds)}
-                            >
-                                <Zap size={17} aria-hidden="true" />
-                                <span>START 60-SECOND DRILL</span>
-                            </button>
-                        </div>
                     </main>
                 ) : phase === "playing" && currentRound ? (
                     <main
@@ -510,7 +754,7 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
                                 <span className="reflex-pair-role">
                                     {currentRound.kind === "spelling" ? "STANDARD NAME" : "TARGET"}
                                 </span>
-                                {currentRound.kind === "spelling" ? (
+                                {currentRound.kind === "spelling" || currentRound.kind === "segment" ? (
                                     <strong>
                                         {roundState ? (
                                             <TallManText name={currentRound.target.tallManName} />
@@ -535,7 +779,7 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
                                 <span className="reflex-pair-role">LOOK-ALIKE</span>
                                 {currentRound.kind === "partner" && !roundState ? (
                                     <strong className="reflex-masked-partner" aria-label="Hidden partner until answered">? ? ?</strong>
-                                ) : currentRound.kind === "spelling" && !roundState ? (
+                                ) : (currentRound.kind === "spelling" || currentRound.kind === "segment") && !roundState ? (
                                     <strong>{currentRound.peer.tallManName.toLowerCase()}</strong>
                                 ) : (
                                     <strong><TallManText name={currentRound.peer.tallManName} /></strong>
@@ -550,10 +794,13 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
                             <section className="reflex-prompt-panel duo-card">
                                 <p className="reflex-eyebrow">TML SEGMENT SPOT</p>
                                 <h2 className="reflex-prompt-title">
-                                    Tap the distinguishing Tall Man letters in <span className="reflex-target-name">{currentRound.target.tallManName}</span>
+                                    Tap the distinguishing Tall Man segment in{" "}
+                                    <span className="reflex-target-name">
+                                        {roundState ? <TallManText name={currentRound.target.tallManName} /> : currentRound.target.tallManName.toLowerCase()}
+                                    </span>
                                 </h2>
                                 <div className="reflex-tiles-row">
-                                    {currentRound.tiles.map((tile) => {
+                                    {currentRound.tiles.map((tile, idx) => {
                                         const isPicked = roundState?.pickedText === tile.text;
                                         const revealTarget = roundState?.status === "wrong" && tile.isTarget;
                                         return (
@@ -565,7 +812,8 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
                                                 className={`reflex-tile-btn${isPicked && roundState?.status === "correct" ? " is-correct" : ""}${isPicked && roundState?.status === "wrong" ? " is-wrong" : ""}${revealTarget ? " is-reveal" : ""}`}
                                                 onClick={() => handlePick(tile.isTarget, tile.text)}
                                             >
-                                                {tile.text}
+                                                <span className="reflex-choice-key">{idx + 1}</span>
+                                                <span>{tile.text}</span>
                                             </button>
                                         );
                                     })}
@@ -755,10 +1003,37 @@ export default function RapidReflexDrill({ pairs = [], user = null, onClose, onC
 
                         <div className="reflex-summary-grid">
                             <div><strong>{score}</strong><span>Score</span></div>
-                            <div><strong>{personalBest}</strong><span>Personal Best</span></div>
-                            <div><strong>{bestCombo}x</strong><span>Top Combo</span></div>
+                            <div><strong>{Math.max(personalBest, score)}</strong><span>Best ({durationSeconds}s)</span></div>
+                            <div><strong>{lastAvgResponseMs ? `${(lastAvgResponseMs / 1000).toFixed(1)}s` : `${bestCombo}x`}</strong><span>{lastAvgResponseMs ? "Avg / Question" : "Top Combo"}</span></div>
                             <div><strong>+{rewardResult?.xpEarned ?? 0}</strong><span>XP Earned</span></div>
                         </div>
+
+                        {/* Actionable Missed-Pairs Review Strip (Shows exact confusable pairs that tripped you up!) */}
+                        {missedPairs.length > 0 ? (
+                            <section className="reflex-missed-review" data-testid="reflex-missed-review" aria-label="Pairs missed in this run">
+                                <span className="reflex-missed-heading">
+                                    Pairs to Review ({missedPairs.length})
+                                </span>
+                                <div className="reflex-missed-chips">
+                                    {missedPairs.map((pair) => (
+                                        <span key={`${pair.lasaId}:${pair.targetName}`} className="reflex-missed-chip">
+                                            <TallManText name={pair.targetName} />
+                                            {pair.peerName && (
+                                                <>
+                                                    <span className="reflex-missed-vs" aria-hidden="true">↔</span>
+                                                    <TallManText name={pair.peerName} />
+                                                </>
+                                            )}
+                                        </span>
+                                    ))}
+                                </div>
+                            </section>
+                        ) : answered > 0 ? (
+                            <p className="reflex-flawless-note">
+                                <Check size={15} aria-hidden="true" />
+                                <span>Flawless run — zero pairs missed!</span>
+                            </p>
+                        ) : null}
 
                         {(rewardResult?.diamondsEarned > 0 || rewardResult?.heartRestored) && (
                             <div className="reflex-reward-strip">

@@ -5,7 +5,7 @@ import { playNavTapSound } from "../../utils/uiSfx.js";
 import UserAvatar from "../UserAvatar/UserAvatar.jsx";
 import { useState, useEffect, useRef } from "react";
 import "./Sidebar.css";
-import { Link, NavLink, useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import SidebarNav from "../SidebarNav/SidebarNav.jsx";
 import Mascot from "../Mascot/Mascot.jsx";
 import { getCurrentUser, isShopUnlocked, SHOP_LOCK_TOOLTIP } from "../../services/userService.js";
@@ -24,13 +24,13 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
     const lockHintTimerRef = useRef(null);
     const practiceDueCount = usePracticeDueCount(liveUser);
 
-    const isInventoryActive = location.pathname.startsWith("/inventory");
+    const isLearnMap = location.pathname === "/learn";
     const isSettingsClusterActive =
         location.pathname === "/settings" ||
         location.pathname === "/profile" ||
         location.pathname === "/admin" ||
         location.pathname.startsWith("/admin/");
-    const [moreOpen, setMoreOpen] = useState(() => isInventoryActive);
+    const [mapToolsOpen, setMapToolsOpen] = useState(false);
 
     useEffect(() => () => { if (lockHintTimerRef.current) clearTimeout(lockHintTimerRef.current); }, []);
     const showShopLockHint = () => {
@@ -132,28 +132,20 @@ function Sidebar({ onNavigate, isMobileDrawer = false }) {
                 )}
             </nav>
 
-            {/* 3. Collapsible Secondary Tools & Inventory Dropdown (minimal by default) */}
-            {!isMobileDrawer && (
-                <section className="sidebar-secondary-section" aria-label="More navigation and map tools">
+            {/* 3. Map Tools (Strictly visible ONLY on /learn — never shown on other tabs) */}
+            {!isMobileDrawer && isLearnMap && (
+                <section className="sidebar-secondary-section" aria-label="Map tools">
                     <details
                         className="sidebar-more-dropdown"
                         data-testid="sidebar-more-dropdown"
-                        open={moreOpen || isInventoryActive}
-                        onToggle={(event) => setMoreOpen(event.currentTarget.open)}
+                        open={mapToolsOpen}
+                        onToggle={(event) => setMapToolsOpen(event.currentTarget.open)}
                     >
                         <summary className="sidebar-more-summary">
-                            <span className="sidebar-more-label">More &amp; Map Tools</span>
+                            <span className="sidebar-more-label">Map Tools</span>
                             <ChevronDown size={15} className="sidebar-more-chevron" aria-hidden="true" />
                         </summary>
                         <div className="sidebar-more-content">
-                            <NavLink
-                                to="/inventory"
-                                onClick={() => { playNavTapSound(); onNavigate?.(); }}
-                                className={({ isActive }) => `sidebar-more-item${isActive ? " is-active" : ""}`}
-                            >
-                                <AppIcon name="inventory" size={17} />
-                                <span>Inventory</span>
-                            </NavLink>
                             <button
                                 type="button"
                                 className="sidebar-more-item is-briefing"

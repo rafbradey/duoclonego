@@ -1,5 +1,9 @@
 import AppIcon from "../../components/icons/AppIcon.jsx";
-import AnimatedMedallion from "../../components/icons/AnimatedMedallion.jsx";
+import dailyReviewIcon from "../../assets/practice-icons/daily-review.png";
+import weaknessRepairIcon from "../../assets/practice-icons/weakness-repair.png";
+import rapidReflexIcon from "../../assets/practice-icons/rapid-reflex.png";
+import earTrainingIcon from "../../assets/practice-icons/ear-training.png";
+import pairsReferenceIcon from "../../assets/practice-icons/pairs-reference.png";
 import { playNavTapSound } from "../../utils/uiSfx.js";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
@@ -267,7 +271,15 @@ function Practice() {
                     data-testid="short-daily-review-card"
                 >
                     <div className="practice-daily-review-main">
-                        <AnimatedMedallion name="daily-review" size={56} />
+                        <img
+                            src={dailyReviewIcon}
+                            alt=""
+                            aria-hidden="true"
+                            width={56}
+                            height={56}
+                            draggable="false"
+                            className="practice-mode-cartoon-icon is-daily"
+                        />
                         <div className="practice-daily-review-copy">
                             <div className="practice-daily-review-top">
                                 <span
@@ -323,7 +335,15 @@ function Practice() {
                     <div className={`practice-mode-card due-mode duo-card ${dueCount > 0 || mistakesCount > 0 ? "mode-recommended" : ""}`}>
                         <div className="practice-card-top">
                             <div className="practice-card-header-row">
-                                <AnimatedMedallion name="weakness-repair" size={58} />
+                                <img
+                                    src={weaknessRepairIcon}
+                                    alt=""
+                                    aria-hidden="true"
+                                    width={60}
+                                    height={60}
+                                    draggable="false"
+                                    className="practice-mode-cartoon-icon"
+                                />
                                 <span
                                     className={`practice-mode-badge ${dueCount > 0 || mistakesCount > 0 ? "badge-due" : "badge-clean"}`}
                                     data-testid="smart-repair-status-badge"
@@ -371,7 +391,15 @@ function Practice() {
                     <div className="practice-mode-card reflex-mode duo-card">
                         <div className="practice-card-top">
                             <div className="practice-card-header-row">
-                                <AnimatedMedallion name="rapid-reflex" size={58} />
+                                <img
+                                    src={rapidReflexIcon}
+                                    alt=""
+                                    aria-hidden="true"
+                                    width={60}
+                                    height={60}
+                                    draggable="false"
+                                    className="practice-mode-cartoon-icon"
+                                />
                                 <span className="practice-mode-badge badge-reflex" data-testid="rapid-reflex-badge">
                                     {reflexCopy.badgeText}
                                 </span>
@@ -402,7 +430,15 @@ function Practice() {
                     <div className="practice-mode-card audio-mode duo-card">
                         <div className="practice-card-top">
                             <div className="practice-card-header-row">
-                                <AnimatedMedallion name="ear-training" size={58} />
+                                <img
+                                    src={earTrainingIcon}
+                                    alt=""
+                                    aria-hidden="true"
+                                    width={60}
+                                    height={60}
+                                    draggable="false"
+                                    className="practice-mode-cartoon-icon"
+                                />
                                 <span className="practice-mode-badge badge-audio">
                                     <span>HVPT · 4 Neural Voices</span>
                                     <TermInfoBadge term="HVPT" label="Explain HVPT multi-voice ear training in plain English" />
@@ -434,7 +470,15 @@ function Practice() {
                     <div className="practice-mode-card reference-mode duo-card">
                         <div className="practice-card-top">
                             <div className="practice-card-header-row">
-                                <AnimatedMedallion name="pairs-reference" size={58} />
+                                <img
+                                    src={pairsReferenceIcon}
+                                    alt=""
+                                    aria-hidden="true"
+                                    width={60}
+                                    height={60}
+                                    draggable="false"
+                                    className="practice-mode-cartoon-icon"
+                                />
                                 <span className="practice-mode-badge badge-ref">{lasaPairs.length} Pairs · 4 Zones</span>
                             </div>
                             <div className="practice-mode-info">

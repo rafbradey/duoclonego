@@ -1,6 +1,4 @@
 import { useId } from "react";
-import { useTestUiMode } from "../testui/useTestUiMode.js";
-import { AnimatedIcon } from "../testui/AnimatedIcons.jsx";
 import AnimatedMedallion from "./AnimatedMedallion.jsx";
 import "./CategoryEmblem.css";
 
@@ -434,16 +432,10 @@ const EMBLEM_ART = Object.freeze({
  * Replaces cramped dark-square icon boxes across Quests and Settings headers.
  */
 export default function CategoryEmblem({ name = "daily", size = 48, className = "" }) {
-    const isTestUi = useTestUiMode();
     const rawId = useId();
     const uid = `emblem-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
     const art = EMBLEM_ART[name] || EMBLEM_ART.daily;
     const tone = EMBLEM_TONES[name] || "amber";
-
-    if (isTestUi) {
-        const mappedName = name === "achievements" ? "global-achievements" : name;
-        return <AnimatedIcon name={mappedName} size={Math.max(56, size + 8)} className={className} />;
-    }
 
     if (MAIN_ANIMATED_EMBLEMS.has(name)) {
         return <AnimatedMedallion name={name} size={Math.max(52, size + 4)} className={className} />;

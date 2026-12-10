@@ -917,6 +917,60 @@
     pointer-events: none;
 }
 
+/* Seamless Shrinking Right-Rail-Aligned HUD on Scroll (/testUI Practice & Quests) */
+@media (min-width: 769px) {
+    .desktop-learn-hud-bar.is-rail-aligned-route {
+        right: var(--hud-rail-right, max(1.5rem, calc((100vw - var(--sidebar-width) - 1120px) / 2 + 1.5rem)));
+        transition: right 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, transform 260ms ease;
+    }
+
+    .desktop-learn-hud-bar.is-rail-aligned-route .desktop-hud-cluster {
+        min-width: 0;
+        box-sizing: border-box;
+        transition:
+            min-width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+            gap 280ms cubic-bezier(0.22, 1, 0.36, 1),
+            padding 280ms cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 260ms ease;
+    }
+
+    .desktop-learn-hud-bar.is-rail-aligned-route .desktop-hud-level-pill,
+    .desktop-learn-hud-bar.is-rail-aligned-route .desktop-quests-trigger,
+    .desktop-learn-hud-bar.is-rail-aligned-route .admin-mode-badge {
+        max-width: 220px;
+        overflow: hidden;
+        white-space: nowrap;
+        transition:
+            max-width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+            min-width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 200ms ease,
+            padding 280ms cubic-bezier(0.22, 1, 0.36, 1),
+            margin 280ms cubic-bezier(0.22, 1, 0.36, 1),
+            border-width 200ms ease,
+            transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .desktop-learn-hud-bar.is-scrolled-compact .desktop-hud-cluster {
+        min-width: var(--hud-rail-width, 316px);
+        justify-content: space-between;
+        gap: 0.25rem;
+        padding: 0.24rem 0.6rem;
+    }
+
+    .desktop-learn-hud-bar.is-scrolled-compact .desktop-hud-level-pill,
+    .desktop-learn-hud-bar.is-scrolled-compact .desktop-quests-trigger,
+    .desktop-learn-hud-bar.is-scrolled-compact .admin-mode-badge {
+        max-width: 0;
+        min-width: 0;
+        padding-inline: 0;
+        margin-inline: 0;
+        border-width: 0;
+        opacity: 0;
+        pointer-events: none;
+        transform: scale(0.92);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .desktop-learn-hud-bar,
     .app-mobile-header {
