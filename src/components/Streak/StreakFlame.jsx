@@ -1,7 +1,7 @@
 /**
- * Crisp Duolingo-inspired geometric flame SVG supporting 3 states:
- * - "dead": extinguished slate-gray dormant flame
- * - "igniting": burst animation lighting up from dead slate to vibrant amber-gold
+ * Geometric streak flame SVG supporting 3 states:
+ * - "dead": extinguished dormant flame
+ * - "igniting": burst animation lighting up from dormant to active accent flame
  * - "lit": warm active streak flame with gentle calm sway
  */
 export default function StreakFlame({ state = "lit", size = 96, className = "" }) {
@@ -22,10 +22,8 @@ export default function StreakFlame({ state = "lit", size = 96, className = "" }
                 xmlns="http://www.w3.org/2000/svg"
                 className="duo-flame-svg"
             >
-                {/* Ground shadow disc */}
                 <ellipse cx="50" cy="96" rx="22" ry="6" className="duo-flame-shadow" />
 
-                {/* Ignition burst sparks (visible during igniting) */}
                 <g className="duo-flame-sparks">
                     <circle cx="20" cy="36" r="4" className="duo-flame-spark s1" />
                     <circle cx="82" cy="30" r="3.5" className="duo-flame-spark s2" />
@@ -34,7 +32,6 @@ export default function StreakFlame({ state = "lit", size = 96, className = "" }
                     <circle cx="78" cy="68" r="3.2" className="duo-flame-spark s5" />
                 </g>
 
-                {/* Base Dead Flame Silhouette (always underneath for clean ignition wipe) */}
                 <path
                     d="M50 12C53 24 44 33 38 39C35 35 33 30 33 25C23 36 18 49 18 61C18 80 32 94 50 94C68 94 82 80 82 61C82 40 66 23 50 12Z"
                     className="duo-flame-dead-body"
@@ -44,7 +41,6 @@ export default function StreakFlame({ state = "lit", size = 96, className = "" }
                     className="duo-flame-dead-core"
                 />
 
-                {/* Lit Amber-Orange Flame (scales/ignites up from bottom when active) */}
                 {!isDead && (
                     <g className={`duo-flame-lit-group${isIgniting ? " is-igniting" : ""}`}>
                         <path

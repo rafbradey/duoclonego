@@ -134,7 +134,7 @@ function AppLayout() {
     const isLearnMap = location.pathname === "/learn";
     const isAdminRoute = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
     const isHudAutoHideRoute = location.pathname.startsWith("/inventory") || location.pathname.startsWith("/shop");
-    const isHudCompactOnScrollRoute = location.pathname.startsWith("/testUI");
+    const isHudCompactOnScrollRoute = location.pathname === "/practice" || location.pathname === "/quests";
 
     const [prevPath, setPrevPath] = useState(location.pathname);
     if (prevPath !== location.pathname) {
@@ -228,7 +228,7 @@ function AppLayout() {
         return () => media?.removeEventListener("change", syncViewportQuests);
     }, []);
 
-    // Smoothly hide (/inventory, /shop) or shrink-to-rail (/testUI) floating Top HUD past 48px scroll
+    // Smoothly hide (/inventory, /shop) or shrink-to-rail (/practice, /quests) floating Top HUD past 48px scroll
     useEffect(() => {
         if (!isHudAutoHideRoute && !isHudCompactOnScrollRoute) {
             queueMicrotask(() => setIsHudScrolledHidden(false));
@@ -265,7 +265,7 @@ function AppLayout() {
         let rafId = 0;
         const syncRail = () => {
             rafId = 0;
-            const railEl = mainViewportRef.current?.querySelector(".lasa-testui-rail");
+            const railEl = mainViewportRef.current?.querySelector(".lasa-hub-rail");
             if (!railEl) return;
             const rect = railEl.getBoundingClientRect();
             if (rect.width < 120) {

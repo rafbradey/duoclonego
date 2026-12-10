@@ -10,8 +10,7 @@ function formatLocalDate(date) {
 }
 
 /**
- * Builds a clean 5-day or 7-day Streak Calendar synced to real `user.daily_activity`
- * and `user.streak`. Matches Duolingo's ultra-clean day-circle check strip.
+ * Clean 5-day or 7-day Streak Calendar synced to `user.daily_activity` and `user.streak`.
  */
 export default function StreakCalendarCard({
     user,
@@ -26,9 +25,6 @@ export default function StreakCalendarCard({
         ? user.daily_activity
         : {};
     const streakCount = Math.max(0, Number(user?.streak) || 0);
-
-    // 5-day window starts today (like Duolingo's "Th F Sa Su M" celebration card)
-    // 7-day window shows past 3 days + today + next 3 days (rolling week calendar)
     const offsetStart = daysCount === 5 ? 0 : -3;
 
     const days = Array.from({ length: daysCount }, (_, i) => {
@@ -38,7 +34,15 @@ export default function StreakCalendarCard({
         const isPast = offsetStart + i < 0;
         const entry = dailyActivity[key];
         const hasRecordedActivity = Boolean(
-            entry && (entry.xp > 0 || entry.lessons > 0 || entry.practice > 0 || entry.dailyReviewCompleted)
+            entry && (
+                entry.lessonsCompleted > 0 ||
+                entry.practiceSessions > 0 ||
+                entry.xpEarned > 0 ||
+                entry.xp > 0 ||
+                entry.lessons > 0 ||
+                entry.practice > 0 ||
+                entry.dailyReviewCompleted
+            )
         );
         const impliedByStreak = isPast && streakCount > Math.abs(offsetStart + i);
         const isDone = isToday ? todayLit : (hasRecordedActivity || impliedByStreak);
@@ -52,7 +56,7 @@ export default function StreakCalendarCard({
     });
 
     return (
-        <div className={`duo-streak-calendar${compact ? " is-compact" : ""}`} data-testid="duo-streak-calendar">
+        <div className={`duo-streak-calendar${compact ? " is-compact" : ""}`} data-testid="streak-calendar-card">
             <div className="duo-streak-days-row" role="list" aria-label="Daily streak calendar">
                 {days.map((day) => (
                     <div

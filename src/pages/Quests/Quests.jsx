@@ -1,273 +1,322 @@
-import RewardChips from "../../components/icons/RewardChips.jsx";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
+import {
+    Award,
+    BookOpen,
+    Brain,
+    Check,
+    ChevronDown,
+    Clock,
+    Crown,
+    Flame,
+    Gift,
+    Layers,
+    Loader2,
+    Pin,
+    ShieldAlert,
+    Sparkles,
+    Star,
+    Target,
+    Trophy,
+    Users,
+    X,
+    Zap
+} from "lucide-react";
+import questReadyPilly from "../../assets/pilly/quests/quest-ready.png";
+import questClaimablePilly from "../../assets/pilly/quests/quest-claimable.png";
+import questProgressPilly from "../../assets/pilly/pilly-happy.png";
+import questCompletePilly from "../../assets/pilly/costumes/pilly-costume-platinum.png";
 import AppIcon from "../../components/icons/AppIcon.jsx";
-import CategoryEmblem from "../../components/icons/CategoryEmblem.jsx";
-import { playNavTapSound, playQuestClaimSound } from "../../utils/uiSfx.js";
-import { launchMiniConfetti } from "../../utils/celebrationEffects.js";
-import { triggerDiamondFly, getDiamondBurstCount, triggerXpFly, getXpBurstCount } from "../../utils/diamondFly.js";
-import useTransientFeedback from "../../hooks/useTransientFeedback.js";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
+import StreakCalendarCard from "../../components/Streak/StreakCalendarCard.jsx";
 import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
 import { shouldShowGuide } from "../../services/pillyService.js";
 import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
-import { useLocalToday } from "../../hooks/useLocalToday.js";
-import { useEffect, useState, useMemo } from "react";
-import { Link } from "react-router";
-import { Clock, ArrowRight, ChevronDown, X, Sparkles, Loader2 } from "lucide-react";
-import HubHero from "../../components/HubHero/HubHero.jsx";
-import { getCurrentUser, claimQuestReward } from "../../services/userService.js";
+import { getCurrentUser, claimQuestReward, togglePinnedBadge } from "../../services/userService.js";
 import { getAllQuests } from "../../services/questService.js";
-import { getUserBadges } from "../../services/badgeService.js";
-import "./Quests.css";
+import { getShowcasedBadges, getUserBadges } from "../../services/badgeService.js";
+import { useLocalToday } from "../../hooks/useLocalToday.js";
+import { playNavTapSound, playQuestClaimSound } from "../../utils/uiSfx.js";
+import { launchMiniConfetti } from "../../utils/celebrationEffects.js";
+import { triggerDiamondFly, getDiamondBurstCount, triggerXpFly, getXpBurstCount } from "../../utils/diamondFly.js";
 
-function formatMidnightCountdown(now = new Date()) {
+function formatShortResetCountdown(now = new Date()) {
     const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const totalSeconds = Math.max(0, Math.floor((midnight.getTime() - now.getTime()) / 1000));
-    const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, "0");
-    const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
-    const seconds = String(totalSeconds % 60).padStart(2, "0");
-    return `${hours}:${minutes}:${seconds}`;
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    if (hours >= 2) return `${hours} HOURS`;
+    if (hours === 1) return `1H ${String(minutes).padStart(2, "0")}M`;
+    return `${Math.max(1, minutes)} MIN`;
 }
 
-function useMidnightCountdown() {
-    const [remaining, setRemaining] = useState(() => formatMidnightCountdown());
-
+function useShortResetCountdown() {
+    const [label, setLabel] = useState(() => formatShortResetCountdown());
     useEffect(() => {
-        const tick = () => setRemaining(formatMidnightCountdown());
+        const tick = () => setLabel(formatShortResetCountdown());
         tick();
-        const interval = setInterval(tick, 1000);
+        const id = window.setInterval(tick, 30_000);
         window.addEventListener("focus", tick);
         document.addEventListener("visibilitychange", tick);
         return () => {
-            clearInterval(interval);
+            window.clearInterval(id);
             window.removeEventListener("focus", tick);
             document.removeEventListener("visibilitychange", tick);
         };
     }, []);
-
-    return remaining;
+    return label;
 }
 
-function QuestIcon({ iconName, size = 20 }) {
+const ICON_TONE_CLASS = {
+    "color-green": "tone-primary",
+    "color-blue": "tone-secondary",
+    "color-mint": "tone-primary",
+    "color-yellow": "tone-accent"
+};
+
+const TIER_TONES = {
+    bronze: "tone-bronze",
+    silver: "tone-silver",
+    gold: "tone-gold",
+    platinum: "tone-platinum"
+};
+
+function FlatQuestGlyph({ iconName, size = 30 }) {
+    const props = { size, strokeWidth: 2.3, "aria-hidden": true };
     switch (iconName) {
-        case "Energy":
-            return <AppIcon name="xp" size={size} />;
-        case "Pencil": return <AppIcon name="overview" size={size} />;
-        case "Layers": return <AppIcon name="overview" size={size} />;
-        case "ShieldAlert": return <AppIcon name="alert-seal" size={size} />;
-        case "Sparkles": return <AppIcon name="xp" size={size} />;
-        case "Flame": return <AppIcon name="streak" size={size} />;
-        case "Crown": return <AppIcon name="trophy" size={size} />;
-        case "BookOpen": return <AppIcon name="guidebook" size={size} />;
-        case "Target": return <AppIcon name="practice" size={size} />;
-        case "Trophy": return <AppIcon name="trophy" size={size} />;
-        case "Star": return <AppIcon name="star" size={size} />;
-        case "Users": return <AppIcon name="profile" size={size} />;
-        case "Brain": return <AppIcon name="practice" size={size} />;
-        default: return <AppIcon name="trophy" size={size} />;
+        case "Energy": return <Zap {...props} />;
+        case "Target": return <Target {...props} />;
+        case "BookOpen": return <BookOpen {...props} />;
+        case "Layers": return <Layers {...props} />;
+        case "ShieldAlert": return <ShieldAlert {...props} />;
+        case "Flame": return <Flame {...props} />;
+        case "Crown": return <Crown {...props} />;
+        case "Sparkles": return <Sparkles {...props} />;
+        case "Star": return <Star {...props} />;
+        case "Users": return <Users {...props} />;
+        case "Brain": return <Brain {...props} />;
+        case "Award": return <Award {...props} />;
+        default: return <Trophy {...props} />;
     }
 }
 
-function SegmentedProgressBar({ quest }) {
-    const segmentCount = quest.target <= 10 ? quest.target : 6;
-    const ratio = quest.target > 0 ? Math.min(1, Math.max(0, quest.current / quest.target)) : 0;
-    const filledUnits = ratio * segmentCount;
-
-    return (
-        <div
-            className="quest-segmented-bar"
-            data-testid={`quest-progress-${quest.id}`}
-            role="progressbar"
-            aria-label={`${quest.title} progress`}
-            aria-valuenow={quest.current}
-            aria-valuemin={0}
-            aria-valuemax={quest.target}
-        >
-            {Array.from({ length: segmentCount }, (_, idx) => {
-                const segmentFill = Math.min(1, Math.max(0, filledUnits - idx));
-                const pct = Math.round(segmentFill * 100);
-                return (
-                    <span key={idx} className={`quest-segment-slot${pct >= 100 ? " is-filled" : ""}`}>
-                        <span
-                            className={`quest-segment-fill ${quest.colorClass}`}
-                            style={{ width: `${pct}%` }}
-                        />
-                    </span>
-                );
-            })}
-        </div>
-    );
-}
-
-function QuestRowCard({ quest, claimingId, isCollectingAll, onClaim, recentlyClaimedKey }) {
+function QuestRowItem({ quest, claimingId, isCollectingAll, onClaim }) {
+    const pct = quest.target > 0 ? Math.min(100, Math.round((quest.current / quest.target) * 100)) : 0;
     const isBusy = Boolean(claimingId) || isCollectingAll;
     const isClaimingThis = claimingId === quest.rewardKey;
+    const iconTone = ICON_TONE_CLASS[quest.colorClass] || "tone-primary";
 
     return (
         <article
-            className={`quest-card ${recentlyClaimedKey === quest.rewardKey ? "is-just-claimed" : ""} ${quest.canClaim ? "is-claimable" : ""} ${quest.isCompleted ? "completed" : ""} ${quest.isClaimed ? "is-claimed" : ""}`}
+            className={`lasa-quest-row${quest.canClaim ? " is-claimable" : ""}${quest.isClaimed ? " is-claimed" : ""}`}
             data-quest-id={quest.id}
         >
-            <div className="quest-left">
-                <div className={`quest-icon-wrap ${quest.colorClass}`}>
-                    <QuestIcon iconName={quest.iconName} size={22} />
-                </div>
-                <div className="quest-details">
-                    <div className="quest-title-row">
-                        <h3 className="quest-name">{quest.title}</h3>
-                        <span className="quest-progress-text">
-                            {quest.current} / {quest.target}
-                        </span>
-                    </div>
-                    <p className="quest-desc">{quest.desc}</p>
-                    <SegmentedProgressBar quest={quest} />
-                </div>
+            <div className={`lasa-quest-icon ${iconTone}`}>
+                <FlatQuestGlyph iconName={quest.iconName} size={30} />
             </div>
 
-            <div className="quest-right">
-                {recentlyClaimedKey === quest.rewardKey && (
-                    <RewardChips className="drawer-claim-pop ui-floating-reward" diamonds={quest.diamondsReward} xp={quest.xpReward} />
-                )}
-                <RewardChips className="quest-reward-pill" diamonds={quest.diamondsReward} xp={quest.xpReward} />
-                {quest.isClaimed ? (
-                    <span className="quest-status-badge done">
-                        <AppIcon name="check-seal" size={16} /> Claimed
+            <div className="lasa-quest-body">
+                <div className="lasa-quest-title-line">
+                    <h3>{quest.title}</h3>
+                    <span className="lasa-quest-reward-hint">
+                        +{quest.diamondsReward} <AppIcon name="diamond" size={12} />
+                        {quest.xpReward > 0 ? ` · +${quest.xpReward} XP` : ""}
                     </span>
-                ) : quest.canClaim ? (
-                    <button
-                        type="button"
-                        data-testid={`quest-claim-btn-${quest.id}`}
-                        className="duo-button duo-button-primary quest-claim-btn"
-                        onClick={(event) => onClaim(quest, event)}
-                        disabled={isBusy}
+                </div>
+                <p className="lasa-quest-desc">{quest.desc}</p>
+
+                <div className="lasa-quest-meter-line">
+                    <div
+                        className={`lasa-quest-bar${quest.isCompleted ? " is-complete" : ""}`}
+                        data-testid={`quest-progress-${quest.id}`}
+                        role="progressbar"
+                        aria-label={`${quest.title} progress`}
+                        aria-valuenow={quest.current}
+                        aria-valuemin={0}
+                        aria-valuemax={quest.target}
                     >
-                        {isClaimingThis ? (
-                            <>
-                                <Loader2 size={14} className="spin-icon" />
-                                <span>Claiming…</span>
-                            </>
-                        ) : (
-                            "Claim"
-                        )}
-                    </button>
-                ) : (
-                    <Link
-                        to={quest.actionRoute || "/learn"}
-                        data-testid={`quest-go-btn-${quest.id}`}
-                        className="duo-button duo-button-secondary quest-go-btn"
-                        onClick={() => playNavTapSound()}
-                    >
-                        <span>{quest.actionLabel || "Go"}</span>
-                        <ArrowRight size={14} aria-hidden="true" />
-                    </Link>
-                )}
+                        <span className="lasa-quest-bar-fill" style={{ width: `${pct}%` }} />
+                        <span className="lasa-quest-bar-label">{quest.current} / {quest.target}</span>
+                    </div>
+
+                    {quest.isClaimed ? (
+                        <span className="lasa-quest-chest is-claimed" aria-label="Reward claimed" title="Reward claimed">
+                            <Check size={17} strokeWidth={3} aria-hidden="true" />
+                        </span>
+                    ) : quest.canClaim ? (
+                        <button
+                            type="button"
+                            data-testid={`quest-claim-btn-${quest.id}`}
+                            className="duo-button duo-button-primary lasa-quest-claim-btn"
+                            disabled={isBusy}
+                            onClick={(e) => onClaim(quest, e)}
+                        >
+                            {isClaimingThis ? <Loader2 size={14} className="spin-icon" aria-hidden="true" /> : "Claim"}
+                        </button>
+                    ) : (
+                        <Link
+                            to={quest.actionRoute || "/learn"}
+                            data-testid={`quest-go-btn-${quest.id}`}
+                            className="lasa-quest-chest"
+                            onClick={() => playNavTapSound()}
+                            aria-label={`${quest.title} reward: +${quest.diamondsReward} Diamonds — go to activity`}
+                            title={`Reward: +${quest.diamondsReward} Diamonds${quest.xpReward > 0 ? `, +${quest.xpReward} XP` : ""} — Go`}
+                        >
+                            <Gift size={18} strokeWidth={2.2} aria-hidden="true" />
+                        </Link>
+                    )}
+                </div>
             </div>
         </article>
     );
 }
 
+const QUEST_REACTIONS = [
+    {
+        id: "quest_ready",
+        image: questReadyPilly,
+        alt: "Scout Pilly holding a rolled golden mission scroll with a green checkmark seal",
+        eyebrow: "ROTATION MISSIONS",
+        headline: "Earn rewards with quests!",
+        subline: ({ dailyCompletedCount, dailyTotalCount }) =>
+            `You've completed ${dailyCompletedCount} out of ${dailyTotalCount} daily quests today.`
+    },
+    {
+        id: "quest_progress",
+        image: questProgressPilly,
+        alt: "Pilly cheering with floating golden stars as daily quests progress",
+        eyebrow: "SHIFT IN PROGRESS",
+        headline: "Keep the momentum rolling!",
+        subline: ({ dailyCompletedCount, dailyTotalCount }) =>
+            `${dailyCompletedCount} of ${dailyTotalCount} daily missions cleared — knock out the next one for bonus Diamonds.`
+    },
+    {
+        id: "quest_claimable",
+        image: questClaimablePilly,
+        alt: "Starry-eyed Pilly opening a wooden treasure chest overflowing with blue diamonds",
+        eyebrow: "REWARDS UNLOCKED",
+        headline: "Your treasure chest is ready!",
+        subline: ({ claimableCount }) => claimableCount > 0
+            ? `${claimableCount} ${claimableCount === 1 ? "reward is" : "rewards are"} waiting to be collected below.`
+            : "Finish a quest milestone to unlock your next Diamond bounty."
+    },
+    {
+        id: "quest_complete",
+        image: questCompletePilly,
+        alt: "Commander Pilly celebrating all completed daily quests",
+        eyebrow: "DAILY SHIFT CLEARED",
+        headline: "All daily quests complete!",
+        subline: ({ dailyTotalCount }) =>
+            `You cleared all ${dailyTotalCount} daily quests today — explore Rotation Milestones below.`
+    }
+];
+
+function resolveQuestReactionId({ allDailyDone, claimableCount, dailyCompletedCount }) {
+    if (claimableCount > 0) return "quest_claimable";
+    if (allDailyDone) return "quest_complete";
+    if (dailyCompletedCount > 0) return "quest_progress";
+    return "quest_ready";
+}
+
 function Quests() {
-    const [recentlyClaimedKey, pulseClaimed] = useTransientFeedback(1400);
+    const today = useLocalToday();
+    const resetLabel = useShortResetCountdown();
     const guideModalOpen = useGuideModalOpen();
     const [user, setUser] = useState(null);
-    const today = useLocalToday();
-    const midnightCountdown = useMidnightCountdown();
     const [claimingId, setClaimingId] = useState(null);
     const [isCollectingAll, setIsCollectingAll] = useState(false);
+    const [pinningId, setPinningId] = useState(null);
+    const [statusNote, setStatusNote] = useState("");
     const [claimError, setClaimError] = useState("");
     const [openSections, setOpenSections] = useState({
-        daily: true,
         progression: false,
         global: false,
         badges: false
     });
 
-    const toggleSection = (key, isOpen) => {
-        setOpenSections((prev) => (prev[key] === isOpen ? prev : { ...prev, [key]: isOpen }));
-    };
-
-    const allSectionsOpen = Object.values(openSections).every(Boolean);
-    const handleToggleAllSections = () => {
-        playNavTapSound();
-        const next = !allSectionsOpen;
-        setOpenSections({
-            daily: next,
-            progression: next,
-            global: next,
-            badges: next
-        });
-    };
-
     useEffect(() => {
-        let isMounted = true;
-        async function loadUser() {
-            try {
-                const data = await getCurrentUser();
-                if (isMounted && data) {
-                    setUser(data);
-                }
-            } catch (err) {
-                console.error("Failed to load user in Quests:", err);
-            }
-        }
-        loadUser();
-
-        const handleUserUpdated = (e) => {
-            if (e.detail?.user) {
-                setUser(e.detail.user);
-            }
+        let mounted = true;
+        getCurrentUser()
+            .then((u) => { if (mounted && u) setUser(u); })
+            .catch((err) => console.error("Failed to load user in Quests:", err));
+        const onUpdate = (e) => {
+            if (mounted && e.detail?.user) setUser(e.detail.user);
         };
-
-        window.addEventListener("duoclongo:user-updated", handleUserUpdated);
-
+        window.addEventListener("duoclongo:user-updated", onUpdate);
         return () => {
-            isMounted = false;
-            window.removeEventListener("duoclongo:user-updated", handleUserUpdated);
+            mounted = false;
+            window.removeEventListener("duoclongo:user-updated", onUpdate);
         };
     }, []);
 
     const questTiers = useMemo(() => getAllQuests(user, today), [user, today]);
     const badgeData = useMemo(() => getUserBadges(user), [user]);
+    const showcase = useMemo(() => getShowcasedBadges(user, badgeData), [user, badgeData]);
 
     const claimableQuests = useMemo(
-        () => questTiers.all.filter((quest) => quest.canClaim),
+        () => questTiers.all.filter((q) => q.canClaim),
         [questTiers.all]
     );
     const totalClaimableDiamonds = useMemo(
-        () => claimableQuests.reduce((sum, quest) => sum + (Number(quest.diamondsReward) || 0), 0),
+        () => claimableQuests.reduce((sum, q) => sum + (Number(q.diamondsReward) || 0), 0),
         [claimableQuests]
     );
     const totalClaimableXp = useMemo(
-        () => claimableQuests.reduce((sum, quest) => sum + (Number(quest.xpReward) || 0), 0),
+        () => claimableQuests.reduce((sum, q) => sum + (Number(q.xpReward) || 0), 0),
         [claimableQuests]
     );
 
-    const handleClaim = async (quest, event) => {
-        const rect = event?.currentTarget?.getBoundingClientRect();
-        if (claimingId || isCollectingAll) return;
-        setClaimingId(quest.rewardKey);
-        setClaimError("");
+    const dailyCompletedCount = questTiers.daily.filter((q) => q.isCompleted).length;
+    const dailyTotalCount = questTiers.daily.length;
+    const allDailyDone = dailyTotalCount > 0 && dailyCompletedCount >= dailyTotalCount;
+    const streak = user?.streak ?? 0;
 
+    const activeMoodId = resolveQuestReactionId({
+        allDailyDone,
+        claimableCount: claimableQuests.length,
+        dailyCompletedCount
+    });
+    const activeMood = QUEST_REACTIONS.find((m) => m.id === activeMoodId) || QUEST_REACTIONS[0];
+
+    const toggleSection = (key, isOpen) => {
+        setOpenSections((prev) => (prev[key] === isOpen ? prev : { ...prev, [key]: isOpen }));
+    };
+
+    const allMilestonesOpen = Object.values(openSections).every(Boolean);
+    const handleToggleAllMilestones = () => {
+        playNavTapSound();
+        const next = !allMilestonesOpen;
+        setOpenSections({ progression: next, global: next, badges: next });
+    };
+
+    const handleClaim = async (quest, event) => {
+        if (claimingId || isCollectingAll) return;
+        const rect = event?.currentTarget?.getBoundingClientRect();
+        setClaimingId(quest.rewardKey);
+        setStatusNote("");
+        setClaimError("");
         try {
-            const result = await claimQuestReward({
+            const res = await claimQuestReward({
                 rewardKey: quest.rewardKey,
                 sourceType: quest.sourceType,
                 xpReward: quest.xpReward,
                 diamondsReward: quest.diamondsReward,
                 questTitle: quest.title
             });
-            if (result.success !== false) {
+            if (res?.success !== false) {
                 playQuestClaimSound();
-                launchMiniConfetti(rect, { count: 30 });
+                launchMiniConfetti(rect, { count: 28 });
                 if (quest.diamondsReward > 0) {
                     triggerDiamondFly({ fromRect: rect, count: getDiamondBurstCount(quest.diamondsReward), diamonds: quest.diamondsReward });
                 }
                 if (quest.xpReward > 0) {
                     triggerXpFly({ fromRect: rect, count: getXpBurstCount(quest.xpReward), xp: quest.xpReward });
                 }
-                pulseClaimed(quest.rewardKey);
+                if (res?.user) setUser(res.user);
+                setStatusNote(`Claimed "${quest.title}" (+${quest.diamondsReward} Diamonds).`);
             }
         } catch (err) {
-            setClaimError(err.message || "Failed to claim reward.");
+            setClaimError(err?.message || "Failed to claim reward.");
         } finally {
             setClaimingId(null);
         }
@@ -276,136 +325,143 @@ function Quests() {
     const handleCollectAll = async (event) => {
         if (claimingId || isCollectingAll || claimableQuests.length === 0) return;
         const rect = event?.currentTarget?.getBoundingClientRect();
-        const queue = [...claimableQuests];
         setIsCollectingAll(true);
+        setStatusNote("");
         setClaimError("");
-
-        let collectedCount = 0;
-        let collectedDiamonds = 0;
-        let collectedXp = 0;
-        let lastKey = null;
+        let collected = 0;
+        let diamonds = 0;
+        let xp = 0;
         let lastError = null;
-
         try {
-            for (const quest of queue) {
+            for (const q of [...claimableQuests]) {
                 try {
-                    const result = await claimQuestReward({
-                        rewardKey: quest.rewardKey,
-                        sourceType: quest.sourceType,
-                        xpReward: quest.xpReward,
-                        diamondsReward: quest.diamondsReward,
-                        questTitle: quest.title
+                    const res = await claimQuestReward({
+                        rewardKey: q.rewardKey,
+                        sourceType: q.sourceType,
+                        xpReward: q.xpReward,
+                        diamondsReward: q.diamondsReward,
+                        questTitle: q.title
                     });
-                    if (result.success !== false) {
-                        collectedCount += 1;
-                        collectedDiamonds += Number(quest.diamondsReward) || 0;
-                        collectedXp += Number(quest.xpReward) || 0;
-                        lastKey = quest.rewardKey;
+                    if (res?.success !== false) {
+                        collected += 1;
+                        diamonds += Number(q.diamondsReward) || 0;
+                        xp += Number(q.xpReward) || 0;
+                        if (res?.user) setUser(res.user);
                     }
                 } catch (err) {
                     lastError = err;
                 }
             }
-
-            if (collectedCount > 0) {
+            if (collected > 0) {
                 playQuestClaimSound();
-                launchMiniConfetti(rect, { count: 48 });
-                if (collectedDiamonds > 0) {
-                    triggerDiamondFly({
-                        fromRect: rect,
-                        count: getDiamondBurstCount(collectedDiamonds),
-                        diamonds: collectedDiamonds
-                    });
-                }
-                if (collectedXp > 0) {
-                    triggerXpFly({
-                        fromRect: rect,
-                        count: getXpBurstCount(collectedXp),
-                        xp: collectedXp
-                    });
-                }
-                if (lastKey) pulseClaimed(lastKey);
+                launchMiniConfetti(rect, { count: 44 });
+                if (diamonds > 0) triggerDiamondFly({ fromRect: rect, count: getDiamondBurstCount(diamonds), diamonds });
+                if (xp > 0) triggerXpFly({ fromRect: rect, count: getXpBurstCount(xp), xp });
+                setStatusNote(`Collected ${collected} rewards (+${diamonds} Diamonds${xp > 0 ? `, +${xp} XP` : ""})!`);
             } else if (lastError) {
-                setClaimError(lastError.message || "Could not collect rewards.");
+                setClaimError(lastError?.message || "Could not collect rewards.");
             }
         } finally {
             setIsCollectingAll(false);
         }
     };
 
-    const dailyReadyCount = questTiers.daily.filter((q) => q.canClaim).length;
-    const dailyDoneCount = questTiers.daily.filter((q) => q.isCompleted).length;
-    const progressionReadyCount = questTiers.progression.filter((q) => q.canClaim).length;
-    const progressionDoneCount = questTiers.progression.filter((q) => q.isCompleted).length;
-    const globalReadyCount = questTiers.global.filter((q) => q.canClaim).length;
-    const globalDoneCount = questTiers.global.filter((q) => q.isCompleted).length;
+    const handlePinBadge = async (badge) => {
+        if (!badge.isUnlocked || pinningId) return;
+        playNavTapSound();
+        setPinningId(badge.id);
+        setClaimError("");
+        try {
+            const res = await togglePinnedBadge(badge.id);
+            if (res.user) setUser(res.user);
+            setStatusNote(res.ok ? (res.pinned ? `Pinned "${badge.title}" to your profile.` : `Unpinned "${badge.title}".`) : (res.error || ""));
+        } finally {
+            setPinningId(null);
+        }
+    };
+
+    const progReady = questTiers.progression.filter((q) => q.canClaim).length;
+    const progDone = questTiers.progression.filter((q) => q.isCompleted).length;
+    const globalReady = questTiers.global.filter((q) => q.canClaim).length;
+    const globalDone = questTiers.global.filter((q) => q.isCompleted).length;
 
     return (
-        <div className="quests-container">
+        <>
             {shouldShowGuide({ user, guideId: "quests_board", modalOpen: guideModalOpen }) && (
                 <ContextualGuide key={user.id} guideId="quests_board" steps={CONTEXTUAL_GUIDES.quests_board} />
             )}
 
-            {/* Top Hero Banner with Live Midnight Countdown + COLLECT ALL */}
-            <HubHero
-                zoneKey="prescription_counter"
-                eyebrow="ROTATION MISSIONS"
-                title="Quests & Achievements"
-                subtitle="Clear zone milestones, daily checks, and career goals to earn Diamonds and XP."
-                iconName="quests"
-                pillyExpression="happy"
-                accentColor="#ba8451"
-            >
-                <div className="quests-hero-controls">
-                    <div className="quests-hero-kpi-row">
-                        <span className="hub-kpi-chip">Claimable Rewards <strong>{questTiers.claimableCount}</strong></span>
-                        <span className="hub-kpi-chip">Completed Quests <strong>{questTiers.all.filter((quest) => quest.isCompleted).length}</strong></span>
-                        <span className="hub-kpi-chip">Diamonds <strong>{user?.diamonds ?? 0}</strong></span>
-                        <span className="quests-hero-countdown" data-testid="quests-midnight-countdown" title="Daily Quests reset at local midnight">
-                            <Clock size={14} aria-hidden="true" />
-                            <span>Resets in <time>{midnightCountdown}</time></span>
-                        </span>
+            {/* 1. Seamless Hero Banner (Theme-Adaptive OKLCH Palette + Dedicated Quest Pilly Art) */}
+            <section aria-labelledby="lasa-quests-hero-heading">
+                <div className="lasa-review-hero" data-hero-mood={activeMood.id}>
+                    <div className="lasa-review-hero-copy">
+                        <div className="lasa-review-hero-top">
+                            <div className="lasa-review-hero-heading-group">
+                                <span className="lasa-review-eyebrow">{activeMood.eyebrow}</span>
+                                <h1 id="lasa-quests-hero-heading" className="lasa-review-hero-title">
+                                    {activeMood.headline}
+                                </h1>
+                            </div>
+                            <img src={activeMood.image} alt={activeMood.alt} className="lasa-review-pilly-mobile" />
+                        </div>
+
+                        <p className="lasa-review-hero-desc">
+                            {activeMood.subline({
+                                dailyCompletedCount,
+                                dailyTotalCount,
+                                claimableCount: claimableQuests.length
+                            })}
+                        </p>
+
+                        {claimableQuests.length > 0 && (
+                            <button
+                                type="button"
+                                data-testid="quests-collect-all-btn"
+                                className="duo-button duo-button-primary lasa-review-hero-cta"
+                                disabled={isCollectingAll || Boolean(claimingId)}
+                                onClick={handleCollectAll}
+                            >
+                                {isCollectingAll ? (
+                                    <>
+                                        <Loader2 size={16} className="spin-icon" aria-hidden="true" />
+                                        <span>Collecting…</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Sparkles size={16} aria-hidden="true" />
+                                        <span>
+                                            Collect All ({claimableQuests.length}) · +{totalClaimableDiamonds} DM
+                                            {totalClaimableXp > 0 ? ` · +${totalClaimableXp} XP` : ""}
+                                        </span>
+                                    </>
+                                )}
+                            </button>
+                        )}
                     </div>
 
-                    <button
-                        type="button"
-                        data-testid="quests-collect-all-btn"
-                        className={`duo-button ${claimableQuests.length > 0 ? "duo-button-primary" : "duo-button-secondary"} quests-collect-all-btn`}
-                        disabled={claimableQuests.length === 0 || isCollectingAll || Boolean(claimingId)}
-                        onClick={handleCollectAll}
-                    >
-                        {isCollectingAll ? (
-                            <>
-                                <Loader2 size={16} className="spin-icon" />
-                                <span>COLLECTING…</span>
-                            </>
-                        ) : claimableQuests.length > 0 ? (
-                            <>
-                                <Sparkles size={16} aria-hidden="true" />
-                                <span>COLLECT ALL ({claimableQuests.length})</span>
-                                <span className="quests-collect-all-totals">
-                                    <AppIcon name="diamond" size={14} />
-                                    <span>{totalClaimableDiamonds}</span>
-                                    <span aria-hidden="true">/</span>
-                                    <AppIcon name="xp" size={14} />
-                                    <span>{totalClaimableXp} XP</span>
-                                </span>
-                            </>
-                        ) : (
-                            <span>ALL REWARDS COLLECTED</span>
-                        )}
-                    </button>
+                    <img src={activeMood.image} alt={activeMood.alt} className="lasa-review-pilly-desktop" />
                 </div>
-            </HubHero>
+            </section>
 
-            {/* Inline Error Alert (never blocks top HUD bar) */}
+            {/* Compact Mobile Streak Strip */}
+            <section className="lasa-mobile-streak-strip" aria-label="Streak Calendar">
+                <div className="lasa-rail-card-head">
+                    <h2>Streak Calendar</h2>
+                    <span className="lasa-rail-meta-pill">
+                        {streak} {streak === 1 ? "day" : "days"}
+                    </span>
+                </div>
+                <StreakCalendarCard user={user} daysCount={5} todayLit={streak > 0} compact caption="" />
+            </section>
+
+            {/* Inline Error Alert */}
             {claimError && (
-                <div className="quests-inline-error" role="alert">
+                <div className="lasa-quests-inline-error" role="alert">
                     <AppIcon name="alert-seal" size={18} />
                     <span>{claimError}</span>
                     <button
                         type="button"
-                        className="toast-close-btn"
+                        className="lasa-quests-inline-error-close"
                         onClick={() => setClaimError("")}
                         aria-label="Close error message"
                     >
@@ -414,210 +470,204 @@ function Quests() {
                 </div>
             )}
 
-            {/* Minimal Quest Accordion Controls */}
-            <div className="quests-accordion-toolbar">
-                <span className="quests-toolbar-label">Mission Categories</span>
-                <button
-                    type="button"
-                    className="quests-expand-all-btn"
-                    aria-expanded={allSectionsOpen}
-                    onClick={handleToggleAllSections}
-                >
-                    {allSectionsOpen ? "Collapse all" : "Expand all"}
-                </button>
-            </div>
+            {statusNote && (
+                <p role="status" className="lasa-quests-status-note">
+                    {statusNote}
+                </p>
+            )}
 
-            {/* Collapsible Quest & Badge Dropdowns */}
-            <div className="quests-accordion-stack">
-                {/* SECTION 1: DAILY QUESTS (Open by default) */}
-                <details
-                    data-guide-target="quests-daily"
-                    data-testid="quests-dropdown-daily"
-                    className="quests-accordion-card duo-card"
-                    open={openSections.daily}
-                    onToggle={(event) => toggleSection("daily", event.currentTarget.open)}
-                >
-                    <summary className="quests-accordion-summary">
-                        <div className="quests-accordion-title-group">
-                            <CategoryEmblem name="daily" />
-                            <div className="quests-accordion-text">
-                                <span className="quests-accordion-heading">Daily Quests</span>
-                                <span className="quests-accordion-sub">
-                                    Resets in <time>{midnightCountdown}</time>
+            {/* 2. Daily Quests — Open Front-and-Center Unified Card */}
+            <section
+                data-guide-target="quests-daily"
+                data-testid="quests-dropdown-daily"
+                aria-labelledby="lasa-daily-quests-heading"
+            >
+                <div className="lasa-section-head">
+                    <h2 id="lasa-daily-quests-heading" className="lasa-section-title">Daily Quests</h2>
+                    <span
+                        className="lasa-quest-timer"
+                        data-testid="quests-midnight-countdown"
+                        title="Daily Quests reset at local midnight"
+                    >
+                        <Clock size={14} strokeWidth={2.4} aria-hidden="true" />
+                        <span>{resetLabel}</span>
+                    </span>
+                </div>
+
+                <div className="lasa-unified-list">
+                    {questTiers.daily.map((quest) => (
+                        <QuestRowItem
+                            key={quest.id}
+                            quest={quest}
+                            claimingId={claimingId}
+                            isCollectingAll={isCollectingAll}
+                            onClaim={handleClaim}
+                        />
+                    ))}
+                </div>
+            </section>
+
+            {/* 3. LASA-Quest Original Spirit: Minimal Collapsible Milestone Categories */}
+            <section aria-labelledby="lasa-milestones-heading">
+                <div className="lasa-section-head">
+                    <h2 id="lasa-milestones-heading" className="lasa-section-title">Rotation Milestones</h2>
+                    <button
+                        type="button"
+                        className="lasa-rail-link lasa-plain-text-btn"
+                        aria-expanded={allMilestonesOpen}
+                        onClick={handleToggleAllMilestones}
+                    >
+                        {allMilestonesOpen ? "Collapse all" : "Expand all"}
+                    </button>
+                </div>
+
+                <div className="lasa-milestone-stack">
+                    {/* Progression Quests */}
+                    <details
+                        data-guide-target="quests-progression"
+                        data-testid="quests-dropdown-progression"
+                        className="lasa-milestone-accordion"
+                        open={openSections.progression}
+                        onToggle={(e) => toggleSection("progression", e.currentTarget.open)}
+                    >
+                        <summary className="lasa-milestone-summary">
+                            <div className="lasa-milestone-summary-left">
+                                <span className="lasa-quest-icon tone-primary">
+                                    <Crown size={24} strokeWidth={2.3} aria-hidden="true" />
                                 </span>
+                                <div className="lasa-milestone-summary-copy">
+                                    <strong>Progression Quests</strong>
+                                    <span>Pharmacy Map milestones across Zones 1–4</span>
+                                </div>
                             </div>
-                        </div>
-                        <div className="quests-accordion-meta">
-                            {dailyReadyCount > 0 && <span className="quests-section-ready-pill">{dailyReadyCount} ready</span>}
-                            <span className="quests-accordion-count">{dailyDoneCount}/{questTiers.daily.length}</span>
-                            <ChevronDown size={18} className="quests-accordion-chevron" aria-hidden="true" />
-                        </div>
-                    </summary>
-
-                    <div className="quests-accordion-body">
-                        <div className="daily-quests-list">
-                            {questTiers.daily.map((quest) => (
-                                <QuestRowCard
-                                    key={quest.id}
-                                    quest={quest}
-                                    claimingId={claimingId}
-                                    isCollectingAll={isCollectingAll}
-                                    onClaim={handleClaim}
-                                    recentlyClaimedKey={recentlyClaimedKey}
-                                />
-                            ))}
-                        </div>
-                    </div>
-                </details>
-
-                {/* SECTION 2: PROGRESSION QUESTS */}
-                <details
-                    data-guide-target="quests-progression"
-                    data-testid="quests-dropdown-progression"
-                    className="quests-accordion-card duo-card"
-                    open={openSections.progression}
-                    onToggle={(event) => toggleSection("progression", event.currentTarget.open)}
-                >
-                    <summary className="quests-accordion-summary">
-                        <div className="quests-accordion-title-group">
-                            <CategoryEmblem name="progression" />
-                            <div className="quests-accordion-text">
-                                <span className="quests-accordion-heading">Progression Quests</span>
-                                <span className="quests-accordion-sub">Pharmacy Map milestones</span>
+                            <div className="lasa-milestone-summary-right">
+                                {progReady > 0 && <span className="lasa-skill-pill is-amber">{progReady} ready</span>}
+                                <span className="lasa-milestone-fraction">{progDone}/{questTiers.progression.length}</span>
+                                <ChevronDown size={18} className="lasa-milestone-chevron" aria-hidden="true" />
                             </div>
-                        </div>
-                        <div className="quests-accordion-meta">
-                            {progressionReadyCount > 0 && <span className="quests-section-ready-pill">{progressionReadyCount} ready</span>}
-                            <span className="quests-accordion-count">{progressionDoneCount}/{questTiers.progression.length}</span>
-                            <ChevronDown size={18} className="quests-accordion-chevron" aria-hidden="true" />
-                        </div>
-                    </summary>
-
-                    <div className="quests-accordion-body">
-                        <div className="daily-quests-list">
+                        </summary>
+                        <div className="lasa-milestone-body">
                             {questTiers.progression.map((quest) => (
-                                <QuestRowCard
+                                <QuestRowItem
                                     key={quest.id}
                                     quest={quest}
                                     claimingId={claimingId}
                                     isCollectingAll={isCollectingAll}
                                     onClaim={handleClaim}
-                                    recentlyClaimedKey={recentlyClaimedKey}
                                 />
                             ))}
                         </div>
-                    </div>
-                </details>
+                    </details>
 
-                {/* SECTION 3: GLOBAL ONE-TIME ACHIEVEMENTS */}
-                <details
-                    data-testid="quests-dropdown-global"
-                    className="quests-accordion-card duo-card"
-                    open={openSections.global}
-                    onToggle={(event) => toggleSection("global", event.currentTarget.open)}
-                >
-                    <summary className="quests-accordion-summary">
-                        <div className="quests-accordion-title-group">
-                            <CategoryEmblem name="achievements" />
-                            <div className="quests-accordion-text">
-                                <span className="quests-accordion-heading">Global Achievements</span>
-                                <span className="quests-accordion-sub">One-time account milestones</span>
+                    {/* Global Achievements */}
+                    <details
+                        data-testid="quests-dropdown-global"
+                        className="lasa-milestone-accordion"
+                        open={openSections.global}
+                        onToggle={(e) => toggleSection("global", e.currentTarget.open)}
+                    >
+                        <summary className="lasa-milestone-summary">
+                            <div className="lasa-milestone-summary-left">
+                                <span className="lasa-quest-icon tone-accent">
+                                    <Trophy size={24} strokeWidth={2.3} aria-hidden="true" />
+                                </span>
+                                <div className="lasa-milestone-summary-copy">
+                                    <strong>Global Achievements</strong>
+                                    <span>One-time account milestones &amp; diamond bounties</span>
+                                </div>
                             </div>
-                        </div>
-                        <div className="quests-accordion-meta">
-                            {globalReadyCount > 0 && <span className="quests-section-ready-pill">{globalReadyCount} ready</span>}
-                            <span className="quests-accordion-count">{globalDoneCount}/{questTiers.global.length}</span>
-                            <ChevronDown size={18} className="quests-accordion-chevron" aria-hidden="true" />
-                        </div>
-                    </summary>
-
-                    <div className="quests-accordion-body">
-                        <div className="daily-quests-list">
+                            <div className="lasa-milestone-summary-right">
+                                {globalReady > 0 && <span className="lasa-skill-pill is-amber">{globalReady} ready</span>}
+                                <span className="lasa-milestone-fraction">{globalDone}/{questTiers.global.length}</span>
+                                <ChevronDown size={18} className="lasa-milestone-chevron" aria-hidden="true" />
+                            </div>
+                        </summary>
+                        <div className="lasa-milestone-body">
                             {questTiers.global.map((quest) => (
-                                <QuestRowCard
+                                <QuestRowItem
                                     key={quest.id}
                                     quest={quest}
                                     claimingId={claimingId}
                                     isCollectingAll={isCollectingAll}
                                     onClaim={handleClaim}
-                                    recentlyClaimedKey={recentlyClaimedKey}
                                 />
                             ))}
                         </div>
-                    </div>
-                </details>
+                    </details>
 
-                {/* SECTION 4: LASA MASTERY BADGES */}
-                <details
-                    data-testid="quests-dropdown-badges"
-                    className="quests-accordion-card duo-card"
-                    open={openSections.badges}
-                    onToggle={(event) => toggleSection("badges", event.currentTarget.open)}
-                >
-                    <summary className="quests-accordion-summary">
-                        <div className="quests-accordion-title-group">
-                            <CategoryEmblem name="badges" />
-                            <div className="quests-accordion-text">
-                                <span className="quests-accordion-heading">LASA Mastery Badges</span>
-                                <span className="quests-accordion-sub">{badgeData.unlockedCount} of {badgeData.totalCount} unlocked</span>
+                    {/* LASA Mastery Badges */}
+                    <details
+                        data-testid="quests-dropdown-badges"
+                        className="lasa-milestone-accordion"
+                        open={openSections.badges}
+                        onToggle={(e) => toggleSection("badges", e.currentTarget.open)}
+                    >
+                        <summary className="lasa-milestone-summary">
+                            <div className="lasa-milestone-summary-left">
+                                <span className="lasa-quest-icon tone-secondary">
+                                    <Award size={24} strokeWidth={2.3} aria-hidden="true" />
+                                </span>
+                                <div className="lasa-milestone-summary-copy">
+                                    <strong>LASA Mastery Badges</strong>
+                                    <span>Unlock and pin up to {showcase.maxSlots} badges to your profile</span>
+                                </div>
                             </div>
-                        </div>
-                        <div className="quests-accordion-meta">
-                            <span className="quests-accordion-count">{badgeData.unlockedCount}/{badgeData.totalCount}</span>
-                            <ChevronDown size={18} className="quests-accordion-chevron" aria-hidden="true" />
-                        </div>
-                    </summary>
-
-                    <div className="quests-accordion-body">
-                        <div className="milestones-grid">
-                            {badgeData.badges.slice(0, 6).map((badge) => (
-                                <Link
-                                    key={badge.id}
-                                    to="/profile"
-                                    className={`milestone-card ${badge.isUnlocked ? "unlocked" : "locked"}`}
-                                >
-                                    <div className={`milestone-icon-wrap badge-icon-disc tier-${badge.tier}`}>
-                                        <QuestIcon iconName={badge.iconName} size={20} />
-                                    </div>
-                                    <div className="milestone-card-content">
-                                        <div className="milestone-header">
-                                            <span className={`badge-tier-pill tier-${badge.tier}`}>
-                                                {badge.tier.toUpperCase()}
-                                            </span>
-                                            {badge.isUnlocked ? (
-                                                <span className="badge-status-pill unlocked">
-                                                    <AppIcon name="check-seal" size={12} /> Done
-                                                </span>
-                                            ) : (
-                                                <span className="badge-status-pill locked">
+                            <div className="lasa-milestone-summary-right">
+                                <span className="lasa-milestone-fraction">{badgeData.unlockedCount}/{badgeData.totalCount}</span>
+                                <ChevronDown size={18} className="lasa-milestone-chevron" aria-hidden="true" />
+                            </div>
+                        </summary>
+                        <div className="lasa-milestone-body">
+                            {badgeData.badges.map((badge) => {
+                                const isPinned = showcase.effectiveIds.includes(badge.id);
+                                const atLimit = !isPinned && showcase.effectiveIds.length >= showcase.maxSlots;
+                                const tone = TIER_TONES[badge.tier] || "tone-gold";
+                                return (
+                                    <article key={badge.id} className="lasa-achievement-row">
+                                        <div className={`lasa-badge-tile ${tone}${badge.isUnlocked ? "" : " is-locked"}`}>
+                                            <FlatQuestGlyph iconName={badge.iconName} size={28} />
+                                            <span className="lasa-badge-tile-tier">{badge.tier}</span>
+                                        </div>
+                                        <div className="lasa-achievement-body">
+                                            <div className="lasa-achievement-head">
+                                                <h3>{badge.title}</h3>
+                                                <span className="lasa-achievement-fraction">
                                                     {badge.currentValue}/{badge.targetValue}
                                                 </span>
-                                            )}
-                                        </div>
-                                        <h3 className="milestone-title">{badge.title}</h3>
-                                        <p className="milestone-desc">{badge.description}</p>
-                                        {!badge.isUnlocked && (
-                                            <div className="milestone-progress-track">
-                                                <div
-                                                    className="milestone-progress-fill"
-                                                    style={{ width: `${badge.percentage}%` }}
-                                                />
                                             </div>
-                                        )}
-                                    </div>
-                                </Link>
-                            ))}
+                                            <div
+                                                className="lasa-flat-progress"
+                                                role="progressbar"
+                                                aria-label={`${badge.title} progress`}
+                                                aria-valuenow={badge.currentValue}
+                                                aria-valuemin={0}
+                                                aria-valuemax={badge.targetValue}
+                                            >
+                                                <span style={{ width: `${badge.percentage}%` }} />
+                                            </div>
+                                            <div className="lasa-achievement-footer">
+                                                <p className="lasa-achievement-desc">{badge.description}</p>
+                                                {badge.isUnlocked && (
+                                                    <button
+                                                        type="button"
+                                                        className={`lasa-pin-pill${isPinned ? " is-pinned" : ""}`}
+                                                        disabled={Boolean(pinningId) || atLimit}
+                                                        onClick={() => handlePinBadge(badge)}
+                                                    >
+                                                        <Pin size={12} aria-hidden="true" />
+                                                        <span>{isPinned ? "Showcased" : atLimit ? "Max 3" : "Pin"}</span>
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </article>
+                                );
+                            })}
                         </div>
-                        <div className="quests-badges-footer">
-                            <Link to="/profile" className="profile-learn-link" onClick={() => playNavTapSound()}>
-                                <span>View All {badgeData.totalCount} Badges in Settings</span>
-                                <ArrowRight size={14} />
-                            </Link>
-                        </div>
-                    </div>
-                </details>
-            </div>
-        </div>
+                    </details>
+                </div>
+            </section>
+        </>
     );
 }
 

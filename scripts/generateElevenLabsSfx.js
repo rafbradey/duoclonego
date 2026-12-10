@@ -126,6 +126,14 @@ export const STUDIO_SFX_CUES = [
         promptInfluence: 0.65,
         defaultGain: 0.70,
         prompt: "Grand sparkling victory fanfare with shimmering harp arpeggio, bright crystal chimes, warm marimba, and triumphant major-chord swell for perfect mastery, polished mobile game master, clean studio audio"
+    },
+    {
+        id: "streak_ignite",
+        fileName: "streak_ignite.mp3",
+        durationSeconds: 1.4,
+        promptInfluence: 0.65,
+        defaultGain: 0.82,
+        prompt: "Warm crisp magical flame ignition whoosh blooming into a joyful bright ascending marimba and crystal bell sparkle chime, polished mobile learning app daily streak lit celebration SFX, clean dry studio master"
     }
 ];
 
@@ -203,7 +211,10 @@ for (const cue of targets) {
     await new Promise((r) => setTimeout(r, 200));
 }
 
-// Write compact runtime manifest
+// Write compact runtime manifest (preserving previously calibrated defaultGain values)
+const existingManifest = fs.existsSync(manifestPath)
+    ? JSON.parse(fs.readFileSync(manifestPath, "utf8"))
+    : { cues: {} };
 const nowIso = new Date().toISOString();
 const manifest = {
     provider: "ElevenLabs",
@@ -217,10 +228,11 @@ for (const cue of STUDIO_SFX_CUES) {
     const filePath = path.join(outputDir, cue.fileName);
     const size = fs.existsSync(filePath) ? fs.statSync(filePath).size : 0;
     totalBytes += size;
+    const preservedGain = existingManifest?.cues?.[cue.id]?.defaultGain;
     manifest.cues[cue.id] = {
         path: `/audio/sfx/${cue.fileName}`,
         durationSeconds: cue.durationSeconds,
-        defaultGain: cue.defaultGain,
+        defaultGain: typeof preservedGain === "number" ? preservedGain : cue.defaultGain,
         fileSizeBytes: size
     };
 }

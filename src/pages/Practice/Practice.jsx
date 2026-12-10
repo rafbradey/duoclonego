@@ -1,18 +1,18 @@
-import AppIcon from "../../components/icons/AppIcon.jsx";
-import dailyReviewIcon from "../../assets/practice-icons/daily-review.png";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { ArrowRight, Check, Clock, RotateCcw, Search, ShieldCheck, X } from "lucide-react";
+import freshShiftPilly from "../../assets/pilly/reactions/fresh-shift.png";
+import detectiveAlertPilly from "../../assets/pilly/reactions/detective-alert.png";
+import clockDuePilly from "../../assets/pilly/reactions/clock-due.png";
+import streakFirePilly from "../../assets/pilly/reactions/streak-fire.png";
+import heartMedicPilly from "../../assets/pilly/reactions/heart-medic.png";
+import doneChillingPilly from "../../assets/pilly/reactions/done-chilling.png";
 import weaknessRepairIcon from "../../assets/practice-icons/weakness-repair.png";
 import rapidReflexIcon from "../../assets/practice-icons/rapid-reflex.png";
 import earTrainingIcon from "../../assets/practice-icons/ear-training.png";
 import pairsReferenceIcon from "../../assets/practice-icons/pairs-reference.png";
-import { playNavTapSound } from "../../utils/uiSfx.js";
+import AppIcon from "../../components/icons/AppIcon.jsx";
 import ContextualGuide from "../../components/ContextualGuide/ContextualGuide.jsx";
-import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
-import { shouldShowGuide } from "../../services/pillyService.js";
-import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { ArrowDown, ArrowRight, Check, Clock, RotateCcw, Search, ShieldCheck, X, Zap } from "lucide-react";
-import HubHero from "../../components/HubHero/HubHero.jsx";
 import LasaPairCard from "../../components/LasaPairCard/LasaPairCard.jsx";
 import RapidReflexDrill from "../../components/PracticeArena/RapidReflexDrill.jsx";
 import EarTrainingDrill from "../../components/PracticeArena/EarTrainingDrill.jsx";
@@ -20,9 +20,18 @@ import PracticeScopeSelector from "../../components/PracticeArena/PracticeScopeS
 import PracticeModalDialog from "../../components/PracticeArena/PracticeModalDialog.jsx";
 import { filterUnlockedPairsByScope } from "../../components/PracticeArena/practiceScopeUtils.js";
 import TermInfoBadge from "../../components/TermInfoBadge/TermInfoBadge.jsx";
-import { useLocalToday } from "../../hooks/useLocalToday.js";
+import StreakCalendarCard from "../../components/Streak/StreakCalendarCard.jsx";
+import { CONTEXTUAL_GUIDES } from "../../data/pillyScripts.js";
 import { allLevels } from "../../data/levels/index.js";
-import { getCurrentUser, getMasteredPairsCount, isDailyReviewCompletedToday } from "../../services/userService.js";
+import { useLocalToday } from "../../hooks/useLocalToday.js";
+import useGuideModalOpen from "../../hooks/useGuideModalOpen.js";
+import { shouldShowGuide } from "../../services/pillyService.js";
+import { getCurrentUser, isDailyReviewCompletedToday } from "../../services/userService.js";
+import {
+    fetchReflexHistory,
+    readLegacyReflexBest,
+    summarizeReflexHistory
+} from "../../services/reflexHistoryService.js";
 import {
     buildDailyReviewCopy,
     buildPracticeLaunchRoute,
@@ -40,33 +49,106 @@ import {
     getPairZoneStageMeta,
     filterLasaEntriesByZone
 } from "../../services/drugService.js";
+import { playNavTapSound } from "../../utils/uiSfx.js";
 import "./Practice.css";
 
-const QUESTION_TO_LASA_MAP = (() => {
+const QUESTION_META_MAP = (() => {
     const map = new Map();
     for (const lvl of allLevels || []) {
         for (const q of lvl?.questions || []) {
-            if (q?.id && q?.lasaId) {
-                map.set(q.id, q.lasaId);
+            if (q?.id) {
+                map.set(q.id, {
+                    lasaId: q.lasaId || null,
+                    isAudio: /audio|listen|sound|ear/i.test(String(q.type || ""))
+                });
             }
         }
     }
     return map;
 })();
 
-function readReflexBest(userId) {
-    try {
-        return Math.max(0, Number(localStorage.getItem(`lasa_rapid_reflex_best_${userId || "guest"}`) || 0) || 0);
-    } catch {
-        return 0;
+const QUESTION_TO_LASA_MAP = (() => {
+    const map = new Map();
+    for (const [qId, meta] of QUESTION_META_MAP.entries()) {
+        if (meta.lasaId) map.set(qId, meta.lasaId);
     }
+    return map;
+})();
+
+function formatNotifCount(count) {
+    if (count > 30) return "30+";
+    return String(count);
+}
+
+const PILLY_REACTIONS = [
+    {
+        id: "fresh_shift",
+        image: freshShiftPilly,
+        alt: "Pilly waving with a warm morning mug",
+        headline: "Short Daily Review",
+        subline: () => "Fresh shift! Run 5 quick Tall Man & look-alike checks (~1 min) — zero Hearts lost."
+    },
+    {
+        id: "detective_alert",
+        image: detectiveAlertPilly,
+        alt: "Pilly peering through a magnifying glass at a medicine vial",
+        headline: "Spot the Tricky Letters",
+        subline: ({ mistakesCount }) => mistakesCount > 0
+            ? `${mistakesCount} missed ${mistakesCount === 1 ? "question is" : "questions are"} ready for a closer look — zero Hearts lost.`
+            : "Zoom in on confusable Tall Man capitals in 5 focused checks."
+    },
+    {
+        id: "clock_due",
+        image: clockDuePilly,
+        alt: "Pilly holding up a pocket stopwatch",
+        headline: "Right on Review Schedule",
+        subline: ({ dueCount }) => dueCount > 0
+            ? `${dueCount} ${dueCount === 1 ? "pair has" : "pairs have"} reached your recall window — lock them in with 5 quick checks.`
+            : "Keep your spaced-repetition memory sharp with a 1-minute check."
+    },
+    {
+        id: "streak_fire",
+        image: streakFirePilly,
+        alt: "Pilly cheering with a glowing brass flame lantern",
+        headline: "Keep Your Streak Lit",
+        subline: ({ streak }) => `${Math.max(1, streak)}-day streak going strong! Finish 5 quick checks to keep your daily rhythm alive.`
+    },
+    {
+        id: "heart_medic",
+        image: heartMedicPilly,
+        alt: "Pilly wearing a pharmacy nurse cap holding a heart potion bottle",
+        headline: "Restore +1 Heart",
+        subline: () => "Low on Hearts? Complete 5 calm, no-penalty Tall Man checks to recover +1 Heart right away."
+    },
+    {
+        id: "done_chilling",
+        image: doneChillingPilly,
+        alt: "Pilly wearing cool sunglasses holding a golden checkmark trophy",
+        headline: "Daily Review Complete",
+        subline: () => "Nice work today! Your daily check is done — come back tomorrow or pick a focused drill below."
+    }
+];
+
+function resolveAutoReactionId({ dailyCompleted, hearts, mistakesCount, dueCount, streak }) {
+    if (dailyCompleted) return "done_chilling";
+    if (hearts <= 2) return "heart_medic";
+    if (mistakesCount > 0) return "detective_alert";
+    if (dueCount > 0) return "clock_due";
+    if (streak >= 3) return "streak_fire";
+    return "fresh_shift";
 }
 
 function Practice() {
     const navigate = useNavigate();
+    const today = useLocalToday();
     const guideModalOpen = useGuideModalOpen();
+    const referenceDeckRef = useRef(null);
+    const searchInputRef = useRef(null);
+    const curriculumZones = getLasaCurriculumZones();
+
     const [user, setUser] = useState(null);
     const [lasaPairs, setLasaPairs] = useState([]);
+    const [reflexBestScore, setReflexBestScore] = useState(0);
     const [smartZone, setSmartZone] = useState("all");
     const [smartStage, setSmartStage] = useState("all");
     const [selectedZone, setSelectedZone] = useState("all");
@@ -77,9 +159,18 @@ function Practice() {
     const [smartPairPreview, setSmartPairPreview] = useState(false);
     const [nowMs, setNowMs] = useState(() => Date.now());
     const [loading, setLoading] = useState(true);
-    const referenceDeckRef = useRef(null);
-    const searchInputRef = useRef(null);
-    const curriculumZones = getLasaCurriculumZones();
+
+    const syncReflexBest = useCallback(async (userId) => {
+        const legacyBest = readLegacyReflexBest(userId);
+        setReflexBestScore(legacyBest);
+        try {
+            const { runs } = await fetchReflexHistory(userId, { limit: 15 });
+            const summary = summarizeReflexHistory(runs, 60, legacyBest);
+            setReflexBestScore(summary.overallBest);
+        } catch {
+            // keep legacyBest fallback
+        }
+    }, []);
 
     useEffect(() => {
         let isMounted = true;
@@ -94,6 +185,7 @@ function Practice() {
                     setUser(userData);
                     setLasaPairs(entries || []);
                     setLoading(false);
+                    syncReflexBest(userData?.id);
                 }
             } catch (err) {
                 console.error("Failed to load practice hub data:", err);
@@ -101,15 +193,18 @@ function Practice() {
             }
         }
         const handleUpdate = (event) => {
-            if (isMounted) {
-                setUser(event.detail?.user || null);
+            if (isMounted && event.detail?.user) {
+                setUser(event.detail.user);
                 setNowMs(Date.now());
             }
         };
         window.addEventListener("duoclongo:user-updated", handleUpdate);
         loadHubData();
-        return () => { isMounted = false; window.removeEventListener("duoclongo:user-updated", handleUpdate); };
-    }, []);
+        return () => {
+            isMounted = false;
+            window.removeEventListener("duoclongo:user-updated", handleUpdate);
+        };
+    }, [syncReflexBest]);
 
     const refStageFilters = useMemo(() => getLasaStageFilters(selectedZone), [selectedZone]);
 
@@ -127,7 +222,6 @@ function Practice() {
         ? null
         : refStageFilters.find((s) => String(s.stageNumber) === String(selectedStage)) || null;
 
-    const today = useLocalToday();
     const scheduleSnapshot = useMemo(
         () => computePracticeScheduleSnapshot(user, nowMs),
         [user, nowMs]
@@ -148,16 +242,17 @@ function Practice() {
         return () => window.clearInterval(timerId);
     }, [scheduleSnapshot.nextUpcomingDueAt, scheduleSnapshot.needsFastTick]);
 
-    const masteredCount = getMasteredPairsCount(user);
-    const practiceCompletedCount = user?.practice_sessions_completed || 0;
-    const reflexBestScore = readReflexBest(user?.id);
-    const dailyReviewCompletedToday = isDailyReviewCompletedToday(user, today);
-    const currentHearts = user?.hearts ?? 5;
-    const needsHeartRecovery = currentHearts < 5;
+    const dailyCompleted = isDailyReviewCompletedToday(user, today);
+    const hearts = user?.hearts ?? 5;
+    const streak = user?.streak ?? 0;
+    const needsHeartRecovery = hearts < 5;
+
+    const activeReactionId = resolveAutoReactionId({ dailyCompleted, hearts, mistakesCount, dueCount, streak });
+    const activeReaction = PILLY_REACTIONS.find((r) => r.id === activeReactionId) || PILLY_REACTIONS[0];
 
     const dailyCopy = useMemo(
-        () => buildDailyReviewCopy({ dueCount, completedToday: dailyReviewCompletedToday }),
-        [dueCount, dailyReviewCompletedToday]
+        () => buildDailyReviewCopy({ dueCount, completedToday: dailyCompleted }),
+        [dueCount, dailyCompleted]
     );
     const reflexCopy = useMemo(
         () => buildRapidReflexCopy(reflexBestScore),
@@ -182,6 +277,29 @@ function Practice() {
         [smartScopedPairs, user, smartZone, smartStage, nowMs]
     );
 
+    // Actionable red corner notification counts (only shown on cards that need attention)
+    const smartNotifCount = mistakesCount + dueCount;
+    const earNotifCount = useMemo(() => {
+        const mistakes = Array.isArray(user?.mistakes_queue) ? user.mistakes_queue : [];
+        let audioMistakes = 0;
+        for (const entry of mistakes) {
+            const qId = typeof entry === "string" ? entry : entry?.questionId || entry?.id;
+            if (qId && QUESTION_META_MAP.get(qId)?.isAudio) audioMistakes += 1;
+        }
+        return audioMistakes;
+    }, [user]);
+    const referenceNotifCount = useMemo(() => {
+        const srsMap = user?.srs_records && typeof user.srs_records === "object" ? user.srs_records : {};
+        let needsStudy = 0;
+        for (const rec of Object.values(srsMap)) {
+            if (!rec || typeof rec !== "object") continue;
+            const wrong = Number(rec.wrongCount ?? rec.lapses ?? 0) || 0;
+            const stage = Number(rec.intervalDays ?? rec.interval ?? 0) || 0;
+            if (wrong > 0 && stage < 7) needsStudy += 1;
+        }
+        return Math.max(needsStudy, dueCount);
+    }, [user, dueCount]);
+
     const smartLaunchRoute = buildPracticeLaunchRoute({
         mode: "smart",
         zone: smartZone,
@@ -193,13 +311,18 @@ function Practice() {
         pairPreview: dailyPairPreview
     });
 
-    const handleCloseDrill = useCallback(() => setActiveDrill(null), []);
+    const handleCloseDrill = useCallback(() => {
+        setActiveDrill(null);
+        syncReflexBest(user?.id);
+    }, [syncReflexBest, user]);
+
     const handleDrillUserUpdate = useCallback((updated) => {
         if (updated) {
             setUser(updated);
             setNowMs(Date.now());
+            syncReflexBest(updated.id);
         }
-    }, []);
+    }, [syncReflexBest]);
 
     const handleBrowseDeckClick = () => {
         playNavTapSound();
@@ -211,30 +334,20 @@ function Practice() {
 
     if (loading) {
         return (
-            <div className="practice-hub-container">
-                <div className="body-text-muted" style={{ padding: "3rem 0", textAlign: "center" }}>
-                    Loading Practice Hub...
-                </div>
+            <div className="body-text-muted" style={{ padding: "3rem 0", textAlign: "center" }}>
+                Loading Practice Hub...
             </div>
         );
     }
 
     return (
-        <div className="practice-hub-container">
+        <>
             {shouldShowGuide({ user, guideId: "practice_hub", modalOpen: guideModalOpen || Boolean(activeDrill), loading }) && (
                 <ContextualGuide key={user.id} guideId="practice_hub" steps={CONTEXTUAL_GUIDES.practice_hub} />
             )}
 
-            {/* Header Section */}
-            <HubHero zoneKey="shelving" eyebrow="PRACTICE ARENA" title="Practice Hub" subtitle="Build rapid recognition and ear precision across Look-Alike and Sound-Alike pairs—zero Hearts lost." iconName="practice" pillyExpression="thinking" accentColor="#488bd6">
-                <span className="hub-kpi-chip">Ready to Review <strong>{dueCount}</strong></span>
-                <span className="hub-kpi-chip">Missed <strong>{mistakesCount}</strong></span>
-                <span className="hub-kpi-chip">Mastered <strong>{masteredCount}</strong></span>
-                <span className="hub-kpi-chip">Reviews Finished <strong>{practiceCompletedCount}</strong></span>
-            </HubHero>
-
             {/* Stamina Recovery Banner when hearts === 0 */}
-            {(user?.hearts ?? 5) === 0 && (
+            {hearts === 0 && (
                 <section className="practice-remediation-alert-banner" aria-label="Stamina Recovery Notice">
                     <div className="remediation-alert-icon-box">
                         <RotateCcw size={26} />
@@ -255,100 +368,126 @@ function Practice() {
                 </section>
             )}
 
-            {/* Practice Arena Section */}
-            <section data-guide-target="practice-modes" className="practice-modes-section">
-                <div className="practice-arena-header-row">
-                    <h2 className="practice-section-heading">
-                        <span className="practice-arena-heading-badge" aria-hidden="true">
-                            <Zap size={17} strokeWidth={2.5} />
-                        </span>
-                        <span>Training Arena · 4 Modes</span>
-                    </h2>
+            {/* Section 1: Today's Review (Theme-Native OKLCH Moods + 6 Auto Pilly Reactions) */}
+            <section aria-labelledby="lasa-todays-review-heading">
+                <div className="lasa-section-head">
+                    <h1 id="lasa-todays-review-heading" className="lasa-section-title">Today&apos;s Review</h1>
                 </div>
 
                 <div
-                    className={`practice-daily-review-card duo-card${dailyReviewCompletedToday ? " is-completed" : ""}`}
+                    className="lasa-review-hero"
                     data-testid="short-daily-review-card"
+                    data-pilly-reaction={activeReaction.id}
+                    data-hero-mood={activeReaction.id}
                 >
-                    <div className="practice-daily-review-main">
-                        <img
-                            src={dailyReviewIcon}
-                            alt=""
-                            aria-hidden="true"
-                            width={56}
-                            height={56}
-                            draggable="false"
-                            className="practice-mode-cartoon-icon is-daily"
-                        />
-                        <div className="practice-daily-review-copy">
-                            <div className="practice-daily-review-top">
+                    <div className="lasa-review-hero-copy">
+                        <div className="lasa-review-hero-top">
+                            <div className="lasa-review-hero-heading-group">
                                 <span
-                                    className={`practice-mode-badge ${dailyReviewCompletedToday ? "badge-daily-done" : "badge-daily"}`}
-                                    data-testid={dailyReviewCompletedToday ? "daily-review-completed-badge" : "daily-review-ready-badge"}
+                                    className="lasa-review-eyebrow"
+                                    data-testid={dailyCompleted ? "daily-review-completed-badge" : "daily-review-ready-badge"}
                                 >
-                                    {dailyReviewCompletedToday ? (
-                                        <>
-                                            <Check size={13} strokeWidth={2.8} aria-hidden="true" />
-                                            <span>{dailyCopy.badgeText}</span>
-                                        </>
-                                    ) : (
-                                        <span>{dailyCopy.badgeText}</span>
-                                    )}
+                                    {dailyCompleted && <Check size={12} strokeWidth={3} aria-hidden="true" />}
+                                    <span>{dailyCopy.badgeText}</span>
                                 </span>
+                                <h2 className="lasa-review-hero-title">{activeReaction.headline}</h2>
                             </div>
-                            <h3 className="practice-mode-title">Short Daily Review</h3>
-                            <p className="practice-mode-desc">
-                                {dailyCopy.descriptionText}
-                            </p>
+                            <img
+                                src={activeReaction.image}
+                                alt={activeReaction.alt}
+                                className="lasa-review-pilly-mobile"
+                            />
                         </div>
+
+                        <p className="lasa-review-hero-desc">
+                            {activeReaction.subline({ mistakesCount, dueCount, streak })}
+                        </p>
+
+                        {dailyCompleted ? (
+                            <button
+                                type="button"
+                                disabled
+                                data-testid="daily-review-completed-btn"
+                                className="duo-button duo-button-secondary lasa-review-hero-cta"
+                            >
+                                <Check size={16} strokeWidth={2.8} aria-hidden="true" />
+                                <span>Done for Today</span>
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                className="duo-button duo-button-primary lasa-review-hero-cta"
+                                data-testid="start-daily-review-btn"
+                                onClick={() => {
+                                    playNavTapSound();
+                                    setDailyPairPreview(false);
+                                    setActiveDrill("daily");
+                                }}
+                            >
+                                <span>Start Review</span>
+                                <ArrowRight size={16} aria-hidden="true" />
+                            </button>
+                        )}
                     </div>
 
-                    {dailyReviewCompletedToday ? (
-                        <button
-                            type="button"
-                            disabled
-                            data-testid="daily-review-completed-btn"
-                            className="duo-button duo-button-secondary practice-daily-review-cta is-completed"
-                        >
-                            <Check size={16} strokeWidth={2.8} />
-                            <span>Completed for Today</span>
-                        </button>
-                    ) : (
-                        <button
-                            type="button"
-                            data-testid="start-daily-review-btn"
-                            onClick={() => {
-                                playNavTapSound();
-                                setDailyPairPreview(false);
-                                setActiveDrill("daily");
-                            }}
-                            className="duo-button duo-button-primary practice-daily-review-cta"
-                        >
-                            <span>START SHORT DAILY REVIEW</span>
-                            <ArrowRight size={17} />
-                        </button>
-                    )}
+                    <img
+                        src={activeReaction.image}
+                        alt={activeReaction.alt}
+                        className="lasa-review-pilly-desktop"
+                    />
+                </div>
+            </section>
+
+            {/* Compact Mobile Streak Strip (Visible only when desktop right rail hides) */}
+            <section className="lasa-mobile-streak-strip" aria-label="Streak Calendar">
+                <div className="lasa-rail-card-head">
+                    <h2>Streak Calendar</h2>
+                    <span className="lasa-rail-meta-pill">
+                        {streak} {streak === 1 ? "day" : "days"}
+                    </span>
+                </div>
+                <StreakCalendarCard user={user} daysCount={5} todayLit={streak > 0} compact caption="" />
+            </section>
+
+            {/* Section 2: Skill Practice (Seamless Single-Surface Cards + Red Action Badges) */}
+            <section data-guide-target="practice-modes" aria-labelledby="lasa-skill-practice-heading">
+                <div className="lasa-section-head">
+                    <h2 id="lasa-skill-practice-heading" className="lasa-section-title">Skill Practice</h2>
                 </div>
 
-                <div className="practice-modes-grid">
-                    {/* Mode 1: Smart Weakness Repair */}
-                    <div className={`practice-mode-card due-mode duo-card ${dueCount > 0 || mistakesCount > 0 ? "mode-recommended" : ""}`}>
-                        <div className="practice-card-top">
-                            <div className="practice-card-header-row">
-                                <img
-                                    src={weaknessRepairIcon}
-                                    alt=""
-                                    aria-hidden="true"
-                                    width={60}
-                                    height={60}
-                                    draggable="false"
-                                    className="practice-mode-cartoon-icon"
-                                />
-                                <span
-                                    className={`practice-mode-badge ${dueCount > 0 || mistakesCount > 0 ? "badge-due" : "badge-clean"}`}
-                                    data-testid="smart-repair-status-badge"
+                <div className="lasa-skill-list">
+                    {/* 1. Smart Weakness Repair */}
+                    <article className="lasa-skill-card">
+                        {smartNotifCount > 0 && (
+                            <span
+                                className="lasa-card-notif-badge"
+                                data-testid="practice-smart-notif-badge"
+                                aria-label={`${smartNotifCount} missed or due items need repair`}
+                            >
+                                {formatNotifCount(smartNotifCount)}
+                            </span>
+                        )}
+                        <div className="lasa-skill-content">
+                            <div className="lasa-skill-header-row">
+                                <button
+                                    type="button"
+                                    data-testid="launch-smart-repair-btn"
+                                    className="lasa-skill-title-btn"
+                                    onClick={() => {
+                                        playNavTapSound();
+                                        setSmartPairPreview(false);
+                                        setActiveDrill("smart");
+                                    }}
                                 >
-                                    <span>{smartRepairBadgeLabel}</span>
+                                    Smart Weakness Repair
+                                </button>
+                                <span className="lasa-skill-pill-group">
+                                    <span
+                                        className={`lasa-skill-pill${dueCount > 0 || mistakesCount > 0 ? " is-amber" : ""}`}
+                                        data-testid="smart-repair-status-badge"
+                                    >
+                                        {smartRepairBadgeLabel}
+                                    </span>
                                     <TermInfoBadge
                                         terms={smartRepairInfoTerms}
                                         heading="How It Works"
@@ -357,157 +496,122 @@ function Practice() {
                                     />
                                 </span>
                             </div>
-                            <div className="practice-mode-info">
-                                <h3 className="practice-mode-title">Smart Weakness Repair</h3>
-                                <p className="practice-mode-desc">
-                                    Focuses on missed questions and ready pairs across Look-Alike, Sound-Alike, and Tall Man checks (6 questions).
-                                </p>
-                                <div
-                                    className={`practice-schedule-strip is-${scheduleSnapshot.statusKind}`}
-                                    data-testid="smart-repair-schedule-strip"
+                            <p className="lasa-skill-desc">
+                                Focuses on your missed questions and spaced-review pairs across Look-Alike, Sound-Alike, and Tall Man checks.
+                            </p>
+                            <span
+                                className="lasa-skill-schedule"
+                                data-testid="smart-repair-schedule-strip"
+                            >
+                                <Clock size={14} aria-hidden="true" />
+                                <span>{scheduleSnapshot.scheduleSummaryLine}</span>
+                            </span>
+                        </div>
+                        <img src={weaknessRepairIcon} alt="" aria-hidden="true" className="lasa-skill-art-img" />
+                    </article>
+
+                    {/* 2. Tall Man Rapid Reflex */}
+                    <article className="lasa-skill-card">
+                        <div className="lasa-skill-content">
+                            <div className="lasa-skill-header-row">
+                                <button
+                                    type="button"
+                                    data-testid="launch-rapid-reflex-btn"
+                                    className="lasa-skill-title-btn"
+                                    onClick={() => {
+                                        playNavTapSound();
+                                        setActiveDrill("reflex");
+                                    }}
                                 >
-                                    <Clock size={14} aria-hidden="true" />
-                                    <span>{scheduleSnapshot.scheduleSummaryLine}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <button
-                            type="button"
-                            data-testid="launch-smart-repair-btn"
-                            onClick={() => {
-                                playNavTapSound();
-                                setSmartPairPreview(false);
-                                setActiveDrill("smart");
-                            }}
-                            className="duo-button duo-button-primary practice-mode-action-btn"
-                        >
-                            <span>START SMART REPAIR</span>
-                            <ArrowRight size={18} />
-                        </button>
-                    </div>
-
-                    {/* Mode 2: Tall Man Rapid Reflex */}
-                    <div className="practice-mode-card reflex-mode duo-card">
-                        <div className="practice-card-top">
-                            <div className="practice-card-header-row">
-                                <img
-                                    src={rapidReflexIcon}
-                                    alt=""
-                                    aria-hidden="true"
-                                    width={60}
-                                    height={60}
-                                    draggable="false"
-                                    className="practice-mode-cartoon-icon"
-                                />
-                                <span className="practice-mode-badge badge-reflex" data-testid="rapid-reflex-badge">
-                                    {reflexCopy.badgeText}
+                                    Tall Man Rapid Reflex
+                                </button>
+                                <span className="lasa-skill-pill-group">
+                                    <span className="lasa-skill-pill is-amber" data-testid="rapid-reflex-badge">
+                                        {reflexCopy.badgeText}
+                                    </span>
                                 </span>
                             </div>
-                            <div className="practice-mode-info">
-                                <h3 className="practice-mode-title">Tall Man Rapid Reflex</h3>
-                                <p className="practice-mode-desc">
-                                    {reflexCopy.descriptionText}
-                                </p>
-                            </div>
+                            <p className="lasa-skill-desc">{reflexCopy.descriptionText}</p>
                         </div>
+                        <img src={rapidReflexIcon} alt="" aria-hidden="true" className="lasa-skill-art-img" />
+                    </article>
 
-                        <button
-                            type="button"
-                            data-testid="launch-rapid-reflex-btn"
-                            onClick={() => {
-                                playNavTapSound();
-                                setActiveDrill("reflex");
-                            }}
-                            className="duo-button duo-button-secondary practice-mode-action-btn"
-                        >
-                            <span>{reflexCopy.ctaText}</span>
-                            <Zap size={17} />
-                        </button>
-                    </div>
-
-                    {/* Mode 3: Sound-Alike Ear Training */}
-                    <div className="practice-mode-card audio-mode duo-card">
-                        <div className="practice-card-top">
-                            <div className="practice-card-header-row">
-                                <img
-                                    src={earTrainingIcon}
-                                    alt=""
-                                    aria-hidden="true"
-                                    width={60}
-                                    height={60}
-                                    draggable="false"
-                                    className="practice-mode-cartoon-icon"
-                                />
-                                <span className="practice-mode-badge badge-audio">
-                                    <span>HVPT · 4 Neural Voices</span>
-                                    <TermInfoBadge term="HVPT" label="Explain HVPT multi-voice ear training in plain English" />
+                    {/* 3. Sound-Alike Ear Training */}
+                    <article className="lasa-skill-card">
+                        {earNotifCount > 0 && (
+                            <span
+                                className="lasa-card-notif-badge"
+                                data-testid="practice-ear-notif-badge"
+                                aria-label={`${earNotifCount} missed sound-alike items to review`}
+                            >
+                                {formatNotifCount(earNotifCount)}
+                            </span>
+                        )}
+                        <div className="lasa-skill-content">
+                            <div className="lasa-skill-header-row">
+                                <button
+                                    type="button"
+                                    data-testid="launch-ear-training-btn"
+                                    className="lasa-skill-title-btn"
+                                    onClick={() => {
+                                        playNavTapSound();
+                                        setActiveDrill("ear");
+                                    }}
+                                >
+                                    Sound-Alike Ear Training
+                                </button>
+                                <span className="lasa-skill-pill-group">
+                                    <span className="lasa-skill-pill is-sky">HVPT · 4 Voices</span>
+                                    <TermInfoBadge term="HVPT" label="Explain HVPT multi-voice ear training" />
                                 </span>
                             </div>
-                            <div className="practice-mode-info">
-                                <h3 className="practice-mode-title">Sound-Alike Ear Training</h3>
-                                <p className="practice-mode-desc">
-                                    Hear a spoken medication across rotating voices, pick the exact spelling, and inspect the Tall Man diff reveal.
-                                </p>
-                            </div>
+                            <p className="lasa-skill-desc">
+                                Boost listening precision with spoken medication names across rotating voices and Tall Man reveal checks.
+                            </p>
                         </div>
+                        <img src={earTrainingIcon} alt="" aria-hidden="true" className="lasa-skill-art-img" />
+                    </article>
 
-                        <button
-                            type="button"
-                            data-testid="launch-ear-training-btn"
-                            onClick={() => {
-                                playNavTapSound();
-                                setActiveDrill("ear");
-                            }}
-                            className="duo-button duo-button-secondary practice-mode-action-btn"
-                        >
-                            <span>TRAIN YOUR EAR</span>
-                            <ArrowRight size={18} />
-                        </button>
-                    </div>
-
-                    {/* Mode 4: Confusable Pairs Reference */}
-                    <div className="practice-mode-card reference-mode duo-card">
-                        <div className="practice-card-top">
-                            <div className="practice-card-header-row">
-                                <img
-                                    src={pairsReferenceIcon}
-                                    alt=""
-                                    aria-hidden="true"
-                                    width={60}
-                                    height={60}
-                                    draggable="false"
-                                    className="practice-mode-cartoon-icon"
-                                />
-                                <span className="practice-mode-badge badge-ref">{lasaPairs.length} Pairs · 4 Zones</span>
+                    {/* 4. Confusable Pairs Reference */}
+                    <article className="lasa-skill-card">
+                        {referenceNotifCount > 0 && (
+                            <span
+                                className="lasa-card-notif-badge"
+                                data-testid="practice-reference-notif-badge"
+                                aria-label={`${referenceNotifCount} confusable pairs flagged for review`}
+                            >
+                                {formatNotifCount(referenceNotifCount)}
+                            </span>
+                        )}
+                        <div className="lasa-skill-content">
+                            <div className="lasa-skill-header-row">
+                                <button
+                                    type="button"
+                                    className="lasa-skill-title-btn"
+                                    onClick={handleBrowseDeckClick}
+                                >
+                                    Confusable Pairs Reference
+                                </button>
+                                <span className="lasa-skill-pill-group">
+                                    <span className="lasa-skill-pill">{lasaPairs.length || 50} Pairs · 4 Zones</span>
+                                </span>
                             </div>
-                            <div className="practice-mode-info">
-                                <h3 className="practice-mode-title">Confusable Pairs Reference</h3>
-                                <p className="practice-mode-desc">
-                                    Browse every Zone and Stage, track mastery tiers, and compare side-by-side medication pronunciations.
-                                </p>
-                            </div>
+                            <p className="lasa-skill-desc">
+                                Compare side-by-side Tall Man spellings, track mastery tiers, and replay bundled medication pronunciations.
+                            </p>
                         </div>
-
-                        <button
-                            type="button"
-                            onClick={handleBrowseDeckClick}
-                            className="duo-button duo-button-secondary practice-mode-action-btn"
-                        >
-                            <span>BROWSE REFERENCE DECK</span>
-                            <ArrowDown size={17} />
-                        </button>
-                    </div>
+                        <img src={pairsReferenceIcon} alt="" aria-hidden="true" className="lasa-skill-art-img" />
+                    </article>
                 </div>
             </section>
 
-            {/* LASA Pair Flashcards Reference Browser */}
+            {/* Section 3: Full Confusable Medication Pairs Reference Browser */}
             <section id="practice-reference-deck" ref={referenceDeckRef} className="practice-reference-section">
                 <div className="practice-ref-header-row">
                     <h2 className="practice-section-heading">
                         <AppIcon name="guidebook" size={20} className="text-accent" />
                         <span>Confusable Medication Pairs Reference</span>
-                        <TermInfoBadge term="Look-Alike Sound-Alike (LASA)" label="Explain Look-Alike Sound-Alike pairs in plain English" />
+                        <TermInfoBadge term="Look-Alike Sound-Alike (LASA)" label="Explain Look-Alike Sound-Alike pairs" />
                     </h2>
 
                     <div className="practice-ref-filter-tabs" role="tablist" aria-label="Zone filters">
@@ -556,7 +660,15 @@ function Practice() {
                         aria-label="Search LASA pairs by medication or keyword"
                         placeholder="Medication, therapeutic keyword, or citation…"
                     />
-                    {searchQuery && <button type="button" onClick={() => { playNavTapSound(); setSearchQuery(""); }} aria-label="Clear search"><X size={18} /></button>}
+                    {searchQuery && (
+                        <button
+                            type="button"
+                            onClick={() => { playNavTapSound(); setSearchQuery(""); }}
+                            aria-label="Clear search"
+                        >
+                            <X size={18} />
+                        </button>
+                    )}
                 </div>
 
                 {/* Coupled Stage Filter Pills */}
@@ -593,6 +705,7 @@ function Practice() {
                     {activeZone ? ` · Zone ${activeZone.zoneNumber}: ${activeZone.zoneName}` : ""}
                     {activeStageObj ? ` · ${activeStageObj.label}` : ""}
                 </p>
+
                 {filteredPairs.length === 0 && (
                     <div className="practice-search-empty">
                         <p>No LASA pairs match this filter.</p>
@@ -610,6 +723,7 @@ function Practice() {
                         </button>
                     </div>
                 )}
+
                 <div className="practice-pairs-grid">
                     {filteredPairs.map((pair) => {
                         const normalizedId = normalizePairId(pair.id);
@@ -629,6 +743,7 @@ function Practice() {
                 </div>
             </section>
 
+            {/* Pre-Session Briefing Modal: Short Daily Review */}
             <PracticeModalDialog
                 open={activeDrill === "daily"}
                 onClose={handleCloseDrill}
@@ -750,6 +865,7 @@ function Practice() {
                 </div>
             </PracticeModalDialog>
 
+            {/* Pre-Session Setup Modal: Smart Weakness Repair */}
             <PracticeModalDialog
                 open={activeDrill === "smart"}
                 onClose={handleCloseDrill}
@@ -888,7 +1004,7 @@ function Practice() {
                     onCompleteUpdate={handleDrillUserUpdate}
                 />
             )}
-        </div>
+        </>
     );
 }
 

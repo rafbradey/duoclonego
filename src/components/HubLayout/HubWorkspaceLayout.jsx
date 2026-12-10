@@ -6,19 +6,15 @@ import { getAllQuests } from "../../services/questService.js";
 import { getShowcasedBadges, getUserBadges } from "../../services/badgeService.js";
 import { useLocalToday } from "../../hooks/useLocalToday.js";
 import { playNavTapSound } from "../../utils/uiSfx.js";
-import StreakCalendarCard from "./StreakCalendarCard.jsx";
-import TestUiSwitcherPill from "./TestUiSwitcherPill.jsx";
-import "../../styles/testUI.css";
+import StreakCalendarCard from "../Streak/StreakCalendarCard.jsx";
+import "../../styles/hubWorkspace.css";
 
 /**
- * Native LASA-Quest /testUI Layout Wrapper.
- * - For /testUI/practice & /testUI/quests: renders INSIDE the real AppLayout
- *   (inheriting the exact Sidebar, floating Top HUD, Mobile Top Bar, Mobile Bottom Nav,
- *   and active equipped Site Theme — zero jump from /learn!).
- * - For /testUI/streak & /testUI/review-interstitial: renders full-screen while still
- *   respecting the user's active equipped Site Theme.
+ * Shared Theme-Native 2-Column Workspace Layout for live /practice and /quests.
+ * Renders cleanly inside AppLayout (inheriting Sidebar, Shrinking Right-Rail HUD,
+ * Mobile Top Header, Mobile Bottom Nav, and all 16 Site Themes).
  */
-export default function TestUiDuoLayout({ immersive = false }) {
+export default function HubWorkspaceLayout() {
     const location = useLocation();
     const today = useLocalToday();
     const { user: authUser } = useAuth();
@@ -40,37 +36,28 @@ export default function TestUiDuoLayout({ immersive = false }) {
         };
     }, [authUser?.id]);
 
-    const isQuestsView = location.pathname.startsWith("/testUI/quests") || location.pathname.startsWith("/testUI/achievements");
+    const isQuestsView = location.pathname.startsWith("/quests");
     const questTiers = getAllQuests(liveUser, today);
     const dailyQuests = (questTiers?.daily || []).slice(0, 2);
     const badgeData = getUserBadges(liveUser);
     const showcase = getShowcasedBadges(liveUser, badgeData);
     const streakCount = liveUser?.streak ?? 0;
 
-    if (immersive) {
-        return (
-            <div className="lasa-testui-immersive-root">
-                <Outlet context={{ user: liveUser }} />
-                <TestUiSwitcherPill />
-            </div>
-        );
-    }
-
     return (
-        <div className="lasa-testui-page-shell" data-testui-route={location.pathname}>
-            <div className="lasa-testui-grid">
-                <div className="lasa-testui-main-col">
+        <div className="lasa-hub-page-shell" data-hub-route={location.pathname}>
+            <div className="lasa-hub-grid">
+                <div className="lasa-hub-main-col">
                     <Outlet context={{ user: liveUser }} />
                 </div>
 
-                {/* Desktop Companion Rail (Non-redundant, seamlessly shared across Practice & Quests) */}
-                <aside className="lasa-testui-rail" aria-label={isQuestsView ? "Streak and Badge Progress" : "Streak and Daily Quests"}>
+                {/* Desktop Companion Rail (Paired with AppLayout's shrinking right-rail HUD) */}
+                <aside className="lasa-hub-rail" aria-label={isQuestsView ? "Streak and Badge Progress" : "Streak and Daily Quests"}>
                     <section className="lasa-rail-card" aria-label="Weekly Streak Calendar">
                         <div className="lasa-rail-card-head">
                             <h2>Streak Calendar</h2>
-                            <Link to="/testUI/streak" className="lasa-rail-link" onClick={() => playNavTapSound()}>
-                                Ignite Demo
-                            </Link>
+                            <span className="lasa-rail-meta-pill">
+                                {streakCount} {streakCount === 1 ? "day" : "days"}
+                            </span>
                         </div>
                         <StreakCalendarCard
                             user={liveUser}
@@ -118,7 +105,7 @@ export default function TestUiDuoLayout({ immersive = false }) {
                             <section className="lasa-rail-card" aria-label="Quick Practice Jump">
                                 <div className="lasa-rail-card-head">
                                     <h2>Need a Quick Drill?</h2>
-                                    <Link to="/testUI/practice" className="lasa-rail-link" onClick={() => playNavTapSound()}>
+                                    <Link to="/practice" className="lasa-rail-link" onClick={() => playNavTapSound()}>
                                         Practice
                                     </Link>
                                 </div>
@@ -128,49 +115,33 @@ export default function TestUiDuoLayout({ immersive = false }) {
                             </section>
                         </>
                     ) : (
-                        <>
-                            <section className="lasa-rail-card" aria-label="Daily Quests">
-                                <div className="lasa-rail-card-head">
-                                    <h2>Daily Quests</h2>
-                                    <Link to="/testUI/quests" className="lasa-rail-link" onClick={() => playNavTapSound()}>
-                                        View All
-                                    </Link>
-                                </div>
-                                <div className="lasa-rail-quests">
-                                    {dailyQuests.map((q) => {
-                                        const pct = q.target > 0 ? Math.min(100, Math.round((q.current / q.target) * 100)) : 0;
-                                        return (
-                                            <div key={q.id} className="lasa-rail-quest-item">
-                                                <div className="lasa-rail-quest-meta">
-                                                    <strong>{q.title}</strong>
-                                                    <span>{q.current}/{q.target}</span>
-                                                </div>
-                                                <div className="lasa-flat-progress" role="progressbar" aria-valuenow={q.current} aria-valuemin={0} aria-valuemax={q.target}>
-                                                    <span style={{ width: `${pct}%` }} />
-                                                </div>
+                        <section className="lasa-rail-card" aria-label="Daily Quests">
+                            <div className="lasa-rail-card-head">
+                                <h2>Daily Quests</h2>
+                                <Link to="/quests" className="lasa-rail-link" onClick={() => playNavTapSound()}>
+                                    View All
+                                </Link>
+                            </div>
+                            <div className="lasa-rail-quests">
+                                {dailyQuests.map((q) => {
+                                    const pct = q.target > 0 ? Math.min(100, Math.round((q.current / q.target) * 100)) : 0;
+                                    return (
+                                        <div key={q.id} className="lasa-rail-quest-item">
+                                            <div className="lasa-rail-quest-meta">
+                                                <strong>{q.title}</strong>
+                                                <span>{q.current}/{q.target}</span>
                                             </div>
-                                        );
-                                    })}
-                                </div>
-                            </section>
-
-                            <section className="lasa-rail-card lasa-rail-peek-card" aria-label="Review Transition Preview">
-                                <div className="lasa-rail-card-head">
-                                    <h2>Review Transition</h2>
-                                    <Link to="/testUI/review-interstitial" className="lasa-rail-link" onClick={() => playNavTapSound()}>
-                                        Preview
-                                    </Link>
-                                </div>
-                                <p className="lasa-rail-note">
-                                    Inspect the calm Pilly mistake-review interstitial before replaying missed pairs.
-                                </p>
-                            </section>
-                        </>
+                                            <div className="lasa-flat-progress" role="progressbar" aria-valuenow={q.current} aria-valuemin={0} aria-valuemax={q.target}>
+                                                <span style={{ width: `${pct}%` }} />
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </section>
                     )}
                 </aside>
             </div>
-
-            <TestUiSwitcherPill />
         </div>
     );
 }

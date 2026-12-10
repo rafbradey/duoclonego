@@ -102,6 +102,22 @@ export const playMatchCompleteFlourish = (options) => {
     cue([523.25, 659.25, 783.99, 1046.5].map((n, index) => [n, n, .13, .065, index * .07]), options);
 };
 
+export const playStreakIgniteSound = (options) => {
+    const studio = playStudioSfx("streak_ignite", options);
+    if (studio.played) return studio.stop;
+    cue(
+        [
+            [240, 520, 0.18, 0.055, 0, "triangle"],
+            [523.25, 523.25, 0.14, 0.075, 0.1, "sine"],
+            [659.25, 659.25, 0.15, 0.075, 0.19, "sine"],
+            [783.99, 783.99, 0.17, 0.08, 0.28, "sine"],
+            [1046.5, 1046.5, 0.24, 0.085, 0.37, "sine"]
+        ],
+        options
+    );
+    return () => {};
+};
+
 const STREAK_COMBO_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
 
 /**

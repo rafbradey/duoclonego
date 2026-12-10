@@ -6,6 +6,7 @@ import { FEATURE_FLAGS, isLegacyAssessmentRouteAllowed } from "./config/featureF
 import { AuthProvider } from "./context/AuthContext.jsx";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute.jsx";
 import AppLayout from "./components/Layout/AppLayout.jsx";
+import HubWorkspaceLayout from "./components/HubLayout/HubWorkspaceLayout.jsx";
 import Home from "./pages/Home/Home.jsx";
 import Login from "./pages/Login/Login.jsx";
 import AuthConfirm from "./pages/AuthConfirm/AuthConfirm.jsx";
@@ -23,11 +24,6 @@ import Assessment from "./pages/Assessment/Assessment.jsx";
 import TtsTestPage from "./pages/TtsTestPage/TtsTestPage.jsx";
 import AudioTestPage from "./pages/AudioTestPage/AudioTestPage.jsx";
 import CompletionPreview from "./pages/CompletionPreview/CompletionPreview.jsx";
-import TestUiDuoLayout from "./components/testui/TestUiDuoLayout.jsx";
-import TestUiDuoPractice from "./pages/testui/TestUiDuoPractice.jsx";
-import TestUiDuoQuests from "./pages/testui/TestUiDuoQuests.jsx";
-import TestUiDuoStreak from "./pages/testui/TestUiDuoStreak.jsx";
-import TestUiDuoReviewPeek from "./pages/testui/TestUiDuoReviewPeek.jsx";
 import NotFound from "./pages/NotFound/NotFound.jsx";
 import { applyThemeToDocument, getActiveEquippedTheme, getCurrentUser } from "./services/userService.js";
 import { getPillyAsset } from "./config/pillyAssets.js";
@@ -77,20 +73,6 @@ function App() {
                 <Route path="/completion-preview" element={<CompletionPreview />} />
                 <Route path="/test-audio" element={<AudioTestPage />} />
 
-                {/* Focused Theme-Native /testUI Sandbox (Mounted inside real AppLayout HUD) */}
-                <Route path="/testUI" element={<Navigate to="/testUI/practice" replace />} />
-                <Route element={<AppLayout />}>
-                    <Route element={<TestUiDuoLayout />}>
-                        <Route path="/testUI/practice" element={<TestUiDuoPractice />} />
-                        <Route path="/testUI/quests" element={<TestUiDuoQuests />} />
-                        <Route path="/testUI/achievements" element={<Navigate to="/testUI/quests" replace />} />
-                    </Route>
-                </Route>
-                <Route element={<TestUiDuoLayout immersive />}>
-                    <Route path="/testUI/streak" element={<TestUiDuoStreak />} />
-                    <Route path="/testUI/review-interstitial" element={<TestUiDuoReviewPeek />} />
-                </Route>
-
                 {/* Authenticated routes guarded by ProtectedRoute */}
                 <Route element={<ProtectedRoute />}>
                     {/* Focused lesson session, deprecated legacy assessments & Unit Mastery routes (no sidebar) */}
@@ -105,8 +87,10 @@ function App() {
                     {/* Application routes wrapped in global AppLayout (Sidebar + MobileNav) */}
                     <Route element={<AppLayout />}>
                         <Route path="/learn" element={<Learn />} />
-                        <Route path="/practice" element={<Practice />} />
-                        <Route path="/quests" element={<Quests />} />
+                        <Route element={<HubWorkspaceLayout />}>
+                            <Route path="/practice" element={<Practice />} />
+                            <Route path="/quests" element={<Quests />} />
+                        </Route>
                         <Route path="/inventory" element={<Inventory />} />
                         <Route path="/shop" element={<Shop />} />
                         <Route path="/settings" element={<Profile initialSection="settings" />} />

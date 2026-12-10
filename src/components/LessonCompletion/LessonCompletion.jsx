@@ -7,6 +7,7 @@ import { ArrowRight, Check, X, ChevronRight, RotateCcw, Clock, RotateCw } from "
 import Mascot from "../Mascot/Mascot.jsx";
 import DancingPillySprite from "../DancingPillySprite/DancingPillySprite.jsx";
 import ThemeAmbientLayer from "../ThemeAmbientLayer/ThemeAmbientLayer.jsx";
+import StreakIgnitionOverlay from "../Streak/StreakIgnitionOverlay.jsx";
 import { getLocalTodayDate } from "../../services/streakService.js";
 import { calculateLessonXP, calculateBalancedLessonRewards } from "../../services/lessonEngine.js";
 import {
@@ -103,6 +104,9 @@ function LessonCompletion({ session, lesson }) {
     const [rewardCapNote, setRewardCapNote] = useState(null);
     const [awardedGems, setAwardedGems] = useState(null);
     const [triggeredQuests, setTriggeredQuests] = useState([]);
+    const [streakCheckReady, setStreakCheckReady] = useState(false);
+    const [streakOverlayData, setStreakOverlayData] = useState(null);
+    const pendingRewardBurstsRef = useRef(null);
     const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
     // Lazy state captures the mount time once without reading a mutable ref during render.
     const [completedAtFallback] = useState(Date.now);
@@ -126,18 +130,40 @@ function LessonCompletion({ session, lesson }) {
     );
     const gemsEarned = awardedGems ?? (isPractice ? 10 : bountyInfo.bountyDelta);
     const celebrationStars = isPractice ? 0 : bountyInfo.starsEarned;
+    const isStreakBlocking = !streakCheckReady || Boolean(streakOverlayData);
     useEffect(() => {
-        if (!session || !lesson) return;
-        // Deferred start survives StrictMode's setup/cleanup probe without duplicate bursts.
+        if (!session || !lesson || isStreakBlocking) return;
+        // Deferred start survives StrictMode's setup/cleanup probe without duplicate bursts,
+        // and guarantees confetti, victory audio, and diamond/XP fly bursts wait until the
+        // once-per-day Streak Ignition scene is dismissed.
         const frame = requestAnimationFrame(() => {
-            celebrationRef.current = launchCelebration(celebrationStars, { origin: starsRef.current?.getBoundingClientRect() });
+            const originRect = starsRef.current?.getBoundingClientRect() || null;
+            celebrationRef.current = launchCelebration(celebrationStars, { origin: originRect });
+            const pending = pendingRewardBurstsRef.current;
+            if (pending) {
+                pendingRewardBurstsRef.current = null;
+                if (pending.diamonds > 0) {
+                    triggerDiamondFly({
+                        fromRect: originRect,
+                        count: getDiamondBurstCount(pending.diamonds),
+                        diamonds: pending.diamonds
+                    });
+                }
+                if (pending.xp > 0) {
+                    triggerXpFly({
+                        fromRect: originRect,
+                        count: getXpBurstCount(pending.xp),
+                        xp: pending.xp
+                    });
+                }
+            }
         });
         return () => {
             cancelAnimationFrame(frame);
             celebrationRef.current?.dispose();
             replayStop.current?.();
         };
-    }, [session, lesson, celebrationStars]);
+    }, [session, lesson, celebrationStars, isStreakBlocking]);
     useEffect(() => {
         const sync = () => { const muted = isCelebrationMuted(); setSoundMuted(muted); if (muted) { celebrationRef.current?.stopSound(); replayStop.current?.(); } };
         window.addEventListener("duoclongo:sfx-mute-changed", sync); window.addEventListener("storage", sync);
@@ -218,31 +244,50 @@ function LessonCompletion({ session, lesson }) {
                         setAwardedXp(balancedRewards.xpEarned);
                         setRewardCapNote(balancedRewards.capNote);
                         setUser(updatedUser);
-                        if (deltaGems > 0) {
-                            if (!isPractice && lesson?.id) {
-                                queueMapDiamondReward({
-                                    completedNodeId: String(lesson.id).replace(/^lesson_/, "level_"),
-                                    diamondsEarned: deltaGems,
-                                    userId: updatedUser.id || prevUser?.id || null
-                                });
+
+                        const todayKey = getLocalTodayDate();
+                        const prevDay = prevUser?.daily_activity?.[todayKey];
+                        const hadActivityToday = Boolean(
+                            prevDay && (
+                                Number(prevDay.lessonsCompleted || 0) > 0 ||
+                                Number(prevDay.practiceSessions || 0) > 0 ||
+                                Boolean(prevDay.dailyReviewCompleted)
+                            )
+                        );
+                        const seenStreakKey = `lasa_streak_ignited_seen_${updatedUser.id || "guest"}_${todayKey}`;
+                        let alreadyShownToday = false;
+                        try {
+                            alreadyShownToday = localStorage.getItem(seenStreakKey) === "1";
+                        } catch {
+                            alreadyShownToday = false;
+                        }
+                        if (!hadActivityToday && !alreadyShownToday && Number(updatedUser.streak || 0) > 0) {
+                            try {
+                                localStorage.setItem(seenStreakKey, "1");
+                            } catch {
+                                // ignore storage quota
                             }
-                            requestAnimationFrame(() => {
-                                triggerDiamondFly({
-                                    fromRect: starsRef.current?.getBoundingClientRect() || null,
-                                    count: getDiamondBurstCount(deltaGems),
-                                    diamonds: deltaGems
-                                });
+                            setStreakOverlayData({
+                                user: updatedUser,
+                                prevStreak: Number(prevUser?.streak) || 0
                             });
                         }
-                        if (balancedRewards.xpEarned > 0) {
-                            requestAnimationFrame(() => {
-                                triggerXpFly({
-                                    fromRect: starsRef.current?.getBoundingClientRect() || null,
-                                    count: getXpBurstCount(balancedRewards.xpEarned),
-                                    xp: balancedRewards.xpEarned
-                                });
+                        if (deltaGems > 0 && !isPractice && lesson?.id) {
+                            queueMapDiamondReward({
+                                completedNodeId: String(lesson.id).replace(/^lesson_/, "level_"),
+                                diamondsEarned: deltaGems,
+                                userId: updatedUser.id || prevUser?.id || null
                             });
                         }
+                        if (deltaGems > 0 || balancedRewards.xpEarned > 0) {
+                            pendingRewardBurstsRef.current = {
+                                diamonds: deltaGems,
+                                xp: balancedRewards.xpEarned
+                            };
+                        }
+                        setStreakCheckReady(true);
+                    } else {
+                        setStreakCheckReady(true);
                     }
                     if (isPractice && prevUser && typeof prevUser.hearts === "number" && prevUser.hearts < MAX_HEARTS) {
                         const newHearts = await restoreHeart(1);
@@ -257,6 +302,7 @@ function LessonCompletion({ session, lesson }) {
                     }
                 } catch (err) {
                     console.error("Failed to update user progress on completion:", err);
+                    setStreakCheckReady(true);
                 }
             }
             awardProgress();
@@ -286,9 +332,9 @@ function LessonCompletion({ session, lesson }) {
 
     const durationInfo = formatSessionDuration(session?.startedAt, session?.completedAt ?? completedAtFallback, totalQuestions);
     const pillyMood = { ...getPillyCompletionMood({ isPractice, accuracy, starsEarned: bountyInfo.starsEarned, isPlatinum: bountyInfo.isPlatinum }), ...(!isPractice ? { expression: getCelebrationTier(celebrationStars).expression } : {}) };
-    const animatedXp = useCountUp(awardedXp ?? xpEarned);
-    const animatedGems = useCountUp(gemsEarned);
-    const animatedAccuracy = useCountUp(accuracy);
+    const animatedXp = useCountUp(isStreakBlocking ? 0 : (awardedXp ?? xpEarned));
+    const animatedGems = useCountUp(isStreakBlocking ? 0 : gemsEarned);
+    const animatedAccuracy = useCountUp(isStreakBlocking ? 0 : accuracy);
     const hasClaimableQuest = triggeredQuests.some((quest) => quest.newlyClaimable);
 
     const completedNodeId = !isPractice && lesson?.id ? String(lesson.id).replace(/^lesson_/, "level_") : null;
@@ -307,6 +353,20 @@ function LessonCompletion({ session, lesson }) {
     const primaryReturnsToLearn = primaryReturnTo.startsWith("/learn");
 
     if (!session || !lesson) return null;
+
+    if (streakOverlayData) {
+        return (
+            <StreakIgnitionOverlay
+                user={streakOverlayData.user}
+                prevStreak={streakOverlayData.prevStreak}
+                onContinue={() => setStreakOverlayData(null)}
+            />
+        );
+    }
+
+    if (!streakCheckReady) {
+        return <div className="completion-root" />;
+    }
 
     return (
         <div className="completion-root">

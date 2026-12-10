@@ -34,6 +34,7 @@ import StageLoadingScreen from "../../components/StageLoadingScreen.jsx";
 import QuestionRenderer from "../../components/QuestionCard/QuestionRenderer.jsx";
 import FeedbackDrawer from "../../components/FeedbackDrawer/FeedbackDrawer.jsx";
 import LessonCompletion from "../../components/LessonCompletion/LessonCompletion.jsx";
+import MistakeReviewPeek from "../../components/Lesson/MistakeReviewPeek.jsx";
 import "./LessonSession.css";
 
 function TrialTipDock({ hint, stepIndex, initialExpanded, expanded, onToggle, onDismiss }) {
@@ -140,6 +141,7 @@ function LessonSession() {
     const [introDismissedKey, setIntroDismissedKey] = useState(null);
     const [briefingSnapshot, setBriefingSnapshot] = useState({ runId: null, lessonKey: null, userId: null, cards: [], cycles: [], dismissedCycles: [], dismissed: false });
     const [dismissedPracticeContrastKeys, setDismissedPracticeContrastKeys] = useState([]);
+    const [retryPeekDismissed, setRetryPeekDismissed] = useState(false);
     const guideModalOpen = useGuideModalOpen();
     const [user, setUser] = useState(null);
     const receivedUserUpdate = useRef(false);
@@ -242,6 +244,7 @@ function LessonSession() {
             setGameOverActive(false);
             setDailyReviewAlreadyDone(false);
             setDismissedPracticeContrastKeys([]);
+            setRetryPeekDismissed(false);
             setClassSave(null); setClassError("");
             try {
                 if (isClassZoneMode) {
@@ -814,6 +817,34 @@ function LessonSession() {
         : defaultTrialTipExpanded;
     const allowTutorialSkip = lesson?.id === "level_001" ? tutorialCompleted : true;
     const shopUnlocked = isShopUnlocked(user);
+
+    const retryQuestionsRemaining = Array.isArray(lesson?.questions)
+        ? lesson.questions.filter((q) => q?.isRetry).length
+        : 0;
+    const retryPeekActive = Boolean(
+        !isGameOver &&
+        !stageIntroActive &&
+        !termBriefingActive &&
+        !modeGuideActive &&
+        !currentEvaluation &&
+        !isSubmitted &&
+        currentQuestion?.isRetry &&
+        !retryPeekDismissed
+    );
+
+    if (retryPeekActive) {
+        return (
+            <MistakeReviewPeek
+                missedCount={retryQuestionsRemaining}
+                progressPct={progressPercent}
+                hearts={hearts}
+                showHearts={!isPracticeMode}
+                costumeId={user?.equipped_pilly_costume ?? null}
+                onContinue={() => setRetryPeekDismissed(true)}
+                onExit={handleExit}
+            />
+        );
+    }
 
     return (
         <div className="lesson-runner-root">

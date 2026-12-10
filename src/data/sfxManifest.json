@@ -1,7 +1,7 @@
 {
   "provider": "ElevenLabs",
   "format": "mp3_44100_128",
-  "generatedAt": "2026-12-05T14:41:08.554Z",
+  "generatedAt": "2026-12-10T14:45:58.056Z",
   "cues": {
     "nav_tap": {
       "path": "/audio/sfx/nav_tap.mp3",
@@ -74,6 +74,12 @@
       "durationSeconds": 2.4,
       "defaultGain": 0.51,
       "fileSizeBytes": 39331
+    },
+    "streak_ignite": {
+      "path": "/audio/sfx/streak_ignite.mp3",
+      "durationSeconds": 1.4,
+      "defaultGain": 0.82,
+      "fileSizeBytes": 23030
     }
   }
 }
